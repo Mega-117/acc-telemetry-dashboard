@@ -92,7 +92,8 @@ def main() -> None:
     print(f"Total        : {total} files\n")
 
     for training_id, mode_id, step_id, entry, speed in phrases:
-        for voice in voices:
+        # A phrase may name its own voices (PIP-773: the spotter demo speaks only with Sara).
+        for voice in [v for v in voices if v in entry.get("voices", voices)]:
             filename = wav_filename(training_id, mode_id, step_id, voice)
             out_path = OUTPUT_DIR / filename
 

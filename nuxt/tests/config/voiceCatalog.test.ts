@@ -57,7 +57,11 @@ describe('PIP-667 every runtime clip exists for all four voices', () => {
   const qualifying = (name: string) => resolve(root, 'public/voice/qualifying', name)
   const missing: string[] = []
   for (const voice of VOICE_IDS) {
-    for (const s of voiceScript.scenarios) if (!existsSync(qualifying(`${s.id}-${voice}.wav`))) missing.push(`${s.id}-${voice}`)
+    // A phrase may name its own voices (PIP-773: the spotter demo speaks only with Sara, in Italian).
+    for (const s of voiceScript.scenarios as Array<{ id: string, voices?: string[] }>) {
+      if (s.voices && !s.voices.includes(voice)) continue
+      if (!existsSync(qualifying(`${s.id}-${voice}.wav`))) missing.push(`${s.id}-${voice}`)
+    }
     for (const s of voiceScript.steps) {
       const name = `step-${s.trainingId}-${s.modeId}-${s.stepId}-${voice}.wav`
       if (!existsSync(qualifying(name))) missing.push(name)
@@ -78,7 +82,11 @@ describe('PIP-667 every runtime clip exists for all four voices', () => {
   })
 
   it('every phrase and Spa point has its English text', () => {
-    expect(voiceScript.scenarios.filter(s => !s.textEn?.trim()).map(s => s.id)).toEqual([])
+    const englishVoiced = (s: { voices?: string[] }) => !s.voices || s.voices.some(voice => voice.startsWith('a'))
+    expect(voiceScript.scenarios.filter(s => englishVoiced(s) && !s.textEn?.trim()).map(s => s.id)).toEqual([])
+    // Italian-only phrases are only those that say so, and they never reach an English voice.
+    expect((voiceScript.scenarios as Array<{ id: string, voices?: string[] }>).filter(s => s.voices).map(s => [s.id, s.voices]))
+      .toEqual(['FL', 'FR', 'RL', 'RR', 'Left', 'Right'].map(side => [`pressureLoss${side}`, ['if_sara']]))
     expect(voiceScript.steps.filter(s => !s.textEn?.trim()).map(s => s.stepId)).toEqual([])
     expect(coachScript.phrases.filter(p => (p.textEn ?? '').split(/\s+/).filter(Boolean).length < 3).map(p => p.key)).toEqual([])
     expect((trackPoints.points as Array<{ id: string, text_en?: string }>).filter(p => !p.text_en?.trim()).map(p => p.id)).toEqual([])

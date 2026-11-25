@@ -55,42 +55,54 @@
       "origin": "system",
       "text": "perdita di pressione, anteriore sinistra.",
       "speed": 1.2,
-      "textEn": "pressure loss, front left."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "pressureLossFR",
       "origin": "system",
       "text": "perdita di pressione, anteriore destra.",
       "speed": 1.2,
-      "textEn": "pressure loss, front right."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "pressureLossRL",
       "origin": "system",
       "text": "perdita di pressione, posteriore sinistra.",
       "speed": 1.2,
-      "textEn": "pressure loss, rear left."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "pressureLossRR",
       "origin": "system",
       "text": "perdita di pressione, posteriore destra.",
       "speed": 1.2,
-      "textEn": "pressure loss, rear right."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "pressureLossLeft",
       "origin": "system",
       "text": "perdita di pressione, gomme sinistre.",
       "speed": 1.2,
-      "textEn": "pressure loss, left tyres."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "pressureLossRight",
       "origin": "system",
       "text": "perdita di pressione, gomme destre.",
       "speed": 1.2,
-      "textEn": "pressure loss, right tyres."
+      "voices": [
+        "if_sara"
+      ]
     },
     {
       "id": "targetInside",

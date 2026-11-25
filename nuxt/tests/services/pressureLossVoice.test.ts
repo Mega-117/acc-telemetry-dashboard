@@ -106,10 +106,12 @@ describe('spotter pressure-loss call (PIP-773)', () => {
     ['pressureLossFL', ['FL']], ['pressureLossFR', ['FR']], ['pressureLossRL', ['RL']], ['pressureLossRR', ['RR']],
     ['pressureLossLeft', ['FL', 'RL']], ['pressureLossRight', ['FR', 'RR']],
   ]
+  // 25/11 (user): first demo in Italian with Sara only, whatever voice is chosen.
   it.each(phrases.flatMap(([phrase, wheels]) => ['if_sara', 'im_nicola', 'af_heart', 'am_michael'].map(voice => [phrase, wheels, voice] as const)))(
-    'ships a playable %s WAV for the wheels %j in %s, with its script line', (phrase, wheels, voice) => {
+    'says %s (%j) with Sara even when %s is chosen, from a playable WAV with its script line', (phrase, wheels, voice) => {
       const [decision] = decidePressureLossEpisodes(createPressureLossVoiceState(null),
         episodes(wire({ phrase, wheels })), { ...context, voice })
+      expect(decision.cue!.path).toBe(`/voice/qualifying/${phrase}-if_sara.wav`)
       const wav = readFileSync(resolve('public', decision.cue!.path.slice(1)))
       expect(wav.subarray(0, 4).toString()).toBe('RIFF')
       expect(wav.length).toBeGreaterThan(24000)

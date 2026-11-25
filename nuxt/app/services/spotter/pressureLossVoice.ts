@@ -1,12 +1,11 @@
 import type { VoiceCue } from '../audio/voicePlaybackQueue'
 import type { SpotterPressureEpisode } from '~/types/liveTelemetry'
-import { isVoiceId } from '~/config/voiceCatalog'
 
 /**
  * PIP-773: the audio side of the spotter's pressure-loss call. The logger decides whether a loss
  * happened and whether the session allows speaking (race only); here each episode is consumed
  * exactly once and becomes one outcome:
- *  - announce: the chosen voice says it;
+ *  - announce: Sara says it (Italian only for now);
  *  - muted:    the voice switch is off, the decision is still recorded;
  *  - silent:   the logger said no (qualifying, practice);
  *  - expired:  it reached the audio window too late to be useful;
@@ -49,8 +48,11 @@ export function createPressureLossVoiceState(storage: SeenStorage | null = defau
   return { seen, primed: false, storage }
 }
 
-export function pressureLossVoicePath(phrase: string, voice: string) {
-  return `/voice/qualifying/${phrase}-${voice}.wav`
+/** 25/11 (user): the first demo speaks Italian with Sara only, whatever voice is chosen. */
+export const PRESSURE_LOSS_VOICE = 'if_sara'
+
+export function pressureLossVoicePath(phrase: string) {
+  return `/voice/qualifying/${phrase}-${PRESSURE_LOSS_VOICE}.wav`
 }
 
 export function pressureLossAgeS(episode: SpotterPressureEpisode, nowSec: number): number | null {
@@ -79,14 +81,14 @@ export function decidePressureLossEpisodes(
     if (episode.decision !== 'announce') outcome = 'silent'
     else if (!context.canRun) outcome = 'off'
     else if (!pressureLossStillTimely(episode, context.nowSec)) outcome = firstLook ? 'stale' : 'expired'
-    else if (!context.voiceEnabled || !isVoiceId(context.voice)) outcome = 'muted'
+    else if (!context.voiceEnabled) outcome = 'muted'
     else outcome = 'announce'
     decisions.push(outcome === 'announce'
       ? {
           episode, outcome,
           cue: {
             id: `pressure-loss:${episode.id}`,
-            path: pressureLossVoicePath(episode.phrase, context.voice),
+            path: pressureLossVoicePath(episode.phrase),
             source: 'pressure-loss',
             correlationId: episode.id,
             scenarioId: episode.phrase,
