@@ -31,7 +31,8 @@ beforeEach(() => {
   fake.settings = { selectedVoice: ref('if_sara'), voiceLabel: ref('Sara'), adaptiveCoachMode: ref('focus') }
   for (const name of ['referencesEnabled', 'coachEnabled', 'adaptiveCoachEnabled', 'pressureWarningsEnabled']) fake.settings[name] = ref(true)
   for (const name of ['referenceSessionModes', 'adaptiveCoachSessionModes', 'lapTimeSessionModes', 'pressureWarningSessionModes', 'targetLapSessionModes']) fake.settings[name] = ref(['practice'])
-  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes']) fake.settings[name] = vi.fn()
+  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes', 'setPressureLossVoiceEnabled']) fake.settings[name] = vi.fn()
+  fake.settings.pressureLossVoiceEnabled = ref(true)
 })
 afterEach(() => { wrapper?.unmount(); vi.unstubAllGlobals() })
 
@@ -67,6 +68,14 @@ describe('Spotter racing controls', () => {
       await groups[index]!.findAll('button')[1]!.trigger('click')
       expect(fake.settings[handler]).toHaveBeenCalledWith(['practice', 'qualify'])
     }
+    // PIP-773: pressure loss is race only; practice and qualifying cannot be switched on, race is the mute.
+    const loss = groups[5]!.findAll('button')
+    expect(loss.map(button => button.attributes('disabled') !== undefined)).toEqual([true, true, false])
+    expect(loss[2]!.attributes('aria-pressed')).toBe('true')
+    await loss[0]!.trigger('click')
+    expect(fake.settings.setPressureLossVoiceEnabled).not.toHaveBeenCalled()
+    await loss[2]!.trigger('click')
+    expect(fake.settings.setPressureLossVoiceEnabled).toHaveBeenCalledWith(false)
     await wrapper.findAll('.voice-card')[1]!.trigger('click')
     expect(fake.settings.selectVoice).toHaveBeenCalledWith('im_nicola')
     await wrapper.get('select[aria-label="Modalità feedback coach"]').setValue('all')

@@ -4,7 +4,7 @@ import { normalizeSectorHud } from '~/composables/useLiveStatePoller'
 import { normalizeTyreSetupViewModel } from '~/services/overlay/tyreSetupViewModel'
 import { EMPTY_FAST_STATE } from '~/services/telemetry/emptyFastState'
 import { commonValue, type CommonLive } from '~/services/telemetry/commonLive'
-import type { FastStateSlipBand, FastStateSlipState, FastStateTyre, FastStateLapPressureAverage, FastStateContext, FastStateLocalDriver, FastStateInfo, FastStateDamageBodyZone, FastStateDamageSuspensionCorner, FastStateDamage, FastStatePitConfidence, FastStatePitPrediction, FastOverlayState } from '~/types/liveTelemetry'
+import type { FastStateSlipBand, FastStateSlipState, FastStateTyre, FastStateLapPressureAverage, FastStateContext, FastStateLocalDriver, FastStateInfo, FastStateDamageBodyZone, FastStateDamageSuspensionCorner, FastStateDamage, FastStatePitConfidence, FastStatePitPrediction, FastOverlayState, SpotterPressureEpisode, SpotterPressureWheel } from '~/types/liveTelemetry'
 const FAST_STATE_FRESH_MS = 2_000
 const VALID_BANDS = new Set<FastStateSlipBand>(['white', 'green', 'yellow', 'orange', 'red'])
 const VALID_SLIP_STATES = new Set<FastStateSlipState>(['ok', 'limit', 'sliding', 'wheelspin', 'lockup'])
@@ -296,6 +296,36 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     trackReferencePhase: normalizeTrackReferencePhase(state.track_reference_phase),
     trackReferencesEligible: state.track_references_eligible === true,
     tyres,
+    spotterPressureEpisodes: normalizeSpotterPressureEpisodes(state.spotter_pressure),
   }
+}
+
+const SPOTTER_WHEELS = new Set(['FL', 'FR', 'RL', 'RR'])
+// Same table as PHRASES in logger_core/spotter_pressure_loss.py (wheels sorted alphabetically).
+const SPOTTER_PHRASES: Record<string, string> = {
+  FL: 'pressureLossFL', FR: 'pressureLossFR', RL: 'pressureLossRL', RR: 'pressureLossRR',
+  'FL+RL': 'pressureLossLeft', 'FR+RR': 'pressureLossRight',
+}
+
+/** PIP-773: only well-formed episodes reach the audio runtime; anything odd is dropped, never guessed. */
+export function normalizeSpotterPressureEpisodes(raw: unknown): SpotterPressureEpisode[] {
+  const episodes = raw && typeof raw === 'object' ? (raw as { episodes?: unknown }).episodes : undefined
+  const list: unknown[] = Array.isArray(episodes) ? episodes : []
+  return list.flatMap((entry): SpotterPressureEpisode[] => {
+    if (!entry || typeof entry !== 'object') return []
+    const item = entry as Record<string, unknown>
+    if (typeof item.id !== 'string' || !item.id || item.id.length > 96 || !Array.isArray(item.wheels)) return []
+    const wheels = item.wheels.filter((wheel): wheel is SpotterPressureWheel => SPOTTER_WHEELS.has(String(wheel)))
+    if (!wheels.length || wheels.length !== item.wheels.length || typeof item.phrase !== 'string' || !/^pressureLoss[A-Za-z]+$/.test(item.phrase)) return []
+    if (item.decision !== 'announce' && item.decision !== 'silent') return []
+    const session = item.session === 'race' || item.session === 'qualify' || item.session === 'practice' ? item.session : null
+    // Codex 25/11: the phrase must name exactly these wheels, and only a race may speak.
+    if (SPOTTER_PHRASES[[...wheels].sort().join('+')] !== item.phrase) return []
+    if (item.decision === 'announce' && session !== 'race') return []
+    return [{
+      id: item.id, wheels, phrase: item.phrase, lossPsi: toNumber(item.loss_psi), ts: toNumber(item.ts), at: toNumber(item.at),
+      session, decision: item.decision, reason: typeof item.reason === 'string' ? item.reason.slice(0, 40) : '',
+    }]
+  })
 }
 

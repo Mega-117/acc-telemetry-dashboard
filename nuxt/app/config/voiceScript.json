@@ -51,6 +51,48 @@
       "textEn": "pressure corrections, ready!"
     },
     {
+      "id": "pressureLossFL",
+      "origin": "system",
+      "text": "perdita di pressione, anteriore sinistra.",
+      "speed": 1.2,
+      "textEn": "pressure loss, front left."
+    },
+    {
+      "id": "pressureLossFR",
+      "origin": "system",
+      "text": "perdita di pressione, anteriore destra.",
+      "speed": 1.2,
+      "textEn": "pressure loss, front right."
+    },
+    {
+      "id": "pressureLossRL",
+      "origin": "system",
+      "text": "perdita di pressione, posteriore sinistra.",
+      "speed": 1.2,
+      "textEn": "pressure loss, rear left."
+    },
+    {
+      "id": "pressureLossRR",
+      "origin": "system",
+      "text": "perdita di pressione, posteriore destra.",
+      "speed": 1.2,
+      "textEn": "pressure loss, rear right."
+    },
+    {
+      "id": "pressureLossLeft",
+      "origin": "system",
+      "text": "perdita di pressione, gomme sinistre.",
+      "speed": 1.2,
+      "textEn": "pressure loss, left tyres."
+    },
+    {
+      "id": "pressureLossRight",
+      "origin": "system",
+      "text": "perdita di pressione, gomme destre.",
+      "speed": 1.2,
+      "textEn": "pressure loss, right tyres."
+    },
+    {
       "id": "targetInside",
       "origin": "system",
       "text": "giro nel targhet",

@@ -24,6 +24,7 @@ const STORAGE_KEYS = {
   targetLapSessionModes: 'acc.spotter.targetLap.sessionModes',
   pressureWarningsEnabled: 'acc.spotter.pressureWarnings.enabled',
   pressureWarningSessionModes: 'acc.spotter.pressureWarnings.sessionModes',
+  pressureLossVoiceEnabled: 'acc.spotter.pressureLoss.enabled',
   referencesEnabled: 'acc.trackVoiceReferences.enabled',
   coachEnabled: 'acc.spotter.trainingCoach.enabled',
   referenceSessionModes: 'acc.trackVoiceReferences.sessionModes',
@@ -60,6 +61,9 @@ const targetLapVoiceEnabled = ref(true)
 const pressureWarningsEnabled = ref(true)
 const pressureWarningSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
 const targetLapSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
+// PIP-773: race only by design (the logger decides the session); this switch is the mute.
+// Off, the decision is still taken and recorded in the diary.
+const pressureLossVoiceEnabled = ref(true)
 
 // PIP-533: the global on/off is gone from the webapp. An alert switched off
 // becomes "no session" once, so every alert is decided by its sessions only.
@@ -99,6 +103,7 @@ function readSettings() {
   pressureWarningSessionModes.value = pressureModesRaw === null
     ? [...SPOTTER_SESSION_MODES]
     : normalizeSpotterSessionModes(pressureModesRaw)
+  pressureLossVoiceEnabled.value = window.localStorage.getItem(STORAGE_KEYS.pressureLossVoiceEnabled) !== '0'
   const referencesRaw = window.localStorage.getItem(STORAGE_KEYS.referencesEnabled)
   const coachRaw = window.localStorage.getItem(STORAGE_KEYS.coachEnabled)
   referencesEnabled.value = referencesRaw === null ? true : referencesRaw === '1'
@@ -201,6 +206,11 @@ function togglePressureWarnings() {
   setPressureWarningsEnabled(!pressureWarningsEnabled.value)
 }
 
+function setPressureLossVoiceEnabled(enabled: boolean) {
+  pressureLossVoiceEnabled.value = enabled
+  writeSetting(STORAGE_KEYS.pressureLossVoiceEnabled, enabled ? '1' : '0')
+}
+
 function setTargetLapSessionModes(modes: SpotterSessionMode[]) {
   targetLapSessionModes.value = normalizeSpotterSessionModes(modes)
   writeSetting(STORAGE_KEYS.targetLapSessionModes, serializeSpotterSessionModes(targetLapSessionModes.value))
@@ -242,6 +252,8 @@ export function useSpotterVoiceSettings() {
     setPressureWarningsEnabled,
     togglePressureWarnings,
     setPressureWarningSessionModes,
+    pressureLossVoiceEnabled,
+    setPressureLossVoiceEnabled,
     loaded,
     selectedVoice,
     voiceLabel,

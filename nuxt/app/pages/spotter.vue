@@ -47,6 +47,8 @@ const {
   selectedVoice,
   pressureWarningSessionModes,
   setPressureWarningSessionModes,
+  pressureLossVoiceEnabled,
+  setPressureLossVoiceEnabled,
   voiceLabel,
   adaptiveCoachSessionModes,
   adaptiveCoachMode,
@@ -237,6 +239,20 @@ onMounted(() => {
                 :model-value="targetLapSessionModes"
                 :label="t('spotter.targetVoiceSessions')"
                 @update:model-value="setTargetLapSessionModes"
+              />
+            </div>
+            <!-- PIP-773: race only; the race button is the mute, the diary records either way. -->
+            <div v-if="consultedGame === 'acc'" class="feature-row">
+              <h3 :title="t('spotter.pressureLossTitle')">
+                {{ t('spotter.pressureLoss') }}
+              </h3>
+              <div class="feature-control" />
+              <SessionModePicker
+                :model-value="pressureLossVoiceEnabled ? ['race'] : []"
+                :allowed="['race']"
+                :disabled-title="t('spotter.pressureLossRaceOnly')"
+                :label="t('spotter.pressureLossSessions')"
+                @update:model-value="modes => setPressureLossVoiceEnabled(modes.includes('race'))"
               />
             </div>
           </section>

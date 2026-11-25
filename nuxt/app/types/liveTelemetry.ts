@@ -246,4 +246,22 @@ export interface FastOverlayState {
   trackReferencePhase: TrackReferencePhase | null
   trackReferencesEligible: boolean
   tyres: FastStateTyre[]
+  /** PIP-773: pressure-loss calls decided by the logger (latest few, oldest first). */
+  spotterPressureEpisodes?: SpotterPressureEpisode[]
+}
+
+export type SpotterPressureWheel = 'FL' | 'FR' | 'RL' | 'RR'
+
+export interface SpotterPressureEpisode {
+  id: string
+  wheels: SpotterPressureWheel[]
+  phrase: string
+  lossPsi: number | null
+  /** Logger wall clock (seconds) of the first drop. */
+  ts: number | null
+  /** Logger wall clock (seconds) of the decision. */
+  at?: number | null
+  session: 'race' | 'qualify' | 'practice' | null
+  decision: 'announce' | 'silent'
+  reason: string
 }

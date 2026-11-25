@@ -13,6 +13,8 @@ export type VoiceRuntimeDiagnosticKind =
   | 'lap_decision'
   /** PIP-716: what the audio window did with an automation or Pitwall outcome (announce / none / off). */
   | 'cue_decision'
+  /** PIP-773: what the audio window did with a spotter call (announce / muted / silent / expired / off). */
+  | 'spotter_decision'
   | VoicePlaybackQueueEventKind
 
 export interface VoiceRuntimeDiagnosticInput {
