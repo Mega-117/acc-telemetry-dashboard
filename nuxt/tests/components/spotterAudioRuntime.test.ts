@@ -36,7 +36,7 @@ beforeEach(() => {
   mocks.fast = ref({ isFresh: false, tyreSetup: { pressureRecommendation: null } })
   mocks.live = ref({ lapsCompleted: null, track: null }) // live poller never reports crossings
   mocks.played = []
-  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), pressureLossVoiceEnabled: ref(true),
+  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), spotterSessionModes: ref(['qualify', 'race']),
     referencesEnabled: ref(false), adaptiveCoachEnabled: ref(false), adaptiveCoachMode: ref('all'),
     lapTimeSessionModes: ref(['practice']), pressureWarningSessionModes: ref(['practice']),
     referenceSessionModes: ref(['practice']), adaptiveCoachSessionModes: ref(['practice']),
@@ -123,26 +123,28 @@ it('mounted audio queues target after the lap and same-frame pressure warning', 
     '/voice/qualifying/targetInside-if_sara.wav',
   ])
 })
-it('PIP-773: the real audio window says a race pressure loss once, stays quiet when muted, records both', async () => {
+it('PIP-774: the real audio window plays a spotter call clip by clip, once; muted by session; records every decision', async () => {
   const recorded = () => JSON.parse(localStorage.getItem('acc.voice-runtime-diagnostics.v1') || '[]') as any[]
   const frame = (id: string, extra: Record<string, unknown> = {}) => ({
     isFresh: true, isLive: true, sessionType: 2, lapsCompleted: 4,
     context: { sessionUid: 'R', track: 'Spa', sessionType: 2, sessionIndex: 0 },
     info: { lapsCompleted: 4, lastLapTimeMs: null, lastLapValid: true }, lastLapTimeMs: null,
     tyreSetup: { pressureRecommendation: null },
-    spotterPressureEpisodes: [{ id, wheels: ['RR'], phrase: 'pressureLossRR', lossPsi: 0.08, ts: Date.now() / 1000 - 4,
-      at: Date.now() / 1000 - 1, session: 'race', decision: 'announce', reason: 'race', ...extra }],
+    spotterEpisodes: [{ id, kind: 'rival_change', parts: ['spDavantiOra', 'spNum23'], at: Date.now() / 1000 - 1, ttlS: 8,
+      session: 'race', decision: 'announce', reason: 'race', ...extra }],
   })
-  mocks.fast.value = frame('pressure-loss-t-1'); await settle()
-  mocks.fast.value = { ...frame('pressure-loss-t-1') }; await settle()
-  expect(mocks.played).toEqual(['/voice/qualifying/pressureLossRR-if_sara.wav'])
-  mocks.settings.pressureLossVoiceEnabled.value = false
-  mocks.fast.value = frame('pressure-loss-t-2', { wheels: ['FL'], phrase: 'pressureLossFL' }); await settle()
-  mocks.fast.value = frame('pressure-loss-t-3', { session: 'qualify', decision: 'silent', reason: 'qualify' }); await settle()
-  expect(mocks.played).toHaveLength(1)
+  mocks.fast.value = frame('spotter-t-1'); await settle()
+  mocks.fast.value = { ...frame('spotter-t-1') }; await settle()
+  expect(mocks.played).toEqual(['/voice/spotter-radio/spDavantiOra-if_sara.ogg', '/voice/spotter-radio/spNum23-if_sara.ogg'])
+  mocks.fast.value = frame('spotter-t-2', { kind: 'pressure_loss', parts: ['pressureLossRR'] }); await settle()
+  expect(mocks.played.at(-1)).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
+  mocks.settings.spotterSessionModes.value = ['qualify']
+  mocks.fast.value = frame('spotter-t-3', { kind: 'damage_light', parts: ['spDannoLieveAnt'] }); await settle()
+  mocks.fast.value = frame('spotter-t-4', { session: 'qualify', decision: 'silent', reason: 'qualify_flying' }); await settle()
+  expect(mocks.played).toHaveLength(3)
   const decisions = recorded().filter(event => event.kind === 'spotter_decision')
   expect(decisions.map(event => [event.correlationId, event.outcome])).toEqual([
-    ['pressure-loss-t-1', 'announce'], ['pressure-loss-t-2', 'muted'], ['pressure-loss-t-3', 'silent'],
+    ['spotter-t-1', 'announce'], ['spotter-t-2', 'announce'], ['spotter-t-3', 'muted'], ['spotter-t-4', 'silent'],
   ])
-  expect(decisions.every(event => event.source === 'pressure-loss')).toBe(true)
+  expect(decisions.every(event => event.source === 'spotter')).toBe(true)
 })

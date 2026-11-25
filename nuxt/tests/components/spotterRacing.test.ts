@@ -16,6 +16,7 @@ vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPubli
 vi.mock('~/composables/useSpotterVoiceSettings', () => ({
   // 06/11 switch: on here so the coach row keeps its tests; the last test turns it off.
   get ADAPTIVE_COACH_AVAILABLE() { return fake.coachOn },
+  SPOTTER_RADIO_MODES: ['qualify', 'race'],
   useSpotterVoiceSettings: () => fake.settings,
   spotterVoiceOptions: [{ id: 'if_sara', label: 'Sara' }, { id: 'im_nicola', label: 'Nicola' }],
 }))
@@ -31,8 +32,8 @@ beforeEach(() => {
   fake.settings = { selectedVoice: ref('if_sara'), voiceLabel: ref('Sara'), adaptiveCoachMode: ref('focus') }
   for (const name of ['referencesEnabled', 'coachEnabled', 'adaptiveCoachEnabled', 'pressureWarningsEnabled']) fake.settings[name] = ref(true)
   for (const name of ['referenceSessionModes', 'adaptiveCoachSessionModes', 'lapTimeSessionModes', 'pressureWarningSessionModes', 'targetLapSessionModes']) fake.settings[name] = ref(['practice'])
-  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes', 'setPressureLossVoiceEnabled']) fake.settings[name] = vi.fn()
-  fake.settings.pressureLossVoiceEnabled = ref(true)
+  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes', 'setSpotterSessionModes']) fake.settings[name] = vi.fn()
+  fake.settings.spotterSessionModes = ref(['qualify', 'race'])
 })
 afterEach(() => { wrapper?.unmount(); vi.unstubAllGlobals() })
 
@@ -68,14 +69,14 @@ describe('Spotter racing controls', () => {
       await groups[index]!.findAll('button')[1]!.trigger('click')
       expect(fake.settings[handler]).toHaveBeenCalledWith(['practice', 'qualify'])
     }
-    // PIP-773: pressure loss is race only; practice and qualifying cannot be switched on, race is the mute.
-    const loss = groups[5]!.findAll('button')
-    expect(loss.map(button => button.attributes('disabled') !== undefined)).toEqual([true, true, false])
-    expect(loss[2]!.attributes('aria-pressed')).toBe('true')
-    await loss[0]!.trigger('click')
-    expect(fake.settings.setPressureLossVoiceEnabled).not.toHaveBeenCalled()
-    await loss[2]!.trigger('click')
-    expect(fake.settings.setPressureLossVoiceEnabled).toHaveBeenCalledWith(false)
+    // PIP-774: the spotter works in qualifying and race; practice cannot be switched on; each session is its mute.
+    const radio = groups[5]!.findAll('button')
+    expect(radio.map(button => button.attributes('disabled') !== undefined)).toEqual([true, false, false])
+    expect(radio.map(button => button.attributes('aria-pressed'))).toEqual(['false', 'true', 'true'])
+    await radio[0]!.trigger('click')
+    expect(fake.settings.setSpotterSessionModes).not.toHaveBeenCalled()
+    await radio[2]!.trigger('click')
+    expect(fake.settings.setSpotterSessionModes).toHaveBeenCalledWith(['qualify'])
     await wrapper.findAll('.voice-card')[1]!.trigger('click')
     expect(fake.settings.selectVoice).toHaveBeenCalledWith('im_nicola')
     await wrapper.get('select[aria-label="Modalità feedback coach"]').setValue('all')

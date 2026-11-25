@@ -31,7 +31,7 @@ beforeEach(() => {
   mocks.usage = []
   mocks.fast = ref({ isFresh: true, isLive: true, sessionType: 0, lapsCompleted: 1,
     context: { sessionUid: 'A', track: 'Spa', sessionType: 0, sessionIndex: 0 }, info: { lapsCompleted: 1 }, tyreSetup: { pressureRecommendation: null } })
-  mocks.settings = { targetLapVoiceEnabled: ref(false), selectedVoice: ref('if_sara'), coachEnabled: ref(false), pressureWarningsEnabled: ref(false), pressureLossVoiceEnabled: ref(false),
+  mocks.settings = { targetLapVoiceEnabled: ref(false), selectedVoice: ref('if_sara'), coachEnabled: ref(false), pressureWarningsEnabled: ref(false), spotterSessionModes: ref([]),
     referencesEnabled: ref(false), adaptiveCoachEnabled: ref(true), adaptiveCoachMode: ref('all'),
     lapTimeSessionModes: ref(['practice']), pressureWarningSessionModes: ref(['practice']),
     referenceSessionModes: ref(['practice']), adaptiveCoachSessionModes: ref(['practice']),

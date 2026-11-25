@@ -4,7 +4,7 @@ import {
   type PlayableAudio,
 } from './audioPlayback'
 
-export type VoiceCueSource = 'lap-time' | 'target-lap' | 'pressure-warning' | 'pressure-loss' | 'track-reference' | 'coach' | 'pit-strategy' | 'setup-automation'
+export type VoiceCueSource = 'lap-time' | 'target-lap' | 'pressure-warning' | 'spotter' | 'track-reference' | 'coach' | 'pit-strategy' | 'setup-automation'
 export type VoiceCuePathRole = 'primary' | 'fallback'
 
 export interface VoiceCue {

@@ -1,0 +1,108 @@
+import type { VoiceCue } from '../audio/voicePlaybackQueue'
+import type { SpotterEpisode } from '~/types/liveTelemetry'
+import type { SpotterSessionMode } from './spotterSessionPolicy'
+
+/**
+ * PIP-773/774: the audio side of the race and qualifying spotter. The logger's director decides
+ * what is said and when (session, phase, priority, a straight to speak on); here each decision is
+ * consumed exactly once and becomes one outcome:
+ *  - announce: Sara says it, one clip after the other (Italian only for now, user 25/11);
+ *  - muted:    the spotter is switched off for this session, the decision is still recorded;
+ *  - silent:   the director said no (e.g. a light knock on a qualifying flying lap);
+ *  - expired:  it reached the audio window too late to be useful;
+ *  - stale:    already old when the audio window opened (a start, not a fault);
+ *  - off:      the audio runtime is not allowed to speak (logged out, not the local runtime).
+ * Contract: docs/wiki/research/2026-11-25-spotter-flusso-decisionale.md.
+ */
+export type SpotterOutcome = 'announce' | 'muted' | 'silent' | 'expired' | 'stale' | 'off'
+
+export interface SpotterDecision {
+  episode: SpotterEpisode
+  outcome: SpotterOutcome
+  cues: VoiceCue[]
+}
+
+export const SPOTTER_VOICE = 'if_sara'
+const SEEN_KEY = 'acc.spotter.radio.seen'
+const SEEN_KEEP = 64
+const DEFAULT_TTL_S = 8
+
+interface SeenStorage { getItem: (key: string) => string | null, setItem: (key: string, value: string) => void }
+
+export interface SpotterVoiceState {
+  seen: string[]
+  primed: boolean
+  storage: SeenStorage | null
+}
+
+function defaultStorage(): SeenStorage | null {
+  try { return typeof window !== 'undefined' ? window.localStorage : null } catch { return null }
+}
+
+/** Ids already handled survive a reload of the audio window (no second voice for one call). */
+export function createSpotterVoiceState(storage: SeenStorage | null = defaultStorage()): SpotterVoiceState {
+  let seen: string[] = []
+  try {
+    const parsed = JSON.parse(storage?.getItem(SEEN_KEY) || '[]')
+    if (Array.isArray(parsed)) seen = parsed.filter((id): id is string => typeof id === 'string').slice(-SEEN_KEEP)
+  } catch { /* unreadable: start empty */ }
+  return { seen, primed: false, storage }
+}
+
+/** Pressure-loss phrases live with the other voice-script clips; the rest in their own folder. */
+export function spotterClipPath(clip: string) {
+  return clip.startsWith('pressureLoss')
+    ? `/voice/qualifying/${clip}-${SPOTTER_VOICE}.wav`
+    : `/voice/spotter-radio/${clip}-${SPOTTER_VOICE}.ogg`          // Opus, trimmed: 1,169 short clips
+}
+
+export function spotterAgeS(episode: SpotterEpisode, nowSec: number): number | null {
+  return episode.at === null || !Number.isFinite(episode.at) ? null : nowSec - episode.at
+}
+
+/** Still worth saying: young enough, and not from the future (a clock that jumped). */
+export function spotterStillTimely(episode: SpotterEpisode, nowSec: number): boolean {
+  const age = spotterAgeS(episode, nowSec)
+  return age !== null && age >= -5 && age <= (episode.ttlS ?? DEFAULT_TTL_S)
+}
+
+/** At play time: a call of a few clips takes seconds, so the last clip gets a little more room. */
+export const SPOTTER_PLAY_SLACK_S = 6
+
+export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): boolean {
+  const age = spotterAgeS(episode, nowSec)
+  return age !== null && age >= -5 && age <= (episode.ttlS ?? DEFAULT_TTL_S) + SPOTTER_PLAY_SLACK_S
+}
+
+export function decideSpotterEpisodes(
+  state: SpotterVoiceState,
+  episodes: SpotterEpisode[] | undefined,
+  context: { enabledModes: SpotterSessionMode[], canRun: boolean, nowSec: number },
+): SpotterDecision[] {
+  const decisions: SpotterDecision[] = []
+  const firstLook = !state.primed
+  if (episodes) state.primed = true
+  for (const episode of episodes ?? []) {
+    if (state.seen.includes(episode.id)) continue
+    state.seen.push(episode.id)
+    let outcome: SpotterOutcome
+    if (episode.decision !== 'announce') outcome = 'silent'
+    else if (!context.canRun) outcome = 'off'
+    else if (!spotterStillTimely(episode, context.nowSec)) outcome = firstLook ? 'stale' : 'expired'
+    else if (!episode.session || !context.enabledModes.includes(episode.session)) outcome = 'muted'
+    else outcome = 'announce'
+    const cues = outcome !== 'announce' ? [] : episode.parts.map((clip, index): VoiceCue => ({
+      id: `${episode.id}:${index}`,
+      path: spotterClipPath(clip),
+      source: 'spotter',
+      correlationId: episode.id,
+      scenarioId: clip,
+    }))
+    decisions.push({ episode, outcome, cues })
+  }
+  if (decisions.length) {
+    state.seen = state.seen.slice(-SEEN_KEEP)
+    try { state.storage?.setItem(SEEN_KEY, JSON.stringify(state.seen)) } catch { /* memory only */ }
+  }
+  return decisions
+}

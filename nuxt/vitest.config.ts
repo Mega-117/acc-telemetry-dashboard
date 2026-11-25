@@ -135,8 +135,8 @@ export default defineConfig({
         'app/services/auth/dashboardEntryRecovery.ts',
         'app/components/overlay/PressureTestPanel.vue',
         'app/services/spotter/pitStrategyVoice.ts',
-        // PIP-773: the spotter's pressure-loss call (announce / muted / silent / expired / off).
-        'app/services/spotter/pressureLossVoice.ts',
+        // PIP-774: the race/qualifying spotter's audio side (announce / muted / silent / expired / stale / off).
+        'app/services/spotter/spotterRadioVoice.ts',
         'app/components/electron/LocalProfileStatus.vue',
         'app/services/runtime/desktopUiCompatibility.ts',
         'app/services/sim/hudSourceAdapter.ts',

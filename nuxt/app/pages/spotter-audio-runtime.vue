@@ -48,7 +48,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createPressureLossVoiceState, decidePressureLossEpisodes, pressureLossStillTimely } from '~/services/spotter/pressureLossVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
 
 definePageMeta({ layout: false })
 
@@ -64,7 +64,7 @@ const {
   targetLapSessionModes,
   pressureWarningsEnabled,
   pressureWarningSessionModes,
-  pressureLossVoiceEnabled,
+  spotterSessionModes,
   referencesEnabled,
   coachEnabled: lapTimeAnnouncementsEnabled,
   referenceSessionModes,
@@ -94,7 +94,7 @@ const voiceRuntimeDiagnostics = createVoiceRuntimeDiagnostics()
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
-    const feature = ({ 'lap-time': 'voice.laps', 'target-lap': 'voice.target', 'pressure-warning': 'voice.pressure', 'pressure-loss': 'voice.pressure',
+    const feature = ({ 'lap-time': 'voice.laps', 'target-lap': 'voice.target', 'pressure-warning': 'voice.pressure', spotter: 'voice.spotter',
       'track-reference': 'voice.coach', coach: 'voice.coach', 'pit-strategy': 'voice.coach', 'setup-automation': 'voice.coach' } as const)[event.cue.source]
     const phase = event.kind === 'playback_started' ? 'played' : event.kind === 'playback_ended' ? 'completed'
       : ['playback_error', 'playback_timeout'].includes(event.kind) ? 'failed' : null
@@ -405,30 +405,34 @@ onMounted(async () => {
 
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
-// PIP-773: every pressure-loss decision of the logger is consumed once and recorded, spoken or not.
-const pressureLossVoiceState = createPressureLossVoiceState()
-function handlePressureLossEpisodes(frame: typeof fastState.value) {
-  const decisions = decidePressureLossEpisodes(pressureLossVoiceState, frame.spotterPressureEpisodes, {
-    voiceEnabled: pressureLossVoiceEnabled.value, canRun: canRunSpotterAudio.value,
-    nowSec: Date.now() / 1000, voice: selectedVoice.value,
+// PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
+const spotterVoiceState = createSpotterVoiceState()
+function handleSpotterEpisodes(frame: typeof fastState.value) {
+  const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
+    enabledModes: spotterSessionModes.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
   })
   for (const decision of decisions) {
-    voiceRuntimeDiagnostics.record({
-      kind: 'spotter_decision', correlationId: decision.episode.id, source: 'pressure-loss',
-      scenarioId: decision.episode.phrase, outcome: decision.outcome, reason: decision.episode.reason,
-    })
-    // Switched off, logged out, too old by now, or gone with the tyres it was about (new set,
-    // new session) while it waits in the queue: it is skipped, not played late (Codex 25/11).
     const { episode } = decision
-    if (decision.cue) voiceQueue.enqueue(bindAudioCue({ ...decision.cue,
-      canPlay: () => pressureLossVoiceEnabled.value && canRunSpotterAudio.value
-        && pressureLossStillTimely(episode, Date.now() / 1000)
-        && (fastState.value.spotterPressureEpisodes ?? []).some(item => item.id === episode.id) }, () => fastState.value))
+    voiceRuntimeDiagnostics.record({
+      kind: 'spotter_decision', correlationId: episode.id, source: 'spotter',
+      scenarioId: episode.kind, outcome: decision.outcome, reason: episode.reason,
+    })
+    // Grave damage is said at once (contract): whatever voice is playing or waiting (a lap time,
+    // a reference) is stopped, as a race engineer cuts in on the radio (Codex 25/11).
+    if (decision.cues.length && episode.kind === 'damage_grave') voiceQueue.cancelAll('spotter_grave_damage')
+    // Switched off, logged out, too old by now, or gone with what it was about (new set, new
+    // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
+    for (const cue of decision.cues) {
+      voiceQueue.enqueue(bindAudioCue({ ...cue,
+        canPlay: () => episode.session !== null && spotterSessionModes.value.includes(episode.session)
+          && canRunSpotterAudio.value && spotterStillPlayable(episode, Date.now() / 1000)
+          && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id) }, () => fastState.value))
+    }
   }
 }
 
 watch(fastState, frame => {
-  handlePressureLossEpisodes(frame)
+  handleSpotterEpisodes(frame)
   if (canRunSpotterAudio.value) {
     finishLineVoiceRuntime.update(frame)
     targetLapVoiceRuntime.update(frame)

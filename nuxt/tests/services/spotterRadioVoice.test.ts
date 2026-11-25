@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import {
+  createSpotterVoiceState,
+  decideSpotterEpisodes,
+  spotterClipPath,
+  spotterStillPlayable,
+} from '../../app/services/spotter/spotterRadioVoice'
+import { normalizeSpotterEpisodes } from '../../app/services/sim/acc/fastStateAdapter'
+import spotterRadio from '../../app/config/spotterRadio.json'
+import { voiceScript } from '../../app/config/voiceScript'
+
+// PIP-774: the wire shape written by logger_core/spotter/director.py.
+const wire = (overrides: Record<string, unknown> = {}) => ({
+  id: 'spotter-ab12cd34-1', seq: 1, kind: 'rival_change', parts: ['spDavantiOra', 'spNum23'], decision: 'announce',
+  reason: 'race', priority: 4, session: 'race', at: 1003, ttl_s: 8, lap: 4, spline: 0.4, ...overrides,
+})
+const episodes = (...items: Record<string, unknown>[]) => normalizeSpotterEpisodes({ episodes: items })
+const context = { enabledModes: ['qualify', 'race'] as Array<'qualify' | 'race'>, canRun: true, nowSec: 1004 }
+
+describe('spotter radio, audio side (PIP-774)', () => {
+  it('a race call becomes one Sara clip per part, in order, then never again', () => {
+    const state = createSpotterVoiceState(null)
+    const [decision] = decideSpotterEpisodes(state, episodes(wire()), context)
+    expect(decision!.outcome).toBe('announce')
+    expect(decision!.cues.map(cue => cue.path)).toEqual([
+      '/voice/spotter-radio/spDavantiOra-if_sara.ogg', '/voice/spotter-radio/spNum23-if_sara.ogg'])
+    expect(decision!.cues.every(cue => cue.source === 'spotter' && cue.correlationId === 'spotter-ab12cd34-1')).toBe(true)
+    expect(decideSpotterEpisodes(state, episodes(wire()), context)).toEqual([])
+  })
+
+  it('pressure-loss clips come from the voice script folder', () => {
+    expect(spotterClipPath('pressureLossRR')).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
+  })
+
+  it('a session switched off is the mute: recorded, nothing queued, not replayed when switched on', () => {
+    const state = createSpotterVoiceState(null)
+    const [muted] = decideSpotterEpisodes(state, episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })),
+      { ...context, enabledModes: ['race'] })
+    expect(muted).toMatchObject({ outcome: 'muted', cues: [] })
+    expect(decideSpotterEpisodes(state, episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })), context)).toEqual([])
+  })
+
+  it('a silent decision of the director stays silent', () => {
+    const [decision] = decideSpotterEpisodes(createSpotterVoiceState(null),
+      episodes(wire({ decision: 'silent', reason: 'qualify_flying', session: 'qualify' })), context)
+    expect(decision).toMatchObject({ outcome: 'silent', cues: [] })
+  })
+
+  it('late: expired; already old at start: stale; from the future: never spoken; logged out: off', () => {
+    const state = createSpotterVoiceState(null)
+    decideSpotterEpisodes(state, [], context)
+    expect(decideSpotterEpisodes(state, episodes(wire()), { ...context, nowSec: 1020 })[0]!.outcome).toBe('expired')
+    expect(decideSpotterEpisodes(createSpotterVoiceState(null), episodes(wire()), { ...context, nowSec: 1020 })[0]!.outcome).toBe('stale')
+    expect(decideSpotterEpisodes(createSpotterVoiceState(null), episodes(wire({ at: 2000 })), context)[0]!.outcome).not.toBe('announce')
+    expect(decideSpotterEpisodes(createSpotterVoiceState(null), episodes(wire()), { ...context, canRun: false })[0]!.outcome).toBe('off')
+  })
+
+  it('a call of several clips keeps a few seconds of room while it plays', () => {
+    const [episode] = episodes(wire())
+    expect(spotterStillPlayable(episode!, 1003 + 8 + 5)).toBe(true)
+    expect(spotterStillPlayable(episode!, 1003 + 8 + 7)).toBe(false)
+  })
+
+  it('a reloaded audio window does not say the same call again', () => {
+    const memory = new Map<string, string>()
+    const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value) } }
+    expect(decideSpotterEpisodes(createSpotterVoiceState(storage), episodes(wire()), context)[0]!.outcome).toBe('announce')
+    expect(decideSpotterEpisodes(createSpotterVoiceState(storage), episodes(wire()), context)).toEqual([])
+  })
+
+  it.each([
+    wire({ parts: ['spDavantiOra', 'spNum1000'] }), wire({ parts: ['../evil'] }), wire({ parts: [] }),
+    wire({ parts: Array(7).fill('spNum1') }), wire({ decision: 'maybe' }), wire({ session: 'practice' }),
+    wire({ id: '' }), wire({ id: 'x'.repeat(97) }), null, 'text',
+  ])('drops a malformed call instead of guessing: %j', item => {
+    expect(normalizeSpotterEpisodes({ episodes: [item] })).toEqual([])
+  })
+
+  it('the catalogue writes numbers as Italian words with the right article', () => {
+    const clips = spotterRadio.clips as Record<string, string>
+    expect(clips.spNum1).toBe("l'uno")
+    expect(clips.spNum8).toBe("l'otto")
+    expect(clips.spNum23).toBe('il ventitré')
+    expect(clips.spNum108).toBe('il centotto')
+    expect(clips.spPos2).toBe('pi due.')
+    expect(Object.values(clips).every(text => text === text.toLowerCase())).toBe(true)
+  })
+
+  it('every clip of the catalogue has its Sara WAV, and the pressure phrases too', () => {
+    const missing = Object.keys(spotterRadio.clips).filter(clip => !existsSync(resolve('public', spotterClipPath(clip).slice(1))))
+    expect(missing.slice(0, 10)).toEqual([])
+    for (const side of ['FL', 'FR', 'RL', 'RR', 'Left', 'Right']) {
+      const wav = readFileSync(resolve('public', spotterClipPath(`pressureLoss${side}`).slice(1)))
+      expect(wav.subarray(0, 4).toString()).toBe('RIFF')
+      expect(voiceScript.scenarios.find(s => s.id === `pressureLoss${side}`)?.text).toMatch(/^perdita di pressione, /)
+    }
+  })
+})

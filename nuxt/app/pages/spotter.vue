@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { gameLabel, gameUiSupport } from '~/services/telemetry/gameCatalog'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
-import { ADAPTIVE_COACH_AVAILABLE, spotterVoiceOptions, useSpotterVoiceSettings, type SpotterVoiceId } from '~/composables/useSpotterVoiceSettings'
+import { ADAPTIVE_COACH_AVAILABLE, SPOTTER_RADIO_MODES, spotterVoiceOptions, useSpotterVoiceSettings, type SpotterVoiceId } from '~/composables/useSpotterVoiceSettings'
 import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { referenceMatchesContext, resolvePlayableReferenceAudioPath } from '~/services/spotter/trackVoiceReferences'
 import { presentVoiceRuntimeMessage } from '~/services/spotter/voiceRuntimePresentation'
@@ -47,8 +47,8 @@ const {
   selectedVoice,
   pressureWarningSessionModes,
   setPressureWarningSessionModes,
-  pressureLossVoiceEnabled,
-  setPressureLossVoiceEnabled,
+  spotterSessionModes,
+  setSpotterSessionModes,
   voiceLabel,
   adaptiveCoachSessionModes,
   adaptiveCoachMode,
@@ -241,18 +241,18 @@ onMounted(() => {
                 @update:model-value="setTargetLapSessionModes"
               />
             </div>
-            <!-- PIP-773: race only; the race button is the mute, the diary records either way. -->
+            <!-- PIP-774: the race/qualifying spotter; a session switched off is the mute, the diary records either way. -->
             <div v-if="consultedGame === 'acc'" class="feature-row">
-              <h3 :title="t('spotter.pressureLossTitle')">
-                {{ t('spotter.pressureLoss') }}
+              <h3 :title="t('spotter.radioTitle')">
+                {{ t('spotter.radio') }}
               </h3>
               <div class="feature-control" />
               <SessionModePicker
-                :model-value="pressureLossVoiceEnabled ? ['race'] : []"
-                :allowed="['race']"
-                :disabled-title="t('spotter.pressureLossRaceOnly')"
-                :label="t('spotter.pressureLossSessions')"
-                @update:model-value="modes => setPressureLossVoiceEnabled(modes.includes('race'))"
+                :model-value="spotterSessionModes"
+                :allowed="SPOTTER_RADIO_MODES"
+                :disabled-title="t('spotter.radioNoPractice')"
+                :label="t('spotter.radioSessions')"
+                @update:model-value="setSpotterSessionModes"
               />
             </div>
           </section>
