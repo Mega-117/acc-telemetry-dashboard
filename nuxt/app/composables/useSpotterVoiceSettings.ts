@@ -25,7 +25,7 @@ const STORAGE_KEYS = {
   pressureWarningsEnabled: 'acc.spotter.pressureWarnings.enabled',
   pressureWarningSessionModes: 'acc.spotter.pressureWarnings.sessionModes',
   pressureLossVoiceEnabled: 'acc.spotter.pressureLoss.enabled',
-  spotterSessionModes: 'acc.spotter.radio.sessionModes',
+  spotterRadioEnabled: 'acc.spotter.radio.enabled',
   referencesEnabled: 'acc.trackVoiceReferences.enabled',
   coachEnabled: 'acc.spotter.trainingCoach.enabled',
   referenceSessionModes: 'acc.trackVoiceReferences.sessionModes',
@@ -62,10 +62,10 @@ const targetLapVoiceEnabled = ref(true)
 const pressureWarningsEnabled = ref(true)
 const pressureWarningSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
 const targetLapSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
-// PIP-774: the race/qualifying spotter (pressure loss included). Practice is outside its scope;
-// a session switched off is the mute: the decision is still taken and recorded in the diary.
-export const SPOTTER_RADIO_MODES: SpotterSessionMode[] = ['qualify', 'race']
-const spotterSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_RADIO_MODES])
+// PIP-774: the race/qualifying spotter (pressure loss included) is one beta switch, on the Spotter
+// page and in Ctrl+K (user 25/11: no long list of alerts). Off is the mute: the logger still decides
+// and records every call in the diary. Off by default while it is a beta.
+const spotterRadioEnabled = ref(false)
 
 // PIP-533: the global on/off is gone from the webapp. An alert switched off
 // becomes "no session" once, so every alert is decided by its sessions only.
@@ -105,12 +105,7 @@ function readSettings() {
   pressureWarningSessionModes.value = pressureModesRaw === null
     ? [...SPOTTER_SESSION_MODES]
     : normalizeSpotterSessionModes(pressureModesRaw)
-  const radioRaw = window.localStorage.getItem(STORAGE_KEYS.spotterSessionModes)
-  // The PIP-773 demo had one race switch: switched off there, the race stays off here.
-  const demoOff = window.localStorage.getItem(STORAGE_KEYS.pressureLossVoiceEnabled) === '0'
-  spotterSessionModes.value = radioRaw === null
-    ? SPOTTER_RADIO_MODES.filter(mode => !(demoOff && mode === 'race'))
-    : normalizeSpotterSessionModes(radioRaw).filter(mode => SPOTTER_RADIO_MODES.includes(mode))
+  spotterRadioEnabled.value = window.localStorage.getItem(STORAGE_KEYS.spotterRadioEnabled) === '1'
   const referencesRaw = window.localStorage.getItem(STORAGE_KEYS.referencesEnabled)
   const coachRaw = window.localStorage.getItem(STORAGE_KEYS.coachEnabled)
   referencesEnabled.value = referencesRaw === null ? true : referencesRaw === '1'
@@ -213,9 +208,9 @@ function togglePressureWarnings() {
   setPressureWarningsEnabled(!pressureWarningsEnabled.value)
 }
 
-function setSpotterSessionModes(modes: SpotterSessionMode[]) {
-  spotterSessionModes.value = SPOTTER_RADIO_MODES.filter(mode => modes.includes(mode))
-  writeSetting(STORAGE_KEYS.spotterSessionModes, serializeSpotterSessionModes(spotterSessionModes.value))
+function setSpotterRadioEnabled(enabled: boolean) {
+  spotterRadioEnabled.value = enabled
+  writeSetting(STORAGE_KEYS.spotterRadioEnabled, enabled ? '1' : '0')
 }
 
 function setTargetLapSessionModes(modes: SpotterSessionMode[]) {
@@ -259,8 +254,8 @@ export function useSpotterVoiceSettings() {
     setPressureWarningsEnabled,
     togglePressureWarnings,
     setPressureWarningSessionModes,
-    spotterSessionModes,
-    setSpotterSessionModes,
+    spotterRadioEnabled,
+    setSpotterRadioEnabled,
     loaded,
     selectedVoice,
     voiceLabel,

@@ -64,7 +64,7 @@ const {
   targetLapSessionModes,
   pressureWarningsEnabled,
   pressureWarningSessionModes,
-  spotterSessionModes,
+  spotterRadioEnabled,
   referencesEnabled,
   coachEnabled: lapTimeAnnouncementsEnabled,
   referenceSessionModes,
@@ -409,7 +409,7 @@ watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(),
 const spotterVoiceState = createSpotterVoiceState()
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
-    enabledModes: spotterSessionModes.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
+    enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
   })
   for (const decision of decisions) {
     const { episode } = decision
@@ -424,9 +424,10 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
     for (const cue of decision.cues) {
       voiceQueue.enqueue(bindAudioCue({ ...cue,
-        canPlay: () => episode.session !== null && spotterSessionModes.value.includes(episode.session)
-          && canRunSpotterAudio.value && spotterStillPlayable(episode, Date.now() / 1000)
-          && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id) }, () => fastState.value))
+        canPlay: () => spotterRadioEnabled.value && canRunSpotterAudio.value && spotterStillPlayable(episode, Date.now() / 1000)
+          && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id)
+          // Withdrawn by the logger while it waited behind another voice (rival already passed).
+          && !(fastState.value.spotterWithdrawn ?? []).includes(episode.id) }, () => fastState.value))
     }
   }
 }

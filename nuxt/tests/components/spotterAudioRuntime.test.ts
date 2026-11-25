@@ -36,7 +36,7 @@ beforeEach(() => {
   mocks.fast = ref({ isFresh: false, tyreSetup: { pressureRecommendation: null } })
   mocks.live = ref({ lapsCompleted: null, track: null }) // live poller never reports crossings
   mocks.played = []
-  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), spotterSessionModes: ref(['qualify', 'race']),
+  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), spotterRadioEnabled: ref(true),
     referencesEnabled: ref(false), adaptiveCoachEnabled: ref(false), adaptiveCoachMode: ref('all'),
     lapTimeSessionModes: ref(['practice']), pressureWarningSessionModes: ref(['practice']),
     referenceSessionModes: ref(['practice']), adaptiveCoachSessionModes: ref(['practice']),
@@ -138,7 +138,7 @@ it('PIP-774: the real audio window plays a spotter call clip by clip, once; mute
   expect(mocks.played).toEqual(['/voice/spotter-radio/spDavantiOra-if_sara.ogg', '/voice/spotter-radio/spNum23-if_sara.ogg'])
   mocks.fast.value = frame('spotter-t-2', { kind: 'pressure_loss', parts: ['pressureLossRR'] }); await settle()
   expect(mocks.played.at(-1)).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
-  mocks.settings.spotterSessionModes.value = ['qualify']
+  mocks.settings.spotterRadioEnabled.value = false
   mocks.fast.value = frame('spotter-t-3', { kind: 'damage_light', parts: ['spDannoLieveAnt'] }); await settle()
   mocks.fast.value = frame('spotter-t-4', { session: 'qualify', decision: 'silent', reason: 'qualify_flying' }); await settle()
   expect(mocks.played).toHaveLength(3)
@@ -147,4 +147,26 @@ it('PIP-774: the real audio window plays a spotter call clip by clip, once; mute
     ['spotter-t-1', 'announce'], ['spotter-t-2', 'announce'], ['spotter-t-3', 'muted'], ['spotter-t-4', 'silent'],
   ])
   expect(decisions.every(event => event.source === 'spotter')).toBe(true)
+})
+it('PIP-774: a call the logger withdraws is never played; grave damage stops the voice that is speaking', async () => {
+  const frame = (episodes: Record<string, unknown>[], withdrawn: string[] = []) => ({
+    isFresh: true, isLive: true, sessionType: 2, lapsCompleted: 4,
+    context: { sessionUid: 'R', track: 'Spa', sessionType: 2, sessionIndex: 0 },
+    info: { lapsCompleted: 4, lastLapTimeMs: null, lastLapValid: true }, lastLapTimeMs: null,
+    tyreSetup: { pressureRecommendation: null }, spotterWithdrawn: withdrawn,
+    spotterEpisodes: episodes.map(extra => ({ kind: 'rival_change', parts: ['spDavantiOra', 'spNum44'], at: Date.now() / 1000 - 1,
+      ttlS: 8, session: 'race', decision: 'announce', reason: 'race', ...extra })),
+  })
+  mocks.fast.value = frame([{ id: 'w-1' }], ['w-1']); await settle()
+  expect(mocks.played).toEqual([])
+  const paused: string[] = []
+  vi.stubGlobal('Audio', class {
+    duration = 5; onended: (() => void) | null = null; onerror = null; ondurationchange = null
+    constructor(public path: string) {}
+    async play() { mocks.played.push(this.path) }                     // a long voice that does not end by itself
+    pause() { paused.push(this.path) }
+  })
+  mocks.fast.value = frame([{ id: 'w-2', kind: 'slow_sector', parts: ['spPerdiNel', 'spSettore2'] }]); await settle()
+  mocks.fast.value = frame([{ id: 'w-3', kind: 'damage_grave', parts: ['spDannoGraveSosp'] }]); await settle()
+  expect(paused).toEqual(['/voice/spotter-radio/spPerdiNel-if_sara.ogg'])
 })

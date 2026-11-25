@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { gameLabel, gameUiSupport } from '~/services/telemetry/gameCatalog'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
-import { ADAPTIVE_COACH_AVAILABLE, SPOTTER_RADIO_MODES, spotterVoiceOptions, useSpotterVoiceSettings, type SpotterVoiceId } from '~/composables/useSpotterVoiceSettings'
+import { ADAPTIVE_COACH_AVAILABLE, spotterVoiceOptions, useSpotterVoiceSettings, type SpotterVoiceId } from '~/composables/useSpotterVoiceSettings'
 import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { referenceMatchesContext, resolvePlayableReferenceAudioPath } from '~/services/spotter/trackVoiceReferences'
 import { presentVoiceRuntimeMessage } from '~/services/spotter/voiceRuntimePresentation'
@@ -47,8 +47,8 @@ const {
   selectedVoice,
   pressureWarningSessionModes,
   setPressureWarningSessionModes,
-  spotterSessionModes,
-  setSpotterSessionModes,
+  spotterRadioEnabled,
+  setSpotterRadioEnabled,
   voiceLabel,
   adaptiveCoachSessionModes,
   adaptiveCoachMode,
@@ -246,14 +246,14 @@ onMounted(() => {
               <h3 :title="t('spotter.radioTitle')">
                 {{ t('spotter.radio') }}
               </h3>
-              <div class="feature-control" />
-              <SessionModePicker
-                :model-value="spotterSessionModes"
-                :allowed="SPOTTER_RADIO_MODES"
-                :disabled-title="t('spotter.radioNoPractice')"
-                :label="t('spotter.radioSessions')"
-                @update:model-value="setSpotterSessionModes"
-              />
+              <div class="feature-control">
+                <UiRacingSwitch
+                  :model-value="spotterRadioEnabled"
+                  :label="t('spotter.radio')"
+                  @update:model-value="setSpotterRadioEnabled"
+                />
+              </div>
+              <p class="feature-note">{{ t('spotter.radioSessions') }}</p>
             </div>
           </section>
         </div>
@@ -362,6 +362,7 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 @media(max-width: 780px) { .voice-profile { grid-template-columns: 1fr; }.feature-head { display: none; }.feature-row { grid-template-columns: 1fr auto; }.feature-row :deep(.session-mode-picker) { grid-column: 1 / -1; }.feature-control { justify-content: flex-end; }.voice-card { height: 110px; }.spotter-hero h1 { font-size: 28px; } }
 
 .features { flex: 1; display: flex; flex-direction: column; }.feature-row { flex: 1; min-height: 92px; }
+.feature-note { margin: 0; min-height: 46px; display: flex; align-items: center; border-left: 1px solid #ffffff45; padding-left: 16px; color: #aaa; font-size: 12px; }
 .feature-row :deep(.session-mode-picker) { min-height: 46px; display: flex; align-items: center; border-left: 1px solid #ffffff45; padding-left: 16px; }
 .feature-head span:last-child { border-left: 1px solid #ffffff45; padding-left: 16px; }
 .select-shell { position: relative; min-width: 0; }

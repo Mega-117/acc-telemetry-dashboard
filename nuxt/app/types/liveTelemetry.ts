@@ -248,6 +248,8 @@ export interface FastOverlayState {
   tyres: FastStateTyre[]
   /** PIP-774: spotter calls decided by the logger's director (latest few, oldest first). */
   spotterEpisodes?: SpotterEpisode[]
+  /** PIP-774: published calls the logger took back (no longer true); never played. */
+  spotterWithdrawn?: string[]
 }
 
 export interface SpotterEpisode {

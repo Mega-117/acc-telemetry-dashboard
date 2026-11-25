@@ -7,7 +7,7 @@ import {
   spotterClipPath,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
-import { normalizeSpotterEpisodes } from '../../app/services/sim/acc/fastStateAdapter'
+import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn } from '../../app/services/sim/acc/fastStateAdapter'
 import spotterRadio from '../../app/config/spotterRadio.json'
 import { voiceScript } from '../../app/config/voiceScript'
 
@@ -17,7 +17,7 @@ const wire = (overrides: Record<string, unknown> = {}) => ({
   reason: 'race', priority: 4, session: 'race', at: 1003, ttl_s: 8, lap: 4, spline: 0.4, ...overrides,
 })
 const episodes = (...items: Record<string, unknown>[]) => normalizeSpotterEpisodes({ episodes: items })
-const context = { enabledModes: ['qualify', 'race'] as Array<'qualify' | 'race'>, canRun: true, nowSec: 1004 }
+const context = { enabled: true, canRun: true, nowSec: 1004 }
 
 describe('spotter radio, audio side (PIP-774)', () => {
   it('a race call becomes one Sara clip per part, in order, then never again', () => {
@@ -34,10 +34,10 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(spotterClipPath('pressureLossRR')).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
   })
 
-  it('a session switched off is the mute: recorded, nothing queued, not replayed when switched on', () => {
+  it('the Spotter beta switch off is the mute: recorded, nothing queued, not replayed when switched on', () => {
     const state = createSpotterVoiceState(null)
     const [muted] = decideSpotterEpisodes(state, episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })),
-      { ...context, enabledModes: ['race'] })
+      { ...context, enabled: false })
     expect(muted).toMatchObject({ outcome: 'muted', cues: [] })
     expect(decideSpotterEpisodes(state, episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })), context)).toEqual([])
   })
@@ -76,6 +76,11 @@ describe('spotter radio, audio side (PIP-774)', () => {
     wire({ id: '' }), wire({ id: 'x'.repeat(97) }), null, 'text',
   ])('drops a malformed call instead of guessing: %j', item => {
     expect(normalizeSpotterEpisodes({ episodes: [item] })).toEqual([])
+  })
+
+  it('withdrawn ids come through as plain strings only', () => {
+    expect(normalizeSpotterWithdrawn({ withdrawn: ['spotter-a-1', 7, '', 'x'.repeat(97), 'spotter-a-2'] })).toEqual(['spotter-a-1', 'spotter-a-2'])
+    expect(normalizeSpotterWithdrawn(undefined)).toEqual([])
   })
 
   it('the catalogue writes numbers as Italian words with the right article', () => {

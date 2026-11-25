@@ -40,6 +40,8 @@ export default {
       referencesAria: 'Lap references',
       pressuresAria: 'Pressure alerts',
       targetAria: 'Target voice',
+      spotter: 'Spotter',
+      spotterAria: 'Spotter beta: Sara radio calls in qualifying and race (Italian)',
     },
     layout: {
       aria: 'Panel layout',

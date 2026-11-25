@@ -1,13 +1,12 @@
 import type { VoiceCue } from '../audio/voicePlaybackQueue'
 import type { SpotterEpisode } from '~/types/liveTelemetry'
-import type { SpotterSessionMode } from './spotterSessionPolicy'
 
 /**
  * PIP-773/774: the audio side of the race and qualifying spotter. The logger's director decides
  * what is said and when (session, phase, priority, a straight to speak on); here each decision is
  * consumed exactly once and becomes one outcome:
  *  - announce: Sara says it, one clip after the other (Italian only for now, user 25/11);
- *  - muted:    the spotter is switched off for this session, the decision is still recorded;
+ *  - muted:    the Spotter beta switch is off, the decision is still recorded;
  *  - silent:   the director said no (e.g. a light knock on a qualifying flying lap);
  *  - expired:  it reached the audio window too late to be useful;
  *  - stale:    already old when the audio window opened (a start, not a fault);
@@ -77,7 +76,7 @@ export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): b
 export function decideSpotterEpisodes(
   state: SpotterVoiceState,
   episodes: SpotterEpisode[] | undefined,
-  context: { enabledModes: SpotterSessionMode[], canRun: boolean, nowSec: number },
+  context: { enabled: boolean, canRun: boolean, nowSec: number },
 ): SpotterDecision[] {
   const decisions: SpotterDecision[] = []
   const firstLook = !state.primed
@@ -89,7 +88,7 @@ export function decideSpotterEpisodes(
     if (episode.decision !== 'announce') outcome = 'silent'
     else if (!context.canRun) outcome = 'off'
     else if (!spotterStillTimely(episode, context.nowSec)) outcome = firstLook ? 'stale' : 'expired'
-    else if (!episode.session || !context.enabledModes.includes(episode.session)) outcome = 'muted'
+    else if (!context.enabled) outcome = 'muted'
     else outcome = 'announce'
     const cues = outcome !== 'announce' ? [] : episode.parts.map((clip, index): VoiceCue => ({
       id: `${episode.id}:${index}`,

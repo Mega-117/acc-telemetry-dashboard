@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Flag, Route, Gauge, Target } from '@lucide/vue'
+import { Flag, Route, Gauge, Target, Radio } from '@lucide/vue'
 import { useI18n } from '~/i18n'
 
 const { t } = useI18n()
@@ -13,12 +13,15 @@ withDefaults(defineProps<{
   extendedControls?: boolean
   /** PIP-533: the session the ON/OFF refers to ("Gara"); null when unknown. */
   sessionLabel?: string | null
-}>(), { extendedControls: true, sessionLabel: null })
+  /** PIP-774: the Spotter beta switch (ACC only); null hides it. Not per session: one switch. */
+  spotter?: boolean | null
+}>(), { extendedControls: true, sessionLabel: null, spotter: null })
 const emit = defineEmits<{
   'toggle-coach': []
   'toggle-references': []
   'toggle-pressure': []
   'toggle-target': []
+  'toggle-spotter': []
 }>()
 </script>
 
@@ -49,6 +52,12 @@ const emit = defineEmits<{
         data-overlay-wheel-action="target-voice" @click="emit('toggle-target')">
         <Target :size="20" aria-hidden="true" /><span>{{ t('quickPanel.voice.target') }}</span>
         <small aria-hidden="true">{{ target ? 'ON' : 'OFF' }}</small>
+      </button>
+      <button v-if="spotter !== null" type="button" role="switch" class="quick-panel-voice-button" :class="{ 'is-on': spotter }"
+        :aria-checked="spotter" :aria-label="t('quickPanel.voice.spotterAria')"
+        data-overlay-wheel-action="spotter-radio" @click="emit('toggle-spotter')">
+        <Radio :size="20" aria-hidden="true" /><span>{{ t('quickPanel.voice.spotter') }}</span>
+        <small aria-hidden="true">{{ spotter ? 'ON' : 'OFF' }}</small>
       </button>
     </div>
   </section>

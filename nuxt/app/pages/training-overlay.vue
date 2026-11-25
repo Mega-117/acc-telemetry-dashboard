@@ -173,6 +173,8 @@ const {
   setLapTimeSessionModes,
   setPressureWarningSessionModes,
   setTargetLapSessionModes,
+  spotterRadioEnabled,
+  setSpotterRadioEnabled,
 } = useSpotterVoiceSettings()
 const { canEnterApp, isSecondaryLocalRuntime, isLocalRuntimeAttested } = useFirebaseAuth()
 const canUseSpotterControls = computed(() => resolveLocalRuntimeCapability({
@@ -1620,7 +1622,7 @@ onBeforeUnmount(() => {
                     <button v-if="usesAccLayout && !isVoiceViewOpen" type="button" class="launcher-tool-button ck-voice-alerts" :title="t('controlK.voiceAlerts')"
                       :aria-label="t('controlK.voiceAlerts')" data-overlay-wheel-action="voice-alerts" @click="openVoiceView">
                       <Volume2 :size="20" aria-hidden="true" /><span>{{ t('controlK.alerts') }}</span>
-                      <small class="quick-action-badge" aria-hidden="true">{{ [coachVoiceOn, referencesVoiceOn, pressureVoiceOn, targetVoiceOn].filter(Boolean).length }}/4</small>
+                      <small class="quick-action-badge" aria-hidden="true">{{ [coachVoiceOn, referencesVoiceOn, pressureVoiceOn, targetVoiceOn, spotterRadioEnabled].filter(Boolean).length }}/5</small>
                     </button>
                     <!-- PIP-556: the same ← as every other view. -->
                     <button v-if="usesAccLayout && isVoiceViewOpen" type="button" class="launcher-tool-button ck-view-close" :title="t('controlK.back')"
@@ -1773,6 +1775,8 @@ onBeforeUnmount(() => {
                       @toggle-references="toggleTrackVoiceReferences"
                       @toggle-pressure="togglePressureAudio"
                       @toggle-target="toggleTargetVoice"
+                      :spotter="usesAccLayout ? (isFullQuickPanelPreview || spotterRadioEnabled) : null"
+                      @toggle-spotter="setSpotterRadioEnabled(!spotterRadioEnabled)"
                     />
                     </div>
                     <div id="quick-panel-pressure-test-feedback" class="quick-panel-pressure-test-feedback" />

@@ -40,6 +40,8 @@ export default {
       referencesAria: 'Riferimenti giro',
       pressuresAria: 'Avvisi pressioni',
       targetAria: 'Voce target',
+      spotter: 'Spotter',
+      spotterAria: 'Spotter beta: avvisi radio di Sara in qualifica e gara',
     },
     layout: {
       aria: 'Disposizione pannello',

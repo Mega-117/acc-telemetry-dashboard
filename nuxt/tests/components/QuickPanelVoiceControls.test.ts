@@ -41,6 +41,28 @@ describe('Ctrl+K voice switches', () => {
     game.value = 'unknown'; await nextTick()
     expect(host.querySelectorAll('button')).toHaveLength(0)
   })
+  it('PIP-774: the Spotter beta switch appears only when given, works even with the session alerts disabled', async () => {
+    const on = ref(false)
+    const toggle = vi.fn(() => { on.value = !on.value })
+    const shown = ref(true)
+    const host = document.createElement('div'); document.body.append(host)
+    app = createApp({ setup: () => () => h(QuickPanelVoiceControls, {
+      coach: false, references: false, pressure: false, target: false, disabled: true,
+      spotter: shown.value ? on.value : null, 'onToggle-spotter': toggle,
+    }) })
+    app.mount(host)
+    const spotter = () => host.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="spotter-radio"]')
+    expect(spotter()!.textContent).toContain('Spotter')
+    expect(spotter()!.getAttribute('aria-label')).toContain('Spotter beta')
+    expect(spotter()!.getAttribute('aria-checked')).toBe('false')
+    expect(spotter()!.disabled).toBe(false)                 // one switch, not tied to the current session
+    spotter()!.click(); await nextTick()
+    expect(toggle).toHaveBeenCalledTimes(1)
+    expect(spotter()!.getAttribute('aria-checked')).toBe('true')
+    expect(spotter()!.textContent).toContain('ON')
+    shown.value = false; await nextTick()
+    expect(spotter()).toBeNull()
+  })
   it('shows real Pitwall states independently of pointer selection, without changing its visible label', async () => {
     let update: (value: { state: string; available: boolean; roomId: null; reason: null }) => void = () => {}
     const host = document.createElement('div'); document.body.append(host)

@@ -3019,6 +3019,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='references'] { grid-area: 2 / 3 / 3 / 4; }
     [data-overlay-wheel-action='pressure-audio'] { grid-area: 2 / 4 / 3 / 5; }
     [data-overlay-wheel-action='target-voice'] { grid-area: 2 / 5 / 3 / 6; }
+    // PIP-774: the Spotter beta switch takes the fifth cell of the row.
+    [data-overlay-wheel-action='spotter-radio'] { grid-area: 2 / 6 / 3 / 7; }
     .quick-panel-voice-button { display: flex; }
     .ck-status { grid-area: 3 / 1 / 4 / -1; }
   }
@@ -3041,6 +3043,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='pressure-audio'] { order: 4; }
     [data-overlay-wheel-action='references'] { order: 5; }
     [data-overlay-wheel-action='target-voice'] { order: 6; }
+    [data-overlay-wheel-action='spotter-radio'] { order: 6; }
     .quick-panel-notifications-button { order: 7; }
     &.ck--no-track-references [data-overlay-wheel-action='references'],
     &.ck--no-target [data-overlay-wheel-action='target-voice'],

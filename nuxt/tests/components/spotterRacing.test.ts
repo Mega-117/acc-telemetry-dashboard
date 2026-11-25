@@ -16,7 +16,6 @@ vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPubli
 vi.mock('~/composables/useSpotterVoiceSettings', () => ({
   // 06/11 switch: on here so the coach row keeps its tests; the last test turns it off.
   get ADAPTIVE_COACH_AVAILABLE() { return fake.coachOn },
-  SPOTTER_RADIO_MODES: ['qualify', 'race'],
   useSpotterVoiceSettings: () => fake.settings,
   spotterVoiceOptions: [{ id: 'if_sara', label: 'Sara' }, { id: 'im_nicola', label: 'Nicola' }],
 }))
@@ -32,8 +31,8 @@ beforeEach(() => {
   fake.settings = { selectedVoice: ref('if_sara'), voiceLabel: ref('Sara'), adaptiveCoachMode: ref('focus') }
   for (const name of ['referencesEnabled', 'coachEnabled', 'adaptiveCoachEnabled', 'pressureWarningsEnabled']) fake.settings[name] = ref(true)
   for (const name of ['referenceSessionModes', 'adaptiveCoachSessionModes', 'lapTimeSessionModes', 'pressureWarningSessionModes', 'targetLapSessionModes']) fake.settings[name] = ref(['practice'])
-  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes', 'setSpotterSessionModes']) fake.settings[name] = vi.fn()
-  fake.settings.spotterSessionModes = ref(['qualify', 'race'])
+  for (const name of ['toggleReferences', 'toggleCoach', 'toggleAdaptiveCoach', 'togglePressureWarnings', 'selectVoice', 'setAdaptiveCoachMode', 'setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes', 'setSpotterRadioEnabled']) fake.settings[name] = vi.fn()
+  fake.settings.spotterRadioEnabled = ref(false)
 })
 afterEach(() => { wrapper?.unmount(); vi.unstubAllGlobals() })
 
@@ -63,20 +62,19 @@ describe('Spotter racing controls', () => {
   it('PIP-533: sessions only (no global switch), target included, voice and coach mode wired', async () => {
     wrapper = mount(Spotter, { global: { components: { UiRacingSwitch: RacingSwitch }, stubs: { LayoutPageContainer: { template: '<main><slot /></main>' }, NuxtLink: { template: '<a><slot /></a>' } } } })
     await flushPromises()
-    expect(wrapper.findAll('.features [role="switch"]')).toHaveLength(0)
+    // PIP-774: the only switch of the alerts is Spotter beta (one on/off, no session list).
+    const switches = wrapper.findAll('.features [role="switch"]')
+    expect(switches).toHaveLength(1)
+    expect(switches[0]!.attributes('aria-label')).toBe('Spotter beta')
+    expect(switches[0]!.attributes('aria-checked')).toBe('false')
+    await switches[0]!.trigger('click')
+    expect(fake.settings.setSpotterRadioEnabled).toHaveBeenCalledWith(true)
     const groups = wrapper.findAll('.session-mode-picker')
+    expect(groups).toHaveLength(5)
     for (const [index, handler] of ['setReferenceSessionModes', 'setAdaptiveCoachSessionModes', 'setLapTimeSessionModes', 'setPressureWarningSessionModes', 'setTargetLapSessionModes'].entries()) {
       await groups[index]!.findAll('button')[1]!.trigger('click')
       expect(fake.settings[handler]).toHaveBeenCalledWith(['practice', 'qualify'])
     }
-    // PIP-774: the spotter works in qualifying and race; practice cannot be switched on; each session is its mute.
-    const radio = groups[5]!.findAll('button')
-    expect(radio.map(button => button.attributes('disabled') !== undefined)).toEqual([true, false, false])
-    expect(radio.map(button => button.attributes('aria-pressed'))).toEqual(['false', 'true', 'true'])
-    await radio[0]!.trigger('click')
-    expect(fake.settings.setSpotterSessionModes).not.toHaveBeenCalled()
-    await radio[2]!.trigger('click')
-    expect(fake.settings.setSpotterSessionModes).toHaveBeenCalledWith(['qualify'])
     await wrapper.findAll('.voice-card')[1]!.trigger('click')
     expect(fake.settings.selectVoice).toHaveBeenCalledWith('im_nicola')
     await wrapper.get('select[aria-label="Modalità feedback coach"]').setValue('all')

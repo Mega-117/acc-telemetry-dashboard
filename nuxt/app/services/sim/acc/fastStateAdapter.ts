@@ -298,6 +298,7 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     trackReferencesEligible: state.track_references_eligible === true,
     tyres,
     spotterEpisodes: normalizeSpotterEpisodes(state.spotter),
+    spotterWithdrawn: normalizeSpotterWithdrawn(state.spotter),
   }
 }
 
@@ -306,6 +307,11 @@ const SPOTTER_CLIPS = new Set([
   ...Object.keys(spotterRadio.clips),
   ...['FL', 'FR', 'RL', 'RR', 'Left', 'Right'].map(side => `pressureLoss${side}`),
 ])
+
+export function normalizeSpotterWithdrawn(raw: unknown): string[] {
+  const list = raw && typeof raw === 'object' ? (raw as { withdrawn?: unknown }).withdrawn : undefined
+  return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96).slice(-24) : []
+}
 
 /** PIP-774: only well-formed calls reach the audio runtime; anything odd is dropped, never guessed. */
 export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
