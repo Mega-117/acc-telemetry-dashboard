@@ -261,7 +261,10 @@ export interface SpotterEpisode {
   at: number | null
   /** How long after `at` it is still worth saying. */
   ttlS: number | null
-  session: 'race' | 'qualify' | null
+  /** practice: only hazard_ahead (PIP-776). */
+  session: 'race' | 'qualify' | 'practice' | null
   decision: 'announce' | 'silent'
   reason: string
+  /** PIP-776: urgent (grave damage, a stopped car within 300 m, the pit exit): it cuts in on whatever plays. */
+  immediate?: boolean
 }

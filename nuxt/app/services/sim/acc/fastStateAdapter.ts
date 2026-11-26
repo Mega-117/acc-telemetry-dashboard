@@ -324,11 +324,14 @@ export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
     const parts = item.parts.filter((part): part is string => typeof part === 'string' && SPOTTER_CLIPS.has(part))
     if (!parts.length || parts.length > 6 || parts.length !== item.parts.length) return []
     if (item.decision !== 'announce' && item.decision !== 'silent') return []
-    const session = item.session === 'race' || item.session === 'qualify' ? item.session : null
-    if (item.decision === 'announce' && !session) return []        // only a race or a qualifying speaks
+    // A race or a qualifying speaks; in practice only a stopped or slow car ahead (PIP-776, user 26/11).
+    const practiceHazard = item.session === 'practice' && item.kind === 'hazard_ahead'
+    const session = item.session === 'race' || item.session === 'qualify' ? item.session : practiceHazard ? 'practice' : null
+    if (item.decision === 'announce' && !session) return []
     return [{
       id: item.id, kind: typeof item.kind === 'string' ? item.kind.slice(0, 40) : 'unknown', parts,
       at: toNumber(item.at), ttlS: toNumber(item.ttl_s), session, decision: item.decision,
+      immediate: item.immediate === true,
       reason: typeof item.reason === 'string' ? item.reason.slice(0, 40) : '',
     }]
   })

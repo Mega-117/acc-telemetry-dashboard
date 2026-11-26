@@ -5,6 +5,7 @@ import {
   createSpotterVoiceState,
   decideSpotterEpisodes,
   spotterClipPath,
+  spotterCutsIn,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
 import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn } from '../../app/services/sim/acc/fastStateAdapter'
@@ -68,6 +69,23 @@ describe('spotter radio, audio side (PIP-774)', () => {
     const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value) } }
     expect(decideSpotterEpisodes(createSpotterVoiceState(storage), episodes(wire()), context)[0]!.outcome).toBe('announce')
     expect(decideSpotterEpisodes(createSpotterVoiceState(storage), episodes(wire()), context)).toEqual([])
+  })
+
+  it('an urgent call cuts in on the radio, an ordinary one waits its turn (PIP-776)', () => {
+    const [urgent] = episodes(wire({ kind: 'hazard_ahead', parts: ['spAutoFermaA', 'spMetri200'], immediate: true }))
+    const [far] = episodes(wire({ kind: 'hazard_ahead', parts: ['spAutoFermaA', 'spMetri500'] }))
+    const [grave] = episodes(wire({ kind: 'damage_grave', parts: ['spDannoGrave'] }))
+    expect([urgent, far, grave].map(item => spotterCutsIn(item!))).toEqual([true, false, true])
+    expect(episodes(wire({ immediate: 'yes' }))[0]!.immediate).toBe(false)
+  })
+
+  it('in practice only a stopped or slow car ahead is spoken (PIP-776)', () => {
+    const hazard = wire({ session: 'practice', kind: 'hazard_ahead', parts: ['spAutoFermaA', 'spMetri300', 'spLatoDestro'] })
+    const [decision] = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(hazard), context)
+    expect(decision!.outcome).toBe('announce')
+    expect(decision!.cues.map(cue => cue.scenarioId)).toEqual(['spAutoFermaA', 'spMetri300', 'spLatoDestro'])
+    expect(decision!.cues.every(cue => existsSync(resolve(__dirname, '../../public', cue.path.slice(1))))).toBe(true)
+    expect(episodes(wire({ session: 'practice', kind: 'rival_change' }))).toEqual([])
   })
 
   it.each([

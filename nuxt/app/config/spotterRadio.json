@@ -68,6 +68,14 @@
   "spEPiuForteNel": "è più forte nel",
   "spAutoLente": "auto lente davanti. prendi spazio.",
   "spSpazioBuono": "spazio buono. puoi lanciarti.",
+  "spAutoFermaA": "auto ferma a",
+  "spAutoLentaA": "auto lenta a",
+  "spLatoSinistro": "sul lato sinistro.",
+  "spLatoDestro": "sul lato destro.",
+  "spInMezzo": "in mezzo alla pista.",
+  "spFuoriPista": "fuori pista.",
+  "spUscitaLibera": "uscita box, pista libera.",
+  "spUscitaAutoInArrivo": "uscita box, auto in arrivo.",
   "spNum1": "l'uno",
   "spNum2": "il due",
   "spNum3": "il tre",
@@ -2010,6 +2018,11 @@
   "spGradi67": "sessantasette gradi.",
   "spGradi68": "sessantotto gradi.",
   "spGradi69": "sessantanove gradi.",
-  "spGradi70": "settanta gradi."
+  "spGradi70": "settanta gradi.",
+  "spMetri100": "cento metri,",
+  "spMetri200": "duecento metri,",
+  "spMetri300": "trecento metri,",
+  "spMetri400": "quattrocento metri,",
+  "spMetri500": "cinquecento metri,"
  }
 }

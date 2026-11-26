@@ -73,6 +73,12 @@ export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): b
   return age !== null && age >= -5 && age <= (episode.ttlS ?? DEFAULT_TTL_S) + SPOTTER_PLAY_SLACK_S
 }
 
+/** Grave damage and every urgent call of the director (a stopped car within 300 m, the pit exit - PIP-776)
+ * stop whatever voice is playing or waiting, as a race engineer cuts in on the radio. */
+export function spotterCutsIn(episode: SpotterEpisode): boolean {
+  return episode.kind === 'damage_grave' || episode.immediate === true
+}
+
 export function decideSpotterEpisodes(
   state: SpotterVoiceState,
   episodes: SpotterEpisode[] | undefined,

@@ -48,7 +48,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
 
 definePageMeta({ layout: false })
 
@@ -419,7 +419,10 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     })
     // Grave damage is said at once (contract): whatever voice is playing or waiting (a lap time,
     // a reference) is stopped, as a race engineer cuts in on the radio (Codex 25/11).
-    if (decision.cues.length && episode.kind === 'damage_grave') voiceQueue.cancelAll('spotter_grave_damage')
+    // PIP-776: the same for every urgent call (a stopped car within 300 m, the pit exit - Codex 26/11).
+    if (decision.cues.length && spotterCutsIn(episode)) {
+      voiceQueue.cancelAll(episode.kind === 'damage_grave' ? 'spotter_grave_damage' : `spotter_${episode.kind}`)
+    }
     // Switched off, logged out, too old by now, or gone with what it was about (new set, new
     // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
     for (const cue of decision.cues) {
