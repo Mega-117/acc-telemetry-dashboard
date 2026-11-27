@@ -6,9 +6,16 @@ import { computed, ref } from 'vue'
 import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import { ductText, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
+interface GridApplyResult {
+  ok?: boolean
+  reason?: string
+  pressures?: { ok?: boolean, reason?: string }
+  fuel?: { ok?: boolean, reason?: string }
+}
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
+  engineerApplyGrid?: (request: { proposalId: string }) => Promise<GridApplyResult | undefined>
 }
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
@@ -27,6 +34,25 @@ async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: bool
   }
   const r = await props.api?.engineerSetRules?.(rules)
   outcome.value = r?.ok ? null : { text: r?.reason || 'Regole non salvate.', tone: 'error' }
+}
+
+// Pressures and fuel are written by the app; compound and ducts are still set by hand (path in the game
+// to be verified), so the outcome always names them.
+async function applyGrid() {
+  if (!grid.value || busy.value) return
+  busy.value = true
+  outcome.value = null
+  try {
+    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id })
+    const manual = `Mescola ${compoundText(grid.value.compound).toLowerCase()} e condotti: impostali a mano.`
+    if (r?.ok) outcome.value = { text: `Pressioni e benzina impostate e rilette. ${manual}`, tone: 'ok' }
+    else outcome.value = { text: [r?.reason, r?.pressures?.ok === false ? r.pressures.reason : null,
+      r?.pressures?.ok && r?.fuel?.ok === false ? `Benzina: ${r.fuel.reason}` : null].filter(Boolean).join(' ') || 'Setup non impostato.', tone: 'error' }
+  } catch (error: unknown) {
+    outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
+  } finally {
+    busy.value = false
+  }
 }
 
 async function applyStop(withTyres: boolean | null) {
@@ -85,7 +111,10 @@ async function applyStop(withTyres: boolean | null) {
         <button type="button" :class="{ on: engineer?.tyreChangeRequired === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
         <button type="button" :class="{ on: engineer?.tyreChangeRequired === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
-      <p class="engineer__note">Impostazione automatica nel setup: in arrivo. Per ora imposta questi valori a mano.</p>
+      <div class="engineer__actions">
+        <button type="button" :disabled="busy" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>
+      </div>
+      <p class="engineer__note">Imposta pressioni e benzina dal menu pausa, in griglia o ai box. Mescola e condotti per ora a mano.</p>
     </div>
 
     <div v-if="stop" class="engineer__card" :class="{ 'engineer__card--urgent': stop.rientra }">
