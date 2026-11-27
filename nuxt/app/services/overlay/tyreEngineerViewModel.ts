@@ -135,26 +135,30 @@ export function hotText(hot: readonly number[] | null | undefined): string {
 export interface GridApplyResult {
   ok?: boolean
   reason?: string
+  compound?: { from?: string, to?: string } | null
+  ducts?: { ok?: boolean, after?: { rear?: number, front?: number } } | null
   pressures?: { ok?: boolean, reason?: string }
   fuel?: { ok?: boolean, reason?: string }
 }
 
 /**
- * What the driver reads after "Imposta nel setup". Compound and ducts are still set by hand, so they are
- * always named. In-game 27/11 (practice, no race length): pressures written and fuel not computable is a
- * success that says what is left to do, not a red failure that hides the pressures.
+ * What the driver reads after "Imposta nel setup": what was written and read back (compound, ducts,
+ * pressures, fuel) and what is left to do. In-game 27/11 (practice, no race length): setup written and
+ * fuel not computable is a success that names the fuel, not a red failure that hides the rest.
  */
 export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'>):
   { text: string, tone: 'ok' | 'error' } {
-  const manual = `Mescola ${g.compound === 'WET' ? 'bagnato' : 'asciutto'} e condotti: impostali a mano.`
-  if (r?.ok) return { text: `Pressioni e benzina impostate e rilette. ${manual}`, tone: 'ok' }
+  const parts: string[] = []
+  if (r?.compound?.to) parts.push(`gomme ${r.compound.to === 'WET' ? 'da bagnato' : 'da asciutto'}`)
+  if (r?.ducts?.ok && r.ducts.after) parts.push(`condotti ${r.ducts.after.front ?? '—'} davanti e ${r.ducts.after.rear ?? '—'} dietro`)
+  parts.push('pressioni')
+  const setup = `Impostati e riletti: ${parts.join(', ')}.`
+  if (r?.ok) return { text: `${setup} Benzina impostata.`, tone: 'ok' }
   if (r?.pressures?.ok && g.fuelStartL === null) {
-    return { text: `Pressioni impostate e rilette. Benzina non calcolabile in questa sessione: impostala a mano. ${manual}`, tone: 'ok' }
+    return { text: `${setup} Benzina non calcolabile in questa sessione: impostala a mano.`, tone: 'ok' }
   }
-  const text = [r?.reason, r?.pressures?.ok === false ? r.pressures.reason : null,
-    r?.pressures?.ok && r?.fuel?.ok === false ? `Pressioni impostate e rilette. Benzina: ${r.fuel.reason}` : null]
-    .filter(Boolean).join(' ')
-  return { text: text || 'Setup non impostato.', tone: 'error' }
+  if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} Benzina: ${r.fuel.reason ?? 'non impostata.'}`, tone: 'error' }
+  return { text: r?.reason || r?.pressures?.reason || 'Setup non impostato.', tone: 'error' }
 }
 
 /** Duct change in clicks: "chiudi 2", "apri 1", "invariati". */

@@ -106,7 +106,7 @@ async function applyStop(withTyres: boolean | null) {
       <div class="engineer__actions">
         <button type="button" :disabled="busy" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>
       </div>
-      <p class="engineer__note">Imposta pressioni e benzina dal menu pausa, in griglia o ai box. Mescola e condotti per ora a mano.</p>
+      <p class="engineer__note">Imposta mescola, condotti, pressioni e benzina dal menu pausa, in griglia o ai box.</p>
     </div>
 
     <div v-if="stop" class="engineer__card" :class="{ 'engineer__card--urgent': stop.rientra }">

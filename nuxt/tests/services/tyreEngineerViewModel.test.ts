@@ -76,22 +76,23 @@ describe('hotText (in-game 27/11: wet tyres on a damp track, cold pressures at t
 
 describe('gridApplyOutcome', () => {
   const wet = { compound: 'WET' as const, fuelStartL: null }
-  it('practice without a race length: pressures done is a success that names the fuel (in-game 27/11)', () => {
-    const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'Benzina non calcolabile: impostala a mano.' } }, wet)
-    expect(o.tone).toBe('ok')
-    expect(o.text).toMatch(/^Pressioni impostate e rilette\. Benzina non calcolabile/)
-    expect(o.text).toMatch(/Mescola bagnato e condotti/)
+  it('practice without a race length: setup done is a success that names the fuel (in-game 27/11)', () => {
+    const o = gridApplyOutcome({ ok: false, compound: { from: 'DRY', to: 'WET' }, ducts: { ok: true, after: { rear: 6, front: 6 } },
+      pressures: { ok: true }, fuel: { ok: false, reason: 'Benzina non calcolabile: impostala a mano.' } }, wet)
+    expect(o).toEqual({ tone: 'ok',
+      text: 'Impostati e riletti: gomme da bagnato, condotti 6 davanti e 6 dietro, pressioni. Benzina non calcolabile in questa sessione: impostala a mano.' })
   })
-  it('fuel that was computable but failed stays an error and still says the pressures are done', () => {
+  it('nothing changed but the pressures: only they are named', () => {
+    expect(gridApplyOutcome({ ok: true, compound: null, ducts: null, pressures: { ok: true } }, { compound: 'DRY', fuelStartL: 60 }))
+      .toEqual({ text: 'Impostati e riletti: pressioni. Benzina impostata.', tone: 'ok' })
+  })
+  it('fuel that was computable but failed stays an error and still says the setup is done', () => {
     const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'tasti interrotti' } }, { compound: 'DRY', fuelStartL: 60 })
-    expect(o).toEqual({ text: 'Pressioni impostate e rilette. Benzina: tasti interrotti', tone: 'error' })
+    expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina: tasti interrotti', tone: 'error' })
   })
-  it('pressures failed: their reason, red', () => {
-    expect(gridApplyOutcome({ ok: false, pressures: { ok: false, reason: 'Pressioni lette dopo diverse.' } }, wet))
-      .toEqual({ text: 'Pressioni lette dopo diverse.', tone: 'error' })
-  })
-  it('all done, or no answer at all', () => {
-    expect(gridApplyOutcome({ ok: true }, { compound: 'DRY', fuelStartL: 60 }).tone).toBe('ok')
+  it('setup stopped: the reason, red', () => {
+    expect(gridApplyOutcome({ ok: false, reason: 'Condotti letti dopo diversi. Controlla il setup.', pressures: { ok: false } }, wet))
+      .toEqual({ text: 'Condotti letti dopo diversi. Controlla il setup.', tone: 'error' })
     expect(gridApplyOutcome(undefined, wet)).toEqual({ text: 'Setup non impostato.', tone: 'error' })
   })
 })
