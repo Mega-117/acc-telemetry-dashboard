@@ -26,12 +26,12 @@ const grid = computed(() => props.engineer?.grid ?? null)
 const stop = computed(() => props.engineer?.stop ?? null)
 const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
 
+// Answers kept here as well: two quick clicks must not overwrite each other with the older telemetry (Codex 27/11).
+const answered = ref<{ refuelRequired: boolean | null, tyreChangeRequired: boolean | null }>({ refuelRequired: null, tyreChangeRequired: null })
+const ruleValue = (key: 'refuelRequired' | 'tyreChangeRequired') => answered.value[key] ?? props.engineer?.[key] ?? null
 async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: boolean) {
-  const rules = {
-    refuelRequired: props.engineer?.refuelRequired ?? null,
-    tyreChangeRequired: props.engineer?.tyreChangeRequired ?? null,
-    [key]: value,
-  }
+  const rules = { refuelRequired: ruleValue('refuelRequired'), tyreChangeRequired: ruleValue('tyreChangeRequired'), [key]: value }
+  answered.value = rules
   const r = await props.api?.engineerSetRules?.(rules)
   outcome.value = r?.ok ? null : { text: r?.reason || 'Regole non salvate.', tone: 'error' }
 }
@@ -105,11 +105,11 @@ async function applyStop(withTyres: boolean | null) {
       </dl>
       <div class="engineer__rules">
         <span>Rifornimento obbligatorio?</span>
-        <button type="button" :class="{ on: engineer?.refuelRequired === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
-        <button type="button" :class="{ on: engineer?.refuelRequired === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
+        <button type="button" :class="{ on: ruleValue('refuelRequired') === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
+        <button type="button" :class="{ on: ruleValue('refuelRequired') === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
         <span>Cambio gomme obbligatorio?</span>
-        <button type="button" :class="{ on: engineer?.tyreChangeRequired === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
-        <button type="button" :class="{ on: engineer?.tyreChangeRequired === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
+        <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
+        <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
       <div class="engineer__actions">
         <button type="button" :disabled="busy" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>

@@ -132,5 +132,6 @@ export const STOP_REASON_TEXT: Record<string, string> = {
   compound: 'il grip è cambiato: serve l\'altra mescola',
   mandatory: 'sosta obbligatoria',
   fuel: 'la benzina non basta fino alla fine',
+  tyres: 'i tempi calano: le gomme sono finite',
   planned: 'sosta prevista',
 }
