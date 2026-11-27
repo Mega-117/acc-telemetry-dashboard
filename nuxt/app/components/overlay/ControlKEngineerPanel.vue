@@ -12,6 +12,8 @@ interface EngineerApi {
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string }) => Promise<GridApplyResult | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string } | undefined>
+  engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, pads?: { front?: number, rear?: number } | null } | undefined>
+  engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
 }
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
@@ -49,6 +51,34 @@ async function loadDucts() {
   }
 }
 watch(() => grid.value?.id, loadDucts, { immediate: true })
+
+// PIP-777 (user 27/11): the ducts and pads on the car, without opening the Setup: pads from the telemetry,
+// ducts remembered from every read of the app, or read now by the app (read-only) with one press.
+const known = ref<{ ducts: { front: number, rear: number } | null, pads: { front: number, rear: number } | null }>({ ducts: null, pads: null })
+const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null)
+async function loadKnown() {
+  try {
+    const r = await props.api?.engineerSetupKnown?.()
+    const d = r?.ducts, p = r?.pads
+    known.value = {
+      ducts: int(d?.front) !== null && int(d?.rear) !== null ? { front: d!.front!, rear: d!.rear! } : null,
+      pads: int(p?.front) !== null && int(p?.rear) !== null ? { front: p!.front!, rear: p!.rear! } : null,
+    }
+  } catch { /* shown as unknown */ }
+}
+watch(() => grid.value?.id ?? stop.value?.id, loadKnown, { immediate: true })
+async function readDucts() {
+  if (busy.value) return
+  busy.value = true
+  outcome.value = null
+  try {
+    const r = await props.api?.engineerReadDucts?.()
+    outcome.value = r?.ok ? null : { text: r?.reason || 'Condotti non letti.', tone: 'error' }
+    await loadKnown()
+  } finally {
+    busy.value = false
+  }
+}
 const ductLine = computed(() => (ductAdvice.value ? ductAdviceText(ductAdvice.value) : null))
 
 async function applyGrid() {
@@ -102,6 +132,14 @@ async function applyStop(withTyres: boolean | null) {
             <small v-if="grid.pressures.expectedHot" class="engineer__hot">{{ hotText(grid.pressures.expectedHot) }}</small>
           </dd>
         </template>
+        <dt>Ora sull'auto</dt>
+        <dd>
+          <template v-if="known.ducts">condotti {{ known.ducts.front }} davanti, {{ known.ducts.rear }} dietro</template>
+          <template v-else>condotti non ancora letti
+            <button type="button" class="engineer__inline" data-overlay-wheel-action="engineer-read-ducts" :disabled="busy" @click="readDucts">Leggi</button>
+          </template>
+          <small v-if="known.pads">pastiglie {{ known.pads.front }}/{{ known.pads.rear }}</small>
+        </dd>
         <template v-if="ductLine">
           <dt>Condotti</dt>
           <dd>{{ ductLine.value }} <small class="engineer__why">{{ ductLine.why }}</small></dd>
@@ -175,6 +213,7 @@ async function applyStop(withTyres: boolean | null) {
 .engineer__psi small, .engineer small { opacity: .7; margin-left: 6px; }
 .engineer__psi .engineer__hot { grid-column: 1 / -1; margin-left: 0; white-space: nowrap; }
 .engineer .engineer__why { display: block; margin-left: 0; }
+.engineer__inline { margin-left: 6px; padding: 0 8px; }
 .engineer__rules { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center; }
 .engineer__rules button.on, .engineer__actions button:focus-visible { outline: 2px solid #e5484d; }
 .engineer__actions { display: flex; gap: 8px; }
