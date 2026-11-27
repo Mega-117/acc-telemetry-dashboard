@@ -121,6 +121,42 @@ export function psiText(v: number | null | undefined): string {
   return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1).replace('.', ',') : '—'
 }
 
+/**
+ * Expected hot pressures in one line. When the four wheels land close together it is one value; when they
+ * spread (a cold pressure stopped at the setup minimum, wet tyres on a damp track) it is the real range,
+ * never a value only one wheel reaches.
+ */
+export function hotText(hot: readonly number[] | null | undefined): string {
+  if (!hot || hot.length === 0 || hot.some(v => !Number.isFinite(v))) return ''
+  const lo = Math.min(...hot), hi = Math.max(...hot)
+  return hi - lo < 0.3 ? `a caldo circa ${psiText((lo + hi) / 2)}` : `a caldo ${psiText(lo)}–${psiText(hi)}`
+}
+
+export interface GridApplyResult {
+  ok?: boolean
+  reason?: string
+  pressures?: { ok?: boolean, reason?: string }
+  fuel?: { ok?: boolean, reason?: string }
+}
+
+/**
+ * What the driver reads after "Imposta nel setup". Compound and ducts are still set by hand, so they are
+ * always named. In-game 27/11 (practice, no race length): pressures written and fuel not computable is a
+ * success that says what is left to do, not a red failure that hides the pressures.
+ */
+export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'>):
+  { text: string, tone: 'ok' | 'error' } {
+  const manual = `Mescola ${g.compound === 'WET' ? 'bagnato' : 'asciutto'} e condotti: impostali a mano.`
+  if (r?.ok) return { text: `Pressioni e benzina impostate e rilette. ${manual}`, tone: 'ok' }
+  if (r?.pressures?.ok && g.fuelStartL === null) {
+    return { text: `Pressioni impostate e rilette. Benzina non calcolabile in questa sessione: impostala a mano. ${manual}`, tone: 'ok' }
+  }
+  const text = [r?.reason, r?.pressures?.ok === false ? r.pressures.reason : null,
+    r?.pressures?.ok && r?.fuel?.ok === false ? `Pressioni impostate e rilette. Benzina: ${r.fuel.reason}` : null]
+    .filter(Boolean).join(' ')
+  return { text: text || 'Setup non impostato.', tone: 'error' }
+}
+
 /** Duct change in clicks: "chiudi 2", "apri 1", "invariati". */
 export function ductText(change: number): string {
   if (change < 0) return `chiudi ${-change}`

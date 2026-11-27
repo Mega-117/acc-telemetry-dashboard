@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ductText, normalizeTyreEngineer, psiText } from '~/services/overlay/tyreEngineerViewModel'
+import { ductText, gridApplyOutcome, hotText, normalizeTyreEngineer, psiText } from '~/services/overlay/tyreEngineerViewModel'
 
 // Shape published by logger_core/tyre_engineer/tracker.py (Misano 26/11 replay values).
 const block = {
@@ -58,5 +58,40 @@ describe('formatting', () => {
     expect(ductText(-2)).toBe('chiudi 2')
     expect(ductText(1)).toBe('apri 1')
     expect(ductText(0)).toBe('invariati')
+  })
+})
+
+describe('hotText (in-game 27/11: wet tyres on a damp track, cold pressures at the setup minimum)', () => {
+  it('one value when the four wheels are close', () => {
+    expect(hotText([30.5, 30.6, 30.4, 30.5])).toBe('a caldo circa 30,5')
+  })
+  it('the real range when they spread, never the front-left alone', () => {
+    expect(hotText([30.52, 30.67, 31.92, 31.24])).toBe('a caldo 30,5–31,9')
+  })
+  it('nothing for a missing or broken estimate', () => {
+    expect(hotText(null)).toBe('')
+    expect(hotText([30.5, Number.NaN, 30.5, 30.5])).toBe('')
+  })
+})
+
+describe('gridApplyOutcome', () => {
+  const wet = { compound: 'WET' as const, fuelStartL: null }
+  it('practice without a race length: pressures done is a success that names the fuel (in-game 27/11)', () => {
+    const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'Benzina non calcolabile: impostala a mano.' } }, wet)
+    expect(o.tone).toBe('ok')
+    expect(o.text).toMatch(/^Pressioni impostate e rilette\. Benzina non calcolabile/)
+    expect(o.text).toMatch(/Mescola bagnato e condotti/)
+  })
+  it('fuel that was computable but failed stays an error and still says the pressures are done', () => {
+    const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'tasti interrotti' } }, { compound: 'DRY', fuelStartL: 60 })
+    expect(o).toEqual({ text: 'Pressioni impostate e rilette. Benzina: tasti interrotti', tone: 'error' })
+  })
+  it('pressures failed: their reason, red', () => {
+    expect(gridApplyOutcome({ ok: false, pressures: { ok: false, reason: 'Pressioni lette dopo diverse.' } }, wet))
+      .toEqual({ text: 'Pressioni lette dopo diverse.', tone: 'error' })
+  })
+  it('all done, or no answer at all', () => {
+    expect(gridApplyOutcome({ ok: true }, { compound: 'DRY', fuelStartL: 60 }).tone).toBe('ok')
+    expect(gridApplyOutcome(undefined, wet)).toEqual({ text: 'Setup non impostato.', tone: 'error' })
   })
 })

@@ -4,14 +4,9 @@
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
 import { computed, ref } from 'vue'
 import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
-import { ductText, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
+import { ductText, gridApplyOutcome, hotText, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
-interface GridApplyResult {
-  ok?: boolean
-  reason?: string
-  pressures?: { ok?: boolean, reason?: string }
-  fuel?: { ok?: boolean, reason?: string }
-}
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
@@ -44,10 +39,7 @@ async function applyGrid() {
   outcome.value = null
   try {
     const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id })
-    const manual = `Mescola ${compoundText(grid.value.compound).toLowerCase()} e condotti: impostali a mano.`
-    if (r?.ok) outcome.value = { text: `Pressioni e benzina impostate e rilette. ${manual}`, tone: 'ok' }
-    else outcome.value = { text: [r?.reason, r?.pressures?.ok === false ? r.pressures.reason : null,
-      r?.pressures?.ok && r?.fuel?.ok === false ? `Benzina: ${r.fuel.reason}` : null].filter(Boolean).join(' ') || 'Setup non impostato.', tone: 'error' }
+    outcome.value = gridApplyOutcome(r, grid.value)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
   } finally {
@@ -89,7 +81,7 @@ async function applyStop(withTyres: boolean | null) {
           <dd class="engineer__psi">
             <span>{{ psiText(grid.pressures.cold[0]) }}</span><span>{{ psiText(grid.pressures.cold[1]) }}</span>
             <span>{{ psiText(grid.pressures.cold[2]) }}</span><span>{{ psiText(grid.pressures.cold[3]) }}</span>
-            <small v-if="grid.pressures.expectedHot">a caldo circa {{ psiText(grid.pressures.expectedHot[0]) }}</small>
+            <small v-if="grid.pressures.expectedHot" class="engineer__hot">{{ hotText(grid.pressures.expectedHot) }}</small>
           </dd>
         </template>
         <template v-if="grid.ducts">
@@ -99,7 +91,7 @@ async function applyStop(withTyres: boolean | null) {
         <dt>Benzina</dt>
         <dd>
           {{ grid.fuelStartL !== null ? `${grid.fuelStartL} L` : '—' }}
-          <small v-if="grid.fuelLaps !== null">{{ grid.fuelLaps }} giri{{ grid.fuelCappedByTank ? ', serbatoio pieno' : '' }}</small>
+          <small v-if="grid.fuelStartL !== null && grid.fuelLaps !== null">{{ grid.fuelLaps }} giri{{ grid.fuelCappedByTank ? ', serbatoio pieno' : '' }}</small>
         </dd>
         <dt>Soste</dt><dd>{{ grid.stops === null ? 'non indicate dal gioco' : grid.stops === 0 ? 'nessuna obbligatoria' : `${grid.stops} obbligatorie` }}</dd>
       </dl>
@@ -159,6 +151,7 @@ async function applyStop(withTyres: boolean | null) {
 .engineer dd { margin: 0; }
 .engineer__psi { display: inline-grid; grid-template-columns: repeat(2, 3.2em); gap: 2px 8px; font-variant-numeric: tabular-nums; }
 .engineer__psi small, .engineer small { opacity: .7; margin-left: 6px; }
+.engineer__psi .engineer__hot { grid-column: 1 / -1; margin-left: 0; white-space: nowrap; }
 .engineer__rules { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center; }
 .engineer__rules button.on, .engineer__actions button:focus-visible { outline: 2px solid #e5484d; }
 .engineer__actions { display: flex; gap: 8px; }
