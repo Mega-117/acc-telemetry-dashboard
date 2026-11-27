@@ -1,0 +1,136 @@
+// PIP-777: the logger's tyre engineer block (fast_state.tyre_engineer) for the Ctrl+K "Proposta" view.
+// The logger decides; this only checks the shape and formats. Anything malformed becomes null.
+
+export type EngineerCompound = 'DRY' | 'WET'
+
+export interface EngineerPressures {
+  cold: [number, number, number, number]
+  expectedHot: [number, number, number, number] | null
+  confidence: string
+}
+
+export interface EngineerGridProposal {
+  id: string
+  compound: EngineerCompound
+  pressures: EngineerPressures | null
+  ducts: { front: number, rear: number, reason: string, confidence: string } | null
+  fuelStartL: number | null
+  fuelLaps: number | null
+  fuelCappedByTank: boolean
+  stops: number | null
+  rulesKnown: boolean
+  forecast: 'rain-increasing' | 'rain-decreasing' | null
+}
+
+export interface EngineerStopProposal {
+  id: string
+  reason: string
+  compound: EngineerCompound
+  tyres: boolean
+  tyresRequired: boolean
+  pressures: EngineerPressures | null
+  fuelAddL: number | null
+  repair: boolean
+  rientra: boolean
+  optionalTyreExtraS: number | null
+}
+
+export interface TyreEngineerViewModel {
+  grid: EngineerGridProposal | null
+  stop: EngineerStopProposal | null
+  refuelRequired: boolean | null
+  tyreChangeRequired: boolean | null
+  stintMinutes: number | null
+}
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null)
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null)
+const compound = (v: unknown): EngineerCompound | null => (v === 'DRY' || v === 'WET' ? v : null)
+
+function four(v: unknown): [number, number, number, number] | null {
+  if (!Array.isArray(v) || v.length !== 4) return null
+  const out = v.map(num)
+  return out.every(x => x !== null) ? out as [number, number, number, number] : null
+}
+
+function pressures(raw: unknown): EngineerPressures | null {
+  const p = obj(raw)
+  const cold = four(p?.cold)
+  if (!p || !cold) return null
+  return { cold, expectedHot: four(p.expected_hot), confidence: typeof p.confidence === 'string' ? p.confidence : 'none' }
+}
+
+function grid(raw: unknown): EngineerGridProposal | null {
+  const g = obj(raw)
+  const c = compound(g?.compound)
+  if (!g || g.status !== 'ready' || typeof g.id !== 'string' || !c) return null
+  const d = obj(g.ducts)
+  const f = obj(g.fuel)
+  return {
+    id: g.id,
+    compound: c,
+    pressures: pressures(g.pressures),
+    ducts: d && num(d.front) !== null && num(d.rear) !== null
+      ? { front: d.front as number, rear: d.rear as number, reason: String(d.reason ?? ''), confidence: String(d.confidence ?? 'low') }
+      : null,
+    fuelStartL: num(f?.start_l),
+    fuelLaps: num(f?.laps_left),
+    fuelCappedByTank: f?.capped_by_tank === true,
+    stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
+    rulesKnown: g.rules_known === true,
+    forecast: g.forecast === 'rain-increasing' || g.forecast === 'rain-decreasing' ? g.forecast : null,
+  }
+}
+
+function stop(raw: unknown): EngineerStopProposal | null {
+  const s = obj(raw)
+  const c = compound(s?.compound)
+  if (!s || s.status !== 'ready' || typeof s.id !== 'string' || !c) return null
+  const options = Array.isArray(s.options) ? s.options.map(obj) : []
+  const withTyres = options.find(o => o?.tyres === true)
+  return {
+    id: s.id,
+    reason: String(s.reason ?? ''),
+    compound: c,
+    tyres: s.tyres === true,
+    tyresRequired: s.tyres_required === true,
+    pressures: pressures(s.pressures),
+    fuelAddL: num(s.fuel_add_l),
+    repair: s.repair === true,
+    rientra: s.rientra === true,
+    optionalTyreExtraS: s.tyres_required === true ? null : num(withTyres?.extra_s),
+  }
+}
+
+export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | null {
+  const e = obj(raw)
+  if (!e) return null
+  const rules = obj(e.rules)
+  return {
+    grid: grid(e.grid),
+    stop: stop(e.stop),
+    refuelRequired: bool(rules?.refuel_required),
+    tyreChangeRequired: bool(rules?.tyre_change_required),
+    stintMinutes: num(e.stint_minutes),
+  }
+}
+
+/** 29.3 -> "29,3" (Italian decimal comma, one decimal as ACC shows it). */
+export function psiText(v: number | null | undefined): string {
+  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1).replace('.', ',') : '—'
+}
+
+/** Duct change in clicks: "chiudi 2", "apri 1", "invariati". */
+export function ductText(change: number): string {
+  if (change < 0) return `chiudi ${-change}`
+  if (change > 0) return `apri ${change}`
+  return 'invariati'
+}
+
+export const STOP_REASON_TEXT: Record<string, string> = {
+  compound: 'il grip è cambiato: serve l\'altra mescola',
+  mandatory: 'sosta obbligatoria',
+  fuel: 'la benzina non basta fino alla fine',
+  planned: 'sosta prevista',
+}

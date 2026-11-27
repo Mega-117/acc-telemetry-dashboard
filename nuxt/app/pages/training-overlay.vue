@@ -40,6 +40,7 @@ import {
 } from '~/composables/useOverlaySettings'
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, X, Volume2 } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
+import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
 import { useQuickCountdown } from '~/composables/useQuickCountdown'
 import QuickPanelVoiceControls from '~/components/overlay/QuickPanelVoiceControls.vue'
@@ -150,7 +151,7 @@ const isFullQuickPanelPreview = computed(() => showQuickPanelDevTools && preview
 // The development preview shows the same full ACC set.
 const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value)
 const isHorizontalQuickPanel = computed(() => phase.value === 'launcher' && !usesAccLayout.value
-  && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value
+  && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value
   && quickPanelLayout.value === 'horizontal')
 const remainingMs = ref(0)
 const isElectronRuntime = ref(false)
@@ -330,6 +331,10 @@ watch(notificationsBody, (body) => {
 onBeforeUnmount(() => notificationObserver?.disconnect())
 const fuelStintMinutes = ref(10)
 function closeFuelSetup() { isFuelSetupOpen.value = false; void nextTick(() => actionSelection.select('fuel')) }
+// PIP-777: the engineer's proposal view, opened like the fuel editor.
+const isEngineerOpen = ref(false)
+function openEngineer() { isEngineerOpen.value = true; void nextTick(() => actionSelection.select('engineer-close')) }
+function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
 // PIP-526: the minutes editor opens on "+", never on "Torna al pannello".
 function openFuelSetup() { isFuelSetupOpen.value = true; void nextTick(() => actionSelection.select(usesAccLayout.value ? 'fuel-minutes' : 'fuel-plus')) }
 const isTargetSetupOpen = ref(false)
@@ -591,7 +596,7 @@ function onPressureTestOutcome(message: ControlKStatusMessage | null) {
   showVoicePointNotice(message.text, message.tone === 'error' ? 'error' : 'ok')
   // The driver just asked for it: show the result card at once (the only
   // automatic opening of Notifiche), unless an editor is open.
-  if (usesAccLayout.value && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value) {
+  if (usesAccLayout.value && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value) {
     // After the teleported card is rendered and counted.
     setTimeout(() => { if (notificationCount.value > 0 && !isNotificationsOpen.value) openNotifications() }, 200)
   }
@@ -1142,6 +1147,7 @@ function toggleCoachAudio() {
 }
 
 function returnToMainMenu() {
+  if (isEngineerOpen.value) { closeEngineer(); return }
   if (isFuelSetupOpen.value) { closeFuelSetup(); return }
   if (phase.value !== 'select') return
   closeShortcutStopConfirm()
@@ -1600,7 +1606,7 @@ onBeforeUnmount(() => {
               :class="[
                 'overlay-content',
                 `overlay-content--${overlaySizePreset}`,
-                { 'overlay-content--target': isTargetSetupOpen || isSectorReferenceSetupOpen || isFuelSetupOpen || isQuickTimerOpen,
+                { 'overlay-content--target': isTargetSetupOpen || isSectorReferenceSetupOpen || isFuelSetupOpen || isQuickTimerOpen || isEngineerOpen,
                   'overlay-content--target-lap': isTargetSetupOpen,
                   'overlay-content--horizontal': isHorizontalQuickPanel,
                   'overlay-content--acc': usesAccLayout && phase === 'launcher',
@@ -1609,7 +1615,7 @@ onBeforeUnmount(() => {
             >
 
               <template v-if="phase === 'launcher'">
-                <div v-if="!isTargetSetupOpen && !isSectorReferenceSetupOpen && !isFuelSetupOpen && !isQuickTimerOpen" class="launcher-tools" :class="accLayoutClasses" :aria-label="t('controlK.toolsAria')"
+                <div v-if="!isTargetSetupOpen && !isSectorReferenceSetupOpen && !isFuelSetupOpen && !isQuickTimerOpen && !isEngineerOpen" class="launcher-tools" :class="accLayoutClasses" :aria-label="t('controlK.toolsAria')"
                   @pointerover="updateQuickPanelHint" @pointerleave="hoveredQuickPanelAction = null"
                   @focusin="updateQuickPanelHint" @focusout="hoveredQuickPanelAction = null">
                   <header class="launcher-tools__header">
@@ -1688,6 +1694,12 @@ onBeforeUnmount(() => {
                       data-overlay-wheel-action="pitwall"
                       @focus="selectedWheelActionId = 'pitwall'"
                     />
+                    <!-- PIP-777: the tyre engineer's grid and stop proposals (first demo). -->
+                    <button type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer"
+                      :class="{ 'is-ready': !!(fastState.tyreEngineer?.grid || fastState.tyreEngineer?.stop) }"
+                      title="Proposta: gomme, pressioni, condotti, benzina e soste" @click="openEngineer">
+                      <Flag :size="22" aria-hidden="true" /><span>Proposta</span>
+                    </button>
 
                     </div>
                     <div class="quick-panel-pressure-pair" :aria-label="t('controlK.tyrePressuresAria')">
@@ -1881,6 +1893,7 @@ onBeforeUnmount(() => {
                   @confirm="confirmInfoTarget"
                   @cancel="cancelInfoTargetSetup"
                 />
+                <ControlKEngineerPanel v-else-if="isEngineerOpen" :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @cancel="closeEngineer" />
                 <SetupFuelPanel v-else-if="isFuelSetupOpen && support.quickAutomations" ref="fuelEditor" v-model:minutes="fuelStintMinutes" :api="getOverlayApi()" editor-only @cancel="closeFuelSetup"
                   :number-field="usesAccLayout"
                   @notice="(text, tone) => usesAccLayout && showVoicePointNotice(text, tone)" />

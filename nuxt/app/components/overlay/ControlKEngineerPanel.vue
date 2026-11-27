@@ -1,0 +1,139 @@
+<script setup lang="ts">
+// PIP-777: the tyre engineer's proposals in Ctrl+K (first demo, layout approved by the user 27/11).
+// Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
+// applied to the pit MFD by the id the driver saw (engineer:apply-stop).
+import { computed, ref } from 'vue'
+import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
+import { ductText, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+
+interface EngineerApi {
+  engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
+  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
+}
+const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
+const emit = defineEmits<{ (e: 'cancel'): void }>()
+
+const busy = ref(false)
+const outcome = ref<{ text: string, tone: 'ok' | 'error' } | null>(null)
+const grid = computed(() => props.engineer?.grid ?? null)
+const stop = computed(() => props.engineer?.stop ?? null)
+const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
+
+async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: boolean) {
+  const rules = {
+    refuelRequired: props.engineer?.refuelRequired ?? null,
+    tyreChangeRequired: props.engineer?.tyreChangeRequired ?? null,
+    [key]: value,
+  }
+  const r = await props.api?.engineerSetRules?.(rules)
+  outcome.value = r?.ok ? null : { text: r?.reason || 'Regole non salvate.', tone: 'error' }
+}
+
+async function applyStop(withTyres: boolean | null) {
+  if (!stop.value || busy.value) return
+  busy.value = true
+  outcome.value = null
+  try {
+    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres })
+    const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
+    outcome.value = { text: ok ? 'Sosta impostata nell\'MFD.' : (r?.reason || 'Sosta non impostata.'), tone: ok ? 'ok' : 'error' }
+  } catch (error: unknown) {
+    outcome.value = { text: error instanceof Error && error.message ? error.message : 'Sosta non impostata.', tone: 'error' }
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="engineer" aria-label="Proposta ingegnere gomme">
+    <header class="engineer__head">
+      <strong>Proposta</strong>
+      <button type="button" class="engineer__back" data-overlay-wheel-action="engineer-close" @click="emit('cancel')">Torna al pannello</button>
+    </header>
+
+    <p v-if="!grid && !stop" class="engineer__empty">Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.</p>
+
+    <div v-if="grid" class="engineer__card">
+      <h3>Partenza</h3>
+      <dl>
+        <dt>Mescola</dt><dd><b>{{ compoundText(grid.compound) }}</b></dd>
+        <template v-if="grid.pressures">
+          <dt>Pressioni</dt>
+          <dd class="engineer__psi">
+            <span>{{ psiText(grid.pressures.cold[0]) }}</span><span>{{ psiText(grid.pressures.cold[1]) }}</span>
+            <span>{{ psiText(grid.pressures.cold[2]) }}</span><span>{{ psiText(grid.pressures.cold[3]) }}</span>
+            <small v-if="grid.pressures.expectedHot">a caldo circa {{ psiText(grid.pressures.expectedHot[0]) }}</small>
+          </dd>
+        </template>
+        <template v-if="grid.ducts">
+          <dt>Condotti</dt>
+          <dd>{{ ductText(grid.ducts.front) }} davanti, {{ ductText(grid.ducts.rear) }} dietro <small>stima incerta</small></dd>
+        </template>
+        <dt>Benzina</dt>
+        <dd>
+          {{ grid.fuelStartL !== null ? `${grid.fuelStartL} L` : '—' }}
+          <small v-if="grid.fuelLaps !== null">{{ grid.fuelLaps }} giri{{ grid.fuelCappedByTank ? ', serbatoio pieno' : '' }}</small>
+        </dd>
+        <dt>Soste</dt><dd>{{ grid.stops === null ? 'non indicate dal gioco' : grid.stops === 0 ? 'nessuna obbligatoria' : `${grid.stops} obbligatorie` }}</dd>
+      </dl>
+      <div class="engineer__rules">
+        <span>Rifornimento obbligatorio?</span>
+        <button type="button" :class="{ on: engineer?.refuelRequired === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
+        <button type="button" :class="{ on: engineer?.refuelRequired === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
+        <span>Cambio gomme obbligatorio?</span>
+        <button type="button" :class="{ on: engineer?.tyreChangeRequired === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
+        <button type="button" :class="{ on: engineer?.tyreChangeRequired === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
+      </div>
+      <p class="engineer__note">Impostazione automatica nel setup: in arrivo. Per ora imposta questi valori a mano.</p>
+    </div>
+
+    <div v-if="stop" class="engineer__card" :class="{ 'engineer__card--urgent': stop.rientra }">
+      <h3>{{ stop.rientra ? 'Rientra ai box' : 'Prossima sosta' }}</h3>
+      <p class="engineer__reason">{{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
+      <dl>
+        <template v-if="stop.tyres || stop.optionalTyreExtraS !== null">
+          <dt>Gomme</dt>
+          <dd>
+            <b>{{ compoundText(stop.compound) }}</b>
+            <span v-if="stop.pressures" class="engineer__psi">
+              <span>{{ psiText(stop.pressures.cold[0]) }}</span><span>{{ psiText(stop.pressures.cold[1]) }}</span>
+              <span>{{ psiText(stop.pressures.cold[2]) }}</span><span>{{ psiText(stop.pressures.cold[3]) }}</span>
+            </span>
+          </dd>
+        </template>
+        <dt>Benzina</dt><dd>{{ stop.fuelAddL !== null ? `+${stop.fuelAddL} L` : '—' }}</dd>
+        <dt>Riparazioni</dt><dd>{{ stop.repair ? 'sì' : 'no' }}</dd>
+      </dl>
+      <div class="engineer__actions">
+        <template v-if="!stop.tyresRequired && stop.optionalTyreExtraS !== null">
+          <button type="button" :disabled="busy" data-overlay-wheel-action="engineer-stop-fuel" @click="applyStop(false)">Solo benzina</button>
+          <button type="button" :disabled="busy" data-overlay-wheel-action="engineer-stop-tyres" @click="applyStop(true)">Benzina + gomme <small>+{{ Math.round(stop.optionalTyreExtraS) }} s</small></button>
+        </template>
+        <button v-else type="button" :disabled="busy" data-overlay-wheel-action="engineer-stop-confirm" @click="applyStop(null)">Imposta l'MFD</button>
+      </div>
+    </div>
+
+    <p v-if="engineer?.stintMinutes" class="engineer__note">Con questa benzina lo stint dura circa {{ Math.round(engineer.stintMinutes) }} minuti.</p>
+    <p v-if="outcome" class="engineer__outcome" :class="`engineer__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
+  </section>
+</template>
+
+<style scoped>
+.engineer { display: grid; gap: 10px; font-size: 13px; }
+.engineer__head { display: flex; justify-content: space-between; align-items: center; }
+.engineer__card { border: 1px solid rgba(255, 255, 255, .12); border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; }
+.engineer__card--urgent { border-color: #e5484d; }
+.engineer__card h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.engineer dl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; margin: 0; }
+.engineer dt { opacity: .7; }
+.engineer dd { margin: 0; }
+.engineer__psi { display: inline-grid; grid-template-columns: repeat(2, 3.2em); gap: 2px 8px; font-variant-numeric: tabular-nums; }
+.engineer__psi small, .engineer small { opacity: .7; margin-left: 6px; }
+.engineer__rules { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center; }
+.engineer__rules button.on, .engineer__actions button:focus-visible { outline: 2px solid #e5484d; }
+.engineer__actions { display: flex; gap: 8px; }
+.engineer__note, .engineer__empty, .engineer__reason { margin: 0; opacity: .75; }
+.engineer__outcome--error { color: #ff8b8b; }
+.engineer__outcome--ok { color: #7ee2a8; }
+</style>

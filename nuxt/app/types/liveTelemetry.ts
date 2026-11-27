@@ -1,6 +1,7 @@
 import type { CommonLive } from '~/services/telemetry/commonLive'
 import type { TrackReferencePhase } from '~/services/spotter/trackVoiceReferences'
 import type { TyreSetupViewModel } from '~/services/overlay/tyreSetupViewModel'
+import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 
 export interface LiveLapState {
   /** Accepted local-driver laps; live/observed car counters are separate. */
@@ -250,6 +251,8 @@ export interface FastOverlayState {
   spotterEpisodes?: SpotterEpisode[]
   /** PIP-774: published calls the logger took back (no longer true); never played. */
   spotterWithdrawn?: string[]
+  /** PIP-777: the tyre and strategy engineer's grid and stop proposals. */
+  tyreEngineer?: TyreEngineerViewModel | null
 }
 
 export interface SpotterEpisode {

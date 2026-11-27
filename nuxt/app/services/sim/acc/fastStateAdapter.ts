@@ -2,6 +2,7 @@
 import type { TrackReferencePhase } from '~/services/spotter/trackVoiceReferences'
 import { normalizeSectorHud } from '~/composables/useLiveStatePoller'
 import { normalizeTyreSetupViewModel } from '~/services/overlay/tyreSetupViewModel'
+import { normalizeTyreEngineer } from '~/services/overlay/tyreEngineerViewModel'
 import { EMPTY_FAST_STATE } from '~/services/telemetry/emptyFastState'
 import { commonValue, type CommonLive } from '~/services/telemetry/commonLive'
 import type { FastStateSlipBand, FastStateSlipState, FastStateTyre, FastStateLapPressureAverage, FastStateContext, FastStateLocalDriver, FastStateInfo, FastStateDamageBodyZone, FastStateDamageSuspensionCorner, FastStateDamage, FastStatePitConfidence, FastStatePitPrediction, FastOverlayState, SpotterEpisode } from '~/types/liveTelemetry'
@@ -299,6 +300,7 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     tyres,
     spotterEpisodes: normalizeSpotterEpisodes(state.spotter),
     spotterWithdrawn: normalizeSpotterWithdrawn(state.spotter),
+    tyreEngineer: normalizeTyreEngineer(state.tyre_engineer),
   }
 }
 
