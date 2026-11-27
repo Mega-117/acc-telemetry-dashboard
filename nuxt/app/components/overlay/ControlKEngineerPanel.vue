@@ -40,7 +40,7 @@ const ductNote = ref<string | null>(null)
 async function loadDucts() {
   ductAdvice.value = null
   ductNote.value = null
-  if (!grid.value || grid.value.compound !== 'DRY' || !props.api?.engineerDucts) return
+  if (!grid.value || !props.api?.engineerDucts) return
   ductNote.value = 'Calcolo i condotti…'
   try {
     const r = await props.api.engineerDucts()
