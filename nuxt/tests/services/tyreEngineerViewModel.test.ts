@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ductText, gridApplyOutcome, hotText, normalizeTyreEngineer, psiText } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeDuctAdvice, normalizeTyreEngineer, psiText } from '~/services/overlay/tyreEngineerViewModel'
 
 // Shape published by logger_core/tyre_engineer/tracker.py (Misano 26/11 replay values).
 const block = {
@@ -71,6 +71,27 @@ describe('hotText (in-game 27/11: wet tyres on a damp track, cold pressures at t
   it('nothing for a missing or broken estimate', () => {
     expect(hotText(null)).toBe('')
     expect(hotText([30.5, Number.NaN, 30.5, 30.5])).toBe('')
+  })
+})
+
+describe('brake-duct advice (duct_advisor.py)', () => {
+  const raw = { front: { duct: 3, reason: 'cold-tyres', brake_mean: 527.4, core: 48.3 },
+    rear: { duct: 3, reason: 'cold-tyres', brake_mean: 538, core: 51 }, warnings: ['Acqua in pista stimata dalla fascia di grip del gioco.', 7] }
+  it('keeps the two axles and the warnings that are text', () => {
+    const a = normalizeDuctAdvice(raw)
+    expect(a?.front).toEqual({ duct: 3, reason: 'cold-tyres', brakeMean: 527.4, core: 48.3 })
+    expect(a?.warnings).toEqual(['Acqua in pista stimata dalla fascia di grip del gioco.'])
+  })
+  it('anything malformed is no advice', () => {
+    expect(normalizeDuctAdvice({ ...raw, front: { ...raw.front, duct: 7 } })).toBeNull()
+    expect(normalizeDuctAdvice({ ...raw, rear: null })).toBeNull()
+    expect(normalizeDuctAdvice(null)).toBeNull()
+  })
+  it('says the value and why, with the temperatures the simulation expects', () => {
+    expect(ductAdviceText(normalizeDuctAdvice(raw)!)).toEqual({ value: '3 davanti, 3 dietro',
+      why: 'chiusi per scaldare le gomme · freni ~527/538 °C, gomme ~48/51 °C' })
+    const mixed = normalizeDuctAdvice({ ...raw, rear: { duct: 5, reason: 'hot-tyres', brake_mean: 320, core: 95 } })!
+    expect(ductAdviceText(mixed).why).toMatch(/^davanti chiusi per scaldare le gomme; dietro aperti per raffreddare le gomme/)
   })
 })
 

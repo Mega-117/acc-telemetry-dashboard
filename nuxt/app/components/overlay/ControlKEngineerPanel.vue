@@ -2,15 +2,16 @@
 // PIP-777: the tyre engineer's proposals in Ctrl+K (first demo, layout approved by the user 27/11).
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
-import { computed, ref } from 'vue'
-import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
+import { computed, ref, watch } from 'vue'
+import type { DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { ductText, gridApplyOutcome, hotText, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeDuctAdvice, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string }) => Promise<GridApplyResult | undefined>
+  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string } | undefined>
 }
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
@@ -31,8 +32,25 @@ async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: bool
   outcome.value = r?.ok ? null : { text: r?.reason || 'Regole non salvate.', tone: 'error' }
 }
 
-// Pressures and fuel are written by the app; compound and ducts are still set by hand (path in the game
-// to be verified), so the outcome always names them.
+// Brake ducts simulated by the app for slicks (game brake and tyre physics); wets keep the logger's rule.
+const ductAdvice = ref<DuctAdvice | null>(null)
+const ductNote = ref<string | null>(null)
+async function loadDucts() {
+  ductAdvice.value = null
+  ductNote.value = null
+  if (!grid.value || grid.value.compound !== 'DRY' || !props.api?.engineerDucts) return
+  ductNote.value = 'Calcolo i condotti…'
+  try {
+    const r = await props.api.engineerDucts()
+    ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
+    ductNote.value = ductAdvice.value ? null : (r?.reason || 'Condotti non calcolati.')
+  } catch {
+    ductNote.value = 'Condotti non calcolati.'
+  }
+}
+watch(() => grid.value?.id, loadDucts, { immediate: true })
+const ductLine = computed(() => (ductAdvice.value ? ductAdviceText(ductAdvice.value) : null))
+
 async function applyGrid() {
   if (!grid.value || busy.value) return
   busy.value = true
@@ -84,9 +102,13 @@ async function applyStop(withTyres: boolean | null) {
             <small v-if="grid.pressures.expectedHot" class="engineer__hot">{{ hotText(grid.pressures.expectedHot) }}</small>
           </dd>
         </template>
-        <template v-if="grid.ducts">
+        <template v-if="ductLine">
           <dt>Condotti</dt>
-          <dd>{{ ductText(grid.ducts.front) }} davanti, {{ ductText(grid.ducts.rear) }} dietro <small>stima incerta</small></dd>
+          <dd>{{ ductLine.value }} <small class="engineer__why">{{ ductLine.why }}</small></dd>
+        </template>
+        <template v-else-if="grid.ducts">
+          <dt>Condotti</dt>
+          <dd>{{ ductText(grid.ducts.front) }} davanti, {{ ductText(grid.ducts.rear) }} dietro <small>{{ ductNote ? `stima incerta · ${ductNote}` : 'stima incerta' }}</small></dd>
         </template>
         <dt>Benzina</dt>
         <dd>
@@ -152,6 +174,7 @@ async function applyStop(withTyres: boolean | null) {
 .engineer__psi { display: inline-grid; grid-template-columns: repeat(2, 3.2em); gap: 2px 8px; font-variant-numeric: tabular-nums; }
 .engineer__psi small, .engineer small { opacity: .7; margin-left: 6px; }
 .engineer__psi .engineer__hot { grid-column: 1 / -1; margin-left: 0; white-space: nowrap; }
+.engineer .engineer__why { display: block; margin-left: 0; }
 .engineer__rules { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 6px; align-items: center; }
 .engineer__rules button.on, .engineer__actions button:focus-visible { outline: 2px solid #e5484d; }
 .engineer__actions { display: flex; gap: 8px; }

@@ -161,6 +161,42 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   return { text: r?.reason || r?.pressures?.reason || 'Setup non impostato.', tone: 'error' }
 }
 
+/** PIP-777: one axle of the brake-duct simulation (desktop-app/runtime/pressure_model/duct_advisor.py). */
+export interface DuctAxleAdvice { duct: number, reason: string, brakeMean: number, core: number }
+export interface DuctAdvice { front: DuctAxleAdvice, rear: DuctAxleAdvice, warnings: string[] }
+
+function axleAdvice(raw: unknown): DuctAxleAdvice | null {
+  const a = obj(raw)
+  const duct = num(a?.duct), brakeMean = num(a?.brake_mean), core = num(a?.core)
+  if (!a || duct === null || !Number.isInteger(duct) || duct < 0 || duct > 6 || brakeMean === null || core === null) return null
+  return { duct, reason: String(a.reason ?? ''), brakeMean, core }
+}
+
+export function normalizeDuctAdvice(raw: unknown): DuctAdvice | null {
+  const r = obj(raw)
+  const front = axleAdvice(r?.front), rear = axleAdvice(r?.rear)
+  if (!r || !front || !rear) return null
+  return { front, rear, warnings: Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === 'string') : [] }
+}
+
+const DUCT_REASON_TEXT: Record<string, string> = {
+  'cold-tyres': 'chiusi per scaldare le gomme',
+  'hot-tyres': 'aperti per raffreddare le gomme',
+  'window': 'freni nella loro temperatura migliore',
+  'brakes': 'limite dei freni',
+}
+
+/** "3 davanti, 3 dietro" and why, with the brake and core temperatures the simulation expects. */
+export function ductAdviceText(a: DuctAdvice): { value: string, why: string } {
+  const why = a.front.reason === a.rear.reason
+    ? DUCT_REASON_TEXT[a.front.reason] ?? ''
+    : [`davanti ${DUCT_REASON_TEXT[a.front.reason] ?? ''}`, `dietro ${DUCT_REASON_TEXT[a.rear.reason] ?? ''}`].join('; ')
+  return {
+    value: `${a.front.duct} davanti, ${a.rear.duct} dietro`,
+    why: `${why} · freni ~${Math.round(a.front.brakeMean)}/${Math.round(a.rear.brakeMean)} °C, gomme ~${Math.round(a.front.core)}/${Math.round(a.rear.core)} °C`,
+  }
+}
+
 /** Duct change in clicks: "chiudi 2", "apri 1", "invariati". */
 export function ductText(change: number): string {
   if (change < 0) return `chiudi ${-change}`
