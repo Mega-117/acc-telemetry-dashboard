@@ -12,7 +12,8 @@ interface EngineerApi {
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string }) => Promise<GridApplyResult | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string } | undefined>
-  engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, pads?: { front?: number, rear?: number } | null } | undefined>
+  engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
+    pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
 }
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
@@ -54,7 +55,7 @@ watch(() => grid.value?.id, loadDucts, { immediate: true })
 
 // PIP-777 (user 27/11): the ducts and pads on the car, without opening the Setup: pads from the telemetry,
 // ducts remembered from every read of the app, or read now by the app (read-only) with one press.
-const known = ref<{ ducts: { front: number, rear: number } | null, pads: { front: number, rear: number } | null }>({ ducts: null, pads: null })
+const known = ref<{ ducts: { front: number, rear: number } | null, guessed: boolean, pads: { front: number, rear: number } | null }>({ ducts: null, guessed: false, pads: null })
 const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null)
 async function loadKnown() {
   try {
@@ -62,6 +63,7 @@ async function loadKnown() {
     const d = r?.ducts, p = r?.pads
     known.value = {
       ducts: int(d?.front) !== null && int(d?.rear) !== null ? { front: d!.front!, rear: d!.rear! } : null,
+      guessed: r?.ductsSource === 'stimati',
       pads: int(p?.front) !== null && int(p?.rear) !== null ? { front: p!.front!, rear: p!.rear! } : null,
     }
   } catch { /* shown as unknown */ }
@@ -134,7 +136,8 @@ async function applyStop(withTyres: boolean | null) {
         </template>
         <dt>Ora sull'auto</dt>
         <dd>
-          <template v-if="known.ducts">condotti {{ known.ducts.front }} davanti, {{ known.ducts.rear }} dietro</template>
+          <template v-if="known.ducts">condotti {{ known.ducts.front }} davanti, {{ known.ducts.rear }} dietro
+            <small v-if="known.guessed">stimati dai freni</small></template>
           <template v-else>condotti non ancora letti
             <button type="button" class="engineer__inline" data-overlay-wheel-action="engineer-read-ducts" :disabled="busy" @click="readDucts">Leggi</button>
           </template>
