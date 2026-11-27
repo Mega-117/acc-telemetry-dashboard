@@ -315,6 +315,8 @@ export function normalizeSpotterWithdrawn(raw: unknown): string[] {
   return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96).slice(-24) : []
 }
 
+const PRACTICE_KINDS = new Set(['hazard_ahead', 'weather_grip', 'weather_forecast'])
+
 /** PIP-774: only well-formed calls reach the audio runtime; anything odd is dropped, never guessed. */
 export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
   const episodes = raw && typeof raw === 'object' ? (raw as { episodes?: unknown }).episodes : undefined
@@ -326,8 +328,9 @@ export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
     const parts = item.parts.filter((part): part is string => typeof part === 'string' && SPOTTER_CLIPS.has(part))
     if (!parts.length || parts.length > 6 || parts.length !== item.parts.length) return []
     if (item.decision !== 'announce' && item.decision !== 'silent') return []
-    // A race or a qualifying speaks; in practice only a stopped or slow car ahead (PIP-776, user 26/11).
-    const practiceHazard = item.session === 'practice' && item.kind === 'hazard_ahead'
+    // A race or a qualifying speaks; in practice only a stopped or slow car ahead (PIP-776, user 26/11)
+    // and the grip / forecast changes (PIP-777, user 27/11).
+    const practiceHazard = item.session === 'practice' && PRACTICE_KINDS.has(String(item.kind))
     const session = item.session === 'race' || item.session === 'qualify' ? item.session : practiceHazard ? 'practice' : null
     if (item.decision === 'announce' && !session) return []
     return [{

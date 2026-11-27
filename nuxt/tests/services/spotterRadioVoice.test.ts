@@ -88,6 +88,16 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(episodes(wire({ session: 'practice', kind: 'rival_change' }))).toEqual([])
   })
 
+  it('in practice the grip and forecast changes are spoken too (PIP-777, Monza 27/11: they were dropped)', () => {
+    const grip = wire({ session: 'practice', kind: 'weather_grip', parts: ['spAggiornamentoPista', 'spGripAllagata'] })
+    const rain = wire({ session: 'practice', kind: 'weather_forecast', parts: ['spPiuPioggia10'] })
+    for (const call of [grip, rain]) {
+      const [decision] = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(call), context)
+      expect(decision!.outcome).toBe('announce')
+      expect(decision!.cues.every(cue => existsSync(resolve(__dirname, '../../public', cue.path.slice(1))))).toBe(true)
+    }
+  })
+
   it.each([
     wire({ parts: ['spDavantiOra', 'spNum1000'] }), wire({ parts: ['../evil'] }), wire({ parts: [] }),
     wire({ parts: Array(7).fill('spNum1') }), wire({ decision: 'maybe' }), wire({ session: 'practice' }),

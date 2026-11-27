@@ -264,7 +264,7 @@ export interface SpotterEpisode {
   at: number | null
   /** How long after `at` it is still worth saying. */
   ttlS: number | null
-  /** practice: only hazard_ahead (PIP-776). */
+  /** practice: only hazard_ahead (PIP-776) and weather_grip / weather_forecast (PIP-777). */
   session: 'race' | 'qualify' | 'practice' | null
   decision: 'announce' | 'silent'
   reason: string
