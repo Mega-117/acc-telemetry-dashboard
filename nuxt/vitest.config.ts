@@ -112,6 +112,7 @@ export default defineConfig({
         'app/composables/useSessionPickerPages.ts',
         'app/repositories/usageRepository.ts',
         'app/services/usage/usageClient.ts',
+      'app/services/usage/usagePages.ts',
         // PIP-698: usage choice made at registration, applied once.
         'app/services/usage/registrationUsageChoice.ts',
         'app/components/admin/AdminUsageView.vue',

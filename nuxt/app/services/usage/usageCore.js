@@ -13,6 +13,14 @@ const FEATURES = new Set(['overlay.tyres', 'overlay.sectors', 'overlay.dashboard
     'voice.spotter', 'voice.coach', 'voice.pressure', 'voice.fuel', 'voice.laps', 'voice.target',
     'pitwall.driver', 'pitwall.engineer', 'stability']);
 const AUTOMATIONS = new Set(['pressure-estimate', 'pressure-correction', 'fuel', 'pit-strategy']);
+// PIP-778: which Ctrl+K commands and which pages are used. Closed lists, same as the Worker's:
+// a name outside them is dropped here, never sent (the Worker refuses the whole summary otherwise).
+const TALLIES = {
+    'control-k.cmd': new Set(['pressure-test', 'pressure', 'fuel', 'fuel-session', 'pitwall', 'engineer', 'target',
+        'sector-references', 'timer', 'voice-alerts', 'notifications', 'settings']),
+    page: new Set(['panoramica', 'sessioni', 'sessione', 'piste', 'pista', 'statistiche', 'dati', 'giro', 'hud',
+        'pitwall', 'spotter', 'profilo', 'impostazioni', 'piloti']),
+};
 const OUTCOMES = new Set(['verified', 'failed', 'partial', 'interrupted', 'unknown', 'rejected', 'cancelled']);
 const romeDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
 function usageDay(ms) {
@@ -139,6 +147,10 @@ function createUsageCollector({ producer, source = 'desktop', now = Date.now, mo
         if (seen.size > 10000) { seen.clear(); markPartial(rowAt(now())); }
         add(rowAt(now()).counters, `${feature}.${event}`); return true;
     }
+    function tally(kind, name) {
+        if (!owner || !enabled || !TALLIES[kind]?.has(name)) return false;
+        add(rowAt(now()).counters, `${kind}.${name}`); return true;
+    }
     function start(id, kind) {
         if (!owner || !enabled || !AUTOMATIONS.has(kind) || typeof id !== 'string' || id.length > 128 || operations.has(id) || seen.has(`${owner}:op:${id}`)) return false;
         if (operations.size >= 100) return false;
@@ -168,8 +180,8 @@ function createUsageCollector({ producer, source = 'desktop', now = Date.now, mo
     function exportState() { return { schemaVersion: USAGE_SCHEMA, producer, rows: JSON.parse(JSON.stringify(rows)), seen: [...seen].slice(-10000),
         pendingOperations: [...operations.values()].map(({ kind, localKey }) => ({ kind, localKey })) }; }
     function snapshot() { return checkpoint().rows; }
-    return { setIdentity, setContext, setActive, count, start, finish, checkpoint, snapshot, exportState,
+    return { setIdentity, setContext, setActive, count, tally, start, finish, checkpoint, snapshot, exportState,
         identity: () => ({ owner, enabled, preferenceRevision }),
         stop: () => { checkpoint(); for (const id of [...operations.keys()]) finish(id, 'interrupted'); active.clear(); } };
 }
-export { USAGE_SCHEMA, USAGE_RETENTION_DAYS, FEATURES, AUTOMATIONS, OUTCOMES, usageDay, cleanContext, createUsageCollector };
+export { USAGE_SCHEMA, USAGE_RETENTION_DAYS, FEATURES, AUTOMATIONS, OUTCOMES, TALLIES, usageDay, cleanContext, createUsageCollector };
