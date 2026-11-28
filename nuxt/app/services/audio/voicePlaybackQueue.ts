@@ -168,6 +168,10 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
             new Promise<string[]>((_, reject) => { timer = setTimeout(() => reject(new Error('resolve timeout')), RESOLVE_TIMEOUT_MS) }),
           ])
         } catch { paths = [] } finally { if (timer) clearTimeout(timer) }
+        // Codex 28/11 (round 2): a cue cancelled or no longer wanted while it was being made is that,
+        // not a failure (the diary would count a lap time that was never owed).
+        if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
+        if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
         if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
         for (const path of paths) {
           const outcome = await playPath(cue, path, 'primary', queuedGeneration)

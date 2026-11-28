@@ -48,6 +48,18 @@ describe('VoicePlaybackQueue: clips made when their turn comes (user 28/11)', ()
     expect(events.filter(e => e.cue.id === 'b').map(e => `${e.kind}:${e.reason ?? ''}`)).toEqual(['queued:', 'playback_error:resolve_failed'])
   })
 
+  it('Codex 28/11 round 2: cancelled while being made is "cancelled", not a failure', async () => {
+    const events: VoicePlaybackQueueEvent[] = []
+    const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async () => 'ended', onEvent: e => events.push(e) })
+    let fail!: (e: Error) => void
+    queue.enqueue({ id: 'lap', path: '/x', source: 'lap-time', resolvePaths: () => new Promise((_, reject) => { fail = reject }) })
+    await Promise.resolve(); await Promise.resolve()
+    queue.cancelAll('session_changed')
+    fail(new Error('aborted'))
+    await new Promise(r => setTimeout(r, 0))
+    expect(events.map(e => e.kind)).not.toContain('playback_error')
+  })
+
   it('Codex 28/11: a clip that is never made releases the queue after the bound; an unwanted one is not made', async () => {
     vi.useFakeTimers()
     try {

@@ -10,6 +10,7 @@ import {
 } from '~/config/qualifyingVoiceNotifications'
 import { composedLapTimePaths, lapTimeParts, timeBrickPath } from '~/services/overlay/lapTimeAnnouncer'
 import { composeWav } from '~/services/audio/wavConcat'
+import { RESOLVE_TIMEOUT_MS } from '~/services/audio/voicePlaybackQueue'
 import { playAudioWithWatchdog } from '~/services/audio/audioPlayback'
 
 /**
@@ -189,7 +190,12 @@ export function useQualifyingVoice(
     queue = queue.then(async () => {
       let url: string | null = null
       try {
-        url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path))))
+        // Bounded like the spotter queue (Codex 28/11): a stuck fetch never blocks this queue.
+        const blob = await Promise.race([
+          composeWav(paths.map(path => getPublicPath(path))),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('compose timeout')), RESOLVE_TIMEOUT_MS)),
+        ])
+        url = URL.createObjectURL(blob)
         await playAudioPath(url, gen)
       } catch {
         // Codex 28/11: never half a time. "Giro invalidato" alone is a single file and is still said.
