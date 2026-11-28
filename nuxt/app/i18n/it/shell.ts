@@ -15,7 +15,23 @@ export default {
     settings: 'Impostazioni',
     report: 'Segnala problema',
     discord: 'Discord',
+    tutorial: 'Tutorial',
     logout: 'Esci',
+  },
+  tutorial: {
+    eyebrow: 'Assetto Corsa Competizione',
+    title: 'Tutorial',
+    close: 'Chiudi',
+    play: 'Guarda il video',
+    openYoutube: 'Apri su YouTube',
+    videos: {
+      overview: { title: 'Racer Core in breve', text: 'Cosa fa il programma: HUD in pista, sessioni e telemetria, Pitwall e automazioni del setup.' },
+      controlK: { title: 'Il pannello Ctrl+K', text: "Si apre con Ctrl+K o dal volante. Ai box e nel menu pausa mostra tutti i comandi; in auto resta compatto." },
+      pressureEstimate: { title: 'Stima pressioni', text: 'Dal menu pausa ai box o in griglia: legge il setup, stima le pressioni a freddo per arrivare al bersaglio a caldo e le imposta.' },
+      pressureCorrect: { title: 'Correggi pressioni', text: 'Dopo tre giri completi nello stint confronta le pressioni a caldo con il bersaglio e corregge il setup.' },
+      fuel: { title: 'Benzina', text: 'Imposta la benzina per i minuti che vuoi guidare o per tutta la sessione, con un giro di riserva.' },
+      engineer: { title: "Proposta e Pitwall", text: "In griglia propone mescola, pressioni, condotti e benzina e li imposta; in gara prepara la sosta nell'MFD." },
+    },
   },
   language: {
     title: 'Lingua',

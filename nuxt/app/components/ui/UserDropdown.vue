@@ -26,6 +26,9 @@ const reportOpen = ref(false)
 // Hidden for the beta (product decision 28/10): the dialog and its limits stay, the menu entry does not show.
 const SHOW_REPORT_PROBLEM = false
 const openReport = () => { closeDropdown(); reportOpen.value = true }
+// User 28/11: the ACC tutorial videos in a window, from the same menu.
+const tutorialOpen = ref(false)
+const openTutorial = () => { closeDropdown(); tutorialOpen.value = true }
 
 onMounted(() => {
   const api = (window as Window & {
@@ -106,6 +109,13 @@ const handleLogout = () => {
           </svg>
           {{ t('userMenu.report') }}
         </button>
+        <button class="dropdown-item" data-testid="user-menu-tutorial" @click="openTutorial">
+          <svg class="item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.75" y="3" width="12.5" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M6.5 6v4l3.5-2z" fill="currentColor"/>
+          </svg>
+          {{ t('userMenu.tutorial') }}
+        </button>
         <!-- PIP-672: the community; the program opens it in the system browser. -->
         <a class="dropdown-item dropdown-item--link" :href="DISCORD_INVITE_URL" target="_blank" rel="noopener" @click="closeDropdown">
           <!-- PIP-676: the Discord logo, not a speech bubble. -->
@@ -124,6 +134,7 @@ const handleLogout = () => {
       </div>
     </Transition>
     <ReportProblemDialog v-if="reportOpen" @close="reportOpen = false" />
+    <TutorialDialog v-if="tutorialOpen" @close="tutorialOpen = false" />
   </div>
 </template>
 

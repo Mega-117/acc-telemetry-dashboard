@@ -113,6 +113,7 @@ export default defineConfig({
         'app/repositories/usageRepository.ts',
         'app/services/usage/usageClient.ts',
       'app/services/usage/usagePages.ts',
+      'app/services/tutorial/tutorialVideos.ts',
         // PIP-698: usage choice made at registration, applied once.
         'app/services/usage/registrationUsageChoice.ts',
         'app/components/admin/AdminUsageView.vue',
