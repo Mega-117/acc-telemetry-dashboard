@@ -2925,10 +2925,13 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   .launcher-tools.ck--pause {
     display: grid;
     grid-template-columns: 56px repeat(5, $ck-cell);
-    grid-template-rows: minmax($ck-cell, auto) minmax($ck-cell, auto) auto;
+    grid-template-rows: minmax($ck-cell, auto) minmax($ck-cell, auto) auto auto;
+    // PIP-777 (28/11): the engineer's Proposta has its own place. Auto-placed, it fell into an
+    // implicit row below the status line and was cut off by the panel's measured height.
     grid-template-areas:
       'logo est cor fmin fses pit'
       'logo tgt sec voice timer bell'
+      '. eng . . . .'
       'status status status status status status';
     .quick-panel-logo { grid-area: logo; }
     .pressure-test__button { grid-area: est; }
@@ -2936,6 +2939,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='fuel'] { grid-area: fmin; }
     [data-overlay-wheel-action='fuel-session'] { grid-area: fses; }
     [data-overlay-wheel-action='pitwall'] { grid-area: pit; }
+    [data-overlay-wheel-action='engineer'] { grid-area: eng; }
     .quick-reference:has([data-overlay-wheel-action='target']) { grid-area: tgt; }
     .quick-reference:has([data-overlay-wheel-action='sector-references']) { grid-area: sec; }
     .ck-voice-alerts { grid-area: voice; }
@@ -2949,7 +2953,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   .launcher-tools.ck--pause.ck--view {
     // The mark stays where the grid puts it, whatever the height of the view.
     .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
-    :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
+    :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
       .quick-reference, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
     .quick-panel-notifications {
       grid-area: 1 / 2 / 3 / -1; align-content: start; gap: 10px; min-height: 2 * $ck-cell + $ck-gap; min-width: 0;
