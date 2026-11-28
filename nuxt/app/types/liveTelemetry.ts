@@ -196,6 +196,8 @@ export interface FastOverlayState {
   // PIP-556: ACC pit box and setup screen, used by the Control K context.
   isInPitBox?: boolean
   isSetupMenuVisible?: boolean
+  /** PIP-747: the logger's one answer to "cockpit or a menu" (fast_state.cockpit); null from older loggers. */
+  cockpit?: 'cockpit' | 'paused' | 'menu' | 'setup-menu' | 'replay' | 'not-live' | null
   /** ACC force feedback: zero in the ESC menu, also online (PIP-177); null when unknown. */
   finalFf?: number | null
   sessionType: number | null

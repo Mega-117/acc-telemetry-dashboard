@@ -15,7 +15,17 @@ export interface ControlKContextInput {
   finalFf?: number | null
   /** Common live `hud_driving` (logger cockpit heuristic), used when force feedback is unknown. */
   hudDriving?: boolean | null
+  /**
+   * PIP-747: the logger's single answer (fast_state.cockpit), the same the Pitwall input gates use.
+   * It knows a car stopped on track from a menu by the car's physics (fuel, tyre pressures), not by
+   * force feedback, which is ~0 when the car stands with the wheel straight (user 28/11: the panel
+   * opened its full grid when he stopped on track). Null from a logger that does not publish it.
+   */
+  cockpit?: 'cockpit' | 'paused' | 'menu' | 'setup-menu' | 'replay' | 'not-live' | null
 }
+
+const LOGGER_COCKPIT = new Set(['cockpit', 'paused', 'menu', 'setup-menu', 'replay', 'not-live'])
+const knownCockpit = (input: ControlKContextInput) => typeof input.cockpit === 'string' && LOGGER_COCKPIT.has(input.cockpit)
 
 /** Same force threshold as `logger_core/simulators/acc_hud.py`. */
 export const CONTROL_K_FORCE_ACTIVE = 1e-4
@@ -24,6 +34,7 @@ export const CONTROL_K_MOVING_KMH = 3
 
 export function inCockpit(input: ControlKContextInput): boolean | null {
   if (!input.isLive || input.isSetupMenuVisible === true) return false
+  if (knownCockpit(input)) return input.cockpit === 'cockpit'
   if (input.speedKmh !== null && Number.isFinite(input.speedKmh) && Math.abs(input.speedKmh) > CONTROL_K_MOVING_KMH) return true
   if (input.isEngineRunning) return true
   if (typeof input.finalFf === 'number' && Number.isFinite(input.finalFf)) return Math.abs(input.finalFf) > CONTROL_K_FORCE_ACTIVE
@@ -46,6 +57,8 @@ export function resolveControlKContext(input: ControlKContextInput, previous: Co
  */
 export function isCertainContext(input: ControlKContextInput): boolean {
   if (!input.isLive) return false
+  // The logger's answer rests on steady facts (status, fuel, pressures): it switches at once.
+  if (knownCockpit(input)) return true
   return input.isSetupMenuVisible === true || input.isEngineRunning
     || (input.speedKmh !== null && Number.isFinite(input.speedKmh) && Math.abs(input.speedKmh) > CONTROL_K_MOVING_KMH)
 }
@@ -54,10 +67,12 @@ export const CONTROL_K_SETTLE_MS = 1500
 
 /** PIP-704: which evidence decided the context, in the same order as `inCockpit`. */
 export type ControlKContextReason = 'no_live' | 'setup_menu' | 'moving' | 'engine' | 'ffb_on' | 'ffb_off' | 'hud_driving' | 'hud_not_driving' | 'unknown'
+  | 'logger_cockpit' | 'logger_paused' | 'logger_menu' | 'logger_setup_menu' | 'logger_replay' | 'logger_not_live'
 
 export function controlKContextReason(input: ControlKContextInput): ControlKContextReason {
   if (!input.isLive) return 'no_live'
   if (input.isSetupMenuVisible === true) return 'setup_menu'
+  if (knownCockpit(input)) return `logger_${input.cockpit!.replace('-', '_')}` as ControlKContextReason
   if (input.speedKmh !== null && Number.isFinite(input.speedKmh) && Math.abs(input.speedKmh) > CONTROL_K_MOVING_KMH) return 'moving'
   if (input.isEngineRunning) return 'engine'
   if (typeof input.finalFf === 'number' && Number.isFinite(input.finalFf)) {

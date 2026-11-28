@@ -577,6 +577,7 @@ function updateControlKContext() {
     isLive: fast.isFresh && fast.isLive, speedKmh: fast.speedKmh, isSetupMenuVisible: fast.isSetupMenuVisible,
     isEngineRunning: fast.isEngineRunning, finalFf: fast.finalFf,
     hudDriving: fast.commonLive ? commonBoolean(fast.commonLive, 'hud_driving') : null,
+    cockpit: fast.cockpit ?? null,
   }, Date.now())
 }
 watch(fastState, updateControlKContext, { immediate: true })

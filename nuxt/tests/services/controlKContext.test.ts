@@ -8,6 +8,25 @@ const cockpitInBox: ControlKContextInput = {
 const at = (patch: Partial<ControlKContextInput>, previous: 'pause' | 'drive' | null = null) =>
   resolveControlKContext({ ...cockpitInBox, ...patch }, previous)
 
+describe('Control K context follows the logger cockpit answer (PIP-747, user 28/11)', () => {
+  it('stays Guida with the car stopped on track: force feedback ~0, engine off, the logger says cockpit', () => {
+    expect(at({ finalFf: 0, cockpit: 'cockpit' }, 'drive')).toBe('drive')
+    const t = createControlKContextTracker('drive', 1500)
+    for (let ms = 0; ms <= 5000; ms += 250) t.update({ ...cockpitInBox, finalFf: 0, cockpit: 'cockpit' }, ms)
+    expect(t.current).toBe('drive')
+  })
+  it('is Pausa at once in the single-player pause, the box menu and the setup screen', () => {
+    for (const cockpit of ['paused', 'menu', 'setup-menu', 'replay', 'not-live'] as const) {
+      const t = createControlKContextTracker('drive', 1500)
+      expect(t.update({ ...cockpitInBox, finalFf: 0.5, cockpit }, 0)).toBe('pause')
+    }
+  })
+  it('an older logger without the field keeps the previous evidence', () => {
+    expect(at({ finalFf: 0, cockpit: null })).toBe('pause')
+    expect(at({ finalFf: 0.0003, cockpit: undefined })).toBe('drive')
+  })
+})
+
 describe('Control K context (PIP-556): cockpit = Guida, menus = Pausa', () => {
   it('is Guida in the cockpit, even stopped in the box with the engine off', () => {
     expect(at({})).toBe('drive')

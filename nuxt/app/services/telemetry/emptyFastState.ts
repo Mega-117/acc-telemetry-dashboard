@@ -22,6 +22,7 @@ export const EMPTY_FAST_STATE: FastOverlayState = {
   isInPitLane: false,
   isInPitBox: false,
   isSetupMenuVisible: false,
+  cockpit: null,
   finalFf: null,
   sessionType: null,
   normalizedCarPosition: null,
