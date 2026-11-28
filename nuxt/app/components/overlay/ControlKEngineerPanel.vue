@@ -94,6 +94,8 @@ async function applyGrid() {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
   } finally {
     busy.value = false
+    // 28/11: the ducts just written and read back are the car's now; "Ora sull'auto" says so at once.
+    await loadKnown()
   }
 }
 
