@@ -8,7 +8,8 @@ import {
   type QualifyingVoiceScenario,
   type QualifyingVoiceId,
 } from '~/config/qualifyingVoiceNotifications'
-import { resolveLapTimeVoiceEntry } from '~/services/overlay/lapTimeAnnouncer'
+import { composedLapTimePaths, lapTimeParts, timeBrickPath } from '~/services/overlay/lapTimeAnnouncer'
+import { composeWav } from '~/services/audio/wavConcat'
 import { playAudioWithWatchdog } from '~/services/audio/audioPlayback'
 
 /**
@@ -175,15 +176,26 @@ export function useQualifyingVoice(
     queue = queue.then(() => playAudioPath(getPublicPath(path), gen).then(() => undefined))
   }
 
+  // User 28/11: any time, composed from pieces into one clip (as the spotter's finish line). An invalid
+  // lap still says only "Giro invalidato" here; out of range (60 min and more) stays silent.
   function announceLap(_lapNum: number, timeMs: number | null, valid: boolean) {
     if (!isEnabled()) return
     const voice = selectedVoiceId()
-    const fullLapAudio = resolveLapTimeVoiceEntry(timeMs, valid, voice)
-    if (!fullLapAudio) return
+    const paths = valid
+      ? (lapTimeParts(timeMs) ? composedLapTimePaths(timeMs, true, voice) : [])
+      : [timeBrickPath('invalid', voice)]
+    if (paths.length === 0) return
     const gen = generation
     queue = queue.then(async () => {
-      if (fullLapAudio) {
-        await playAudioPath(getPublicPath(fullLapAudio.path), gen)
+      let url: string | null = null
+      try {
+        url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path))))
+        await playAudioPath(url, gen)
+      } catch {
+        // Codex 28/11: never half a time. "Giro invalidato" alone is a single file and is still said.
+        if (paths.length === 1) await playAudioPath(getPublicPath(paths[0]!), gen)
+      } finally {
+        if (url) URL.revokeObjectURL(url)
       }
     })
   }

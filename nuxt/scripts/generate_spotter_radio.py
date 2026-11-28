@@ -32,9 +32,12 @@ TRIM = ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,apad=pad_dur=0.08")
 
 
-def to_ogg(wav_bytes: bytes, out: Path) -> None:
+def to_ogg(wav_bytes: bytes, out: Path, trim: bool = True) -> None:
+    # User 28/11: clips from voice_cut are already cut at their words, levelled and faded; trimming
+    # silence again would remove a fragment's natural pause and its fade. Old WAVs (--convert-wav) trim.
+    filters = ["-af", TRIM] if trim else []
     result = subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", "-f", "wav", "-i", "pipe:0", "-af", TRIM, "-ac", "1",
+        ["ffmpeg", "-v", "error", "-y", "-f", "wav", "-i", "pipe:0", *filters, "-ac", "1",
          "-c:a", "libopus", "-b:a", "40k", "-application", "voip", str(out)],
         input=wav_bytes, capture_output=True)
     if result.returncode != 0 or not out.exists() or out.stat().st_size < 500:
@@ -62,12 +65,13 @@ def main() -> None:
         sys.exit(1 if errors else 0)
 
     sys.path.insert(0, str(THIS.parent))
-    from kokoro_tts_server import KokoroRuntime  # noqa: E402
+    from voice_cut import CleanRuntime  # noqa: E402
 
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
     only = {c for c in args.only.split(",") if c}
     speed = float(data.get("speed", 1.15))
-    runtime = KokoroRuntime()
+    # Car numbers close "davanti ora c'è il ventitré": spoken after that lead, they keep its intonation.
+    runtime = CleanRuntime(leads={"spNum": "davanti ora c'è"})
     generated = skipped = errors = 0
     for clip_id, text in data["clips"].items():
         if only and clip_id not in only:
@@ -77,12 +81,12 @@ def main() -> None:
             skipped += 1
             continue
         try:
-            to_ogg(runtime.synthesize(text, VOICE, speed), out)
+            to_ogg(runtime.synthesize(text, VOICE, speed, clip_id), out, trim=False)
             generated += 1
         except Exception as exc:  # one bad clip must not stop the rest
             print(f"[ERR] {clip_id}: {exc}", file=sys.stderr)
             errors += 1
-    print(f"Generated: {generated}  Skipped: {skipped}  Errors: {errors}")
+    print(f"Generated: {generated}  Skipped: {skipped}  Errors: {errors}  Fallbacks: {runtime.fallbacks}")
     if errors:
         sys.exit(1)
 

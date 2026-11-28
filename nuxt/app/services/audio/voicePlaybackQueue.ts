@@ -15,7 +15,16 @@ export interface VoiceCue {
   scenarioId?: string
   fallbackPath?: string
   canPlay?: () => boolean
+  /**
+   * User 28/11: a clip made when its turn comes (a composed lap time). The cue keeps its place in the
+   * queue from enqueue; when it is its turn this gives the paths to play, in order (one composed clip,
+   * or its pieces one by one when they could not be joined). `path` names the cue in the diary.
+   */
+  resolvePaths?: () => Promise<string[]>
 }
+
+/** Longest wait to make a composed clip (a few small local files): beyond it the cue is dropped. */
+export const RESOLVE_TIMEOUT_MS = 3000
 
 export type VoicePlaybackQueueEventKind =
   | 'queued'
@@ -59,6 +68,7 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
     path,
     source: cue.source,
     canPlay: cue.canPlay,
+    resolvePaths: typeof cue.resolvePaths === 'function' ? cue.resolvePaths : undefined,
     correlationId: cue.correlationId ? String(cue.correlationId).slice(0, 120) : undefined,
     scenarioId: cue.scenarioId ? String(cue.scenarioId).slice(0, 120) : undefined,
     fallbackPath: cue.fallbackPath ? String(cue.fallbackPath).trim() : undefined,
@@ -145,6 +155,26 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     const queuedGeneration = generation
     emit('queued', cue)
     tail = tail.then(async () => {
+      if (cue.resolvePaths) {
+        // Codex 28/11: a cue no longer wanted is skipped before it is made, and making it is bounded,
+        // so one stuck fetch never holds every later voice.
+        if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
+        if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
+        let paths: string[] = []
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          paths = await Promise.race([
+            cue.resolvePaths(),
+            new Promise<string[]>((_, reject) => { timer = setTimeout(() => reject(new Error('resolve timeout')), RESOLVE_TIMEOUT_MS) }),
+          ])
+        } catch { paths = [] } finally { if (timer) clearTimeout(timer) }
+        if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
+        for (const path of paths) {
+          const outcome = await playPath(cue, path, 'primary', queuedGeneration)
+          if (outcome === 'cancelled') return
+        }
+        return
+      }
       const outcome = await playPath(cue, cue.path, 'primary', queuedGeneration)
       if (
         outcome === 'error'

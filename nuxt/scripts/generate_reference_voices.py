@@ -26,7 +26,7 @@ DEFAULTS = NUXT_ROOT / "server" / "data" / "track-voice-points.defaults.json"
 PUBLIC = NUXT_ROOT / "public"
 
 sys.path.insert(0, str(THIS.parent))
-from kokoro_tts_server import KokoroRuntime  # noqa: E402
+from voice_cut import CleanRuntime  # noqa: E402
 from voice_language import ALL_VOICES, text_for  # noqa: E402
 
 
@@ -50,7 +50,7 @@ def main() -> int:
 
     raw = DEFAULTS.read_text(encoding="utf-8")
     store = json.loads(raw)
-    runtime = KokoroRuntime()
+    runtime = CleanRuntime()   # user 28/11: carrier cut, levelled, faded (voice_cut.py)
     generated = skipped = 0
     for point in store["points"]:
         folder = reference_folder(point)

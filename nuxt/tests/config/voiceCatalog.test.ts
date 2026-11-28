@@ -67,9 +67,10 @@ describe('PIP-667 every runtime clip exists for all four voices', () => {
       if (!existsSync(qualifying(name))) missing.push(name)
     }
     for (const p of coachScript.phrases) if (!existsSync(resolve(root, 'public/voice/coach', `${p.key}-${voice}.wav`))) missing.push(`coach ${p.key}-${voice}`)
-    for (let tenths = 800; tenths <= 1509; tenths += 1) {
-      if (!existsSync(qualifying(`lap-time-${String(tenths).padStart(4, '0')}-${voice}.wav`))) missing.push(`lap-time-${tenths}-${voice}`)
-    }
+    // User 28/11: every piece a lap time is composed from (any time up to 59:59.9).
+    const pieces = [...Array.from({ length: 59 }, (_, i) => `min-${i + 1}`), ...Array.from({ length: 60 }, (_, i) => `sec-${i}`),
+      'point', ...Array.from({ length: 10 }, (_, i) => `tenth-${i}`)]
+    for (const piece of pieces) if (!existsSync(qualifying(`time-${piece}-${voice}.wav`))) missing.push(`time-${piece}-${voice}`)
     if (!existsSync(qualifying(`time-invalid-${voice}.wav`))) missing.push(`time-invalid-${voice}`)
     for (const point of trackPoints.points as Array<{ id: string, audio_paths?: Record<string, string> }>) {
       const path = point.audio_paths?.[voice]

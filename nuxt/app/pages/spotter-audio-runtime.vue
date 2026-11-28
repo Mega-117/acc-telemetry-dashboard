@@ -11,7 +11,8 @@ import { usePublicPath } from '~/composables/usePublicPath'
 import { ADAPTIVE_COACH_AVAILABLE, useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
 import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBridge'
-import { lapTimeAnnouncementPaths } from '~/services/overlay/lapTimeAnnouncer'
+import { composedLapTimeName, composedLapTimePaths, lapTimeParts } from '~/services/overlay/lapTimeAnnouncer'
+import { composeWav } from '~/services/audio/wavConcat'
 import {
   createVoicePlaybackQueue,
   type VoiceCue,
@@ -192,12 +193,13 @@ function enqueueAudioPath(path: string, metadata: {
   id?: string
   correlationId?: string
   scenarioId?: string
-} = {}) {
+} = {}, resolvePaths?: () => Promise<string[]>) {
   if (!path || !canRunSpotterAudio.value) return
   const source = metadata.source ?? 'track-reference'
   const cue: VoiceCue = {
     id: metadata.id || `${source}-${++cueSequence}`,
     path,
+    resolvePaths,
     source,
     correlationId: metadata.correlationId,
     scenarioId: metadata.scenarioId,
@@ -334,13 +336,21 @@ function announceLapTime(id: string, timeMs: number, valid: boolean) {
     kind: 'lap_decision', correlationId: id, source: 'lap-time', outcome, scenarioId: wav, reason: valid ? 'valid' : 'invalid',
   })
   if (!canRunSpotterAudio.value || !lapTimesAllowedForSession.value) { decide('off'); return }
-  // The time is spoken only when its full WAV exists; out of range stays silent.
-  const paths = lapTimeAnnouncementPaths(timeMs, valid, selectedVoice.value)
-  const timeWav = paths.map(path => path.split('/').pop() ?? '').find(name => name.startsWith('lap-time-'))
-  decide(timeWav ? 'announce' : 'out_of_range', timeWav)
-  paths.forEach((path, index) => enqueueAudioPath(path, {
-    source: 'lap-time', id: `${id}-${index}`, correlationId: id,
-  }))
+  // User 28/11: any time is composed from pieces (minutes, seconds, "punto", tenth) and joined into ONE
+  // clip; the diary name is read back from the pieces, so PIP-716 still checks the time really said.
+  const voice = selectedVoice.value
+  const parts = lapTimeParts(timeMs)
+  decide(parts ? 'announce' : 'out_of_range', parts ? composedLapTimeName(parts, voice) : undefined)
+  const paths = composedLapTimePaths(timeMs, valid, voice)
+  if (paths.length === 0) return
+  // The cue keeps its place in the queue now (before a pressure warning of the same frame); the
+  // pieces are joined when its turn comes. Codex 28/11: if they cannot be joined nothing is said (never
+  // half a time); the queue writes playback_error resolve_failed and the main process judges it KO.
+  enqueueAudioPath(paths[0]!, { source: 'lap-time', id: `${id}-0`, correlationId: id }, async () => {
+    const url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path))))
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
+    return [url]
+  })
 }
 
 let targetSettings: InfoTargetSettings | null = null

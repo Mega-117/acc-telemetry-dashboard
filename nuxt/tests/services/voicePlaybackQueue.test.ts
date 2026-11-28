@@ -16,6 +16,60 @@ function fakeAudio(): PlayableAudio {
   }
 }
 
+describe('VoicePlaybackQueue: clips made when their turn comes (user 28/11)', () => {
+  it('a composed cue keeps its place before a later cue, even when it is slow to make', async () => {
+    const started: string[] = []
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio,
+      play: async (_audio, label) => { started.push(label); return 'ended' },
+    })
+    let release!: (paths: string[]) => void
+    queue.enqueue({ id: 'lap', path: '/piece.wav', source: 'lap-time', resolvePaths: () => new Promise(r => { release = r }) })
+    queue.enqueue({ id: 'pressure', path: '/pressure.wav', source: 'pressure-warning' })
+    await Promise.resolve()
+    expect(started).toEqual([])                       // the pressure warning waits for the lap
+    release(['blob:lap'])
+    await queue.drain()
+    expect(started).toEqual(['blob:lap', '/pressure.wav'])
+  })
+
+  it('pieces played one by one; a failure to make it is an error, not silence in the diary', async () => {
+    const started: string[] = []
+    const events: VoicePlaybackQueueEvent[] = []
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio,
+      play: async (_audio, label) => { started.push(label); return 'ended' },
+      onEvent: event => events.push(event),
+    })
+    queue.enqueue({ id: 'a', path: '/a', source: 'lap-time', resolvePaths: async () => ['/m', '/s', '/p', '/t'] })
+    queue.enqueue({ id: 'b', path: '/b', source: 'lap-time', resolvePaths: async () => { throw new Error('x') } })
+    await queue.drain()
+    expect(started).toEqual(['/m', '/s', '/p', '/t'])
+    expect(events.filter(e => e.cue.id === 'b').map(e => `${e.kind}:${e.reason ?? ''}`)).toEqual(['queued:', 'playback_error:resolve_failed'])
+  })
+
+  it('Codex 28/11: a clip that is never made releases the queue after the bound; an unwanted one is not made', async () => {
+    vi.useFakeTimers()
+    try {
+      const started: string[] = []
+      const resolver = vi.fn(() => new Promise<string[]>(() => {}))   // a fetch that never answers
+      const queue = createVoicePlaybackQueue({
+        createAudio: fakeAudio,
+        play: async (_audio, label) => { started.push(label); return 'ended' },
+      })
+      queue.enqueue({ id: 'skip', path: '/x', source: 'lap-time', canPlay: () => false, resolvePaths: resolver })
+      queue.enqueue({ id: 'stuck', path: '/y', source: 'lap-time', resolvePaths: () => new Promise<string[]>(() => {}) })
+      queue.enqueue({ id: 'next', path: '/pressure.wav', source: 'pressure-warning' })
+      await vi.advanceTimersByTimeAsync(3100)
+      await queue.drain()
+      expect(resolver).not.toHaveBeenCalled()
+      expect(started).toEqual(['/pressure.wav'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('VoicePlaybackQueue', () => {
   it('riproduce in FIFO e pubblica un outcome terminale per cue', async () => {
     const events: VoicePlaybackQueueEvent[] = []

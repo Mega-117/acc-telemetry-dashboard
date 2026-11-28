@@ -190,6 +190,51 @@ export function lapTimeAnnouncementPaths(
   return paths
 }
 
+// ---------------------------------------------------------------- composed lap times (user 28/11)
+// Any lap time is spoken from pieces cut from carrier phrases (nuxt/scripts/generate_time_parts.py):
+// minutes, seconds, "punto", the tenth — "uno, ventitré, punto quattro" / "one twenty-three, point four".
+// Under a minute there is no minutes piece; from 60 minutes nothing is said (not a lap).
+export interface LapTimePart { kind: 'min' | 'sec' | 'point' | 'tenth'; value: number }
+
+export const LAP_TIME_PART_MAX_MINUTES = 59
+
+/** The pieces of a lap time, from the truncated tenth (as the full clips did); null = not announced. */
+export function lapTimeParts(timeMs: number | null): LapTimePart[] | null {
+  const tenths = lapTimeTenthsFromMs(timeMs)
+  if (tenths === null) return null
+  const minutes = Math.floor(tenths / 600)
+  if (minutes > LAP_TIME_PART_MAX_MINUTES) return null
+  const seconds = Math.floor(tenths / 10) % 60
+  const parts: LapTimePart[] = []
+  if (minutes > 0) parts.push({ kind: 'min', value: minutes })
+  parts.push({ kind: 'sec', value: seconds }, { kind: 'point', value: 0 }, { kind: 'tenth', value: tenths % 10 })
+  return parts
+}
+
+/** The tenths the pieces really say (read back from the pieces: the diary checks it against the lap). */
+export function tenthsFromParts(parts: readonly LapTimePart[]): number {
+  const value = (kind: LapTimePart['kind']) => parts.find(part => part.kind === kind)?.value ?? 0
+  return (value('min') * 60 + value('sec')) * 10 + value('tenth')
+}
+
+export function lapTimePartPath(part: LapTimePart, voice: string): string {
+  const id = part.kind === 'point' ? 'point' : `${part.kind}-${part.value}`
+  return `${TIME_BRICK_DIR}/time-${id}-${voice}.wav`
+}
+
+/** The diary's name for a composed time: same form as the old full clips, read by the watchdog. */
+export function composedLapTimeName(parts: readonly LapTimePart[], voice: string): string {
+  return `lap-time-${String(tenthsFromParts(parts)).padStart(4, '0')}-${voice}.composed`
+}
+
+/** Files to join into one clip at the line: "giro non valido" first when the lap is invalid. */
+export function composedLapTimePaths(timeMs: number | null, valid: boolean, voice: string): string[] {
+  const parts = lapTimeParts(timeMs)
+  const paths = valid ? [] : [timeBrickPath('invalid', voice)]
+  if (parts) paths.push(...parts.map(part => lapTimePartPath(part, voice)))
+  return paths
+}
+
 /**
  * Non usato per gli annunci al traguardo: vedi lapTimeAnnouncementPaths.
  * Scompone un tempo giro nei mattoncini da riprodurre in sequenza.

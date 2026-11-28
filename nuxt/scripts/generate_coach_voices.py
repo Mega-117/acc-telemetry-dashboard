@@ -81,16 +81,9 @@ def main() -> int:
         print("\n".join(errors))
         return 1
 
-    model_path = os.environ.get("ACC_KOKORO_ONNX_MODEL", "")
-    voices_path = os.environ.get("ACC_KOKORO_ONNX_VOICES", "")
-    if not (
-        model_path and Path(model_path).exists() and voices_path and Path(voices_path).exists()
-    ):
-        print("ERRORE: impostare ACC_KOKORO_ONNX_MODEL e ACC_KOKORO_ONNX_VOICES")
-        return 1
-
-    from kokoro_onnx import Kokoro
-    model = Kokoro(model_path, voices_path)
+    # User 28/11: every clip cut from a carrier phrase, levelled and faded (voice_cut.py).
+    from voice_cut import CleanRuntime
+    runtime = CleanRuntime()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     generated = skipped = 0
@@ -100,15 +93,13 @@ def main() -> int:
             if out.exists() and not args.force:
                 skipped += 1
                 continue
-            samples, sample_rate = model.create(
-                text_for(phrase, voice), voice=voice, speed=float(phrase.get("speed", speed)),
-                lang=kokoro_lang(voice),
-            )
-            write_wav(out, samples, int(sample_rate or SAMPLE_RATE))
+            out.write_bytes(runtime.synthesize(
+                text_for(phrase, voice), voice, float(phrase.get("speed", speed)), phrase['key']))
             generated += 1
             print(f"  ok {out.name}")
 
-    print(f"Generati {generated}, saltati {skipped}, totale attesi {len(phrases) * len(voices)}")
+    print(f"Generati {generated}, saltati {skipped}, frasi di ripiego {runtime.fallbacks}, "
+          f"totale attesi {len(phrases) * len(voices)}")
     return 0
 
 

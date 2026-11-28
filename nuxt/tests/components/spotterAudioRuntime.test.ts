@@ -15,6 +15,15 @@ vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPubli
 vi.mock('~/composables/useVoiceLabRuntime', () => ({ useVoiceLabRuntime: () => ({ readVoicePoints: async () => ({ points: [] }) }) }))
 vi.mock('~/services/spotter/trackVoiceReferenceChanges', () => ({ subscribeTrackVoiceReferencesChanged: () => () => {} }))
 
+// User 28/11: lap times are composed from pieces into one clip, in the lap's place in the queue. Here
+// each piece fetched becomes a tiny WAV and the joined clip is played as 'blob:' + the pieces it joined.
+const INVALID = '/voice/qualifying/time-invalid-if_sara.wav'
+const pieceList = (min: number | null, sec: number, tenth: number, voice = 'if_sara') => [
+  ...(min ? [`/voice/qualifying/time-min-${min}-${voice}.wav`] : []), `/voice/qualifying/time-sec-${sec}-${voice}.wav`,
+  `/voice/qualifying/time-point-${voice}.wav`, `/voice/qualifying/time-tenth-${tenth}-${voice}.wav`]
+/** The one clip played for a lap: its pieces joined ("giro non valido" first when invalid). */
+const pieces = (min: number | null, sec: number, tenth: number, invalid = false) => [[...(invalid ? [INVALID] : []), ...pieceList(min, sec, tenth)].join('+')]
+const LAP = pieces(1, 41, 9)   // 101_900 ms = 1:41.9
 let app: ReturnType<typeof createApp>
 let host: HTMLElement
 let targetUpdate: (settings: any) => void
@@ -41,6 +50,22 @@ beforeEach(() => {
     lapTimeSessionModes: ref(['practice']), pressureWarningSessionModes: ref(['practice']),
     referenceSessionModes: ref(['practice']), adaptiveCoachSessionModes: ref(['practice']),
     targetLapSessionModes: ref(['practice', 'qualify', 'race']), load() {} }
+  // Each piece is a 1-sample WAV whose sample encodes the piece's position in `pieceIndex`, so the
+  // played clip says exactly which pieces it joined, in which order.
+  const fetchedOrder: string[] = []
+  vi.stubGlobal('fetch', async (path: string) => {
+    fetchedOrder.push(path)
+    const b = new ArrayBuffer(46); const v = new DataView(b); const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+    w(0, 'RIFF'); v.setUint32(4, 38, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+    v.setUint32(24, 24000, true); v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, 2, true)
+    v.setInt16(44, fetchedOrder.length, true)
+    return new Response(b)
+  })
+  // Compositions run one at a time (the queue is sequential): a clip is the pieces fetched since the
+  // previous one, joined by '+'.
+  let consumed = 0
+  URL.createObjectURL = (() => { const joined = fetchedOrder.slice(consumed); consumed = fetchedOrder.length; return joined.join('+') }) as any
+  URL.revokeObjectURL = (() => {}) as any
   vi.stubGlobal('definePageMeta', () => {})
   vi.stubGlobal('useHead', () => {})
   vi.stubGlobal('Audio', class {
@@ -62,21 +87,25 @@ afterEach(() => { app.unmount(); expect(removeTargetListener).toHaveBeenCalledOn
 it('plays each lap and then third-lap pressure across server/track changes without live-state crossings', async () => {
   for (const session of ['A', 'B']) for (let lap = 0; lap <= 3; lap++) await feed(lap, session)
   expect(mocks.played).toEqual(Array.from({ length: 2 }, () => [
-    '/voice/qualifying/lap-time-1019-if_sara.wav', '/voice/qualifying/lap-time-1019-if_sara.wav',
-    '/voice/qualifying/lap-time-1019-if_sara.wav', '/voice/qualifying/pressureAdjustmentNeeded-if_sara.wav',
+    ...LAP, ...LAP,
+    ...LAP, '/voice/qualifying/pressureAdjustmentNeeded-if_sara.wav',
   ]).flat())
   await feed(3, 'B')
   expect(mocks.played).toHaveLength(8)
 })
-it('announces invalid lap times and never reads a time outside the full-WAV range', async () => {
+it('user 28/11: any time is said as ONE clip (no more 1:20-2:30 range); an invalid lap is called invalid first', async () => {
   await feed(0, 'A'); await feed(1, 'A', false)
   await feed(2, 'A', true, 170_000); await feed(3, 'A', false, 170_000); await feed(4, 'A', true, 70_000)
   expect(mocks.played.filter(path => !path.includes('pressureAdjustmentNeeded'))).toEqual([
-    '/voice/qualifying/time-invalid-if_sara.wav', '/voice/qualifying/lap-time-1019-if_sara.wav',
-    // Out of range: valid laps stay silent, invalid laps keep only the dedicated track.
-    '/voice/qualifying/time-invalid-if_sara.wav',
+    ...pieces(1, 41, 9, true), ...pieces(2, 50, 0), ...pieces(2, 50, 0, true), ...pieces(1, 10, 0),
   ])
-  expect(mocks.played.some(path => path.includes('/time-num-') || path.includes('/time-e-'))).toBe(false)
+  expect(mocks.played.some(path => path.includes('/time-num-') || path.includes('/time-e-') || path.includes('/lap-time-'))).toBe(false)
+})
+it('Codex 28/11: a lap time whose pieces cannot be fetched says nothing, and the next voice still plays', async () => {
+  vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+  targetUpdate({ active: true, targetTimeMs: 101_900, toleranceMs: 500, keepBetweenSessions: false })
+  await feed(2, 'A'); await feed(3, 'A')
+  expect(mocks.played).toEqual(['/voice/qualifying/pressureAdjustmentNeeded-if_sara.wav', '/voice/qualifying/targetInside-if_sara.wav'])
 })
 it('pressure still speaks when lap times are disabled', async () => {
   mocks.settings.coachEnabled.value = false
@@ -95,7 +124,7 @@ it('announces a normalized non-ACC lap through the real audio component without 
     }) }
     await settle()
   }
-  expect(mocks.played).toEqual(['/voice/qualifying/lap-time-1019-if_sara.wav', '/voice/qualifying/lap-time-1019-if_sara.wav'])
+  expect(mocks.played).toEqual([...LAP, ...LAP])
 })
 
 it('target broadcasts beat an older initial IPC response and work independently of lap/pressure voice', async () => {
@@ -118,7 +147,7 @@ it('mounted audio queues target after the lap and same-frame pressure warning', 
   targetUpdate({ active: true, targetTimeMs: 101_900, toleranceMs: 500, keepBetweenSessions: false })
   await feed(2, 'A'); await feed(3, 'A')
   expect(mocks.played).toEqual([
-    '/voice/qualifying/lap-time-1019-if_sara.wav',
+    ...LAP,
     '/voice/qualifying/pressureAdjustmentNeeded-if_sara.wav',
     '/voice/qualifying/targetInside-if_sara.wav',
   ])

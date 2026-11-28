@@ -1,0 +1,277 @@
+"""
+voice_cut.py  (user 28/11: spotter and every voice clip, cleaner audio)
+=========================================================================
+One way to make every pre-generated voice clip, instead of "synthesize the text and trim the silence":
+
+1. Carrier phrase. The clip's text is spoken inside a sentence ("Ok. <text>", "davanti ora c'è <text>.",
+   "<text> dodici."), so its first word has a natural onset and a fragment that continues into another
+   clip keeps a continuing intonation instead of a sentence-final fall.
+2. Word timings. Kokoro (PyTorch KPipeline) returns the duration of every phoneme (`pred_dur`, 600
+   samples = 25 ms each at 24 kHz); the phoneme string separates words with spaces, so the start and end
+   of every word are known. The clip is cut from the start of its first word to the start of the word
+   after it (keeps the natural pause before what follows) or, for a sentence end, to its last word's end
+   plus a short natural tail.
+3. Each cut is moved to the quietest 5 ms within +-30 ms (never inside a syllable), loudness is set to the
+   same speech level for every clip (RMS of the voiced part, peak capped at -1 dBFS), 6 ms fade in and
+   20 ms fade out remove clicks.
+
+Pure functions (word spans, cut refinement, normalisation, WAV bytes) are separate from the synthesis so
+they are tested without Kokoro (test_voice_cut.py in the main repository).
+"""
+
+from __future__ import annotations
+
+import io
+import math
+import wave
+from dataclasses import dataclass
+
+SAMPLE_RATE = 24000
+SAMPLES_PER_FRAME = 600          # Kokoro: one pred_dur unit
+TARGET_RMS_DBFS = -20.0          # speech level of every clip
+PEAK_CAP_DBFS = -1.0
+FADE_IN_S = 0.006
+FADE_OUT_S = 0.020
+SEARCH_S = 0.030                 # cut moved to the quietest point within +-30 ms
+WINDOW_S = 0.005
+END_TAIL_S = 0.090               # natural release after the last word of a sentence
+MAX_GAP_S = 0.140                # pause kept before the next clip of a composed sentence
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str          # phonemes of the word, as Kokoro wrote them
+    start: int         # sample index
+    end: int           # sample index (exclusive)
+
+
+def word_spans(phonemes: str, durations: list[int], samples_per_frame: float = SAMPLES_PER_FRAME) -> list[Word]:
+    """Words and their sample spans from Kokoro's phoneme string and per-token durations.
+
+    `durations` has one entry per phoneme character plus the start and end boundary tokens."""
+    if len(durations) != len(phonemes) + 2:
+        raise ValueError(f'durations ({len(durations)}) do not match phonemes ({len(phonemes)}) + 2')
+    words: list[Word] = []
+    t = durations[0]
+    current, start = '', t
+    for char, d in zip(phonemes, durations[1:-1]):
+        if char == ' ':
+            if current:
+                words.append(Word(current, round(start * samples_per_frame), round(t * samples_per_frame)))
+            current = ''
+            t += d
+            start = t
+            continue
+        if not current:
+            start = t
+        current += char
+        t += d
+    if current:
+        words.append(Word(current, round(start * samples_per_frame), round(t * samples_per_frame)))
+    return words
+
+
+def _energy(audio, start: int, length: int) -> float:
+    chunk = audio[max(0, start):max(0, start) + length]
+    if len(chunk) == 0:
+        return 0.0
+    return float(sum(float(x) * float(x) for x in chunk) / len(chunk))
+
+
+def quietest_point(audio, around: int, search: int = round(SEARCH_S * SAMPLE_RATE),
+                   window: int = round(WINDOW_S * SAMPLE_RATE), direction: int = 0) -> int:
+    """The middle of the quietest `window` near `around` (stays in the audio). direction -1: only
+    before `around` (a clip start never moves into its first word); +1: only after (an end never moves
+    into its last word); 0: both sides."""
+    best, best_energy = around, None
+    lo = max(0, around - (search if direction <= 0 else 0) - window // 2)
+    hi = min(len(audio) - window, around + (search if direction >= 0 else 0) - window // 2)
+    step = max(1, window // 2)
+    for position in range(lo, max(lo, hi) + 1, step):
+        energy = _energy(audio, position, window)
+        if best_energy is None or energy < best_energy:
+            best, best_energy = position, energy
+    return max(0, min(len(audio), best + window // 2))
+
+
+def cut(audio, start: int, end: int, *, lo: int = 0, hi: int | None = None, refine: bool = True):
+    """Samples [start, end) moved to nearby quiet points; never empty, never outside the audio, and
+    never outside [lo, hi] (the end of the carrier word before, the start of the carrier word after)."""
+    hi = len(audio) if hi is None else min(hi, len(audio))
+    start = max(lo, 0, min(hi, start))
+    end = max(start + 1, min(hi, end))
+    if refine:
+        start = max(lo, min(start, quietest_point(audio, start, direction=-1)))
+        end = min(hi, max(end, quietest_point(audio, end, direction=+1)))
+    return audio[start:max(start + 1, end)]
+
+
+def _db(value: float) -> float:
+    return 20.0 * math.log10(max(value, 1e-9))
+
+
+def speech_rms(audio, frame: int = round(0.02 * SAMPLE_RATE)) -> float:
+    """RMS of the voiced frames only (frames above -45 dB of the loudest frame): pauses do not count."""
+    frames = [audio[i:i + frame] for i in range(0, len(audio), frame)]
+    levels = [math.sqrt(_energy(f, 0, len(f))) for f in frames if len(f)]
+    if not levels:
+        return 0.0
+    floor = max(levels) * 10 ** (-45 / 20)
+    voiced = [lv for lv in levels if lv > floor]
+    return math.sqrt(sum(lv * lv for lv in voiced) / len(voiced)) if voiced else 0.0
+
+
+def normalise(audio, target_rms_dbfs: float = TARGET_RMS_DBFS, peak_cap_dbfs: float = PEAK_CAP_DBFS):
+    """Same speech level for every clip; the gain is lowered if the peak would pass the cap."""
+    rms = speech_rms(audio)
+    if rms <= 0:
+        return list(audio)
+    gain = 10 ** ((target_rms_dbfs - _db(rms)) / 20)
+    peak = max(abs(float(x)) for x in audio)
+    cap = 10 ** (peak_cap_dbfs / 20)
+    if peak * gain > cap:
+        gain = cap / peak
+    return [float(x) * gain for x in audio]
+
+
+def fade(audio, fade_in_s: float = FADE_IN_S, fade_out_s: float = FADE_OUT_S):
+    out = [float(x) for x in audio]
+    n_in = min(len(out), round(fade_in_s * SAMPLE_RATE))
+    n_out = min(len(out), round(fade_out_s * SAMPLE_RATE))
+    for i in range(n_in):
+        out[i] *= i / n_in
+    for i in range(n_out):
+        out[len(out) - 1 - i] *= i / n_out
+    return out
+
+
+def wav_bytes(audio, sample_rate: int = SAMPLE_RATE) -> bytes:
+    """16-bit mono PCM WAV (the composed lap times concatenate these bytes in the app)."""
+    pcm = bytearray()
+    for x in audio:
+        v = int(round(max(-1.0, min(1.0, float(x))) * 32767))
+        pcm += v.to_bytes(2, 'little', signed=True)
+    buffer = io.BytesIO()
+    with wave.open(buffer, 'wb') as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(sample_rate)
+        out.writeframes(bytes(pcm))
+    return buffer.getvalue()
+
+
+def finish(audio):
+    """Fade then level: the cut a clip is stored as. Levelling last keeps every clip at the same speech
+    level even when a fade takes a bite out of a short word (scaling keeps the faded ends at zero)."""
+    return normalise(fade(audio))
+
+
+# ---------------------------------------------------------------- carrier phrases
+def select_words(words: list[Word], lead: int, own: int) -> tuple[int, int, int | None]:
+    """(start, end, next_start) of the clip's own words: after `lead` carrier words, `own` words."""
+    if lead + own > len(words) or own <= 0:
+        raise ValueError(f'carrier has {len(words)} words, clip needs {lead}+{own}')
+    first, last = words[lead], words[lead + own - 1]
+    following = words[lead + own].start if lead + own < len(words) else None
+    return first.start, last.end, following
+
+
+def clip_span(words: list[Word], lead: int, own: int, *, ends_sentence: bool, total: int) -> tuple[int, int, int, int]:
+    """(start, end, lo, hi) of the cut. A sentence end keeps a short natural tail; a fragment keeps the
+    pause (max 140 ms) up to the start of the word that follows it in the carrier. lo/hi: the carrier
+    words around the clip, which a refined cut may never enter."""
+    start, end, following = select_words(words, lead, own)
+    lo = words[lead - 1].end if lead > 0 else 0
+    hi = following if following is not None else total
+    if ends_sentence or following is None:
+        return start, min(hi, end + round(END_TAIL_S * SAMPLE_RATE)), lo, hi
+    return start, min(hi, end + round(MAX_GAP_S * SAMPLE_RATE)), lo, hi
+
+
+def carrier(text: str, english: bool, lead: str | None = None) -> tuple[str, str]:
+    """(lead, tail) for a clip. A sentence (ends with . ! ?) follows "Ok." and keeps its final fall; a
+    fragment that continues into another clip ("davanti ora c'è", "se rientri ora,", "aggiornamento
+    pista:") is followed by a word, so it keeps a continuing intonation and its pause. `lead` overrides
+    the default lead (e.g. the spotter's numbers, said after "davanti ora c'è")."""
+    t = text.strip()
+    default_lead = 'Okay.' if english else 'Ok.'
+    if t and t[-1] in '.!?':
+        return (lead if lead is not None else default_lead), ''
+    if lead is not None:
+        return lead, ''
+    return default_lead, (' twelve.' if english else ' dodici.')
+
+
+class CleanRuntime:
+    """Drop-in for kokoro_tts_server.KokoroRuntime in the generators: synthesize(text, voice, speed)
+    returns the carrier-cut, levelled, faded WAV. `leads` maps a clip-id prefix to its carrier lead."""
+
+    def __init__(self, leads: dict[str, str] | None = None):
+        self.synth = Synthesizer()
+        self.leads = leads or {}
+        self.fallbacks = 0
+
+    def synthesize(self, text: str, voice: str, speed: float, clip_id: str = '') -> bytes:
+        from voice_language import is_english
+        lead_override = next((lead for prefix, lead in self.leads.items() if clip_id.startswith(prefix)), None)
+        lead, tail = carrier(text, is_english(voice), lead_override)
+        try:
+            return self.synth.clip(text, voice, speed, lead=lead, tail=tail)
+        except RuntimeError:
+            # Word counts that do not line up (rare phonemizer splits): the text alone, still cut at
+            # its own words, levelled and faded. Counted, so a generator can report it.
+            self.fallbacks += 1
+            audio, words = self.synth.words(text, voice, speed)
+            start = words[0].start if words else 0
+            end = min(len(audio), (words[-1].end if words else len(audio)) + round(END_TAIL_S * SAMPLE_RATE))
+            return wav_bytes(finish(cut(audio, start, end)))
+
+
+class Synthesizer:
+    """Kokoro (PyTorch) with phonemes and durations. Lazily loaded: tests never import it."""
+
+    def __init__(self):
+        from kokoro_tts_server import KokoroLegacyRuntime
+        self.runtime = KokoroLegacyRuntime()
+        self.runtime.ensure_imports()
+
+    def words(self, text: str, voice: str, speed: float):
+        """(audio as a list of floats, words) of `text`. Several Kokoro chunks are joined in order."""
+        pipeline = self.runtime.get_pipeline(voice[0].lower())
+        audio, words, offset = [], [], 0
+        with self.runtime.torch.inference_mode():
+            for result in pipeline(text, voice=voice, speed=speed):
+                if result.output is None or result.output.pred_dur is None:
+                    raise RuntimeError('Kokoro returned no durations')
+                chunk = result.output.audio.detach().cpu().numpy().tolist()
+                durations = result.output.pred_dur.detach().cpu().numpy().tolist()
+                spf = len(chunk) / max(1, sum(durations))
+                for w in word_spans(result.phonemes, durations, spf):
+                    words.append(Word(w.text, w.start + offset, w.end + offset))
+                audio.extend(chunk)
+                offset += len(chunk)
+        if not audio:
+            raise RuntimeError('Kokoro did not return audio')
+        return audio, words
+
+    def count_words(self, text: str, voice: str) -> int:
+        """How many phoneme words Kokoro makes of `text` (no audio): the carrier's lead length."""
+        pipeline = self.runtime.get_pipeline(voice[0].lower())
+        phonemes, _tokens = pipeline.g2p(text)   # Italian: (phonemes, None); English: (phonemes, tokens)
+        return len([w for w in str(phonemes or '').split(' ') if w])
+
+    def clip(self, text: str, voice: str, speed: float, *, lead: str = '', tail: str = '') -> bytes:
+        """The WAV of `text` spoken inside `lead text tail`, cut, levelled and faded."""
+        lead_words = self.count_words(lead, voice) if lead.strip() else 0
+        own_words = self.count_words(text, voice)
+        carrier = ' '.join(part for part in (lead.strip(), text.strip()) if part)
+        if tail.strip():
+            # ", ventitré, punto quattro." follows the clip without a space before its comma
+            carrier += tail.strip() if tail.strip()[0] in ',.;:' else ' ' + tail.strip()
+        audio, words = self.words(carrier, voice, speed)
+        # A tail's leading comma belongs to the clip's last word in the carrier: not a word of its own.
+        tail_words = self.count_words(tail.strip().lstrip(',.;: '), voice) if tail.strip() else 0
+        if len(words) != lead_words + own_words + tail_words:
+            raise RuntimeError(f'word count mismatch for {text!r}: {len(words)} words in {carrier!r}')
+        start, end, lo, hi = clip_span(words, lead_words, own_words, ends_sentence=not tail.strip(), total=len(audio))
+        return wav_bytes(finish(cut(audio, start, end, lo=lo, hi=hi)))

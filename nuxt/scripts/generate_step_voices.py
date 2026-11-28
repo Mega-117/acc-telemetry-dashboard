@@ -34,7 +34,7 @@ OUTPUT_DIR = NUXT_ROOT / "public" / "voice" / "qualifying"
 VOICE_SCRIPT = NUXT_ROOT / "app" / "config" / "voiceScript.json"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
-from kokoro_tts_server import KokoroRuntime  # noqa: E402
+from voice_cut import CleanRuntime  # noqa: E402
 from voice_language import ALL_VOICES, text_for  # noqa: E402
 
 
@@ -81,7 +81,7 @@ def main() -> None:
     default_speed = float(data.get("defaultSpeed", 1.15))
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    runtime = KokoroRuntime()
+    runtime = CleanRuntime()   # user 28/11: carrier cut, levelled, faded (voice_cut.py)
 
     total = len(phrases) * len(voices)
     generated = skipped = errors = 0
