@@ -41,6 +41,15 @@ export interface TyreEngineerViewModel {
   refuelRequired: boolean | null
   tyreChangeRequired: boolean | null
   stintMinutes: number | null
+  /** The race is under way: no grid card, and no stop proposal means no stop is needed now. */
+  raceStarted: boolean
+}
+
+/** 28/11: what the empty Proposta says. In a running race it is "nothing to do now", not "start ACC". */
+export function engineerEmptyText(engineer: TyreEngineerViewModel | null | undefined): string {
+  return engineer?.raceStarted
+    ? 'Nessuna sosta necessaria per ora: mescola giusta e benzina sufficiente.'
+    : 'Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.'
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -113,6 +122,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     refuelRequired: bool(rules?.refuel_required),
     tyreChangeRequired: bool(rules?.tyre_change_required),
     stintMinutes: num(e.stint_minutes),
+    raceStarted: e.race_started === true,
   }
 }
 

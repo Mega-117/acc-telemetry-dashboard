@@ -7,6 +7,13 @@ import Panel from '~/components/overlay/ControlKEngineerPanel.vue'
 const grid = { id: 'g1', compound: 'WET', grip: 5, pressures: { cold: [27.9, 28.3, 27.4, 27.7], expected_hot: [30.5, 30.5, 30.5, 30.5], target: 30.5 },
   ducts: { front: 0, rear: 0 }, fuel: { start_l: null, laps_left: null }, stops: [], stopsKnown: false }
 
+it('in a running race with no stop needed it says so, not "start ACC"', async () => {
+  const wrapper = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
+  expect(wrapper.text()).toContain('Nessuna sosta necessaria per ora')
+  const before = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: false } as never, api: {} } })
+  expect(before.text()).toContain('serve ACC in pista')
+})
+
 it('refreshes the ducts on the car after the grid apply', async () => {
   let onCar = { front: 4, rear: 4 }
   const api = {

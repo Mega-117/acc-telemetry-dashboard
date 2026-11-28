@@ -5,7 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import type { DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeDuctAdvice, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeDuctAdvice, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
@@ -122,7 +122,7 @@ async function applyStop(withTyres: boolean | null) {
       <button type="button" class="engineer__back" data-overlay-wheel-action="engineer-close" @click="emit('cancel')">Torna al pannello</button>
     </header>
 
-    <p v-if="!grid && !stop" class="engineer__empty">Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.</p>
+    <p v-if="!grid && !stop" class="engineer__empty">{{ engineerEmptyText(engineer) }}</p>
 
     <div v-if="grid" class="engineer__card">
       <h3>Partenza</h3>
