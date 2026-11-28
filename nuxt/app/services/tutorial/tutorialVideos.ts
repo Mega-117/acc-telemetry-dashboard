@@ -1,21 +1,21 @@
-// User 28/11: the tutorial window (user menu > Tutorial), ACC only. One source for the six videos.
-// Until the user sends the six links, every entry plays the Racer Core trailer (landing, pgC4Z8FYOr8).
+// User 28/11: the tutorial window (user menu > Tutorial), ACC only. One source for the six videos of the
+// Racer Core YouTube channel (@Racer_Core, public feed read 28/11), in the order a new driver needs them.
 export const TRAILER_ID = 'pgC4Z8FYOr8'
 
 export interface TutorialVideo {
   /** i18n key under tutorial.videos */
-  key: 'overview' | 'controlK' | 'pressureEstimate' | 'pressureCorrect' | 'fuel' | 'engineer'
+  key: 'trailer' | 'pressureEstimate' | 'pressureCorrect' | 'fuelMinutes' | 'fuelRace' | 'pitwall'
   /** YouTube video id (11 characters) */
   youtubeId: string
 }
 
 export const TUTORIAL_VIDEOS: readonly TutorialVideo[] = Object.freeze([
-  { key: 'overview', youtubeId: TRAILER_ID },
-  { key: 'controlK', youtubeId: TRAILER_ID },
-  { key: 'pressureEstimate', youtubeId: TRAILER_ID },
-  { key: 'pressureCorrect', youtubeId: TRAILER_ID },
-  { key: 'fuel', youtubeId: TRAILER_ID },
-  { key: 'engineer', youtubeId: TRAILER_ID },
+  { key: 'trailer', youtubeId: TRAILER_ID },
+  { key: 'pressureEstimate', youtubeId: '-Eo0fR5qLX4' },
+  { key: 'pressureCorrect', youtubeId: 'u4qdW_ohO2U' },
+  { key: 'fuelMinutes', youtubeId: 'ZjH-vIw0o7w' },
+  { key: 'fuelRace', youtubeId: '_SYVy6mHl_4' },
+  { key: 'pitwall', youtubeId: 'TreVrN-LSRA' },
 ])
 
 const ID = /^[A-Za-z0-9_-]{11}$/

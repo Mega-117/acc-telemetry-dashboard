@@ -25,12 +25,12 @@ export default {
     play: 'Guarda il video',
     openYoutube: 'Apri su YouTube',
     videos: {
-      overview: { title: 'Racer Core in breve', text: 'Cosa fa il programma: HUD in pista, sessioni e telemetria, Pitwall e automazioni del setup.' },
-      controlK: { title: 'Il pannello Ctrl+K', text: "Si apre con Ctrl+K o dal volante. Ai box e nel menu pausa mostra tutti i comandi; in auto resta compatto." },
-      pressureEstimate: { title: 'Stima pressioni', text: 'Dal menu pausa ai box o in griglia: legge il setup, stima le pressioni a freddo per arrivare al bersaglio a caldo e le imposta.' },
-      pressureCorrect: { title: 'Correggi pressioni', text: 'Dopo tre giri completi nello stint confronta le pressioni a caldo con il bersaglio e corregge il setup.' },
-      fuel: { title: 'Benzina', text: 'Imposta la benzina per i minuti che vuoi guidare o per tutta la sessione, con un giro di riserva.' },
-      engineer: { title: "Proposta e Pitwall", text: "In griglia propone mescola, pressioni, condotti e benzina e li imposta; in gara prepara la sosta nell'MFD." },
+      trailer: { title: 'Racer Core in breve', text: 'Il trailer: pressioni e benzina dal volante, con il pannello Ctrl+K, senza uscire dal gioco.' },
+      pressureEstimate: { title: 'Pressioni prima di uscire', text: 'Stima pressioni dal menu dei box o in griglia: legge il setup e imposta le pressioni a freddo per arrivare al bersaglio a caldo, senza giri.' },
+      pressureCorrect: { title: 'Pressioni dopo tre giri', text: 'Correggi pressioni: dopo tre giri completi confronta le pressioni a caldo con il bersaglio e corregge il setup in un clic.' },
+      fuelMinutes: { title: 'Benzina a minuti', text: 'Dici quanti minuti vuoi guidare e il programma calcola e imposta i litri, con un giro di riserva.' },
+      fuelRace: { title: 'Benzina per la gara', text: 'Dalla griglia, in un clic, la benzina che serve per tutta la gara.' },
+      pitwall: { title: 'Pitwall', text: 'Il tuo box ti segue in diretta: un compagno vede la gara e prepara la sosta per te.' },
     },
   },
   language: {
