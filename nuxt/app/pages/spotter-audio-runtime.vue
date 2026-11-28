@@ -2,7 +2,7 @@
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
 import { pitStrategyAppliedCue, setupAutomationCompletedCue } from '~/services/spotter/pitStrategyVoice'
-import { audioContextKey, audioFeatureAvailable, bindAudioCue } from '~/services/spotter/audioSourceContext'
+import { audioContextKey, audioFeatureAvailable, bindAudioCue, bindAudioCueContinuation } from '~/services/spotter/audioSourceContext'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useFastStatePoller } from '~/composables/useFastStatePoller'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -49,7 +49,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
 
 definePageMeta({ layout: false })
 
@@ -435,13 +435,17 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     }
     // Switched off, logged out, too old by now, or gone with what it was about (new set, new
     // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
-    for (const cue of decision.cues) {
-      voiceQueue.enqueue(bindAudioCue({ ...cue,
-        canPlay: () => spotterRadioEnabled.value && canRunSpotterAudio.value && spotterStillPlayable(episode, Date.now() / 1000)
-          && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id)
-          // Withdrawn by the logger while it waited behind another voice (rival already passed).
-          && !(fastState.value.spotterWithdrawn ?? []).includes(episode.id) }, () => fastState.value))
-    }
+    // User 28-29/11: sentences heard cut ("Gara di…" without "15 minuti", Monza 28/11 20:50). The checks
+    // decide whether a call starts; once its first clip is heard, the rest of the sentence follows.
+    const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value,
+      () => spotterStillPlayable(episode, Date.now() / 1000)
+        && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id)
+        // Withdrawn by the logger while it waited behind another voice (rival already passed).
+        && !(fastState.value.spotterWithdrawn ?? []).includes(episode.id))
+    decision.cues.forEach((cue, index) => {
+      const bind = index === 0 ? bindAudioCue : bindAudioCueContinuation
+      voiceQueue.enqueue(bind({ ...cue, canPlay: () => sentence(index) }, () => fastState.value))
+    })
   }
 }
 

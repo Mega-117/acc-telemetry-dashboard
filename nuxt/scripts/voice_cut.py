@@ -37,13 +37,21 @@ from dataclasses import dataclass
 
 SAMPLE_RATE = 24000
 SAMPLES_PER_FRAME = 600          # Kokoro: one pred_dur unit
-TARGET_RMS_DBFS = -20.0          # speech level of every clip
+# User 29/11 after the Monza race: the sentences sounded cut at the end and the voice too low.
+# - level +4 dB (-20 -> -16 dBFS speech RMS, peak still capped at -1 dBFS);
+# - a sentence end keeps the voice until it really dies away (RELEASE_*), not a fixed 90 ms after
+#   Kokoro's word end (its durations end the word before the final vowel has decayed);
+# - no audible fade: only 5 ms at the end against clicks, at a point that is already near silence.
+TARGET_RMS_DBFS = -16.0          # speech level of every clip
 PEAK_CAP_DBFS = -1.0
 FADE_IN_S = 0.006
-FADE_OUT_S = 0.020
+FADE_OUT_S = 0.005
 SEARCH_S = 0.030                 # cut moved to the quietest point within +-30 ms
 WINDOW_S = 0.005
-END_TAIL_S = 0.090               # natural release after the last word of a sentence
+END_TAIL_S = 0.090               # minimum release after the last word of a sentence
+RELEASE_MAX_S = 0.350            # a sentence end may keep up to this much after the word's end...
+RELEASE_FLOOR_DB = -40.0         # ...until the voice falls this far under the loudest 10 ms of the clip
+RELEASE_WINDOW_S = 0.010
 MAX_GAP_S = 0.140                # pause kept before the next clip of a composed sentence
 
 
@@ -119,6 +127,24 @@ def cut(audio, start: int, end: int, *, lo: int = 0, hi: int | None = None, refi
         start = max(lo, min(start, quietest_point(audio, start, direction=-1)))
         end = min(hi, max(end, quietest_point(audio, end, direction=+1)))
     return audio[start:max(start + 1, end)]
+
+
+def release_end(audio, end: int, hi: int | None = None, start: int = 0) -> int:
+    """Where a sentence really ends: the first 10 ms window after `end` whose level is
+    RELEASE_FLOOR_DB under the loudest 10 ms of the clip's own words [start, end), searched up to
+    RELEASE_MAX_S; never before `end` + END_TAIL_S, never past `hi`."""
+    hi = len(audio) if hi is None else min(hi, len(audio))
+    win = round(RELEASE_WINDOW_S * SAMPLE_RATE)
+    loud = max((_energy(audio, p, win) for p in range(max(0, start), max(start + 1, end - win + 1), win)), default=0.0)
+    floor = loud * 10 ** (RELEASE_FLOOR_DB / 10)          # energy ratio
+    minimum = min(hi, end + round(END_TAIL_S * SAMPLE_RATE))
+    limit = min(hi, end + round(RELEASE_MAX_S * SAMPLE_RATE))
+    position = end
+    while position + win <= limit:
+        if _energy(audio, position, win) <= floor:
+            return max(minimum, position + win)
+        position += win
+    return max(minimum, limit)
 
 
 def _db(value: float) -> float:
@@ -202,6 +228,7 @@ def clip_span(words: list[Word], lead: int, own: int, *, ends_sentence: bool,
     lo = words[lead - 1].end if lead > 0 else 0
     hi = following if following is not None else total
     if ends_sentence or following is None:
+        # The release itself is measured on the audio (release_end) by the caller that has it.
         return start, min(hi, end + round(END_TAIL_S * SAMPLE_RATE)), lo, hi
     return start, min(hi, end + round(MAX_GAP_S * SAMPLE_RATE)), lo, hi
 
@@ -245,7 +272,7 @@ class CleanRuntime:
             audio, words = self.synth.words(text, voice, speed)
             start = words[0].start if words else 0
             last = words[-1].end if words else len(audio)
-            end = min(len(audio), last + round(END_TAIL_S * SAMPLE_RATE))
+            end = release_end(audio, last, len(audio), start)
             return wav_bytes(finish(cut(audio, start, end)))
 
 
@@ -298,6 +325,9 @@ class Synthesizer:
         if len(words) != lead_words + own_words + tail_words:
             raise RuntimeError(
                 f'word count mismatch for {text!r}: {len(words)} words in {carrier!r}')
+        ends_sentence = not tail.strip()
         start, end, lo, hi = clip_span(words, lead_words, own_words,
-                                       ends_sentence=not tail.strip(), total=len(audio))
+                                       ends_sentence=ends_sentence, total=len(audio))
+        if ends_sentence:
+            end = release_end(audio, words[lead_words + own_words - 1].end, hi, start)
         return wav_bytes(finish(cut(audio, start, end, lo=lo, hi=hi)))

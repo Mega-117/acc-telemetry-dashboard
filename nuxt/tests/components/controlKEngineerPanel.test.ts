@@ -33,6 +33,29 @@ it('Box 29/11: shows the pressures Box will write and a loading line while it ca
   expect(wrapper.text()).toContain('a caldo circa 27,0')
 })
 
+it('Codex 29/11: an older answer never overwrites the newer one; the apply sends the pressures shown', async () => {
+  const answers: Array<(v: unknown) => void> = []
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(resolve => { answers.push(resolve) })),
+    engineerApplyGrid: vi.fn(async () => ({ ok: true, pressures: { ok: true }, fuel: { ok: true } })),
+  }
+  const dry = { ...grid, id: 'dry', compound: 'DRY', pressures: { cold: [25, 25, 25, 25], expectedHot: null } }
+  const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
+  await flushPromises()
+  await wrapper.setProps({ engineer: { grid: { ...grid, id: 'wet', pressures: { cold: [28, 28, 28, 28], expectedHot: null } } } as never })
+  await flushPromises()
+  answers[1]!({ ok: true, box: { grid: { cold: [29, 29, 29, 29], expectedHot: null, source: 'memory' } } })    // newer: wet
+  await flushPromises()
+  answers[0]!({ ok: true, box: { grid: { cold: [25.4, 25.4, 25.4, 25.4], expectedHot: null, source: 'simulation' } } })   // late dry
+  await flushPromises()
+  expect(wrapper.text()).toContain('29,0')
+  expect(wrapper.text()).not.toContain('25,4')
+  await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29] })
+})
+
 it('refreshes the ducts on the car after the grid apply', async () => {
   let onCar = { front: 4, rear: 4 }
   const api = {

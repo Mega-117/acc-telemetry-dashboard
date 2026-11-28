@@ -31,6 +31,10 @@ export interface EngineerStopProposal {
   pressures: EngineerPressures | null
   fuelAddL: number | null
   repair: boolean
+  /** Box 29/11: why ("pace", "suspension", "measuring", "none") and the two costs compared. */
+  repairWhy: string | null
+  repairLossSPerLap: number | null
+  repairS: number | null
   rientra: boolean
   optionalTyreExtraS: number | null
 }
@@ -98,7 +102,11 @@ function stop(raw: unknown): EngineerStopProposal | null {
   if (!s || s.status !== 'ready' || typeof s.id !== 'string' || !c) return null
   const options = Array.isArray(s.options) ? s.options.map(obj) : []
   const withTyres = options.find(o => o?.tyres === true)
+  const advice = obj(s.repair_advice)
   return {
+    repairWhy: typeof advice?.why === 'string' ? advice.why : null,
+    repairLossSPerLap: num(advice?.loss_s_per_lap),
+    repairS: num(advice?.repair_s),
     id: s.id,
     reason: String(s.reason ?? ''),
     compound: c,
@@ -232,4 +240,20 @@ export const STOP_REASON_TEXT: Record<string, string> = {
   fuel: 'la benzina non basta fino alla fine',
   tyres: 'i tempi calano: le gomme sono finite',
   planned: 'sosta prevista',
+  repair: 'il danno costa più della riparazione',
+}
+
+/**
+ * Box (user 29/11): why the stop repairs or not, from the logger's repair_advice (strategy.repair_advice):
+ * the pace lost per lap on the driver's own laps against the seconds of the repair.
+ */
+export function repairText(stop: Pick<EngineerStopProposal, 'repair' | 'repairWhy' | 'repairLossSPerLap' | 'repairS'>): string {
+  const s = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace('.', ',')} s`)
+  if (stop.repairWhy === 'suspension') return 'sì · sospensioni danneggiate'
+  if (stop.repairWhy === 'pace') {
+    const loss = stop.repairLossSPerLap === null ? '—' : `${stop.repairLossSPerLap.toFixed(1).replace('.', ',')} s al giro`
+    return `${stop.repair ? 'sì' : 'no'} · il danno costa ${loss}, la riparazione ${s(stop.repairS)}`
+  }
+  if (stop.repairWhy === 'measuring') return 'sì · costo del danno in misura'
+  return stop.repair ? 'sì' : 'no'
 }

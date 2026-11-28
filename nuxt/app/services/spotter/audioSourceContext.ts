@@ -20,3 +20,12 @@ export function bindAudioCue(cue: VoiceCue, getFrame: () => FastOverlayState): V
   return { ...cue, canPlay: () => key !== null && key === audioContextKey(getFrame())
     && getFrame().isFresh && getFrame().isLive && (cue.canPlay?.() ?? true) }
 }
+
+/**
+ * User 29/11 (Codex): the rest of a sentence already started. Same session only; the pause menu or a
+ * late frame does not cut it ("Gara di…" must end with "quindici minuti").
+ */
+export function bindAudioCueContinuation(cue: VoiceCue, getFrame: () => FastOverlayState): VoiceCue {
+  const key = audioContextKey(getFrame())
+  return { ...cue, canPlay: () => key !== null && key === audioContextKey(getFrame()) && (cue.canPlay?.() ?? true) }
+}

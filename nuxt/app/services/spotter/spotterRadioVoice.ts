@@ -73,6 +73,21 @@ export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): b
   return age !== null && age >= -5 && age <= (episode.ttlS ?? DEFAULT_TTL_S) + SPOTTER_PLAY_SLACK_S
 }
 
+/**
+ * User 28-29/11: a call is one sentence of several clips. `allowed` (voice on, runtime may speak) is
+ * checked for every clip; `stillTrue` (timely, not withdrawn) only for the first: once the sentence has
+ * started it is finished, never left at "Gara di…". A sentence whose first clip was skipped stays silent.
+ */
+export function spotterSentenceGate(allowed: () => boolean, stillTrue: () => boolean): (index: number) => boolean {
+  let started = false
+  return (index: number) => {
+    if (!allowed()) return false
+    if (index > 0) return started
+    started = stillTrue()
+    return started
+  }
+}
+
 /** Grave damage and every urgent call of the director (a stopped car within 300 m, the pit exit - PIP-776)
  * stop whatever voice is playing or waiting, as a race engineer cuts in on the radio. */
 export function spotterCutsIn(episode: SpotterEpisode): boolean {

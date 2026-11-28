@@ -9,7 +9,7 @@ import type { CommonLive } from '~/services/telemetry/commonLive'
 import { commonFastPresentation } from '~/services/telemetry/commonFastPresentation'
 import type { FastOverlayState } from '~/composables/useFastStatePoller'
 import { buildCommonTrackMapScene } from '~/services/sim/commonTrackMapScene'
-import { audioContextKey, audioFeatureAvailable, bindAudioCue } from '~/services/spotter/audioSourceContext'
+import { audioContextKey, audioFeatureAvailable, bindAudioCue, bindAudioCueContinuation } from '~/services/spotter/audioSourceContext'
 import { referenceMatchesContext } from '~/services/spotter/trackVoiceReferences'
 import { resolveSpotterSessionMode } from '~/services/spotter/spotterSessionPolicy'
 import { routeOverlayTelemetry } from '~/services/overlay/spectatorTelemetry'
@@ -132,6 +132,13 @@ describe('multisim HUD and audio isolation', () => {
       current = replacement
       expect(cue.canPlay!()).toBe(false)
     }
+    current = original
+    // User 29/11 (Codex): the rest of a started sentence survives the pause menu, never a new session.
+    const rest = bindAudioCueContinuation({ id: 'y', path: 'y', source: 'spotter' }, () => current)
+    current = { ...original, isLive: false, isFresh: false }
+    expect(rest.canPlay!()).toBe(true)
+    current = frame({ ...live(), sessionId: '2' })
+    expect(rest.canPlay!()).toBe(false)
     current = original
     expect(bindAudioCue({ id: 'x', path: 'x', source: 'coach', canPlay: () => false }, () => current).canPlay!()).toBe(false)
     expect(audioContextKey({ ...current, commonLive: null, context: null })).toBeNull()

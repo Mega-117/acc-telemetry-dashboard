@@ -6,6 +6,7 @@ import {
   decideSpotterEpisodes,
   spotterClipPath,
   spotterCutsIn,
+  spotterSentenceGate,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
 import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn } from '../../app/services/sim/acc/fastStateAdapter'
@@ -119,6 +120,19 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(clips.spNum108).toBe('il centotto')
     expect(clips.spPos2).toBe('pi due.')
     expect(Object.values(clips).every(text => text === text.toLowerCase())).toBe(true)
+  })
+
+  it('a sentence once started is finished; one not started stays silent (user 28/11: "Gara di…")', () => {
+    let stillTrue = true
+    let on = true
+    const gate = spotterSentenceGate(() => on, () => stillTrue)
+    expect(gate(0)).toBe(true)
+    stillTrue = false                     // the logger updated the call while "Gara di" was playing
+    expect(gate(1)).toBe(true)            // "15 minuti" is still said
+    on = false                            // the driver switched the spotter off: stop at once
+    expect(gate(2)).toBe(false)
+    const late = spotterSentenceGate(() => true, () => false)
+    expect([late(0), late(1)]).toEqual([false, false])
   })
 
   it('every clip of the catalogue has its Sara WAV, and the pressure phrases too', () => {

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeDuctAdvice, normalizeTyreEngineer, psiText } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, normalizeTyreEngineer, psiText, repairText } from '~/services/overlay/tyreEngineerViewModel'
+
+describe('Box 29/11: repair verdict and pressures', () => {
+  it('says why it repairs or not, with the two costs compared', () => {
+    const base = { repair: false, repairWhy: 'pace', repairLossSPerLap: 0.3, repairS: 20 }
+    expect(repairText(base)).toBe('no · il danno costa 0,3 s al giro, la riparazione 20,0 s')
+    expect(repairText({ ...base, repair: true, repairWhy: 'suspension' })).toBe('sì · sospensioni danneggiate')
+    expect(repairText({ ...base, repair: true, repairWhy: 'measuring' })).toBe('sì · costo del danno in misura')
+    expect(repairText({ ...base, repairWhy: null })).toBe('no')
+  })
+  it('reads the repair advice of a stop and refuses a pressure block without its source', () => {
+    const vm = normalizeTyreEngineer({ stop: { status: 'ready', id: 's1', compound: 'DRY', repair: true,
+      repair_advice: { repair: true, why: 'pace', loss_s_per_lap: 0.9, repair_s: 22, cost_s: 27 } } })
+    expect(vm?.stop).toMatchObject({ repair: true, repairWhy: 'pace', repairLossSPerLap: 0.9, repairS: 22 })
+    expect(normalizeBoxPressures({ cold: [25, 25, 25, 25] })).toBeNull()
+  })
+})
 
 // Shape published by logger_core/tyre_engineer/tracker.py (Misano 26/11 replay values).
 const block = {

@@ -2,16 +2,16 @@
 // PIP-777: the tyre engineer's proposals in Ctrl+K (first demo, layout approved by the user 27/11).
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { LoaderCircle, Wrench } from '@lucide/vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, repairText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null }) => Promise<{ status?: string, reason?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string }) => Promise<GridApplyResult | undefined>
+  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, stop?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
@@ -45,26 +45,40 @@ const ductNote = ref<string | null>(null)
 const boxGrid = ref<BoxPressures | null>(null)
 const boxStop = ref<BoxPressures | null>(null)
 const calculating = ref(false)
-async function loadDucts() {
-  ductAdvice.value = null
-  ductNote.value = null
-  boxGrid.value = null
-  boxStop.value = null
-  if ((!grid.value && !stop.value) || !props.api?.engineerDucts) return
-  calculating.value = true
+// Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
+// values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
+let generation = 0
+const REFRESH_MS = 30_000
+async function loadDucts(fresh = true) {
+  const mine = ++generation
+  if (fresh) {
+    ductAdvice.value = null
+    ductNote.value = null
+    boxGrid.value = null
+    boxStop.value = null
+  }
+  if ((!grid.value && !stop.value) || !props.api?.engineerDucts) {
+    calculating.value = false                 // Codex 29/11: never left "calculating" when the proposal is gone
+    return
+  }
+  if (fresh) calculating.value = true
   try {
     const r = await props.api.engineerDucts()
+    if (mine !== generation) return
     ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxStop.value = normalizeBoxPressures(r?.box?.stop)
     ductNote.value = ductAdvice.value ? null : (r?.reason || 'Condotti non calcolati.')
   } catch {
-    ductNote.value = 'Condotti non calcolati.'
+    if (mine === generation) ductNote.value = 'Condotti non calcolati.'
   } finally {
-    calculating.value = false
+    if (mine === generation) calculating.value = false
   }
 }
-watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, loadDucts, { immediate: true })
+watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(true), { immediate: true })
+let refreshTimer: ReturnType<typeof setInterval> | null = null
+onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) void loadDucts(false) }, REFRESH_MS) })
+onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
 const gridCold = computed(() => boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null)
 const gridHot = computed(() => boxGrid.value?.expectedHot ?? grid.value?.pressures?.expectedHot ?? null)
 const stopCold = computed(() => boxStop.value?.cold ?? stop.value?.pressures?.cold ?? null)
@@ -107,8 +121,9 @@ async function applyGrid() {
   working.value = 'Box sta impostando il setup…'
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id })
+    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null })
     outcome.value = gridApplyOutcome(r, grid.value)
+    if (r?.code === 'pressures-changed') void loadDucts(true)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
   } finally {
@@ -125,9 +140,10 @@ async function applyStop(withTyres: boolean | null) {
   working.value = 'Box sta impostando la sosta nell\'MFD…'
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres })
+    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, cold: stopCold.value ? [...stopCold.value] : null })
     const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
     outcome.value = { text: ok ? 'Sosta impostata nell\'MFD.' : (r?.reason || 'Sosta non impostata.'), tone: ok ? 'ok' : 'error' }
+    if (r?.code === 'pressures-changed') void loadDucts(true)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Sosta non impostata.', tone: 'error' }
   } finally {
@@ -197,7 +213,7 @@ async function applyStop(withTyres: boolean | null) {
         <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
       <div class="engineer__actions">
-        <button type="button" class="engineer__main" :disabled="busy" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>
+        <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>
       </div>
       <p class="engineer__note">Mescola, condotti, pressioni e benzina, dal menu pausa in griglia o ai box.</p>
     </div>
@@ -217,14 +233,14 @@ async function applyStop(withTyres: boolean | null) {
           </dd>
         </template>
         <dt>Benzina</dt><dd><b>{{ stop.fuelAddL !== null ? `+${stop.fuelAddL} L` : '—' }}</b></dd>
-        <dt>Riparazioni</dt><dd>{{ stop.repair ? 'sì' : 'no' }}</dd>
+        <dt>Riparazioni</dt><dd>{{ repairText(stop) }}</dd>
       </dl>
       <div class="engineer__actions">
         <template v-if="!stop.tyresRequired && stop.optionalTyreExtraS !== null">
-          <button type="button" class="engineer__main" :disabled="busy" data-overlay-wheel-action="engineer-stop-fuel" @click="applyStop(false)">Solo benzina</button>
-          <button type="button" class="engineer__main" :disabled="busy" data-overlay-wheel-action="engineer-stop-tyres" @click="applyStop(true)">Benzina + gomme <small>+{{ Math.round(stop.optionalTyreExtraS) }} s</small></button>
+          <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-fuel" @click="applyStop(false)">Solo benzina</button>
+          <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-tyres" @click="applyStop(true)">Benzina + gomme <small>+{{ Math.round(stop.optionalTyreExtraS) }} s</small></button>
         </template>
-        <button v-else type="button" class="engineer__main" :disabled="busy" data-overlay-wheel-action="engineer-stop-confirm" @click="applyStop(null)">Imposta l'MFD</button>
+        <button v-else type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-confirm" @click="applyStop(null)">Imposta l'MFD</button>
       </div>
     </div>
 
