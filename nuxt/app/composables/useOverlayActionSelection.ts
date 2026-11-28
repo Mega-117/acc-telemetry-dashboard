@@ -64,7 +64,12 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
     const buttons = available()
     const decision = resolveOverlayActivation(selectedId.value, buttons.map(button => button.dataset.overlayWheelAction!))
     select(decision.selectedId)
-    if (decision.activateId) buttons.find(button => button.dataset.overlayWheelAction === decision.activateId)?.click()
+    const target = decision.activateId ? buttons.find(button => button.dataset.overlayWheelAction === decision.activateId) : null
+    if (target) {
+      // PIP-778: the wheel's click is synthetic; it says so, so usage counts it as the driver's command.
+      target.dataset.overlayActivation = 'wheel'
+      try { target.click() } finally { delete target.dataset.overlayActivation }
+    }
     void nextTick(refresh)
   }
   function refresh() {

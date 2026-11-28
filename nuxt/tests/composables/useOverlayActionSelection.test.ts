@@ -64,6 +64,15 @@ describe('shared overlay selection', () => {
     nav.refresh()
     expect(root.querySelector('[data-overlay-selected]')?.getAttribute('data-overlay-wheel-action')).toBe('start')
   })
+  it('PIP-778: the wheel activation marks its click as the wheel, only while it is dispatched', () => {
+    const button = root.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="start"]')!
+    let seen: string | undefined
+    button.addEventListener('click', () => { seen = button.dataset.overlayActivation })
+    nav.select('start')
+    nav.activate()
+    expect(seen).toBe('wheel')
+    expect(button.dataset.overlayActivation).toBeUndefined()
+  })
   it('keeps a pending action selected without confirming another button', async () => {
     const button = root.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="start"]')!
     const other = vi.fn()
