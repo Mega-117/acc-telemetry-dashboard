@@ -9,9 +9,12 @@ The pieces any lap time is composed from, cut from carrier phrases (voice_cut.py
     time-tenth-{0..9}-{voice}.wav    "quattro." / "four."            (sentence end)
     time-invalid-{voice}.wav         "Giro invalidato." / "That lap is invalid."
 
-Consumed by app/services/overlay/lapTimeAnnouncer.ts (lapTimeParts) and joined in the app into one clip:
-"uno, ventitré, punto quattro" (Italian voices) / "one twenty-three, point four" (English, radio form).
-Every piece is spoken inside the same full sentence it will be part of, so its intonation is the one it
+Consumed by app/services/overlay/lapTimeAnnouncer.ts (lapTimeParts) and joined in the app into one
+clip:
+"uno, ventitré, punto quattro" (Italian voices) / "one twenty-three, point four" (English, radio
+form).
+Every piece is spoken inside the same full sentence it will be part of, so its intonation is the one
+it
 has there. These pieces replace the 2,840 full clips lap-time-0800..1509 (1:20.0-2:30.9 only).
 
 Usage (Kokoro PyTorch model available locally):
@@ -32,7 +35,8 @@ from voice_language import ALL_VOICES, is_english  # noqa: E402
 
 SPEED = 1.15
 IT_UNITS = ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"]
-IT_TEENS = ["dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette",
+IT_TEENS = ["dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici",
+            "diciassette",
             "diciotto", "diciannove"]
 IT_TENS = {2: "venti", 3: "trenta", 4: "quaranta", 5: "cinquanta"}
 EN_UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
@@ -84,18 +88,22 @@ def pieces(voice: str):
     for m in range(1, 60):
         yield f"min-{m}", num(m), lead, f"{min_sep} {sec_example}, {point} {tenth_example}."
     for s in range(60):
-        yield f"sec-{s}", seconds_text(s, en), f"{lead} {min_example}{min_sep}", f", {point} {tenth_example}."
+        yield (f"sec-{s}", seconds_text(s, en), f"{lead} {min_example}{min_sep}",
+               f", {point} {tenth_example}.")
     yield "point", point, f"{lead} {min_example}{min_sep} {sec_example},", f"{tenth_example}."
     for d in range(10):
-        yield f"tenth-{d}", f"{num(d)}.", f"{lead} {min_example}{min_sep} {sec_example}, {point}", ""
-    yield "invalid", "That lap is invalid." if en else "Giro invalidato.", "Okay." if en else "Ok.", ""
+        yield (f"tenth-{d}", f"{num(d)}.",
+               f"{lead} {min_example}{min_sep} {sec_example}, {point}", "")
+    yield ("invalid", "That lap is invalid." if en else "Giro invalidato.",
+           "Okay." if en else "Ok.", "")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--voice", default="all")
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--check", action="store_true", help="only list the pieces and their carriers")
+    parser.add_argument("--check", action="store_true",
+                        help="only list the pieces and their carriers")
     args = parser.parse_args()
     voices = ALL_VOICES if args.voice == "all" else [args.voice]
     if args.check:

@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import wave
 from pathlib import Path
@@ -35,7 +34,7 @@ OUTPUT_DIR = NUXT_ROOT / "public" / "voice" / "coach"
 MIN_WORDS = 3
 SAMPLE_RATE = 24_000
 sys.path.insert(0, str(THIS.parent))
-from voice_language import ALL_VOICES, kokoro_lang, text_for  # noqa: E402
+from voice_language import ALL_VOICES, text_for  # noqa: E402
 
 
 def validate_phrases(phrases: list[dict]) -> list[str]:

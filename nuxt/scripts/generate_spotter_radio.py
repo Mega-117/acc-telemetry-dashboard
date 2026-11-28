@@ -12,7 +12,8 @@ sound like one sentence) and stored as Ogg Opus, mono: about 1/15 of the WAV siz
 
 Usage (Kokoro and ffmpeg must be available locally):
     python nuxt/scripts/generate_spotter_radio.py [--force] [--only spNum1,spDavantiOra]
-    python nuxt/scripts/generate_spotter_radio.py --convert-wav   # existing .wav -> .ogg, then delete the .wav
+    python nuxt/scripts/generate_spotter_radio.py --convert-wav   # existing .wav -> .ogg, then
+    delete the .wav
 """
 
 from __future__ import annotations
@@ -34,14 +35,31 @@ TRIM = ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
 
 def to_ogg(wav_bytes: bytes, out: Path, trim: bool = True) -> None:
     # User 28/11: clips from voice_cut are already cut at their words, levelled and faded; trimming
-    # silence again would remove a fragment's natural pause and its fade. Old WAVs (--convert-wav) trim.
+    # silence again would remove a fragment's natural pause and its fade. Old WAVs
+    # (--convert-wav) trim.
     filters = ["-af", TRIM] if trim else []
     result = subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "wav", "-i", "pipe:0", *filters, "-ac", "1",
          "-c:a", "libopus", "-b:a", "40k", "-application", "voip", str(out)],
         input=wav_bytes, capture_output=True)
     if result.returncode != 0 or not out.exists() or out.stat().st_size < 500:
-        raise RuntimeError(result.stderr.decode(errors="replace")[:200] or "ffmpeg produced no clip")
+        message = result.stderr.decode(errors="replace")[:200]
+        raise RuntimeError(message or "ffmpeg produced no clip")
+
+
+def convert_wavs() -> int:
+    """--convert-wav: existing .wav -> .ogg (trimmed), then the .wav is deleted. Errors count."""
+    done = errors = 0
+    for wav in sorted(OUTPUT_DIR.glob("*.wav")):
+        try:
+            to_ogg(wav.read_bytes(), wav.with_suffix(".ogg"))
+            wav.unlink()
+            done += 1
+        except Exception as exc:
+            print(f"[ERR] {wav.name}: {exc}", file=sys.stderr)
+            errors += 1
+    print(f"Converted: {done}  Errors: {errors}")
+    return errors
 
 
 def main() -> None:
@@ -52,17 +70,7 @@ def main() -> None:
     args = parser.parse_args()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if args.convert_wav:
-        done = errors = 0
-        for wav in sorted(OUTPUT_DIR.glob("*.wav")):
-            try:
-                to_ogg(wav.read_bytes(), wav.with_suffix(".ogg"))
-                wav.unlink()
-                done += 1
-            except Exception as exc:
-                print(f"[ERR] {wav.name}: {exc}", file=sys.stderr)
-                errors += 1
-        print(f"Converted: {done}  Errors: {errors}")
-        sys.exit(1 if errors else 0)
+        sys.exit(1 if convert_wavs() else 0)
 
     sys.path.insert(0, str(THIS.parent))
     from voice_cut import CleanRuntime  # noqa: E402
@@ -70,7 +78,8 @@ def main() -> None:
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
     only = {c for c in args.only.split(",") if c}
     speed = float(data.get("speed", 1.15))
-    # Car numbers close "davanti ora c'è il ventitré": spoken after that lead, they keep its intonation.
+    # Car numbers close "davanti ora c'è il ventitré": spoken after that lead, they keep its
+    # intonation.
     runtime = CleanRuntime(leads={"spNum": "davanti ora c'è"})
     generated = skipped = errors = 0
     for clip_id, text in data["clips"].items():
@@ -86,7 +95,8 @@ def main() -> None:
         except Exception as exc:  # one bad clip must not stop the rest
             print(f"[ERR] {clip_id}: {exc}", file=sys.stderr)
             errors += 1
-    print(f"Generated: {generated}  Skipped: {skipped}  Errors: {errors}  Fallbacks: {runtime.fallbacks}")
+    print(f"Generated: {generated}  Skipped: {skipped}  Errors: {errors}  "
+          f"Fallbacks: {runtime.fallbacks}")
     if errors:
         sys.exit(1)
 

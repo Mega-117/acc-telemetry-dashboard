@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 6c3856b783f64dfd3d9bbf9b5a9eac00524a72e42d8bfdfa6fecf6beea1860f2 -->
+<!-- Generated V4 online; SHA256 a53001cc2fd1107ab0feb62ab18b2764d907ceee2fbd61477ff0283f21ada9ea -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -1211,7 +1211,10 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
       globalThis.v4VerificationReached = false;
       globalThis.v4PresetObserved = null;
       globalThis.v4PresetCompleted = false;
-      CREW = await api('/crew');
+      // PIP-777: an order with no driver change does not need the crew. Offline or without ACC's
+      // broadcasting the crew is missing ("/crew -> 503"); the driver's own pit stop must still go.
+      if (plan.driverId != null) CREW = await api('/crew');
+      else { try { CREW = await api('/crew'); } catch (_) { CREW = null; } }
       // PIP-747: identity is the EntryList index inside the order's context, never the display name
       // (names over 60 characters were cut on one side only). The runner's crew must be exactly the
       // crew frozen in the context; stale or reordered crews are refused before any input.
