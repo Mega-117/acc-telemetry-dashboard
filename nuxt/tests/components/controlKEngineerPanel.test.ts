@@ -14,6 +14,25 @@ it('in a running race with no stop needed it says so, not "start ACC"', async ()
   expect(before.text()).toContain('serve ACC in pista')
 })
 
+it('Box 29/11: shows the pressures Box will write and a loading line while it calculates', async () => {
+  let answer: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(resolve => { answer = resolve })),
+  }
+  const dry = { ...grid, compound: 'DRY', pressures: { cold: [25.5, 26.4, 25.2, 25.8], expectedHot: null } }
+  const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Box sta calcolando')
+  expect(wrapper.text()).toContain('25,5')
+  answer({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('Box sta calcolando')
+  expect(wrapper.text()).toContain('25,4')
+  expect(wrapper.text()).not.toContain('25,5')
+  expect(wrapper.text()).toContain('a caldo circa 27,0')
+})
+
 it('refreshes the ducts on the car after the grid apply', async () => {
   let onCar = { front: 4, rear: 4 }
   const api = {

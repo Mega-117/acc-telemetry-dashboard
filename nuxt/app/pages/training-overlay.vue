@@ -38,7 +38,7 @@ import {
   resolveAutoAdvanceSeconds,
   type OverlayOriginCorner, type OverlayOriginMode,
 } from '~/composables/useOverlaySettings'
-import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, X, Volume2 } from '@lucide/vue'
+import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
@@ -1695,11 +1695,11 @@ onBeforeUnmount(() => {
                       data-overlay-wheel-action="pitwall"
                       @focus="selectedWheelActionId = 'pitwall'"
                     />
-                    <!-- PIP-777: the tyre engineer's grid and stop proposals (first demo). -->
+                    <!-- PIP-777: the tyre engineer's grid and stop proposals; named "Box" by the user 29/11. -->
                     <button type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer"
                       :class="{ 'is-ready': !!(fastState.tyreEngineer?.grid || fastState.tyreEngineer?.stop) }"
-                      title="Proposta: gomme, pressioni, condotti, benzina e soste" @click="openEngineer">
-                      <Flag :size="22" aria-hidden="true" /><span>Proposta</span>
+                      title="Box: gomme, pressioni, condotti, benzina e riparazioni" @click="openEngineer">
+                      <Wrench :size="22" aria-hidden="true" /><span>Box</span>
                     </button>
 
                     </div>

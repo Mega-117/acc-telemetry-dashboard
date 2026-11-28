@@ -182,6 +182,18 @@ function axleAdvice(raw: unknown): DuctAxleAdvice | null {
   return { duct, reason: String(a.reason ?? ''), brakeMean, core }
 }
 
+/**
+ * Box (user 29/11): the pressures Box writes, from the app (engineerSetupApply.boxPressures): slicks from the
+ * simulation with the ducts on the car, otherwise the logger's proposal. The panel shows these, not its own.
+ */
+export interface BoxPressures { cold: [number, number, number, number], expectedHot: [number, number, number, number] | null, source: 'simulation' | 'memory' }
+export function normalizeBoxPressures(raw: unknown): BoxPressures | null {
+  const p = obj(raw)
+  const cold = four(p?.cold)
+  if (!p || !cold || (p.source !== 'simulation' && p.source !== 'memory')) return null
+  return { cold, expectedHot: four(p.expectedHot), source: p.source }
+}
+
 export function normalizeDuctAdvice(raw: unknown): DuctAdvice | null {
   const r = obj(raw)
   const front = axleAdvice(r?.front), rear = axleAdvice(r?.rear)
