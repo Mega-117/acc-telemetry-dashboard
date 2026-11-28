@@ -3,6 +3,11 @@ import { standingsManufacturerFromModel, standingsManufacturerLogo } from '../..
 
 describe('standingsManufacturerLogo', () => {
   it.each([
+    ['alpine', 'alpine.png', 'Alpine'],
+    ['chevrolet', 'chevrolet.png', 'Chevrolet'],
+    ['ginetta', 'ginetta.png', 'Ginetta'],
+    ['ktm', 'ktm.png', 'KTM'],
+    ['maserati', 'maserati.png', 'Maserati'],
     ['aston-martin', 'aston_martin.png', 'Aston Martin'],
     ['audi', 'audi.png', 'Audi'],
     ['bentley', 'bentley.png', 'Bentley'],
@@ -49,6 +54,22 @@ describe('standingsManufacturerFromModel', () => {
     expect(standingsManufacturerFromModel('AMR V8 Vantage GT3')).toBe('aston-martin')
     expect(standingsManufacturerFromModel('amr_v12_vantage_gt3')).toBe('aston-martin')
     expect(standingsManufacturerFromModel('Mercedes AMG GT3 Evo')).toBe('mercedes-amg')
-    expect(standingsManufacturerFromModel('chevrolet_camaro_gt4r')).toBeNull()
+    expect(standingsManufacturerFromModel('chevrolet_camaro_gt4r')).toBe('chevrolet')
+    expect(standingsManufacturerFromModel('ktm_xbow_gt2')).toBe('ktm')
+    expect(standingsManufacturerFromModel('unknown_make_gt3')).toBeNull()
+  })
+})
+
+describe('PIP-693: every logo file exists, full and small', () => {
+  it('has both PNGs for each make', async () => {
+    const { existsSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const root = resolve(__dirname, '../../public/standings/manufacturers')
+    for (const key of ['alpine', 'aston-martin', 'audi', 'bentley', 'bmw', 'brabham', 'chevrolet', 'ferrari', 'ford', 'ginetta', 'honda',
+      'jaguar', 'ktm', 'lamborghini', 'lexus', 'maserati', 'mclaren', 'mercedes-amg', 'nissan', 'porsche']) {
+      const file = standingsManufacturerLogo(key).src.split('/').pop()!
+      expect(existsSync(resolve(root, file)), file).toBe(true)
+      expect(existsSync(resolve(root, 'small', file)), `small/${file}`).toBe(true)
+    }
   })
 })
