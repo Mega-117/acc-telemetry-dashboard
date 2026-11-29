@@ -6,6 +6,8 @@ import {
   decideSpotterEpisodes,
   spotterClipPath,
   spotterCutsIn,
+  spotterIsEnglish,
+  SPOTTER_VOICES,
   spotterSentenceGate,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
@@ -32,8 +34,20 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(decideSpotterEpisodes(state, episodes(wire()), context)).toEqual([])
   })
 
-  it('pressure-loss clips come from the voice script folder', () => {
-    expect(spotterClipPath('pressureLossRR')).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
+  it('pressure-loss clips are spotter clips, in the voice of the call (iniziativa 29/11)', () => {
+    expect(spotterClipPath('pressureLossRR')).toBe('/voice/spotter-radio/pressureLossRR-if_sara.ogg')
+    expect(spotterClipPath('spNum23', 'am_michael')).toBe('/voice/spotter-radio/spNum23-am_michael.ogg')
+    expect(spotterClipPath('spNum23', 'unknown')).toBe('/voice/spotter-radio/spNum23-if_sara.ogg')
+  })
+
+  it('the voice is fixed per call and English voices read the English catalogue', () => {
+    const [d] = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })),
+      { ...context, voice: 'af_heart' })
+    expect(d?.voice).toBe('af_heart')
+    expect(d?.cues[0]?.path).toBe('/voice/spotter-radio/spAutoLente-af_heart.ogg')
+    expect(spotterIsEnglish('af_heart') && spotterIsEnglish('am_michael') && !spotterIsEnglish('im_nicola')).toBe(true)
+    const en = (spotterRadio as { clipsEn: Record<string, string> }).clipsEn
+    expect(Object.keys(en).sort()).toEqual(Object.keys(spotterRadio.clips).sort())
   })
 
   it('the Spotter beta switch off is the mute: recorded, nothing queued, not replayed when switched on', () => {
@@ -118,7 +132,7 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(clips.spNum8).toBe("l'otto")
     expect(clips.spNum23).toBe('il ventitré')
     expect(clips.spNum108).toBe('il centotto')
-    expect(clips.spPos2).toBe('pi due.')
+    expect(clips.spPos2).toBe('secondo.')                  // iniziativa 29/11: positions as words
     expect(Object.values(clips).every(text => text === text.toLowerCase())).toBe(true)
   })
 
@@ -135,13 +149,17 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect([late(0), late(1)]).toEqual([false, false])
   })
 
-  it('every clip of the catalogue has its Sara WAV, and the pressure phrases too', () => {
-    const missing = Object.keys(spotterRadio.clips).filter(clip => !existsSync(resolve('public', spotterClipPath(clip).slice(1))))
-    expect(missing.slice(0, 10)).toEqual([])
+  it('every clip of the catalogue has its clip in every voice (iniziativa 29/11), the leak calls too', () => {
+    for (const voice of SPOTTER_VOICES) {
+      const missing = Object.keys(spotterRadio.clips).filter(clip => !existsSync(resolve('public', spotterClipPath(clip, voice).slice(1))))
+      expect({ voice, missing: missing.slice(0, 10) }).toEqual({ voice, missing: [] })
+    }
     for (const side of ['FL', 'FR', 'RL', 'RR', 'Left', 'Right']) {
-      const wav = readFileSync(resolve('public', spotterClipPath(`pressureLoss${side}`).slice(1)))
-      expect(wav.subarray(0, 4).toString()).toBe('RIFF')
-      expect(voiceScript.scenarios.find(s => s.id === `pressureLoss${side}`)?.text).toMatch(/^perdita di pressione, /)
+      const ogg = readFileSync(resolve('public', spotterClipPath(`pressureLoss${side}`).slice(1)))
+      expect(ogg.subarray(0, 4).toString()).toBe('OggS')
+      // Same words as the qualifying voice script, which keeps its own Sara clips.
+      expect((spotterRadio.clips as Record<string, string>)[`pressureLoss${side}`])
+        .toBe(voiceScript.scenarios.find(s => s.id === `pressureLoss${side}`)?.text)
     }
   })
 })

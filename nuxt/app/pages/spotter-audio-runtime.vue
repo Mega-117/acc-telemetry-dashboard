@@ -49,7 +49,8 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterIsEnglish, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
 
@@ -427,6 +428,7 @@ const spotterVoiceState = createSpotterVoiceState()
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
     enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
+    voice: selectedVoice.value,
   })
   for (const decision of decisions) {
     const { episode } = decision
@@ -460,8 +462,28 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
       id: `${episode.id}:sentence`,
       canPlay: () => sentence(0),
       resolvePaths: async () => {
+        const radio = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
+        const table = spotterIsEnglish(decision.voice) ? radio.clipsEn : radio.clips
+        // Iniziativa 29/11, fase 3: the whole sentence first (spotterWholeSentence.ts); the clips otherwise.
+        const text = wholeSentenceText(episode.parts, table)
+        const synthesize: SynthesizeSentence | undefined = getRuntimeApi()?.kokoroSentence
+        if (text && synthesize) {
+          const whole = await resolveWholeSentence({
+            text, voice: decision.voice, speed: radio.speed ?? 1.15, urgent: spotterCutsIn(episode), synthesize,
+            decode: decodeSpotterAudio,
+          })
+          voiceRuntimeDiagnostics.record({
+            kind: 'spotter_sentence', correlationId: episode.id, source: 'spotter', scenarioId: decision.voice,
+            outcome: whole.kind, reason: whole.kind === 'whole' ? (whole.cached ? 'cached' : 'fresh') : whole.reason,
+          })
+          if (whole.kind === 'whole') {
+            const url = URL.createObjectURL(whole.blob)
+            setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
+            return [url]
+          }
+        }
         try {
-          const clips = (spotterRadio as { clips: Record<string, string> }).clips
+          const clips = table ?? radio.clips
           const blob = await composeSpotterSentence(pieces, episode.parts.map(clip => clipEndsClause(clips[clip])), decodeSpotterAudio)
           const url = URL.createObjectURL(blob)
           setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
@@ -473,6 +495,12 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     }, () => fastState.value))
   }
 }
+
+// Iniziativa 29/11, fase 3: the shipped Kokoro service speaks the whole sentences; started with the spotter
+// (it takes a few seconds; until then the clips play). A start that fails leaves the clips, never silence.
+watch(() => spotterRadioEnabled.value && canRunSpotterAudio.value, (on) => {
+  if (on) void Promise.resolve(getRuntimeApi()?.kokoroStart?.()).catch(() => {})
+}, { immediate: true })
 
 watch(fastState, frame => {
   handleSpotterEpisodes(frame)

@@ -15,6 +15,8 @@ export type VoiceRuntimeDiagnosticKind =
   | 'cue_decision'
   /** PIP-773: what the audio window did with a spotter call (announce / muted / silent / expired / off). */
   | 'spotter_decision'
+  /** Iniziativa 29/11: how a spoken call was played - whole sentence (cached / fresh) or the clips (why). */
+  | 'spotter_sentence'
   | VoicePlaybackQueueEventKind
 
 export interface VoiceRuntimeDiagnosticInput {

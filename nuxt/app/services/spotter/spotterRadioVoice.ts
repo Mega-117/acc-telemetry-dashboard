@@ -19,9 +19,23 @@ export interface SpotterDecision {
   episode: SpotterEpisode
   outcome: SpotterOutcome
   cues: VoiceCue[]
+  /** Iniziativa 29/11: the voice of this call, fixed when it was decided (a voice change mid-race never
+   * mixes two voices or two languages in one call). */
+  voice: string
 }
 
 export const SPOTTER_VOICE = 'if_sara'
+// Iniziativa 29/11 (user): every voice of the app speaks the spotter (voiceCatalog.ts).
+export const SPOTTER_VOICES = ['if_sara', 'im_nicola', 'af_heart', 'am_michael'] as const
+
+export function spotterVoiceFor(selected: unknown): string {
+  return typeof selected === 'string' && (SPOTTER_VOICES as readonly string[]).includes(selected) ? selected : SPOTTER_VOICE
+}
+
+/** English voices read the English catalogue (same ids). */
+export function spotterIsEnglish(voice: string): boolean {
+  return !voice.startsWith('i')
+}
 const SEEN_KEY = 'acc.spotter.radio.seen'
 const SEEN_KEEP = 64
 const DEFAULT_TTL_S = 8
@@ -48,11 +62,9 @@ export function createSpotterVoiceState(storage: SeenStorage | null = defaultSto
   return { seen, primed: false, storage }
 }
 
-/** Pressure-loss phrases live with the other voice-script clips; the rest in their own folder. */
-export function spotterClipPath(clip: string) {
-  return clip.startsWith('pressureLoss')
-    ? `/voice/qualifying/${clip}-${SPOTTER_VOICE}.wav`
-    : `/voice/spotter-radio/${clip}-${SPOTTER_VOICE}.ogg`          // Opus, trimmed: 1,169 short clips
+/** Every spotter clip, leak calls included (iniziativa 29/11: in the catalogue, all voices). */
+export function spotterClipPath(clip: string, voice: string = SPOTTER_VOICE) {
+  return `/voice/spotter-radio/${clip}-${spotterVoiceFor(voice)}.ogg`          // Opus, trimmed
 }
 
 export function spotterAgeS(episode: SpotterEpisode, nowSec: number): number | null {
@@ -97,8 +109,9 @@ export function spotterCutsIn(episode: SpotterEpisode): boolean {
 export function decideSpotterEpisodes(
   state: SpotterVoiceState,
   episodes: SpotterEpisode[] | undefined,
-  context: { enabled: boolean, canRun: boolean, nowSec: number },
+  context: { enabled: boolean, canRun: boolean, nowSec: number, voice?: string },
 ): SpotterDecision[] {
+  const voice = spotterVoiceFor(context.voice)
   const decisions: SpotterDecision[] = []
   const firstLook = !state.primed
   if (episodes) state.primed = true
@@ -113,12 +126,12 @@ export function decideSpotterEpisodes(
     else outcome = 'announce'
     const cues = outcome !== 'announce' ? [] : episode.parts.map((clip, index): VoiceCue => ({
       id: `${episode.id}:${index}`,
-      path: spotterClipPath(clip),
+      path: spotterClipPath(clip, voice),
       source: 'spotter',
       correlationId: episode.id,
       scenarioId: clip,
     }))
-    decisions.push({ episode, outcome, cues })
+    decisions.push({ episode, outcome, cues, voice })
   }
   if (decisions.length) {
     state.seen = state.seen.slice(-SEEN_KEEP)

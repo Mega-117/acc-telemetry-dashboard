@@ -67,6 +67,8 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default="")
     parser.add_argument("--convert-wav", action="store_true")
+    # Iniziativa 29/11 (user): every voice speaks the spotter; English voices read "clipsEn".
+    parser.add_argument("--voice", default=VOICE, help="if_sara | im_nicola | af_heart | am_michael | all")
     args = parser.parse_args()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if args.convert_wav:
@@ -80,21 +82,28 @@ def main() -> None:
     speed = float(data.get("speed", 1.15))
     # Car numbers close "davanti ora c'è il ventitré": spoken after that lead, they keep its
     # intonation.
-    runtime = CleanRuntime(leads={"spNum": "davanti ora c'è"})
+    runtimes = {False: CleanRuntime(leads={"spNum": "davanti ora c'è"}),
+                True: CleanRuntime(leads={"spNum": "now ahead of you,"})}
+    voices = data.get("voices", [VOICE]) if args.voice == "all" else [args.voice]
     generated = skipped = errors = 0
-    for clip_id, text in data["clips"].items():
-        if only and clip_id not in only:
-            continue
-        out = OUTPUT_DIR / f"{clip_id}-{VOICE}.ogg"
-        if out.exists() and not args.force:
-            skipped += 1
-            continue
-        try:
-            to_ogg(runtime.synthesize(text, VOICE, speed, clip_id), out, trim=False)
-            generated += 1
-        except Exception as exc:  # one bad clip must not stop the rest
-            print(f"[ERR] {clip_id}: {exc}", file=sys.stderr)
-            errors += 1
+    for voice in voices:
+        english = not voice.startswith("i")
+        runtime = runtimes[english]
+        for clip_id, text in data["clipsEn" if english else "clips"].items():
+            if only and clip_id not in only:
+                continue
+            out = OUTPUT_DIR / f"{clip_id}-{voice}.ogg"
+            if out.exists() and not args.force:
+                skipped += 1
+                continue
+            try:
+                to_ogg(runtime.synthesize(text, voice, speed, clip_id), out, trim=False)
+                generated += 1
+            except Exception as exc:  # one bad clip must not stop the rest
+                print(f"[ERR] {voice} {clip_id}: {exc}", file=sys.stderr)
+                errors += 1
+    runtime = runtimes[False]
+    runtime.fallbacks += runtimes[True].fallbacks
     print(f"Generated: {generated}  Skipped: {skipped}  Errors: {errors}  "
           f"Fallbacks: {runtime.fallbacks}")
     if errors:
