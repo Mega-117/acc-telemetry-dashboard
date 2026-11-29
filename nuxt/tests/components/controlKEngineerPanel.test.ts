@@ -87,3 +87,20 @@ it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on'
   expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', parts: { tyres: true, fuel: false, repair: true } }))
   expect(wrapper.text()).toContain('Sosta impostata')
 })
+it('Codex 29/11: a recalculated proposal keeps the items the driver switched off', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: false, tyresRequired: false,
+    pressures: null, fuelAddL: 8, repair: true, rientra: false, optionalTyreExtraS: null }
+  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
+  await flushPromises()
+  await wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').trigger('click')      // no repair
+  await wrapper.setProps({ engineer: { stop: { ...stop, id: 's2', fuelAddL: 9 } } as never })     // new numbers
+  await flushPromises()
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's2', parts: expect.objectContaining({ repair: false, fuel: true }) }))
+})

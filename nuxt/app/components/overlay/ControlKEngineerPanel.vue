@@ -139,7 +139,8 @@ async function applyGrid() {
 const keep = ref<{ tyres: boolean, fuel: boolean, repair: boolean }>({ tyres: true, fuel: true, repair: true })
 const locked = computed(() => ({
   tyres: !!stop.value?.tyresRequired,
-  fuel: !!(stop.value && stop.value.reason === 'mandatory' && ruleValue('refuelRequired') === true),
+  // Codex 29/11: required whenever a mandatory stop is still owed, whatever the stop's reason.
+  fuel: !!(stop.value && (stop.value.reason === 'mandatory' || (props.engineer?.grid?.stops ?? 0) > 0 || stop.value.tyresRequired) && ruleValue('refuelRequired') === true),
   repair: false,
 }))
 const offered = computed(() => ({
@@ -147,8 +148,18 @@ const offered = computed(() => ({
   fuel: !!stop.value && (stop.value.fuelAddL ?? 0) > 0,
   repair: !!stop.value?.repair,
 }))
+// Codex 29/11: the proposal id changes with every recalculation (fuel, repair cost): the driver's choices stay;
+// only a newly offered item starts as proposed.
+const offeredBefore = ref({ tyres: false, fuel: false, repair: false })
 watch(() => stop.value?.id, () => {
-  keep.value = { tyres: !!stop.value?.tyres || !!stop.value?.tyresRequired, fuel: true, repair: !!stop.value?.repair }
+  const before = offeredBefore.value
+  const now = offered.value
+  keep.value = {
+    tyres: before.tyres && now.tyres ? keep.value.tyres : !!stop.value?.tyres || !!stop.value?.tyresRequired,
+    fuel: before.fuel && now.fuel ? keep.value.fuel : true,
+    repair: before.repair && now.repair ? keep.value.repair : !!stop.value?.repair,
+  }
+  offeredBefore.value = { ...now }
 }, { immediate: true })
 function toggle(part: 'tyres' | 'fuel' | 'repair') {
   if (locked.value[part] || busy.value) return
@@ -157,6 +168,7 @@ function toggle(part: 'tyres' | 'fuel' | 'repair') {
 const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
 
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
+  if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
   if (!stop.value || busy.value) return
   busy.value = true
   working.value = 'Box sta impostando la sosta nell\'MFD…'
