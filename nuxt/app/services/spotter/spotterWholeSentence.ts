@@ -8,7 +8,8 @@
 // time; any other call waits at most WHOLE_DEADLINE_MS. A late, broken or undecodable answer is never played:
 // the clips are. The voice is the one of the call, fixed when it was decided.
 
-export const WHOLE_DEADLINE_MS = 1500
+// Codex 29/11: the audio queue gives a cue 3 s to resolve; the clips' own decode needs its share of it.
+export const WHOLE_DEADLINE_MS = 900
 export const URGENT_PEEK_MS = 60          // a sentence already on disk answers in a few ms
 
 export interface SentenceAnswer { ok: boolean, dataBase64?: string, cached?: boolean, error?: string }
