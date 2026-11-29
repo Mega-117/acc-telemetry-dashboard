@@ -197,8 +197,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
       </div>
       <p class="box__meta">
         <template v-if="ductAdvice">Condotti {{ ductAdvice.front.duct }}/{{ ductAdvice.rear.duct }}</template>
-        <template v-else-if="grid.ducts">Condotti {{ ductText(grid.ducts.front) }}/{{ ductText(grid.ducts.rear) }}</template>
-        <template v-if="known.ducts"> · ora {{ known.ducts.front }}/{{ known.ducts.rear }}</template>
+        <template v-if="known.ducts">{{ ductAdvice ? ' · ora ' : 'Condotti ora ' }}{{ known.ducts.front }}/{{ known.ducts.rear }}</template>
         <template v-if="grid.stops"> · {{ grid.stops }} {{ grid.stops === 1 ? 'sosta' : 'soste' }}</template>
       </p>
       <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__ask">
@@ -226,6 +225,9 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
         <button v-if="offered.repair" type="button" class="box__part" :class="{ on: keep.repair }" :aria-pressed="keep.repair"
                 data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
           <b>Riparazione</b><span>{{ repairText(stop) }}</span>
+        </button>
+        <button v-if="engineer?.driverSwapRequired" type="button" class="box__part on locked" aria-pressed="true" data-overlay-wheel-action="engineer-part-swap">
+          <b>Pilota</b><span>cambio obbligatorio</span>
         </button>
       </div>
       <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
