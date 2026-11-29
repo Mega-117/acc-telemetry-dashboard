@@ -3,7 +3,7 @@
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { LoaderCircle, Wrench } from '@lucide/vue'
+import { LoaderCircle, Lock, Wrench } from '@lucide/vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
 import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, repairText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
@@ -11,8 +11,8 @@ import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText,
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
-  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, stop?: unknown } } | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
@@ -44,6 +44,12 @@ const ductNote = ref<string | null>(null)
 // Box (29/11): the pressures Box will write, grid and stop, computed by the app with the ducts.
 const boxGrid = ref<BoxPressures | null>(null)
 const boxStop = ref<BoxPressures | null>(null)
+// User 29/11: "Condotti: miei" - the driver starts with his own ducts; Box sets the rest, pressures for those ducts.
+const boxGridKeep = ref<BoxPressures | null>(null)
+const KEEP_KEY = 'acc.box.keepDucts'
+const keepDucts = ref((() => { try { return localStorage.getItem(KEEP_KEY) === '1' } catch { return false } })())
+watch(keepDucts, (v) => { try { localStorage.setItem(KEEP_KEY, v ? '1' : '0') } catch { /* this window only */ } })
+const usingOwnDucts = computed(() => keepDucts.value && !!boxGridKeep.value)
 const calculating = ref(false)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
@@ -56,6 +62,7 @@ async function loadDucts(fresh = true) {
     ductNote.value = null
     boxGrid.value = null
     boxStop.value = null
+    boxGridKeep.value = null
   }
   if ((!grid.value && !stop.value) || !props.api?.engineerDucts) {
     calculating.value = false                 // Codex 29/11: never left "calculating" when the proposal is gone
@@ -67,6 +74,7 @@ async function loadDucts(fresh = true) {
     if (mine !== generation) return
     ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
+    boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
     boxStop.value = normalizeBoxPressures(r?.box?.stop)
     ductNote.value = ductAdvice.value ? null : (r?.reason || 'Condotti non calcolati.')
   } catch {
@@ -79,7 +87,7 @@ watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(t
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) void loadDucts(false) }, REFRESH_MS) })
 onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
-const gridCold = computed(() => boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null)
+const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold : null) ?? boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null)
 const gridHot = computed(() => boxGrid.value?.expectedHot ?? grid.value?.pressures?.expectedHot ?? null)
 const stopCold = computed(() => boxStop.value?.cold ?? stop.value?.pressures?.cold ?? null)
 
@@ -121,7 +129,8 @@ async function applyGrid() {
   working.value = 'Box sta impostando il setup…'
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null })
+    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null,
+      keepDucts: usingOwnDucts.value })
     outcome.value = gridApplyOutcome(r, grid.value)
     if (r?.code === 'pressures-changed') void loadDucts(true)
   } catch (error: unknown) {
@@ -208,10 +217,18 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
         <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
       </div>
       <p class="box__meta">
-        <template v-if="ductAdvice">Condotti {{ ductAdvice.front.duct }}/{{ ductAdvice.rear.duct }}</template>
-        <template v-if="known.ducts">{{ ductAdvice ? ' · ora ' : 'Condotti ora ' }}{{ known.ducts.front }}/{{ known.ducts.rear }}</template>
+        <template v-if="usingOwnDucts && known.ducts">Condotti tuoi {{ known.ducts.front }}/{{ known.ducts.rear }}</template>
+        <template v-else>
+          <template v-if="ductAdvice">Condotti {{ ductAdvice.front.duct }}/{{ ductAdvice.rear.duct }}</template>
+          <template v-if="known.ducts">{{ ductAdvice ? ' · ora ' : 'Condotti ora ' }}{{ known.ducts.front }}/{{ known.ducts.rear }}</template>
+        </template>
         <template v-if="grid.stops"> · {{ grid.stops }} {{ grid.stops === 1 ? 'sosta' : 'soste' }}</template>
       </p>
+      <div v-if="boxGridKeep" class="box__seg" role="group" aria-label="Condotti">
+        <span>Condotti</span>
+        <button type="button" :class="{ on: !keepDucts }" :aria-pressed="!keepDucts" data-overlay-wheel-action="engineer-ducts-box" @click="keepDucts = false">Box</button>
+        <button type="button" :class="{ on: keepDucts }" :aria-pressed="keepDucts" data-overlay-wheel-action="engineer-ducts-mine" @click="keepDucts = true">Miei</button>
+      </div>
       <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__ask">
         <span>Rifornimento obbligatorio</span>
         <button type="button" :class="{ on: ruleValue('refuelRequired') === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
@@ -226,20 +243,22 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     <article v-if="stop" class="box__card" :class="{ 'box__card--urgent': stop.rientra }">
       <p class="box__kicker">{{ stop.rientra ? 'Rientra ai box' : 'Sosta' }} · {{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
       <div class="box__parts" role="group" aria-label="Cosa fa la sosta">
+        <!-- User 29/11: what the rules require is shown as such (lock, "obbligatorio"), not as a choice that
+             cannot be undone; the driver swap is left out of Box (Box is for the driver racing alone). -->
         <button v-if="offered.tyres" type="button" class="box__part" :class="{ on: keep.tyres, locked: locked.tyres }" :aria-pressed="keep.tyres"
-                data-overlay-wheel-action="engineer-part-tyres" @click="toggle('tyres')">
-          <b>Gomme</b><span>{{ stop.compound === 'WET' ? 'bagnato' : 'asciutto' }}<template v-if="stopCold"> · {{ psiText(stopCold[0]) }}</template></span>
+                :aria-disabled="locked.tyres" data-overlay-wheel-action="engineer-part-tyres" @click="toggle('tyres')">
+          <b>Gomme<Lock v-if="locked.tyres" :size="12" aria-hidden="true" /></b>
+          <span>{{ stop.compound === 'WET' ? 'bagnato' : 'asciutto' }}<template v-if="stopCold"> · {{ psiText(stopCold[0]) }}</template></span>
+          <em v-if="locked.tyres">obbligatorio</em>
         </button>
         <button v-if="offered.fuel" type="button" class="box__part" :class="{ on: keep.fuel, locked: locked.fuel }" :aria-pressed="keep.fuel"
-                data-overlay-wheel-action="engineer-part-fuel" @click="toggle('fuel')">
-          <b>Benzina</b><span>+{{ stop.fuelAddL }} L</span>
+                :aria-disabled="locked.fuel" data-overlay-wheel-action="engineer-part-fuel" @click="toggle('fuel')">
+          <b>Benzina<Lock v-if="locked.fuel" :size="12" aria-hidden="true" /></b><span>+{{ stop.fuelAddL }} L</span>
+          <em v-if="locked.fuel">obbligatorio</em>
         </button>
         <button v-if="offered.repair" type="button" class="box__part" :class="{ on: keep.repair }" :aria-pressed="keep.repair"
                 data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
           <b>Riparazione</b><span>{{ repairText(stop) }}</span>
-        </button>
-        <button v-if="engineer?.driverSwapRequired" type="button" class="box__part on locked" aria-pressed="true" data-overlay-wheel-action="engineer-part-swap">
-          <b>Pilota</b><span>cambio obbligatorio</span>
         </button>
       </div>
       <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
@@ -267,11 +286,17 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 .box__ask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
 .box__ask button { min-width: 48px; min-height: 36px; border-radius: 10px; }
 .box__ask button.on { outline: 2px solid #e5484d; }
+.box__seg { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.box__seg span { opacity: .7; }
+.box__seg button { min-width: 64px; min-height: 36px; border-radius: 10px; opacity: .55; }
+.box__seg button.on { opacity: 1; outline: 2px solid #e5484d; }
 .box__parts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .box__part { display: grid; gap: 2px; padding: 12px 10px; border-radius: 12px; text-align: left; opacity: .45; border: 1px solid rgba(255, 255, 255, .15); }
 .box__part.on { opacity: 1; border-color: #e5484d; }
-.box__part.locked { cursor: default; }
+.box__part.locked { cursor: default; opacity: 1; border-color: transparent; background: rgba(255, 255, 255, .1); }
+.box__part b { display: inline-flex; align-items: center; gap: 6px; }
 .box__part span { font-size: 12px; opacity: .75; }
+.box__part em { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
 .box__go { min-height: 52px; border-radius: 12px; font-size: 17px; font-weight: 700; }
 .box__outcome { margin: 0; }
 .box__outcome--error { color: #ff8b8b; }
