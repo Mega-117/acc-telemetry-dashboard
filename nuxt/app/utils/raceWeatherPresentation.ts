@@ -35,13 +35,15 @@ export interface RaceWeatherGlyph {
 
 /**
  * HUD style v2 (27/10): white outline icons. ACC rain categories 0..5 map to
- * sun, then a cloud with L/M/H and 1/2/3 lines; drizzle is L with a dotted line,
- * thunderstorm is H with a bolt. ACC exposes no cloud cover, so no plain cloud.
+ * sun, then a cloud with L/M/H and 1/2/3 lines; thunderstorm is H with a bolt.
+ * Drizzle (1) is the cloud with a dotted line and no letter: at Spa 29/11 the "L"
+ * read as light rain while ACC's own MFD shows drizzle as a plain cloud.
  */
 export function raceWeatherGlyph(intensity: number | null): RaceWeatherGlyph {
   if (intensity === null) return { kind: 'none', lines: 0, letter: null, dotted: false, thunder: false }
   if (intensity === 0) return { kind: 'sun', lines: 0, letter: null, dotted: false, thunder: false }
-  if (intensity <= 2) return { kind: 'rain', lines: 1, letter: 'L', dotted: intensity === 1, thunder: false }
+  if (intensity === 1) return { kind: 'rain', lines: 1, letter: null, dotted: true, thunder: false }
+  if (intensity === 2) return { kind: 'rain', lines: 1, letter: 'L', dotted: false, thunder: false }
   if (intensity === 3) return { kind: 'rain', lines: 2, letter: 'M', dotted: false, thunder: false }
   return { kind: 'rain', lines: 3, letter: 'H', dotted: false, thunder: intensity === 5 }
 }

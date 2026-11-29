@@ -13,7 +13,7 @@ const LINE_X: Record<number, number[]> = { 1: [13], 2: [10, 16], 3: [7, 13, 19] 
   </svg>
   <svg v-else viewBox="0 0 28 28" aria-hidden="true" class="race-weather-icon">
     <path d="M7 19h12a5 5 0 0 0 0-10 7 7 0 0 0-13.4 2A4 4 0 0 0 7 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-    <text x="13" y="16" text-anchor="middle" class="race-weather-icon__letter">{{ item.glyph.letter }}</text>
+    <text v-if="item.glyph.letter" x="13" y="16" text-anchor="middle" class="race-weather-icon__letter">{{ item.glyph.letter }}</text>
     <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" :stroke-dasharray="item.glyph.dotted ? '0.1 2' : undefined">
       <path v-for="x in LINE_X[item.glyph.lines]" :key="x" :d="`M${x} 22l-1.5 4`" />
     </g>

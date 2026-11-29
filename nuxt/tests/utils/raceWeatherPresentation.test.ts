@@ -45,7 +45,8 @@ describe('HUD style v2 weather strip (27/10)', () => {
     expect(raceWeatherGlyph(null)).toMatchObject({ kind: 'none' })
     expect(raceWeatherGlyph(0)).toMatchObject({ kind: 'sun', lines: 0, letter: null })
     // Drizzle reads as light rain, with a dotted line so the two stay distinct.
-    expect(raceWeatherGlyph(1)).toMatchObject({ kind: 'rain', lines: 1, letter: 'L', dotted: true, thunder: false })
+    // Spa 29/11: drizzle is never "L" (light rain), like ACC's own MFD.
+    expect(raceWeatherGlyph(1)).toMatchObject({ kind: 'rain', lines: 1, letter: null, dotted: true, thunder: false })
     expect(raceWeatherGlyph(2)).toMatchObject({ kind: 'rain', lines: 1, letter: 'L', dotted: false })
     expect(raceWeatherGlyph(3)).toMatchObject({ kind: 'rain', lines: 2, letter: 'M' })
     expect(raceWeatherGlyph(4)).toMatchObject({ kind: 'rain', lines: 3, letter: 'H', thunder: false })
