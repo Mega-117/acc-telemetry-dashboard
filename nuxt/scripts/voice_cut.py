@@ -52,7 +52,11 @@ END_TAIL_S = 0.090               # minimum release after the last word of a sent
 RELEASE_MAX_S = 0.350            # a sentence end may keep up to this much after the word's end...
 RELEASE_FLOOR_DB = -40.0         # ...until the voice falls this far under the loudest 10 ms of the clip
 RELEASE_WINDOW_S = 0.010
-MAX_GAP_S = 0.140                # pause kept before the next clip of a composed sentence
+# Iniziativa 29/11: Kokoro's word boundary sits after the real onset in connected speech: 526 of 2,179
+# spotter clips lost their first syllable for Whisper ("centootto" -> "18", "il nove" -> silence). On 40
+# failing clips, starting 40-80 ms earlier made 25-27 exact (8 before); 120 ms let the carrier in.
+ONSET_LEAD_S = 0.060
+MAX_GAP_S = 0.140               # pause kept before the next clip of a composed sentence
 
 
 @dataclass(frozen=True)
@@ -236,7 +240,9 @@ def clip_span(words: list[Word], lead: int, own: int, *, ends_sentence: bool,
     the pause (max 140 ms) up to the start of the word that follows it in the carrier. lo/hi: the
     carrier words around the clip, which a refined cut may never enter."""
     start, end, following = select_words(words, lead, own)
-    lo = words[lead - 1].end if lead > 0 else 0
+    # The cut may reach back into the carrier word before, up to its middle (never its first half).
+    lo = (words[lead - 1].start + words[lead - 1].end) // 2 if lead > 0 else 0
+    start = max(lo, start - round(ONSET_LEAD_S * SAMPLE_RATE))
     hi = following if following is not None else total
     if ends_sentence or following is None:
         # The release itself is measured on the audio (release_end) by the caller that has it.

@@ -2,7 +2,7 @@
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
 import { pitStrategyAppliedCue, setupAutomationCompletedCue } from '~/services/spotter/pitStrategyVoice'
-import { audioContextKey, audioFeatureAvailable, bindAudioCue, bindAudioCueContinuation } from '~/services/spotter/audioSourceContext'
+import { audioContextKey, audioFeatureAvailable, bindAudioCue } from '~/services/spotter/audioSourceContext'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useFastStatePoller } from '~/composables/useFastStatePoller'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -50,6 +50,8 @@ import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
 import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
+import spotterRadio from '~/config/spotterRadio.json'
 
 definePageMeta({ layout: false })
 
@@ -415,6 +417,11 @@ onMounted(async () => {
 
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
+// Decodes a spotter piece (Opus in Ogg, or WAV) at the clips' own rate (24 kHz, Kokoro).
+function decodeSpotterAudio(buffer: ArrayBuffer) {
+  return new OfflineAudioContext(1, 1, 24000).decodeAudioData(buffer)
+}
+
 // PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
 const spotterVoiceState = createSpotterVoiceState()
 function handleSpotterEpisodes(frame: typeof fastState.value) {
@@ -442,10 +449,28 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
         && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id)
         // Withdrawn by the logger while it waited behind another voice (rival already passed).
         && !(fastState.value.spotterWithdrawn ?? []).includes(episode.id))
-    decision.cues.forEach((cue, index) => {
-      const bind = index === 0 ? bindAudioCue : bindAudioCueContinuation
-      voiceQueue.enqueue(bind({ ...cue, canPlay: () => sentence(index) }, () => fastState.value))
-    })
+    // Iniziativa 29/11: the whole call is ONE clip (pieces decoded, edge silence trimmed, fixed joins).
+    // Played piece by piece each <audio> added 0-950 ms of start-up delay: the voice came "a tratti".
+    // If joining fails, the pieces are played one by one as before: never a silent call.
+    const first = decision.cues[0]
+    if (!first) continue
+    const pieces = decision.cues.map(cue => getPublicPath(cue.path))
+    voiceQueue.enqueue(bindAudioCue({
+      ...first,
+      id: `${episode.id}:sentence`,
+      canPlay: () => sentence(0),
+      resolvePaths: async () => {
+        try {
+          const clips = (spotterRadio as { clips: Record<string, string> }).clips
+          const blob = await composeSpotterSentence(pieces, episode.parts.map(clip => clipEndsClause(clips[clip])), decodeSpotterAudio)
+          const url = URL.createObjectURL(blob)
+          setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
+          return [url]
+        } catch {
+          return decision.cues.map(cue => cue.path)
+        }
+      },
+    }, () => fastState.value))
   }
 }
 

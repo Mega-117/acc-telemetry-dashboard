@@ -23,14 +23,13 @@ it('Box 29/11: shows the pressures Box will write and a loading line while it ca
   const dry = { ...grid, compound: 'DRY', pressures: { cold: [25.5, 26.4, 25.2, 25.8], expectedHot: null } }
   const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Box sta calcolando')
+  expect(wrapper.text()).toContain('Calcolo')
   expect(wrapper.text()).toContain('25,5')
   answer({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
   await flushPromises()
-  expect(wrapper.text()).not.toContain('Box sta calcolando')
+  expect(wrapper.text()).not.toContain('Calcolo')
   expect(wrapper.text()).toContain('25,4')
   expect(wrapper.text()).not.toContain('25,5')
-  expect(wrapper.text()).toContain('a caldo circa 27,0')
 })
 
 it('Codex 29/11: an older answer never overwrites the newer one; the apply sends the pressures shown', async () => {
@@ -65,8 +64,26 @@ it('refreshes the ducts on the car after the grid apply', async () => {
   }
   const wrapper = mount(Panel, { props: { engineer: { grid } as never, api } })
   await flushPromises()
-  expect(wrapper.text()).toContain('condotti 4 davanti, 4 dietro')
+  expect(wrapper.text()).toContain('ora 4/4')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(wrapper.text()).toContain('condotti 3 davanti, 3 dietro')
+  expect(wrapper.text()).toContain('ora 3/3')
+})
+
+it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: true,
+    pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: true, rientra: false, optionalTyreExtraS: null }
+  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
+  await flushPromises()
+  await wrapper.find('[data-overlay-wheel-action="engineer-part-tyres"]').trigger('click')      // required: stays on
+  await wrapper.find('[data-overlay-wheel-action="engineer-part-fuel"]').trigger('click')       // driver: no fuel
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', parts: { tyres: true, fuel: false, repair: true } }))
+  expect(wrapper.text()).toContain('Sosta impostata')
 })

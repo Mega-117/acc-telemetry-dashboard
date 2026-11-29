@@ -44,6 +44,8 @@ export interface TyreEngineerViewModel {
   stop: EngineerStopProposal | null
   refuelRequired: boolean | null
   tyreChangeRequired: boolean | null
+  /** Iniziativa 29/11: the rules were read from the game (memory reader): no questions to the driver. */
+  rulesFromGame: boolean
   stintMinutes: number | null
   /** The race is under way: no grid card, and no stop proposal means no stop is needed now. */
   raceStarted: boolean
@@ -129,6 +131,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     stop: stop(e.stop),
     refuelRequired: bool(rules?.refuel_required),
     tyreChangeRequired: bool(rules?.tyre_change_required),
+    rulesFromGame: rules?.source === 'game',
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
   }

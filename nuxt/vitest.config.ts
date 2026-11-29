@@ -420,6 +420,7 @@ export default defineConfig({
         'app/services/audio/audioPlayback.ts',
         'app/services/audio/voicePlaybackQueue.ts',
         'app/services/audio/wavConcat.ts',
+        'app/services/spotter/spotterSentenceAudio.ts',
         'app/services/overlay/lapTimeAnnouncer.ts',
         'app/services/monitoring/voiceRuntimeDiagnostics.ts',
         'app/services/spotter/coachVoiceController.ts',

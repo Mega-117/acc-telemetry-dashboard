@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import {
+  SENTENCE_JOIN, clipEndsClause, composeSpotterSentence, joinSentence, pcmWav, speechBounds,
+} from '../../app/services/spotter/spotterSentenceAudio'
+
+const SR = 24000
+const tone = (ms: number, amp = 0.3) => Float32Array.from({ length: Math.round(SR * ms / 1000) }, (_, i) => amp * Math.sin(2 * Math.PI * 220 * i / SR))
+const quiet = (ms: number) => new Float32Array(Math.round(SR * ms / 1000))
+const cat = (...xs: Float32Array[]) => { const o = new Float32Array(xs.reduce((n, x) => n + x.length, 0)); let k = 0; for (const x of xs) { o.set(x, k); k += x.length } return o }
+
+/** Longest run of silence inside the speech, in ms. */
+function longestInnerSilence(x: Float32Array): number {
+  const [a, b] = speechBounds(x, SR)
+  let run = 0
+  let best = 0
+  for (let i = a; i < b; i++) {
+    if (Math.abs(x[i]!) < 1e-4) { run++; best = Math.max(best, run) } else run = 0
+  }
+  return best * 1000 / SR
+}
+
+describe('spotter sentence as one clip (iniziativa 29/11)', () => {
+  it('trims the edge silence of every piece and joins them with the fixed gap', () => {
+    // two pieces with 300 ms of silence around them, as the clips come out of the generator
+    const piece = cat(quiet(300), tone(400), quiet(300))
+    const out = joinSentence([{ samples: piece, endsClause: false }, { samples: piece, endsClause: false }], SR)
+    const gap = longestInnerSilence(out)
+    expect(gap).toBeGreaterThanOrEqual(SENTENCE_JOIN.joinMs)
+    expect(gap).toBeLessThanOrEqual(SENTENCE_JOIN.joinMs + 2 * SENTENCE_JOIN.keepMs + 1)
+  })
+
+  it('leaves a breath only after a comma or a full stop', () => {
+    const piece = cat(quiet(200), tone(300), quiet(200))
+    const clause = joinSentence([{ samples: piece, endsClause: true }, { samples: piece, endsClause: false }], SR)
+    expect(longestInnerSilence(clause)).toBeGreaterThanOrEqual(SENTENCE_JOIN.clauseMs)
+    expect(longestInnerSilence(clause)).toBeLessThanOrEqual(SENTENCE_JOIN.clauseMs + 2 * SENTENCE_JOIN.keepMs + 1)
+  })
+
+  it('never cuts the speech of a piece', () => {
+    const word = tone(500)
+    const out = joinSentence([{ samples: cat(quiet(100), word, quiet(100)), endsClause: false }], SR)
+    expect(out.length).toBeGreaterThanOrEqual(word.length)
+  })
+
+  it('a silent piece is kept whole, not dropped', () => {
+    expect(speechBounds(quiet(100), SR)).toEqual([0, quiet(100).length])
+  })
+
+  it('clause ends from the catalogue text', () => {
+    expect(clipEndsClause('se rientri ora,')).toBe(true)
+    expect(clipEndsClause('ti passa.')).toBe(true)
+    expect(clipEndsClause('davanti ora c\'è')).toBe(false)
+    expect(clipEndsClause(undefined)).toBe(false)
+  })
+
+  it('writes a 16-bit mono WAV of the right length', async () => {
+    const blob = pcmWav(tone(100), SR)
+    const view = new DataView(await blob.arrayBuffer())
+    expect(view.getUint32(24, true)).toBe(SR)
+    expect(view.getUint16(22, true)).toBe(1)
+    expect(view.getUint32(40, true)).toBe(tone(100).length * 2)
+  })
+
+  it('composes fetched pieces; one missing piece fails the whole sentence', async () => {
+    const decode = async (buf: ArrayBuffer) => ({ sampleRate: SR, getChannelData: () => new Float32Array(buf) })
+    const ok = (async () => new Response(cat(quiet(50), tone(200), quiet(50)).buffer)) as unknown as typeof fetch
+    const blob = await composeSpotterSentence(['/a.ogg', '/b.ogg'], [true, false], decode, ok)
+    expect(blob.type).toBe('audio/wav')
+    const missing = (async (p: string) => new Response(null, { status: p === '/b.ogg' ? 404 : 200 })) as unknown as typeof fetch
+    await expect(composeSpotterSentence(['/a.ogg', '/b.ogg'], [false, false], decode, missing)).rejects.toThrow('missing voice piece')
+  })
+})

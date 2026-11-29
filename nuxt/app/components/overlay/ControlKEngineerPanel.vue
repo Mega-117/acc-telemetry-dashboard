@@ -10,7 +10,7 @@ import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText,
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
+  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, stop?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
@@ -134,13 +134,35 @@ async function applyGrid() {
   }
 }
 
-async function applyStop(withTyres: boolean | null) {
+// Iniziativa 29/11 (user): Box proposes, the driver decides what the stop does: three switches preset as
+// proposed; what the rules require stays on and locked.
+const keep = ref<{ tyres: boolean, fuel: boolean, repair: boolean }>({ tyres: true, fuel: true, repair: true })
+const locked = computed(() => ({
+  tyres: !!stop.value?.tyresRequired,
+  fuel: !!(stop.value && stop.value.reason === 'mandatory' && ruleValue('refuelRequired') === true),
+  repair: false,
+}))
+const offered = computed(() => ({
+  tyres: !!stop.value && (stop.value.tyres || stop.value.optionalTyreExtraS !== null),
+  fuel: !!stop.value && (stop.value.fuelAddL ?? 0) > 0,
+  repair: !!stop.value?.repair,
+}))
+watch(() => stop.value?.id, () => {
+  keep.value = { tyres: !!stop.value?.tyres || !!stop.value?.tyresRequired, fuel: true, repair: !!stop.value?.repair }
+}, { immediate: true })
+function toggle(part: 'tyres' | 'fuel' | 'repair') {
+  if (locked.value[part] || busy.value) return
+  keep.value = { ...keep.value, [part]: !keep.value[part] }
+}
+const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
+
+async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (!stop.value || busy.value) return
   busy.value = true
   working.value = 'Box sta impostando la sosta nell\'MFD…'
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, cold: stopCold.value ? [...stopCold.value] : null })
+    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null })
     const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
     outcome.value = { text: ok ? 'Sosta impostata nell\'MFD.' : (r?.reason || 'Sosta non impostata.'), tone: ok ? 'ok' : 'error' }
     if (r?.code === 'pressures-changed') void loadDucts(true)
@@ -154,126 +176,90 @@ async function applyStop(withTyres: boolean | null) {
 </script>
 
 <template>
-  <section class="engineer" aria-label="Box: gomme, pressioni, condotti, benzina e riparazioni">
-    <header class="engineer__head">
-      <strong class="engineer__title"><Wrench :size="18" aria-hidden="true" />Box</strong>
-      <button type="button" class="engineer__back" data-overlay-wheel-action="engineer-close" @click="emit('cancel')">Torna al pannello</button>
+  <section class="box" aria-label="Box: gomme, pressioni, condotti, benzina e riparazioni">
+    <header class="box__head">
+      <strong class="box__title"><Wrench :size="18" aria-hidden="true" />Box</strong>
+      <button type="button" class="box__close" data-overlay-wheel-action="engineer-close" @click="emit('cancel')">Chiudi</button>
     </header>
 
-    <p v-if="working || calculating" class="engineer__working" role="status" aria-live="polite">
-      <LoaderCircle :size="16" class="engineer__spin" aria-hidden="true" />{{ working || 'Box sta calcolando condotti e pressioni…' }}
+    <p v-if="working || calculating" class="box__status" role="status" aria-live="polite">
+      <LoaderCircle :size="16" class="box__spin" aria-hidden="true" />{{ working || 'Calcolo…' }}
     </p>
 
-    <p v-if="!grid && !stop" class="engineer__empty">{{ engineerEmptyText(engineer) }}</p>
+    <p v-if="!grid && !stop" class="box__quiet">{{ engineerEmptyText(engineer) }}</p>
 
-    <div v-if="grid" class="engineer__card">
-      <h3>Partenza</h3>
-      <dl>
-        <dt>Mescola</dt><dd><b>{{ compoundText(grid.compound) }}</b></dd>
-        <template v-if="gridCold">
-          <dt>Pressioni</dt>
-          <dd>
-            <span class="engineer__psi">
-              <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
-              <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
-            </span>
-            <small v-if="gridHot" class="engineer__sub">{{ hotText(gridHot) }}</small>
-          </dd>
-        </template>
-        <template v-if="ductLine">
-          <dt>Condotti</dt>
-          <dd>{{ ductLine.value }} <small class="engineer__sub">{{ ductLine.why }}</small></dd>
-        </template>
-        <template v-else-if="grid.ducts">
-          <dt>Condotti</dt>
-          <dd>{{ ductText(grid.ducts.front) }} davanti, {{ ductText(grid.ducts.rear) }} dietro <small class="engineer__sub">{{ ductNote ? `stima incerta · ${ductNote}` : 'stima incerta' }}</small></dd>
-        </template>
-        <dt>Benzina</dt>
-        <dd>
-          <b>{{ grid.fuelStartL !== null ? `${grid.fuelStartL} L` : '—' }}</b>
-          <small v-if="grid.fuelStartL !== null && grid.fuelLaps !== null" class="engineer__sub">{{ grid.fuelLaps }} giri{{ grid.fuelCappedByTank ? ', serbatoio pieno' : '' }}</small>
-        </dd>
-        <dt>Ora sull'auto</dt>
-        <dd>
-          <template v-if="known.ducts">condotti {{ known.ducts.front }} davanti, {{ known.ducts.rear }} dietro
-            <small v-if="known.guessed">stimati dai freni</small></template>
-          <template v-else>condotti non ancora letti
-            <button type="button" class="engineer__inline" data-overlay-wheel-action="engineer-read-ducts" :disabled="busy" @click="readDucts">Leggi</button>
-          </template>
-          <small v-if="known.pads" class="engineer__sub">pastiglie {{ known.pads.front }}/{{ known.pads.rear }}</small>
-        </dd>
-        <dt>Soste</dt><dd>{{ grid.stops === null ? 'non indicate dal gioco' : grid.stops === 0 ? 'nessuna obbligatoria' : `${grid.stops} obbligatorie` }}</dd>
-      </dl>
-      <div class="engineer__rules">
-        <span>Rifornimento obbligatorio?</span>
+    <article v-if="grid" class="box__card">
+      <p class="box__kicker">Partenza</p>
+      <p class="box__hero">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}<span v-if="grid.fuelStartL !== null"> · {{ grid.fuelStartL }} L</span></p>
+      <div v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo">
+        <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
+        <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
+      </div>
+      <p class="box__meta">
+        <template v-if="ductAdvice">Condotti {{ ductAdvice.front.duct }}/{{ ductAdvice.rear.duct }}</template>
+        <template v-else-if="grid.ducts">Condotti {{ ductText(grid.ducts.front) }}/{{ ductText(grid.ducts.rear) }}</template>
+        <template v-if="known.ducts"> · ora {{ known.ducts.front }}/{{ known.ducts.rear }}</template>
+        <template v-if="grid.stops"> · {{ grid.stops }} {{ grid.stops === 1 ? 'sosta' : 'soste' }}</template>
+      </p>
+      <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__ask">
+        <span>Rifornimento obbligatorio</span>
         <button type="button" :class="{ on: ruleValue('refuelRequired') === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
         <button type="button" :class="{ on: ruleValue('refuelRequired') === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
-        <span>Cambio gomme obbligatorio?</span>
+        <span>Cambio gomme obbligatorio</span>
         <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
         <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
-      <div class="engineer__actions">
-        <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta nel setup</button>
-      </div>
-      <p class="engineer__note">Mescola, condotti, pressioni e benzina, dal menu pausa in griglia o ai box.</p>
-    </div>
+      <button type="button" class="box__go" :disabled="busy || calculating" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta</button>
+    </article>
 
-    <div v-if="stop" class="engineer__card" :class="{ 'engineer__card--urgent': stop.rientra }">
-      <h3>{{ stop.rientra ? 'Rientra ai box' : 'Prossima sosta' }}</h3>
-      <p class="engineer__reason">{{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
-      <dl>
-        <template v-if="stop.tyres || stop.optionalTyreExtraS !== null">
-          <dt>Gomme</dt>
-          <dd>
-            <b>{{ compoundText(stop.compound) }}</b>
-            <span v-if="stopCold" class="engineer__psi engineer__psi--inline">
-              <span>{{ psiText(stopCold[0]) }}</span><span>{{ psiText(stopCold[1]) }}</span>
-              <span>{{ psiText(stopCold[2]) }}</span><span>{{ psiText(stopCold[3]) }}</span>
-            </span>
-          </dd>
-        </template>
-        <dt>Benzina</dt><dd><b>{{ stop.fuelAddL !== null ? `+${stop.fuelAddL} L` : '—' }}</b></dd>
-        <dt>Riparazioni</dt><dd>{{ repairText(stop) }}</dd>
-      </dl>
-      <div class="engineer__actions">
-        <template v-if="!stop.tyresRequired && stop.optionalTyreExtraS !== null">
-          <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-fuel" @click="applyStop(false)">Solo benzina</button>
-          <button type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-tyres" @click="applyStop(true)">Benzina + gomme <small>+{{ Math.round(stop.optionalTyreExtraS) }} s</small></button>
-        </template>
-        <button v-else type="button" class="engineer__main" :disabled="busy || calculating" data-overlay-wheel-action="engineer-stop-confirm" @click="applyStop(null)">Imposta l'MFD</button>
+    <article v-if="stop" class="box__card" :class="{ 'box__card--urgent': stop.rientra }">
+      <p class="box__kicker">{{ stop.rientra ? 'Rientra ai box' : 'Sosta' }} · {{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
+      <div class="box__parts" role="group" aria-label="Cosa fa la sosta">
+        <button v-if="offered.tyres" type="button" class="box__part" :class="{ on: keep.tyres, locked: locked.tyres }" :aria-pressed="keep.tyres"
+                data-overlay-wheel-action="engineer-part-tyres" @click="toggle('tyres')">
+          <b>Gomme</b><span>{{ stop.compound === 'WET' ? 'bagnato' : 'asciutto' }}<template v-if="stopCold"> · {{ psiText(stopCold[0]) }}</template></span>
+        </button>
+        <button v-if="offered.fuel" type="button" class="box__part" :class="{ on: keep.fuel, locked: locked.fuel }" :aria-pressed="keep.fuel"
+                data-overlay-wheel-action="engineer-part-fuel" @click="toggle('fuel')">
+          <b>Benzina</b><span>+{{ stop.fuelAddL }} L</span>
+        </button>
+        <button v-if="offered.repair" type="button" class="box__part" :class="{ on: keep.repair }" :aria-pressed="keep.repair"
+                data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
+          <b>Riparazione</b><span>{{ repairText(stop) }}</span>
+        </button>
       </div>
-    </div>
+      <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
+              @click="applyStop(null, { ...keep })">Imposta</button>
+    </article>
 
-    <p v-if="engineer?.stintMinutes" class="engineer__note">Con questa benzina lo stint dura circa {{ Math.round(engineer.stintMinutes) }} minuti.</p>
-    <p v-if="outcome" class="engineer__outcome" :class="`engineer__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
+    <p v-if="outcome" class="box__outcome" :class="`box__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
   </section>
 </template>
-
 <style scoped>
-.engineer { display: grid; gap: 12px; font-size: 14px; }
-.engineer__head { display: flex; justify-content: space-between; align-items: center; }
-.engineer__title { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
-.engineer__working { display: flex; align-items: center; gap: 8px; margin: 0; }
-.engineer__spin { animation: engineer-spin 1s linear infinite; }
-@keyframes engineer-spin { to { transform: rotate(360deg); } }
-.engineer__card { border: 1px solid rgba(255, 255, 255, .12); border-radius: 6px; padding: 12px 14px; display: grid; gap: 10px; }
-.engineer__card--urgent { border-color: #e5484d; }
-.engineer__card h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
-.engineer dl { display: grid; grid-template-columns: 104px 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
-.engineer dt { opacity: .7; }
-.engineer dd { margin: 0; }
-.engineer__psi { display: inline-grid; grid-template-columns: repeat(2, 3.2em); gap: 2px 10px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.engineer__psi--inline { margin-left: 10px; vertical-align: top; }
-.engineer small { opacity: .7; margin-left: 6px; }
-.engineer .engineer__sub { display: block; margin-left: 0; }
-.engineer__inline { margin-left: 6px; padding: 0 8px; }
-.engineer__rules { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
-.engineer__rules button.on, .engineer__actions button:focus-visible { outline: 2px solid #e5484d; }
-.engineer__actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.engineer__main { min-height: 44px; padding: 8px 14px; font-size: 15px; font-weight: 600; }
-.engineer__main small { opacity: .8; margin-left: 4px; font-weight: 400; }
-.engineer__note, .engineer__empty, .engineer__reason { margin: 0; opacity: .75; }
-.engineer__outcome { margin: 0; }
-.engineer__outcome--error { color: #ff8b8b; }
-.engineer__outcome--ok { color: #7ee2a8; }
+.box { display: grid; gap: 14px; font-size: 14px; }
+.box__head { display: flex; justify-content: space-between; align-items: center; }
+.box__title { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; }
+.box__close { background: none; border: 0; opacity: .7; padding: 4px 8px; }
+.box__status { display: flex; align-items: center; gap: 8px; margin: 0; opacity: .8; }
+.box__spin { animation: box-spin 1s linear infinite; }
+@keyframes box-spin { to { transform: rotate(360deg); } }
+.box__quiet { margin: 0; opacity: .7; }
+.box__card { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.box__card--urgent { box-shadow: inset 0 0 0 2px #e5484d; }
+.box__kicker { margin: 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.box__hero { margin: 0; font-size: 24px; font-weight: 700; }
+.box__psi { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 28px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.box__meta { margin: 0; opacity: .7; }
+.box__ask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.box__ask button { min-width: 48px; min-height: 36px; border-radius: 10px; }
+.box__ask button.on { outline: 2px solid #e5484d; }
+.box__parts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.box__part { display: grid; gap: 2px; padding: 12px 10px; border-radius: 12px; text-align: left; opacity: .45; border: 1px solid rgba(255, 255, 255, .15); }
+.box__part.on { opacity: 1; border-color: #e5484d; }
+.box__part.locked { cursor: default; }
+.box__part span { font-size: 12px; opacity: .75; }
+.box__go { min-height: 52px; border-radius: 12px; font-size: 17px; font-weight: 700; }
+.box__outcome { margin: 0; }
+.box__outcome--error { color: #ff8b8b; }
+.box__outcome--ok { color: #7ee2a8; }
 </style>
