@@ -162,18 +162,29 @@ def speech_rms(audio, frame: int = round(0.02 * SAMPLE_RATE)) -> float:
     return math.sqrt(sum(lv * lv for lv in voiced) / len(voiced)) if voiced else 0.0
 
 
+LIMIT_KNEE = 0.7                 # soft limiter starts at 70 % of the cap
+OPUS_HEADROOM_DB = 0.5           # Opus overshoots the peaks a little when decoding
+
+
+def _soft_limit(x: float, cap: float) -> float:
+    knee = cap * LIMIT_KNEE
+    a = abs(x)
+    if a <= knee:
+        return x
+    return math.copysign(knee + (cap - knee) * math.tanh((a - knee) / (cap - knee)), x)
+
+
 def normalise(audio, target_rms_dbfs: float = TARGET_RMS_DBFS,
-              peak_cap_dbfs: float = PEAK_CAP_DBFS):
-    """Same speech level for every clip; the gain is lowered if the peak would pass the cap."""
+              peak_cap_dbfs: float = PEAK_CAP_DBFS - OPUS_HEADROOM_DB):
+    """Same speech level for every clip. User 29/11: the few peaks above the cap are softly limited instead
+    of lowering the whole clip (a plosive digit - "tre", "sei" of a lap time - came out 4 dB quieter than
+    the rest of the time); the cap keeps room for Opus's decoding overshoot."""
     rms = speech_rms(audio)
     if rms <= 0:
         return list(audio)
     gain = 10 ** ((target_rms_dbfs - _db(rms)) / 20)
-    peak = max(abs(float(x)) for x in audio)
     cap = 10 ** (peak_cap_dbfs / 20)
-    if peak * gain > cap:
-        gain = cap / peak
-    return [float(x) * gain for x in audio]
+    return [_soft_limit(float(x) * gain, cap) for x in audio]
 
 
 def fade(audio, fade_in_s: float = FADE_IN_S, fade_out_s: float = FADE_OUT_S):
