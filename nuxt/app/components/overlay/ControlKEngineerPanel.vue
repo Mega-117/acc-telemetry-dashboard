@@ -255,7 +255,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 .box__ask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
 .box__ask button { min-width: 48px; min-height: 36px; border-radius: 10px; }
 .box__ask button.on { outline: 2px solid #e5484d; }
-.box__parts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.box__parts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .box__part { display: grid; gap: 2px; padding: 12px 10px; border-radius: 12px; text-align: left; opacity: .45; border: 1px solid rgba(255, 255, 255, .15); }
 .box__part.on { opacity: 1; border-color: #e5484d; }
 .box__part.locked { cursor: default; }
