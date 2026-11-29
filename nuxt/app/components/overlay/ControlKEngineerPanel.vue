@@ -49,7 +49,9 @@ const boxGridKeep = ref<BoxPressures | null>(null)
 const KEEP_KEY = 'acc.box.keepDucts'
 const keepDucts = ref((() => { try { return localStorage.getItem(KEEP_KEY) === '1' } catch { return false } })())
 watch(keepDucts, (v) => { try { localStorage.setItem(KEEP_KEY, v ? '1' : '0') } catch { /* this window only */ } })
-const usingOwnDucts = computed(() => keepDucts.value && !!boxGridKeep.value)
+// Codex 29/11: "Miei" chosen stays "Miei" - with the fitted ducts unknown nothing is offered to write (never
+// Box's ducts instead of the driver's).
+const usingOwnDucts = computed(() => keepDucts.value)
 const calculating = ref(false)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
@@ -87,7 +89,8 @@ watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(t
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) void loadDucts(false) }, REFRESH_MS) })
 onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
-const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold : null) ?? boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null)
+const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold ?? null
+  : boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null))
 const gridHot = computed(() => boxGrid.value?.expectedHot ?? grid.value?.pressures?.expectedHot ?? null)
 const stopCold = computed(() => boxStop.value?.cold ?? stop.value?.pressures?.cold ?? null)
 
@@ -224,7 +227,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
         </template>
         <template v-if="grid.stops"> · {{ grid.stops }} {{ grid.stops === 1 ? 'sosta' : 'soste' }}</template>
       </p>
-      <div v-if="boxGridKeep" class="box__seg" role="group" aria-label="Condotti">
+      <div v-if="boxGridKeep || keepDucts" class="box__seg" role="group" aria-label="Condotti">
         <span>Condotti</span>
         <button type="button" :class="{ on: !keepDucts }" :aria-pressed="!keepDucts" data-overlay-wheel-action="engineer-ducts-box" @click="keepDucts = false">Box</button>
         <button type="button" :class="{ on: keepDucts }" :aria-pressed="keepDucts" data-overlay-wheel-action="engineer-ducts-mine" @click="keepDucts = true">Miei</button>
@@ -237,7 +240,8 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
         <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
         <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
-      <button type="button" class="box__go" :disabled="busy || calculating" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta</button>
+      <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
+      <button type="button" class="box__go" :disabled="busy || calculating || (usingOwnDucts && !boxGridKeep)" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta</button>
     </article>
 
     <article v-if="stop" class="box__card" :class="{ 'box__card--urgent': stop.rientra }">

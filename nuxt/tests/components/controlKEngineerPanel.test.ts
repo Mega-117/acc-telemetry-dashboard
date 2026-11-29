@@ -105,6 +105,13 @@ it('user 29/11: "Condotti: miei" shows and sends the pressures for the driver\'s
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'g1', cold: [25.9, 26.7, 25.3, 25.9], keepDucts: true })
+  // Codex 29/11: "Miei" stays chosen; with the fitted ducts no longer known nothing can be applied (never Box's).
+  api.engineerDucts.mockResolvedValue({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' } } } as never)
+  await wrapper.setProps({ engineer: { grid: { ...dry, id: 'g2' } } as never })
+  await flushPromises()
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(true)
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('non calcolate')
   localStorage.removeItem('acc.box.keepDucts')
 })
 it('user 29/11: required parts say "obbligatorio" and look different; no driver item in Box', async () => {
