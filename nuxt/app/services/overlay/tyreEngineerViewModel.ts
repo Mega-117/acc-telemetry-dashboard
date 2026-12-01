@@ -376,6 +376,7 @@ function timeline(raw: unknown): EngineerTimeline | null {
 
 /** User 01/12 evening: the start litres for a first stop at minute `m` (formation lap + m minutes of racing), whole litres, tank-capped. */
 export function startFuelForStop(t: EngineerTimeline, m: number): number {
-  const litres = Math.ceil(t.formationL + Math.max(0, m) * t.fuelPerMinL)
+  // + one lap: Sara lets the stop come up to a lap after its minute (end-of-day review 01/12) - same rule as the logger
+  const litres = Math.ceil(t.formationL + (Math.max(0, m) + (t.lapMin ?? 0)) * t.fuelPerMinL)
   return t.tankL ? Math.min(litres, Math.floor(t.tankL)) : litres
 }

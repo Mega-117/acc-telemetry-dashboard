@@ -39,3 +39,10 @@ it('review 01/12 late (Codex): a stop corrected by the stint (simulation+gara) k
   expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'memory+gara' })).toMatchObject({ source: 'memory' })
   expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'other' })).toBeNull()
 })
+
+it('end-of-day review 01/12: the start litres reach the stop minute plus one lap (Sara allows the stop a lap later)', async () => {
+  const { startFuelForStop } = await import('~/services/overlay/tyreEngineerViewModel')
+  const t = { raceMin: 60, windowMin: null, stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
+  expect(startFuelForStop(t, 30)).toBe(Math.ceil(2 + (30 + 1.6) * 1.5))
+  expect(startFuelForStop({ ...t, lapMin: null }, 30)).toBe(47)
+})
