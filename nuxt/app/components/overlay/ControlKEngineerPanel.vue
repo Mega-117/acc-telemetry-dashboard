@@ -361,7 +361,7 @@ async function declineStop() {
       </div>
 
       <button type="button" class="box__primary" :disabled="busy || calculating || (usingOwnDucts && !boxGridKeep)" data-overlay-wheel-action="engineer-grid-apply"
-              @click="applyGrid"><Check :size="18" aria-hidden="true" />Imposta</button>
+              @click="applyGrid"><Check :size="15" aria-hidden="true" />Imposta</button>
     </div>
 
     <div v-if="stop" class="box__block">
@@ -397,9 +397,9 @@ async function declineStop() {
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
         <button type="button" class="box__primary" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
-                @click="applyStop(null, { ...keep })"><Check :size="18" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
+                @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
-                @click="declineStop"><X :size="18" aria-hidden="true" />Rifiuta</button>
+                @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>
       </div>
     </div>
 
@@ -477,8 +477,8 @@ async function declineStop() {
 
 /* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
 .box__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 0;
-  font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; border-radius: 0;
+  font: italic 700 14px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 /* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
    --quick-action-bg (user 01/12: Imposta lost its red when selected). */
 .box__primary { --quick-action-bg: var(--box-red); border: 0; background: var(--box-red); color: #fff; }
