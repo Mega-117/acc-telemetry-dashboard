@@ -454,3 +454,23 @@ it('weather sweep 01/12: a mandatory stop with nothing to change says the driver
   await flushPromises()
   expect(w.text()).toContain('basta fermarsi nella piazzola')
 })
+
+it('end-of-day review 01/12: a tyre-only stop with unknown litres sends no fuel; a stop_only stop can be set (clears the MFD)', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [28, 28, 28, 28], source: 'memory' } } })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const wet = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: false,
+    fuelMandatory: false, repairAvailable: false, pressures: null, fuelAddL: null, repair: false, rientra: true, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop: wet } as never, api: api as never, popup: true } })
+  await flushPromises()
+  await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ parts: { tyres: true, fuel: false, repair: false } }))
+  const only = { ...wet, id: 's2', reason: 'mandatory', compound: 'DRY', tyres: false, tyresRequired: false, fuelAddL: 0, rientra: false, stopOnly: true }
+  const w2 = mount(Panel, { props: { engineer: { stop: only } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(w2.text()).toContain('basta fermarsi')
+  expect(w2.find('[data-overlay-wheel-action="engineer-stop-confirm"]').attributes('disabled')).toBeUndefined()
+})

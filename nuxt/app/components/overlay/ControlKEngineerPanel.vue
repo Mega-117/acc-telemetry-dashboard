@@ -283,7 +283,8 @@ watch(() => stop.value?.id, () => {
   const now = offered.value
   keep.value = {
     tyres: before.tyres && now.tyres ? keep.value.tyres : !!stop.value?.tyres || !!stop.value?.tyresRequired,
-    fuel: before.fuel && now.fuel ? keep.value.fuel : true,
+    // (end-of-day review 01/12: a fuel the stop does not offer is never kept on - it blocked tyre-only stops)
+    fuel: before.fuel && now.fuel ? keep.value.fuel : now.fuel,
     repair: before.repair && now.repair ? keep.value.repair : !!stop.value?.repair,
   }
   offeredBefore.value = { ...now }
@@ -292,7 +293,8 @@ function toggle(part: 'tyres' | 'fuel' | 'repair') {
   if (!offered.value[part] || locked.value[part] || busy.value) return
   keep.value = { ...keep.value, [part]: !keep.value[part] }
 }
-const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
+// (a mandatory stop with nothing to change is not "nothing to do": Imposta clears the MFD for it - stop_only)
+const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
 // Live 01/12 + review (Codex, Opus): Imposta waits for the pressures BOX will write (a wet stop gets them at once,
 // no duct simulation), shown "busy" - never disabled, so the wheel selection stays on it (it fell on Rifiuta, or
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
@@ -460,7 +462,7 @@ async function declineStop() {
           <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
         </button>
       </div>
-      <p v-if="stop.stopOnly && nothingToDo" class="box__meta">Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare.</p>
+      <p v-if="stop.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered[k] && keep[k])" class="box__meta">Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).</p>
       <p v-if="keep.tyres && boxStop?.cold" class="box__meta box__psi-line">
         Pressioni {{ boxStop.cold.map(psiText).join(' · ') }}<template v-if="stopAtMinimum"> - al minimo dell'MFD: più alte dell'obiettivo a caldo</template>
       </p>
