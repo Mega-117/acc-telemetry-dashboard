@@ -92,6 +92,8 @@ export interface TyreEngineerViewModel {
   stintMinutes: number | null
   /** The race is under way: no grid card, and no stop proposal means no stop is needed now. */
   raceStarted: boolean
+  /** User 01/12 evening: when the driver last said "No" to a stop (ms, box_applied declined record): the pop-up stays closed. */
+  declinedAtMs?: number | null
 }
 
 /** 28/11: what the empty Proposta says. In a running race it is "nothing to do now", not "start ACC". */
@@ -181,6 +183,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     driverSwapRequired: obj(obj(e.pit_live)?.rules)?.driver_swap_required === true,
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
+    declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
   }
 }
 

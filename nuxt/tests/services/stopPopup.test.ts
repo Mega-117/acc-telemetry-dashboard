@@ -23,3 +23,11 @@ describe('Box pop-up for Sara\'s stop question (user 01/12 evening)', () => {
     expect(stopPopupAsk([ep('r', 'box_ready', 980), ep('a', 'box_ask', 990)], [], true, new Set(), now)).toBe('a')
   })
 })
+
+describe('Codex review 01/12 evening', () => {
+  it('a "No" given with Back after the question closes the pop-up too', () => {
+    const now = 1000
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(), now, 995_000)).toBeNull()
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(), now, 980_000)).toBe('a')   // an older "No"
+  })
+})

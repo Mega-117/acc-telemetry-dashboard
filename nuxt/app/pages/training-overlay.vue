@@ -342,15 +342,10 @@ function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => act
 const stopPopupHandled = ref(new Set<string>())
 const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
   : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,
-    stopPopupHandled.value, Date.now() / 1000))
+    stopPopupHandled.value, Date.now() / 1000, fastState.value.tyreEngineer?.declinedAtMs ?? null))
 const isStopPopup = computed(() => stopPopupId.value !== null)
 let selectionBeforeStopPopup: string | null = null
-watch(stopPopupId, (id, before) => {
-  if (id && !before) {
-    selectionBeforeStopPopup = selectedWheelActionId.value
-    void nextTick(() => actionSelection.select('engineer-stop-confirm'))
-  }
-})
+// (its watch sits after `fastState` is declared: a watch evaluates at once - Codex review 01/12 evening)
 function endStopPopup() {
   const id = stopPopupId.value
   if (id) stopPopupHandled.value = new Set([...stopPopupHandled.value, id])
@@ -570,6 +565,13 @@ const { liveLap, startLiveStatePolling, stopLiveStatePolling, resetLiveLap } =
   useLiveStatePoller(getOverlayApi, true)
 const { fastState, startFastStatePolling, stopFastStatePolling } =
   useFastStatePoller(getOverlayApi, true)
+// Sara's stop pop-up (user 01/12 evening): on Conferma first, the previous selection kept for the way back.
+watch(stopPopupId, (id, before) => {
+  if (id && !before) {
+    selectionBeforeStopPopup = selectedWheelActionId.value
+    void nextTick(() => actionSelection.select('engineer-stop-confirm'))
+  }
+})
 // PIP-533: Ctrl+K shows and changes each alert for the session being driven;
 // the webapp keeps the same per-session choices (one source: the settings store).
 const voiceSessionMode = computed<SpotterSessionMode | null>(() => resolveSpotterSessionMode(voiceSessionType(fastState.value)))

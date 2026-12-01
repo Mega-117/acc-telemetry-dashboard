@@ -13,6 +13,8 @@ export function stopPopupAsk(
   stopReady: boolean,
   handled: ReadonlySet<string>,
   nowSec: number,
+  /** When the driver last said "No" (ms): Back on the wheel after the question closes the pop-up too (Codex review). */
+  declinedAtMs: number | null = null,
 ): string | null {
   if (!stopReady || !episodes?.length) return null
   let ask: SpotterEpisode | null = null
@@ -22,6 +24,7 @@ export function stopPopupAsk(
   }
   if (!ask || ask.at === null || handled.has(ask.id) || (withdrawn ?? []).includes(ask.id)) return null
   if (nowSec - ask.at > STOP_POPUP_MAX_AGE_S || ask.at - nowSec > 2) return null
+  if (declinedAtMs !== null && declinedAtMs >= ask.at * 1000) return null
   const setUp = episodes.some(e => e.kind === 'box_ready' && e.at !== null && e.at >= ask!.at!)
   return setUp ? null : ask.id
 }
