@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, RotateCcw, Wrench
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
+import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
 import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
@@ -153,44 +154,40 @@ const ductsAgree = computed(() => !!known.value.ducts && !!recommendedDucts.valu
 const ductChoice = computed(() => !ductsAgree.value && (boxGridKeep.value !== null || keepDucts.value === true))
 const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')
 
-// User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver can
-// move the first stop (mouse on the line, or the wheel arrows); the start litres follow it (formation + minutes x rate).
+// User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver
+// moves each stop himself (1|2 picks it, arrows or mouse move it; rules in boxTimeline); the start litres follow the
+// first stop (formation + minutes x rate). The ticks never get closer than a few pixels: only their minutes change.
 const timeline = computed(() => grid.value?.timeline ?? null)
-const movedFirst = ref<number | null>(null)
-watch(() => grid.value?.id, () => { movedFirst.value = null })
-const canMove = computed(() => !!timeline.value && timeline.value.stopMin.length > 0 && !!grid.value?.fuelSplit)
-const firstBounds = computed(() => {
-  const t = timeline.value
-  if (!t) return [0, 0] as const
-  const tankMin = t.tankL ? (t.tankL - t.formationL) / t.fuelPerMinL : t.raceMin
-  const lo = Math.max(1, t.windowMin ? t.windowMin[0] : 1)
-  const hi = Math.min(t.raceMin - 1, t.windowMin ? t.windowMin[1] : t.raceMin - 1, tankMin)
-  return [Math.ceil(lo), Math.max(Math.ceil(lo), Math.floor(hi))] as const
-})
-const stopMarks = computed(() => {
-  const t = timeline.value
-  if (!t) return [] as number[]
-  if (movedFirst.value === null || !t.stopMin.length) return t.stopMin.map(m => Math.round(m))
-  const n = t.stopMin.length, first = movedFirst.value, rest = (t.raceMin - first) / n
-  return Array.from({ length: n }, (_, i) => Math.round(first + i * rest))
-})
+const plannedStops = computed(() => (timeline.value?.stopMin ?? []).map(m => Math.round(m)))
+const movedStops = ref<number[] | null>(null)
+const selectedStop = ref(0)
+watch(() => grid.value?.id, () => { movedStops.value = null; selectedStop.value = 0 })
+const canMove = computed(() => !!timeline.value && plannedStops.value.length > 0 && !!grid.value?.fuelSplit)
+const stopMarks = computed(() => movedStops.value ?? plannedStops.value)
+const ticks = computed(() => tickPositions(stopMarks.value, timeline.value?.raceMin ?? 1))
 const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`
-function moveFirst(to: number) {
-  if (!canMove.value || busy.value) return
-  const [lo, hi] = firstBounds.value
-  const m = Math.max(lo, Math.min(hi, Math.round(to)))
-  movedFirst.value = Math.round(timeline.value!.stopMin[0]!) === m ? null : m
+function moveSelected(to: number) {
+  if (!canMove.value || busy.value || !timeline.value) return
+  const next = moveStop(timeline.value, stopMarks.value, selectedStop.value, to)
+  movedStops.value = next.every((m, i) => m === plannedStops.value[i]) ? null : next
 }
-const stepFirst = (delta: number) => moveFirst((movedFirst.value ?? Math.round(timeline.value?.stopMin[0] ?? 0)) + delta)
+const stepStop = (delta: number) => moveSelected((stopMarks.value[selectedStop.value] ?? 0) + delta)
+function nextStop() { selectedStop.value = (selectedStop.value + 1) % Math.max(1, stopMarks.value.length) }
 let dragging = false
 function onTrack(event: PointerEvent, start = false) {
   if (!canMove.value || (!start && !dragging)) return
-  if (start) { dragging = true; (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId) }
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  if (box.width > 0) moveFirst(((event.clientX - box.left) / box.width) * (timeline.value?.raceMin ?? 0))
+  if (box.width <= 0) return
+  const minute = ((event.clientX - box.left) / box.width) * (timeline.value?.raceMin ?? 0)
+  if (start) {
+    dragging = true
+    ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+    selectedStop.value = nearestStop(stopMarks.value, minute)
+  }
+  moveSelected(minute)
 }
 function endDrag() { dragging = false }
-const startFuelShown = computed(() => (movedFirst.value !== null && timeline.value ? startFuelForStop(timeline.value, movedFirst.value) : grid.value?.fuelStartL ?? null))
+const startFuelShown = computed(() => (movedStops.value && timeline.value ? startFuelForStop(timeline.value, movedStops.value[0]!) : grid.value?.fuelStartL ?? null))
 
 async function applyGrid() {
   if (!grid.value || busy.value) return
@@ -201,7 +198,7 @@ async function applyGrid() {
   try {
     const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number } = {
       proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
-    if (movedFirst.value !== null && startFuelShown.value !== null) request.startFuelL = startFuelShown.value
+    if (movedStops.value && startFuelShown.value !== null) request.startFuelL = startFuelShown.value
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
     if (r?.code === 'pressures-changed') void loadDucts(true)
@@ -310,29 +307,33 @@ async function declineStop() {
         <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
       </p>
 
-      <div v-if="timeline && timeline.stopMin.length" class="box__soste">
+      <div v-if="timeline && stopMarks.length" class="box__soste">
         <div class="box__soste-head">
           <span class="box__label">Soste</span>
           <span v-if="canMove" class="box__soste-tools">
-            <button type="button" class="box__icon" aria-label="Prima sosta un minuto prima" data-overlay-wheel-action="engineer-stop-earlier" @click="stepFirst(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button>
-            <button type="button" class="box__icon" aria-label="Prima sosta un minuto dopo" data-overlay-wheel-action="engineer-stop-later" @click="stepFirst(1)"><ChevronRight :size="18" aria-hidden="true" /></button>
-            <button type="button" class="box__icon" :disabled="movedFirst === null" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
-                    data-overlay-wheel-action="engineer-stop-reset" @click="movedFirst = null"><RotateCcw :size="18" aria-hidden="true" /></button>
+            <button v-if="stopMarks.length > 1" type="button" class="box__icon box__icon--pick" :aria-label="`Sposta il pit ${selectedStop + 1}`"
+                    data-overlay-wheel-action="engineer-stop-pick" @click="nextStop">P{{ selectedStop + 1 }}</button>
+            <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto prima`" data-overlay-wheel-action="engineer-stop-earlier" @click="stepStop(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button>
+            <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto dopo`" data-overlay-wheel-action="engineer-stop-later" @click="stepStop(1)"><ChevronRight :size="18" aria-hidden="true" /></button>
+            <button type="button" class="box__icon" :disabled="movedStops === null" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
+                    data-overlay-wheel-action="engineer-stop-reset" @click="movedStops = null"><RotateCcw :size="18" aria-hidden="true" /></button>
           </span>
         </div>
         <div class="box__minutes" aria-hidden="true">
           <span class="box__minute--edge">0′</span>
-          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: pct(m) }">{{ m }}′</span>
+          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: `${ticks[i]}%` }">{{ m }}′</span>
           <span class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
         </div>
         <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="`Soste ai minuti ${stopMarks.join(', ')}`"
              @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
           <i class="box__line" />
           <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
-          <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick" :class="{ 'box__tick--moved': i === 0 && movedFirst !== null }" :style="{ left: pct(m) }" />
+          <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick"
+             :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': canMove && stopMarks.length > 1 && i === selectedStop }"
+             :style="{ left: `${ticks[i]}%` }" />
         </div>
         <div class="box__minutes box__minutes--names" aria-hidden="true">
-          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: pct(m) }">Sosta {{ i + 1 }}</span>
+          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: `${ticks[i]}%` }">Pit {{ i + 1 }}</span>
         </div>
       </div>
 
@@ -364,33 +365,32 @@ async function declineStop() {
     <div v-if="stop" class="box__block">
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
            (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
-      <div class="box__rows" role="group" aria-label="Cosa fa la sosta">
-        <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__row"
+      <div class="box__tiles" role="group" aria-label="Cosa fa la sosta">
+        <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
                    :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" @click="toggle('tyres')">
-          <svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>
-          <b>Gomme<em v-if="locked.tyres">obbligatorio</em></b>
-          <span>{{ offered.tyres ? (stop.compound === 'WET' ? 'Bagnato' : 'Asciutto') : '' }}</span>
-          <Check v-if="offered.tyres && keep.tyres" :size="20" class="box__yes" aria-label="Si fa" />
-          <X v-else :size="18" class="box__no" aria-label="Non si fa" />
+          <b><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme</b>
+          <Check v-if="offered.tyres && keep.tyres" :size="16" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="14" class="box__no" aria-label="Non si fa" />
+          <span>{{ offered.tyres ? (stop.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span>
+          <em v-if="locked.tyres">obbligatorio</em>
         </component>
-        <component :is="offered.fuel ? 'button' : 'div'" :type="offered.fuel ? 'button' : undefined" class="box__row"
+        <component :is="offered.fuel ? 'button' : 'div'" :type="offered.fuel ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.fuel && keep.fuel, locked: locked.fuel }" :aria-pressed="offered.fuel ? keep.fuel : undefined"
                    :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" @click="toggle('fuel')">
-          <Fuel :size="19" aria-hidden="true" />
-          <b>Benzina<em v-if="locked.fuel">obbligatorio</em></b>
-          <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : '' }}</span>
-          <Check v-if="offered.fuel && keep.fuel" :size="20" class="box__yes" aria-label="Si fa" />
-          <X v-else :size="18" class="box__no" aria-label="Non si fa" />
+          <b><Fuel :size="14" aria-hidden="true" />Benzina</b>
+          <Check v-if="offered.fuel && keep.fuel" :size="16" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="14" class="box__no" aria-label="Non si fa" />
+          <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : 'No' }}</span>
+          <em v-if="locked.fuel">obbligatorio</em>
         </component>
-        <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__row"
+        <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.repair && keep.repair }" :aria-pressed="offered.repair ? keep.repair : undefined"
                    :data-overlay-wheel-action="offered.repair ? 'engineer-part-repair' : undefined" @click="toggle('repair')">
-          <Wrench :size="19" aria-hidden="true" />
-          <b>Riparazione</b>
-          <span />
-          <Check v-if="offered.repair && keep.repair" :size="20" class="box__yes" aria-label="Si fa" />
-          <X v-else :size="18" class="box__no" aria-label="Non si fa" />
+          <b><Wrench :size="14" aria-hidden="true" />Riparazione</b>
+          <Check v-if="offered.repair && keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="14" class="box__no" aria-label="Non si fa" />
+          <span>{{ offered.repair && keep.repair ? 'Sì' : 'No' }}</span>
         </component>
       </div>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
@@ -401,7 +401,6 @@ async function declineStop() {
         <button v-if="popup" type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="18" aria-hidden="true" />Rifiuta</button>
       </div>
-      <p v-if="!popup" class="box__meta">Con il pannello chiuso, OK sul volante conferma la sosta che Sara ha chiesto.</p>
     </div>
 
     <!-- User 01/12: no "valori aggiornati" line - the driver expects the values to follow the weather on their own. -->
@@ -450,6 +449,8 @@ async function declineStop() {
 .box__window { top: 9px; height: 8px; background: var(--box-ok); }
 .box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
 .box__tick--moved { background: #ffd400; }
+.box__tick--picked { box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
+.box__icon--pick { width: auto; min-width: 32px; padding: 0 6px; font: italic 700 13px/1 'Racer Display', sans-serif; }
 
 /* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
 .box__options { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
@@ -459,27 +460,28 @@ async function declineStop() {
   font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__option.on { border: 2px solid #ffffffcc; background: #ffffff14; box-shadow: inset 0 -3px var(--box-red); color: #fff; }
 
-/* What the stop does: green with a check = done; grey with a cross = not done. */
-.box__rows { display: grid; gap: 6px; }
-.box__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 24px; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px;
+/* What the stop does: three tiles as high as a Ctrl+K button - green with a check = done, grey with a cross = not. */
+.box__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.box__tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; height: 64px; padding: 7px 9px;
   border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
-.box__row b { display: inline-flex; align-items: baseline; gap: 10px; font: italic 700 16px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__row b em { display: inline-flex; align-items: center; gap: 4px; font: normal 600 11px/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
-.box__row > span { font: italic 700 16px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__row.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
-.box__row.locked { cursor: default; }
+.box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
+.box__tile b .box__tyre { width: 14px; height: 14px; }
+.box__tile > span { grid-column: 1 / -1; align-self: end; font: italic 700 18px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__tile em { position: absolute; right: 8px; bottom: 8px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
+.box__tile.locked { cursor: default; }
 .box__yes { color: var(--box-ok); }
 .box__no { color: #8a8a92; }
 
 /* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
 .box__answer { display: grid; gap: 8px; }
 .box__answer--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 0;
+.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 0;
   font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 /* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
    --quick-action-bg (user 01/12: Imposta lost its red when selected). */
 .box__primary { --quick-action-bg: var(--box-red); border: 0; background: var(--box-red); color: #fff; }
-.box__row.on { --quick-action-bg: #0f5c36; }
+.box__tile.on { --quick-action-bg: #0f5c36; }
 .box__option.on { --quick-action-bg: #ffffff14; }
 .box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
 .box__primary:disabled, .box__secondary:disabled { opacity: .45; }

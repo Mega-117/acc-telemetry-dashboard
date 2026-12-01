@@ -404,6 +404,7 @@ export default defineConfig({
         'app/services/telemetry/theoreticalTimesCalculator.ts',
         'app/services/overlay/tyreSetupViewModel.ts',
         'app/services/overlay/tyreEngineerViewModel.ts',
+        'app/services/overlay/boxTimeline.ts',
         'app/services/overlay/pressureActionPresentation.ts',
         'app/services/overlay/standingsCarNumber.ts',
         'app/services/overlay/standingsLayout.ts',

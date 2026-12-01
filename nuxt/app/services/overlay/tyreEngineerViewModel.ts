@@ -330,6 +330,8 @@ export interface EngineerTimeline {
   fuelPerMinL: number
   formationL: number
   tankL: number | null
+  /** One lap in minutes (the reference lap): stops are never closer. */
+  lapMin?: number | null
 }
 
 function timeline(raw: unknown): EngineerTimeline | null {
@@ -339,7 +341,7 @@ function timeline(raw: unknown): EngineerTimeline | null {
   const w0 = Array.isArray(t.window_min) ? num(t.window_min[0]) : null, w1 = Array.isArray(t.window_min) ? num(t.window_min[1]) : null
   const stops = Array.isArray(t.stop_min) ? t.stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : []
   return { raceMin, windowMin: w0 !== null && w1 !== null && w1 > w0 ? [w0, w1] : null, stopMin: stops, fuelPerMinL: perMin,
-    formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l) }
+    formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l), lapMin: num(t.lap_min) }
 }
 
 /** User 01/12 evening: the start litres for a first stop at minute `m` (formation lap + m minutes of racing), whole litres, tank-capped. */

@@ -1,0 +1,34 @@
+// User 01/12 evening: each planned stop is moved by the driver; ticks never get closer than a few pixels.
+import { describe, expect, it } from 'vitest'
+import { moveStop, nearestStop, stopBounds, tickPositions } from '~/services/overlay/boxTimeline'
+import type { EngineerTimeline } from '~/services/overlay/tyreEngineerViewModel'
+
+const t: EngineerTimeline = { raceMin: 90, windowMin: [30, 60], stopMin: [36, 63], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
+
+describe('box timeline', () => {
+  it('the first stop stays in the window, a lap before it closes, and reachable with the tank', () => {
+    expect(stopBounds(t, [36, 63], 0)).toEqual([30, 58])
+    expect(moveStop(t, [36, 63], 0, 70)).toEqual([58, 63])
+    expect(moveStop(t, [36, 63], 0, 10)).toEqual([30, 63])
+    expect(stopBounds({ ...t, tankL: 60 }, [36, 63], 0)[1]).toBe(38)       // (60 - 2) / 1.5 = 38.6
+  })
+  it('two stops one lap apart: the second can come right after the first, never closer', () => {
+    expect(moveStop(t, [36, 63], 1, 37)).toEqual([36, 38])                  // 36 + 1.6 -> 38 (whole minutes)
+    expect(moveStop(t, [36, 63], 1, 200)).toEqual([36, 88])                 // a lap before the flag
+  })
+  it('a stint never longer than one tank', () => {
+    const small = { ...t, tankL: 60 }                                        // 40 min a tank
+    expect(stopBounds(small, [30, 55], 1)).toEqual([50, 70])                 // the last stint reaches the flag; no stint over a tank
+    expect(stopBounds({ ...t, tankL: 40 }, [30, 55], 1)).toEqual([55, 55])   // no valid minute: the stop stays where it is
+  })
+  it('ticks keep a minimum gap: close stops change only their minutes', () => {
+    const p = tickPositions([36, 38], 90)
+    expect(p[1]! - p[0]!).toBeCloseTo(4)
+    expect(tickPositions([30, 60], 90)).toEqual([30 / 90 * 100, 60 / 90 * 100])
+    expect(tickPositions([89, 90], 90)[1]).toBe(100)
+  })
+  it('a click picks the nearest tick', () => {
+    expect(nearestStop([36, 63], 60)).toBe(1)
+    expect(nearestStop([36, 63], 10)).toBe(0)
+  })
+})

@@ -1,0 +1,61 @@
+// User 01/12 evening: the Box race line - the driver moves each planned stop himself (wheel arrows or mouse).
+// Pure rules, no DOM: what a stop may become, and where its tick is drawn.
+import type { EngineerTimeline } from '~/services/overlay/tyreEngineerViewModel'
+
+/** Never two stops closer than one lap (ACC: one stop per lap). */
+const DEFAULT_LAP_MIN = 2
+
+export const lapMinutes = (t: EngineerTimeline) => (t.lapMin && t.lapMin > 0 ? t.lapMin : DEFAULT_LAP_MIN)
+
+/**
+ * The minutes stop `index` may take, given the others: one lap after the previous stop and before the next one,
+ * inside the race (a lap before the flag), the first one inside the server's window (a lap before it closes) and
+ * reachable with the start fuel, every later stint within one tank.
+ */
+export function stopBounds(t: EngineerTimeline, stops: number[], index: number): [number, number] {
+  const lap = lapMinutes(t)
+  const tankMin = t.tankL ? t.tankL / t.fuelPerMinL : Number.POSITIVE_INFINITY
+  let lo = index > 0 ? stops[index - 1]! + lap : 1
+  let hi = index < stops.length - 1 ? stops[index + 1]! - lap : t.raceMin - lap
+  if (index === 0) {
+    if (t.windowMin) { lo = Math.max(lo, t.windowMin[0]); hi = Math.min(hi, t.windowMin[1] - lap) }
+    if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL)
+  } else {
+    hi = Math.min(hi, stops[index - 1]! + tankMin)
+  }
+  if (index < stops.length - 1) lo = Math.max(lo, stops[index + 1]! - tankMin)
+  else lo = Math.max(lo, t.raceMin - tankMin)
+  const a = Math.ceil(lo), b = Math.floor(hi)
+  return b >= a ? [a, b] : [Math.round(stops[index]!), Math.round(stops[index]!)]
+}
+
+/** Stop `index` moved to `to` minutes, kept inside its bounds; the other stops do not move. */
+export function moveStop(t: EngineerTimeline, stops: number[], index: number, to: number): number[] {
+  if (index < 0 || index >= stops.length) return stops
+  const [lo, hi] = stopBounds(t, stops, index)
+  const next = [...stops]
+  next[index] = Math.max(lo, Math.min(hi, Math.round(to)))
+  return next
+}
+
+/**
+ * Where each tick is drawn (percent of the line). User 01/12: when two stops are close the ticks stop getting
+ * closer - only their minutes change. `minGap` is the closest two ticks may be drawn, in percent.
+ */
+export function tickPositions(stops: number[], raceMin: number, minGap = 4): number[] {
+  const raw = stops.map(m => Math.max(0, Math.min(100, (m / (raceMin || 1)) * 100)))
+  const out: number[] = []
+  raw.forEach((p, i) => out.push(i === 0 ? p : Math.max(p, out[i - 1]! + minGap)))
+  for (let i = out.length - 1; i >= 0; i--) {
+    const cap = i === out.length - 1 ? 100 : out[i + 1]! - minGap
+    if (out[i]! > cap) out[i] = cap
+  }
+  return out
+}
+
+/** The stop closest to a point of the line (mouse), so a click picks the tick it lands on. */
+export function nearestStop(stops: number[], minute: number): number {
+  let best = 0
+  stops.forEach((m, i) => { if (Math.abs(m - minute) < Math.abs(stops[best]! - minute)) best = i })
+  return best
+}
