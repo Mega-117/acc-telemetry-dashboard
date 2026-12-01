@@ -166,7 +166,8 @@ it('PIP-774: the real audio window plays a spotter call clip by clip, once; mute
   mocks.fast.value = { ...frame('spotter-t-1') }; await settle()
   expect(mocks.played).toEqual(['/voice/spotter-radio/spDavantiOra-if_sara.ogg', '/voice/spotter-radio/spNum23-if_sara.ogg'])
   mocks.fast.value = frame('spotter-t-2', { kind: 'pressure_loss', parts: ['pressureLossRR'] }); await settle()
-  expect(mocks.played.at(-1)).toBe('/voice/qualifying/pressureLossRR-if_sara.wav')
+  // Since 29/11 every spotter call is played from the spotter catalogue (all voices), pressure losses too.
+  expect(mocks.played.at(-1)).toBe('/voice/spotter-radio/pressureLossRR-if_sara.ogg')
   mocks.settings.spotterRadioEnabled.value = false
   mocks.fast.value = frame('spotter-t-3', { kind: 'damage_light', parts: ['spDannoLieveAnt'] }); await settle()
   mocks.fast.value = frame('spotter-t-4', { session: 'qualify', decision: 'silent', reason: 'qualify_flying' }); await settle()
