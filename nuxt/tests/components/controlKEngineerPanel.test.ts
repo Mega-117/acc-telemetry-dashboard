@@ -445,3 +445,12 @@ it('review: pressures held by the MFD minimum are said', async () => {
   await flushPromises()
   expect(w.text()).toContain('al minimo dell')
 })
+
+it('weather sweep 01/12: a mandatory stop with nothing to change says the driver only has to stop', async () => {
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: false, tyresRequired: false, tyresMandatory: false,
+    fuelMandatory: false, repairAvailable: false, stopOnly: true, pressures: null, fuelAddL: 0, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(w.text()).toContain('basta fermarsi nella piazzola')
+})

@@ -76,6 +76,8 @@ export interface EngineerStopProposal {
   fuelMandatory: boolean
   /** Damage on the car: the driver may repair even when Box does not advise it. */
   repairAvailable: boolean
+  /** A mandatory stop with nothing to change: the driver only stops in his box (weather sweep 01/12). */
+  stopOnly?: boolean
   pressures: EngineerPressures | null
   fuelAddL: number | null
   repair: boolean
@@ -181,6 +183,7 @@ function stop(raw: unknown): EngineerStopProposal | null {
     tyresMandatory: s.tyres_mandatory === true,
     fuelMandatory: s.fuel_mandatory === true,
     repairAvailable: s.repair_available === true || s.repair === true,
+    stopOnly: s.stop_only === true,
     pressures: pressures(s.pressures),
     fuelAddL: num(s.fuel_add_l),
     repair: s.repair === true,

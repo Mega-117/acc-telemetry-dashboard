@@ -460,6 +460,7 @@ async function declineStop() {
           <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
         </button>
       </div>
+      <p v-if="stop.stopOnly && nothingToDo" class="box__meta">Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare.</p>
       <p v-if="keep.tyres && boxStop?.cold" class="box__meta box__psi-line">
         Pressioni {{ boxStop.cold.map(psiText).join(' · ') }}<template v-if="stopAtMinimum"> - al minimo dell'MFD: più alte dell'obiettivo a caldo</template>
       </p>
