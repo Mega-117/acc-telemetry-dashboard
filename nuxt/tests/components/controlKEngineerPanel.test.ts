@@ -258,7 +258,7 @@ it('user 01/12 evening: ducts equal to the recommended ones are one line; gomme 
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
   const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Condotti 3/2 · come consigliato')
+  expect(wrapper.text()).toContain('Condotti 3/2 · vanno bene, Box non li cambia')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
   expect(wrapper.find('.box__facts button').exists()).toBe(false)
 })
@@ -277,4 +277,19 @@ it('user 01/12 evening: a stop row is green with a check when done; no repair li
   expect(wrapper.text()).not.toContain('Riparazione')            // user 01/12: no damage, no repair line
   expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-decline"]').text()).toBe('Rifiuta')
   expect(wrapper.text()).not.toContain('30 s')
+})
+
+it('user 01/12: an advice computed from the previous ducts is never compared with the new ones (no switch flicker)', async () => {
+  localStorage.removeItem('acc.box.keepDucts')
+  const api = {
+    // the driver just set 2/2; the advice still comes from the run with 0/0 (base 0/0, advice 0/0)
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 2, rear: 2 }, ductsSource: 'memoria', pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: { front: { duct: 0, reason: 'x', brake_mean: 500, core: 80 }, rear: { duct: 0, reason: 'x', brake_mean: 450, core: 82 } },
+      box: { base: { front: 0, rear: 0 }, grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [25.9, 26.7, 25.3, 25.9], source: 'simulation' } } })),
+  }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
+  const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Condotti 2/2 · calcolo')
 })

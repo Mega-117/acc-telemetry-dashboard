@@ -14,7 +14,7 @@ interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[] }) => Promise<(GridApplyResult & { code?: string }) | undefined>
-  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown } } | undefined>
+  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
@@ -46,6 +46,8 @@ async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: bool
 // Brake ducts simulated by the app for slicks (game brake and tyre physics); wets keep the logger's rule.
 const ductAdvice = ref<DuctAdvice | null>(null)
 const ductNote = ref<string | null>(null)
+// the driver ducts the advice was computed from (main engineerBoxAdvice base)
+const adviceBase = ref<{ front: number, rear: number } | null>(null)
 // Box (29/11): the pressures Box will write, grid and stop, computed by the app with the ducts.
 const boxGrid = ref<BoxPressures | null>(null)
 const boxStop = ref<BoxPressures | null>(null)
@@ -87,6 +89,8 @@ async function loadDucts(fresh = true) {
     const r = await props.api.engineerDucts()
     if (mine !== generation) return
     ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
+    const base = r?.box?.base as { front?: unknown, rear?: unknown } | null | undefined
+    adviceBase.value = typeof base?.front === 'number' && typeof base?.rear === 'number' ? { front: base.front, rear: base.rear } : null
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
     boxStop.value = normalizeBoxPressures(r?.box?.stop)
@@ -97,7 +101,9 @@ async function loadDucts(fresh = true) {
     if (mine === generation) calculating.value = false
   }
 }
-watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(true), { immediate: true })
+// User 01/12: a new proposal id (fuel, weather) refreshes the numbers in place - the "Calcolo…" spinner and the blank
+// values only the first time, when there is nothing to show yet.
+watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(!boxGrid.value && !boxStop.value && !ductAdvice.value), { immediate: true })
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 // User 01/12 evening: a setup loaded with the panel open - "Ora sull'auto" follows it too (loadKnown).
 onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) { void loadDucts(false); void loadKnown() } }, REFRESH_MS) })
@@ -148,10 +154,14 @@ async function readDucts() {
   }
 }
 // User 01/12 evening: one line when the driver's ducts are Box's; the two choices only when they differ.
+// Box's advice starts from the driver's ducts (decision 01/12): compared only when it was computed from the ducts on
+// the car now - otherwise it is the previous setup's advice (the switch appeared and vanished a moment later).
+const adviceFresh = computed(() => !known.value.ducts || !adviceBase.value
+  || (adviceBase.value.front === known.value.ducts.front && adviceBase.value.rear === known.value.ducts.rear))
 const recommendedDucts = computed(() => (ductAdvice.value ? { front: ductAdvice.value.front.duct, rear: ductAdvice.value.rear.duct } : null))
-const ductsAgree = computed(() => !!known.value.ducts && !!recommendedDucts.value
+const ductsAgree = computed(() => adviceFresh.value && !!known.value.ducts && !!recommendedDucts.value
   && known.value.ducts.front === recommendedDucts.value.front && known.value.ducts.rear === recommendedDucts.value.rear)
-const ductChoice = computed(() => !ductsAgree.value && (boxGridKeep.value !== null || keepDucts.value === true))
+const ductChoice = computed(() => adviceFresh.value && !ductsAgree.value && (boxGridKeep.value !== null || keepDucts.value === true))
 const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')
 
 // User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver
@@ -352,7 +362,7 @@ async function declineStop() {
         </span>
       </div>
       <p v-else-if="known.ducts || recommendedDucts" class="box__meta">
-        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="ductsAgree"> · come consigliato</template>
+        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="!adviceFresh"> · calcolo…</template><template v-else-if="ductsAgree"> · vanno bene, Box non li cambia</template>
       </p>
       <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
 
