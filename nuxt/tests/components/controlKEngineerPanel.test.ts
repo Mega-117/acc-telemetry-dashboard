@@ -378,3 +378,29 @@ describe('review 01/12 late: the stop screen', () => {
     expect(w.text()).toContain('La sosta proposta è cambiata')
   })
 })
+
+it('Codex round 2: a slow advice is not cancelled by the next refresh; Imposta sends the ducts target shown', async () => {
+  vi.useFakeTimers()
+  try {
+    let calls = 0
+    const advice = { front: { duct: 3, reason: 'x', brake_mean: 500, core: 80 }, rear: { duct: 4, reason: 'x', brake_mean: 450, core: 82 } }
+    const api = {
+      engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+      engineerDucts: vi.fn(() => { calls++; return new Promise(resolve => setTimeout(() => resolve({ ok: true, advice,
+        box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [26, 26, 26, 26], source: 'memory' } } }), 6_000)) }),
+      engineerApplyGrid: vi.fn(async () => ({ ok: true })),
+    }
+    const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
+    const w = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
+    await vi.advanceTimersByTimeAsync(5_000)                       // a refresh while the first call still runs
+    await vi.advanceTimersByTimeAsync(1_500)
+    await flushPromises()
+    expect(calls).toBe(1)
+    expect(w.text()).toContain('Consigliati · 3/4')
+    await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+    await flushPromises()
+    expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ keepDucts: false, ductsTarget: { front: 3, rear: 4 } }))
+  } finally {
+    vi.useRealTimers()
+  }
+})

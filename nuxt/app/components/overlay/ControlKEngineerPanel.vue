@@ -13,7 +13,7 @@ import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDu
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[] }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
@@ -64,7 +64,12 @@ let generation = 0
 // panel had shown 30 s old numbers. Every 5 s now (the main process caches by conditions: cheap when unchanged),
 // and a change is said on the panel before the click (`changed`).
 const REFRESH_MS = 5_000
+let inFlight = false
 async function loadDucts(fresh = true) {
+  // Codex round 2: a refresh waits for the one still running (each 5 s call used to cancel the previous slow one,
+  // so none ever landed and "Calcolo…" stayed); a new proposal (fresh) still takes over.
+  if (!fresh && inFlight) return
+  inFlight = true
   const mine = ++generation
   if (fresh) {
     ductAdvice.value = null
@@ -75,6 +80,7 @@ async function loadDucts(fresh = true) {
   }
   if ((!grid.value && !stop.value) || !props.api?.engineerDucts) {
     calculating.value = false                 // Codex 29/11: never left "calculating" when the proposal is gone
+    inFlight = false
     return
   }
   if (fresh) calculating.value = true
@@ -89,7 +95,7 @@ async function loadDucts(fresh = true) {
   } catch {
     if (mine === generation) ductNote.value = 'Condotti non calcolati.'
   } finally {
-    if (mine === generation) calculating.value = false
+    if (mine === generation) { calculating.value = false; inFlight = false }
   }
 }
 // User 01/12: a new proposal id (fuel, weather) refreshes the numbers in place - the "Calcolo…" spinner and the blank
@@ -230,8 +236,11 @@ async function applyGrid() {
   changed.value = false
   outcome.value = null
   try {
-    const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[] } = {
+    const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[],
+      ductsTarget?: { front: number, rear: number } | null } = {
       proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
+    // Codex round 2: the target on screen goes with the click - Box writes no other ducts.
+    if (!usingOwnDucts.value) request.ductsTarget = recommendedDucts.value ? { ...recommendedDucts.value } : null
     if (startFuelShown.value !== null && startFuelShown.value !== grid.value.fuelStartL) request.startFuelL = startFuelShown.value
     // Review 01/12 late: always the stops on screen - Box's own plan is sent as "nothing" (Box's plan), anything else
     // is the driver's (a second Imposta with nothing moved used to erase his plan and keep his fuel).
