@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, normalizeTyreEngineer, psiText, repairText } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, normalizeTyreEngineer, psiText, racePlanText, repairText } from '~/services/overlay/tyreEngineerViewModel'
 
 describe('Box 29/11: repair verdict and pressures', () => {
   it('says why it repairs or not, with the two costs compared', () => {
@@ -108,6 +108,29 @@ describe('brake-duct advice (duct_advisor.py)', () => {
       why: 'chiusi per scaldare le gomme · freni ~527/538 °C, gomme ~48/51 °C' })
     const mixed = normalizeDuctAdvice({ ...raw, rear: { duct: 5, reason: 'hot-tyres', brake_mean: 320, core: 95 } })!
     expect(ductAdviceText(mixed).why).toMatch(/^davanti chiusi per scaldare le gomme; dietro aperti per raffreddare le gomme/)
+  })
+})
+
+describe('race plan (user 01/12: one plan, the stop as late as possible)', () => {
+  it('reads the logger plan and says it in one line', () => {
+    const e = normalizeTyreEngineer({ grid: { status: 'ready', id: 'g', compound: 'DRY',
+      plan: { stops: 1, tyres: true, refuel: true, latest_min: 57, why: 'race' } } })
+    expect(e?.grid?.plan).toEqual({ stops: 1, tyres: true, refuel: true, latestMin: 57, why: 'race' })
+    expect(racePlanText(e!.grid!.plan)).toBe('Sosta (gomme e benzina): il più tardi possibile, entro il minuto 57 (prima della fine).')
+  })
+  it('window, fuel, several stops and no stop', () => {
+    expect(racePlanText({ stops: 1, tyres: false, refuel: true, latestMin: 40, why: 'window' }))
+      .toBe('Sosta (benzina): il più tardi possibile, entro il minuto 40 (fine finestra).')
+    expect(racePlanText({ stops: 1, tyres: false, refuel: true, latestMin: 30, why: 'fuel' }))
+      .toBe('Sosta (benzina): il più tardi possibile, entro il minuto 30 (prima che finisca la benzina).')
+    expect(racePlanText({ stops: 2, tyres: true, refuel: false, latestMin: null, why: 'race' }))
+      .toBe("2 soste, l'ultima (gomme): il più tardi possibile.")
+    expect(racePlanText({ stops: 0, tyres: false, refuel: false, latestMin: null, why: 'none' })).toBe('Nessuna sosta: benzina fino in fondo.')
+    expect(racePlanText(null)).toBeNull()
+  })
+  it('a malformed plan is no plan', () => {
+    const e = normalizeTyreEngineer({ grid: { status: 'ready', id: 'g', compound: 'DRY', plan: { stops: 'x', why: 'race' } } })
+    expect(e?.grid?.plan).toBeNull()
   })
 })
 

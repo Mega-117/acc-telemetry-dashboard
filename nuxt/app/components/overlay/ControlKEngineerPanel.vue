@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { LoaderCircle, Lock, Wrench } from '@lucide/vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, repairText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, engineerEmptyText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, racePlanText, repairText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
@@ -215,6 +215,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     <article v-if="grid" class="box__card">
       <p class="box__kicker">Partenza</p>
       <p class="box__hero">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}<span v-if="grid.fuelStartL !== null"> · {{ grid.fuelStartL }} L</span></p>
+      <p v-if="racePlanText(grid.plan)" class="box__plan">{{ racePlanText(grid.plan) }}</p>
       <div v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo">
         <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
         <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
@@ -286,6 +287,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 .box__kicker { margin: 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
 .box__hero { margin: 0; font-size: 24px; font-weight: 700; }
 .box__psi { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 28px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.box__plan { margin: 0; font-size: 15px; font-weight: 600; }
 .box__meta { margin: 0; opacity: .7; }
 .box__ask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
 .box__ask button { min-width: 48px; min-height: 36px; border-radius: 10px; }

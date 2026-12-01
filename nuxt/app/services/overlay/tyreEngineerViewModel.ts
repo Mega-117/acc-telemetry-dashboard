@@ -20,6 +20,37 @@ export interface EngineerGridProposal {
   stops: number | null
   rulesKnown: boolean
   forecast: 'rain-increasing' | 'rain-decreasing' | null
+  plan: EngineerRacePlan | null
+}
+
+/** User 01/12: the race plan the logger decided (strategy.race_plan) - one plan, its reason, no choice of three. */
+export interface EngineerRacePlan {
+  stops: number
+  tyres: boolean
+  refuel: boolean
+  latestMin: number | null
+  why: 'none' | 'race' | 'window' | 'fuel'
+}
+
+function racePlan(raw: unknown): EngineerRacePlan | null {
+  const p = obj(raw)
+  const stops = num(p?.stops)
+  const why = p?.why
+  if (!p || stops === null || stops < 0 || !['none', 'race', 'window', 'fuel'].includes(String(why))) return null
+  const latest = num(p.latest_min)
+  return { stops, tyres: p.tyres === true, refuel: p.refuel === true, latestMin: latest !== null && latest > 0 ? latest : null,
+    why: why as EngineerRacePlan['why'] }
+}
+
+/** One line for the Box card: what the race plan is and why ("il più tardi possibile" = the owner's rule). */
+export function racePlanText(plan: EngineerRacePlan | null): string | null {
+  if (!plan) return null
+  if (plan.stops === 0) return 'Nessuna sosta: benzina fino in fondo.'
+  const work = plan.tyres && plan.refuel ? 'gomme e benzina' : plan.tyres ? 'gomme' : plan.refuel ? 'benzina' : null
+  const head = plan.stops === 1 ? 'Sosta' : `${plan.stops} soste, l'ultima`
+  if (plan.latestMin === null) return `${head}${work ? ` (${work})` : ''}: il più tardi possibile.`
+  const limit = plan.why === 'window' ? 'fine finestra' : plan.why === 'fuel' ? 'prima che finisca la benzina' : 'prima della fine'
+  return `${head}${work ? ` (${work})` : ''}: il più tardi possibile, entro il minuto ${plan.latestMin} (${limit}).`
 }
 
 export interface EngineerStopProposal {
@@ -97,6 +128,7 @@ function grid(raw: unknown): EngineerGridProposal | null {
     stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
     rulesKnown: g.rules_known === true,
     forecast: g.forecast === 'rain-increasing' || g.forecast === 'rain-decreasing' ? g.forecast : null,
+    plan: racePlan(g.plan),
   }
 }
 
