@@ -161,7 +161,9 @@ const adviceFresh = computed(() => !known.value.ducts || !adviceBase.value
 const recommendedDucts = computed(() => (ductAdvice.value ? { front: ductAdvice.value.front.duct, rear: ductAdvice.value.rear.duct } : null))
 const ductsAgree = computed(() => adviceFresh.value && !!known.value.ducts && !!recommendedDucts.value
   && known.value.ducts.front === recommendedDucts.value.front && known.value.ducts.rear === recommendedDucts.value.rear)
-const ductChoice = computed(() => adviceFresh.value && !ductsAgree.value && (boxGridKeep.value !== null || keepDucts.value === true))
+// User 01/12 late: always both - his ducts and the system's - even when equal or not calculated yet (then said why).
+const ductChoice = computed(() => !!known.value.ducts || !!recommendedDucts.value)
+const recommendedReady = computed(() => !!recommendedDucts.value && adviceFresh.value)
 const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')
 
 // User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver
@@ -357,13 +359,12 @@ async function declineStop() {
         <span class="box__switch">
         <button type="button" class="box__option" :class="{ on: usingOwnDucts }" :aria-pressed="usingOwnDucts" data-overlay-wheel-action="engineer-ducts-mine"
                 @click="chooseDucts(true)">I tuoi · {{ ductPair(known.ducts) }}</button>
+        <!-- (the system's half waits while its ducts are computed from the previous setup) -->
         <button type="button" class="box__option" :class="{ on: !usingOwnDucts }" :aria-pressed="!usingOwnDucts" data-overlay-wheel-action="engineer-ducts-box"
-                @click="chooseDucts(false)">Consigliati<template v-if="recommendedDucts"> · {{ ductPair(recommendedDucts) }}</template></button>
+                :disabled="!adviceFresh" @click="chooseDucts(false)">Consigliati · {{ recommendedReady ? ductPair(recommendedDucts) : (calculating || !adviceFresh ? 'calcolo…' : '–') }}</button>
         </span>
       </div>
-      <p v-else-if="known.ducts || recommendedDucts" class="box__meta">
-        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="!adviceFresh"> · calcolo…</template><template v-else-if="ductsAgree"> · uguali ai consigliati</template>
-      </p>
+      <p v-if="ductChoice && !recommendedDucts && ductNote && !calculating" class="box__meta">Consigliati non calcolati: {{ ductNote }}</p>
       <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
 
       <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__rules">
@@ -480,6 +481,7 @@ async function declineStop() {
   font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 /* chosen: lit, with a red bar (a pseudo-element, so the wheel selector's own shadow never hides it) */
 .box__option.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; }
+.box__option:disabled { opacity: .5; }
 .box__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 
 /* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),

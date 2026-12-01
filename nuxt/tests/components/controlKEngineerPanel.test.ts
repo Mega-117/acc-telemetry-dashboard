@@ -64,10 +64,10 @@ it('refreshes the ducts on the car after the grid apply', async () => {
   }
   const wrapper = mount(Panel, { props: { engineer: { grid } as never, api } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Condotti 4/4')
+  expect(wrapper.text()).toContain('I tuoi · 4/4')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(wrapper.text()).toContain('Condotti 3/3')
+  expect(wrapper.text()).toContain('I tuoi · 3/3')
 })
 
 it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on', async () => {
@@ -168,7 +168,7 @@ it('user 01/12 evening (meteo ×48): refreshed every 5 s, a change is said befor
     await flushPromises()
     expect(wrapper.text()).toContain('24,8')
     expect(wrapper.text()).not.toContain('Valori aggiornati')   // user 01/12: the values follow, nothing said
-    expect(wrapper.text()).toContain('Condotti 2/3')
+    expect(wrapper.text()).toContain('I tuoi · 2/3')
   } finally {
     vi.useRealTimers()
   }
@@ -258,8 +258,9 @@ it('user 01/12 evening: ducts equal to the recommended ones are one line; gomme 
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
   const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Condotti 3/2 · uguali ai consigliati')
-  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
+  // user 01/12 late: both always shown, even when equal
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').text()).toContain('3/2')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-box"]').text()).toContain('Consigliati · 3/2')
   expect(wrapper.find('.box__facts button').exists()).toBe(false)
 })
 
@@ -290,6 +291,8 @@ it('user 01/12: an advice computed from the previous ducts is never compared wit
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
   const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
-  expect(wrapper.text()).toContain('Condotti 2/2 · calcolo')
+  const box = wrapper.find('[data-overlay-wheel-action="engineer-ducts-box"]')
+  expect(box.text()).toContain('calcolo')                          // never the previous setup's 0/0
+  expect(box.attributes('disabled')).toBeDefined()
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').text()).toContain('2/2')
 })
