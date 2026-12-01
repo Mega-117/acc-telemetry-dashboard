@@ -477,11 +477,13 @@ async function declineStop() {
 
 /* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
 .box__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 10px; border-radius: 0; line-height: 1;
+.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 12px 0 8px; border-radius: 0; line-height: 1;
   font: italic 700 14px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 /* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
    --quick-action-bg (user 01/12: Imposta lost its red when selected). */
-/* Same box for both: 34 px, 2 px border (the red one in its own colour), icon and text centred both ways. */
+/* Same box for both: 34 px, 2 px border (the red one in its own colour), icon and text centred both ways.
+   Measured 01/12: the icon's empty left margin (2.5 px) and the italic slant put the ink ~1-2 px right of centre;
+   the 8/12 padding brings it back (user: "sembra spostato a destra"). */
 .box__primary { --quick-action-bg: var(--box-red); border: 2px solid var(--box-red); background: var(--box-red); color: #fff; }
 .box__primary svg, .box__secondary svg { display: block; flex: none; }
 .box__tile.on { --quick-action-bg: #0f5c36; }
