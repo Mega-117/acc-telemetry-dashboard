@@ -123,6 +123,8 @@ describe('race plan (user 01/12: one plan, the stop as late as possible)', () =>
       .toBe('Sosta (benzina): il più tardi possibile, entro il minuto 40 (fine finestra).')
     expect(racePlanText({ stops: 1, tyres: false, refuel: true, latestMin: 30, why: 'fuel' }))
       .toBe('Sosta (benzina): il più tardi possibile, entro il minuto 30 (prima che finisca la benzina).')
+    expect(racePlanText({ stops: 2, tyres: false, refuel: true, latestMin: 38, why: 'fuel' }))
+      .toBe('2 soste, la prima (benzina): il più tardi possibile, entro il minuto 38 (prima che finisca la benzina).')
     expect(racePlanText({ stops: 2, tyres: true, refuel: false, latestMin: null, why: 'race' }))
       .toBe("2 soste, l'ultima (gomme): il più tardi possibile.")
     expect(racePlanText({ stops: 0, tyres: false, refuel: false, latestMin: null, why: 'none' })).toBe('Nessuna sosta: benzina fino in fondo.')

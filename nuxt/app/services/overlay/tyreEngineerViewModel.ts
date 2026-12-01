@@ -47,7 +47,8 @@ export function racePlanText(plan: EngineerRacePlan | null): string | null {
   if (!plan) return null
   if (plan.stops === 0) return 'Nessuna sosta: benzina fino in fondo.'
   const work = plan.tyres && plan.refuel ? 'gomme e benzina' : plan.tyres ? 'gomme' : plan.refuel ? 'benzina' : null
-  const head = plan.stops === 1 ? 'Sosta' : `${plan.stops} soste, l'ultima`
+  // With several stops a fuel deadline is the FIRST stop's (the tank runs out), otherwise the last one's.
+  const head = plan.stops === 1 ? 'Sosta' : plan.why === 'fuel' ? `${plan.stops} soste, la prima` : `${plan.stops} soste, l'ultima`
   if (plan.latestMin === null) return `${head}${work ? ` (${work})` : ''}: il più tardi possibile.`
   const limit = plan.why === 'window' ? 'fine finestra' : plan.why === 'fuel' ? 'prima che finisca la benzina' : 'prima della fine'
   return `${head}${work ? ` (${work})` : ''}: il più tardi possibile, entro il minuto ${plan.latestMin} (${limit}).`
