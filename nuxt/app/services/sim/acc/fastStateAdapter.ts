@@ -295,6 +295,7 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     rainIntensity: toNumber(state.rain_intensity),
     rainIntensity10Min: toNumber(state.rain_intensity_10min),
     rainIntensity30Min: toNumber(state.rain_intensity_30min),
+    timeMultiplier: toNumber(state.time_multiplier),
     lapPressureAverage: normalizeLapPressureAverage(state.lap_pressure_avg),
     tyreSetup: normalizeTyreSetupViewModel(state.tyre_setup),
     trackReferencePhase: normalizeTrackReferencePhase(state.track_reference_phase),

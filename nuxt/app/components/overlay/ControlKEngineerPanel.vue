@@ -16,6 +16,7 @@ interface EngineerApi {
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
+  engineerPanelParts?: (parts: { tyres: boolean, fuel: boolean, repair: boolean } | null) => Promise<unknown>
 }
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
@@ -56,7 +57,10 @@ const calculating = ref(false)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
 let generation = 0
-const REFRESH_MS = 30_000
+// User 01/12 evening (meteo ×48): the first "Imposta" was refused, "le pressioni sono cambiate col meteo" - the
+// panel had shown 30 s old numbers. Every 5 s now (the main process caches by conditions: cheap when unchanged),
+// and a change is said on the panel before the click (`changed`).
+const REFRESH_MS = 5_000
 async function loadDucts(fresh = true) {
   const mine = ++generation
   if (fresh) {
@@ -87,10 +91,21 @@ async function loadDucts(fresh = true) {
 }
 watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(true), { immediate: true })
 let refreshTimer: ReturnType<typeof setInterval> | null = null
-onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) void loadDucts(false) }, REFRESH_MS) })
+// User 01/12 evening: a setup loaded with the panel open - "Ora sull'auto" follows it too (loadKnown).
+onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) { void loadDucts(false); void loadKnown() } }, REFRESH_MS) })
 onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
 const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold ?? null
   : boxGrid.value?.cold ?? grid.value?.pressures?.cold ?? null))
+// The numbers on screen moved since the panel showed them (weather, setup): said until the next click.
+const changed = ref(false)
+// (Box's own answers only: the first answer replacing the logger's figure is not a change the driver saw). Compared
+// with the last numbers shown, so a new proposal id (values blanked, then reloaded) still counts (Codex review).
+let lastShown: string | null = null
+watch(() => JSON.stringify([boxGrid.value?.cold ?? null, boxGridKeep.value?.cold ?? null, boxStop.value?.cold ?? null]), (now) => {
+  if (now === '[null,null,null]') return
+  if (lastShown !== null && now !== lastShown && !busy.value) changed.value = true
+  lastShown = now
+})
 const gridHot = computed(() => boxGrid.value?.expectedHot ?? grid.value?.pressures?.expectedHot ?? null)
 const stopCold = computed(() => boxStop.value?.cold ?? stop.value?.pressures?.cold ?? null)
 
@@ -130,6 +145,7 @@ async function applyGrid() {
   if (!grid.value || busy.value) return
   busy.value = true
   working.value = 'Box sta impostando il setup…'
+  changed.value = false
   outcome.value = null
   try {
     const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null,
@@ -173,6 +189,12 @@ watch(() => stop.value?.id, () => {
   }
   offeredBefore.value = { ...now }
 }, { immediate: true })
+// Codex review 01/12 evening: the wheel's OK with Ctrl+K open applies Sara's stop in the main process; it must keep
+// what the driver took off here (repair off stays off). Sent on every change, null when the card goes away.
+watch(() => (stop.value ? JSON.stringify(keep.value) : null), (value) => {
+  void Promise.resolve(props.api?.engineerPanelParts?.(value ? JSON.parse(value) : null)).catch(() => {})
+}, { immediate: true })
+onBeforeUnmount(() => { void Promise.resolve(props.api?.engineerPanelParts?.(null)).catch(() => {}) })
 function toggle(part: 'tyres' | 'fuel' | 'repair') {
   if (locked.value[part] || busy.value) return
   keep.value = { ...keep.value, [part]: !keep.value[part] }
@@ -184,6 +206,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
   if (!stop.value || busy.value) return
   busy.value = true
   working.value = 'Box sta impostando la sosta nell\'MFD…'
+  changed.value = false
   outcome.value = null
   try {
     const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null })
@@ -268,7 +291,12 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
       </div>
       <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
               @click="applyStop(null, { ...keep })">Imposta</button>
+      <!-- User 01/12 evening: Sara's question and this card are the same stop; OK on the wheel answers it with
+           Ctrl+K open too (main.js confirmSpokenStop), Sara says "ricevuto" and then what the game accepted. -->
+      <p class="box__meta">Quando Sara chiede la sosta, OK sul volante la conferma anche da qui.</p>
     </article>
+
+    <p v-if="changed" class="box__outcome box__outcome--warn" role="status" aria-live="polite">Valori aggiornati col meteo o col setup: controllali prima di impostare.</p>
 
     <p v-if="outcome" class="box__outcome" :class="`box__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
   </section>
@@ -307,4 +335,5 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 .box__outcome { margin: 0; }
 .box__outcome--error { color: #ff8b8b; }
 .box__outcome--ok { color: #7ee2a8; }
+.box__outcome--warn { color: #ffd27a; }
 </style>

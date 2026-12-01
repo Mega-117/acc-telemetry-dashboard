@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 a53001cc2fd1107ab0feb62ab18b2764d907ceee2fbd61477ff0283f21ada9ea -->
+<!-- Generated V4 online; SHA256 f5cf765564306205f544bb16a8073317d56e6d8c52b2ac76865ea312313e329b -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -1295,7 +1295,7 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
 })();
 
 </script>
-<script>globalThis.MfdV4Limits = {"version":1,"_sources":{"fuelLiters":"Litres TO ADD, 0..MaxFuel step 1. MaxFuel = ACC shared memory statics of the driver's car, read live (ACC Drive StrategyVM.cs:231 / TelemetryVM.cs:226 / StaticInfo.cs:43). transportMax is the RTDB order cap (database.rules.json), not a car value.","pressure":"20.3-35.0 step 0.1, Dry and Wet alike (ACC Drive StrategyNewOldView.xaml:96-108).","tyreSet":"1-50, Dry only with tyre change (ACC Drive StrategyNewOldView.xaml:89, StrategyModel.cs:130).","brakePads":"1-4: Racer Core limit (not found in ACC Drive).","pitStrategy":"1-30: Racer Core limit (not found in ACC Drive)."},"fuelLiters":{"min":0,"step":1,"transportMax":140,"capacityMax":250},"pressure":{"min":20.3,"max":35.0,"step":0.1},"tyreSet":{"min":1,"max":50,"step":1},"brakePads":{"min":1,"max":4,"step":1},"pitStrategy":{"min":1,"max":30,"step":1}};
+<script>globalThis.MfdV4Limits = {"version":1,"_sources":{"fuelLiters":"Litres TO ADD, 0..MaxFuel step 1. MaxFuel = ACC shared memory statics of the driver's car, read live (ACC Drive StrategyVM.cs:231 / TelemetryVM.cs:226 / StaticInfo.cs:43). transportMax is the RTDB order cap (database.rules.json), not a car value.","pressure":"20.4-35.0 step 0.1, Dry and Wet alike: the pit MFD stops at 20.4 (live race 01/12, FR wet stuck at 20.4 with 20.3 asked; user: MFD range 20.4-35.0). The garage setup still allows 20.3 (ACC Drive StrategyNewOldView.xaml:96-108 says 20.3: that is the setup, not the MFD).","tyreSet":"1-50, Dry only with tyre change (ACC Drive StrategyNewOldView.xaml:89, StrategyModel.cs:130).","brakePads":"1-4: Racer Core limit (not found in ACC Drive).","pitStrategy":"1-30: Racer Core limit (not found in ACC Drive)."},"fuelLiters":{"min":0,"step":1,"transportMax":140,"capacityMax":250},"pressure":{"min":20.4,"max":35.0,"step":0.1},"tyreSet":{"min":1,"max":50,"step":1},"brakePads":{"min":1,"max":4,"step":1},"pitStrategy":{"min":1,"max":30,"step":1}};
 'use strict';
 const METHOD = 'mfd-v4';
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
@@ -1442,6 +1442,16 @@ function normalizeV4Order(raw) {
     };
 }
 
+// Prova 01/12: Box computed 20.3 on wets, the pit MFD stops at 20.4 and the order died before the fuel.
+// A value Box computes (never one the user typed: that is refused with fieldIssue) is brought onto the
+// MFD range before the order is built. Only the range: an off-grid value (26.33) is still refused by
+// validatePlan, never rounded here (tyreEngineerApply test "never clamped").
+function clampPressure(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    const p = LIMITS.pressure;
+    return Math.min(p.max, Math.max(p.min, v));
+}
+
 function targets(p) {
     if (p.operation === 'preset') return {
         pitStrategy: p.pitStrategy
@@ -1473,6 +1483,7 @@ const exported = {
     LIMITS,
     fuelLimit,
     fieldIssue,
+    clampPressure,
     checkCapacity,
     validatePlan,
     normalizeV4Order,

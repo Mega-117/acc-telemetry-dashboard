@@ -87,19 +87,19 @@ it('a draft saved at 140 L reopened on a 110 L car: visible error, send blocked,
   expect(f.submits()).toEqual([]); expect(f.w.S.fuel).toBe(140)
 })
 
-it('pressures: 20.3 and 35 sent, 20.2/35.1/27.55 refused visibly, Italian comma read as a decimal', () => {
+it('pressures: 20.4 and 35 sent (pit MFD floor, 01/12), 20.3/35.1/27.55 refused visibly, Italian comma read as a decimal', () => {
   const f = form(); f.snapshot(); f.ready()
   Object.assign(f.w.S, { changeTyre: true, compound: 'Wet', fl: 26, fr: 26, rl: 26, rr: 26, tyreSet: 12 }); f.w.renderForm()
-  for (const bad of ['20,2', '35.1', '27,55']) {
+  for (const bad of ['20,3', '35.1', '27,55']) {
     f.edit('fl', bad); expect(f.issue('fl')).toMatch(/Fuori limite|Passo 0,1/)
     f.q('#apply').click(); expect(f.submits()).toEqual([])
   }
   f.edit('fl', '27,5'); expect(f.w.S.fl).toBe(27.5); expect(f.issue('fl')).toBeNull()
   f.edit('fl', '27,5,1'); expect(f.issue('fl')).toBe('Valore non numerico: 27,5,1'); expect(f.w.S.fl).toBe(27.5)
   f.q('#apply').click(); expect(f.submits()).toEqual([])
-  f.edit('fl', '20,3'); f.edit('fr', '35'); f.q('#apply').click()
+  f.edit('fl', '20,4'); f.edit('fr', '35'); f.q('#apply').click()
   const sent = f.submits()[0]
-  expect(sent.pressures).toEqual({ FL: 20.3, FR: 35, RL: 26, RR: 26 })
+  expect(sent.pressures).toEqual({ FL: 20.4, FR: 35, RL: 26, RR: 26 })
   // Wet never carries a tyre set, even with one left in the draft.
   expect(sent.compound).toBe('wet'); expect(sent.tyreSet).toBeUndefined()
 })
@@ -116,7 +116,7 @@ it('-/+ buttons: one step per click, clamped to the limits, disabled with the fi
   stepButton('fl', -1).click(); expect(f.w.S.fl).toBe(34.9)
   stepButton('tyreSet', 1).click(); expect(f.w.S.tyreSet).toBe(50)
   f.w.S.fr = null; f.w.renderForm(); stepButton('fr', 1).click(); expect(f.w.S.fr).toBe(26.2) // from the live 26.1
-  expect(f.q('tr[data-f="fl"] .v4-limit').textContent).toBe('20,3–35,0')
+  expect(f.q('tr[data-f="fl"] .v4-limit').textContent).toBe('20,4–35,0')
 })
 
 it('preset: other fields visibly off with "Invii solo il preset"; tick cleared and saved as it leaves; draft kept', () => {

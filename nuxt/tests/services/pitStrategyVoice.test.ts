@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { pitStrategyAppliedCue, setupAutomationCompletedCue } from '../../app/services/spotter/pitStrategyVoice'
+import { ENGINEER_STOP_CLIPS, engineerStopVoiceCue, pitStrategyAppliedCue, setupAutomationCompletedCue } from '../../app/services/spotter/pitStrategyVoice'
 import { createSurfaceRegionBridge } from '../../app/services/overlay/surfaceRegionBridge'
 import { createVoicePlaybackQueue } from '../../app/services/audio/voicePlaybackQueue'
 import { voiceScript } from '../../app/config/voiceScript'
@@ -83,5 +83,32 @@ describe('Setup automation completion voice', () => {
     const page = readFileSync(resolve('app/pages/spotter-audio-runtime.vue'), 'utf8')
     expect(page).toContain('onSetupAutomationCompleted?.')
     expect(page).toContain('removeSetupCompletionListener?.()')
+  })
+})
+
+// User 01/12 evening: "premo ok e non succede niente" - Sara answers every OK on her stop question at once.
+describe('engineer stop voice (OK on Sara\'s question)', () => {
+  it.each(Object.entries(ENGINEER_STOP_CLIPS))('%s -> %s, spotter clip in the chosen voice, shipped for every voice', (phase, clip) => {
+    const cue = engineerStopVoiceCue({ phase, at: 1764600000000 }, 'im_nicola')!
+    expect(cue).toMatchObject({ source: 'engineer-stop', path: `/voice/spotter-radio/${clip}-im_nicola.ogg`, scenarioId: clip })
+    for (const voice of ['if_sara', 'im_nicola', 'af_heart', 'am_michael']) {
+      expect(readFileSync(resolve(`public/voice/spotter-radio/${clip}-${voice}.ogg`)).length).toBeGreaterThan(1000)
+    }
+  })
+  it('unknown phase, missing time or no event: nothing said', () => {
+    expect(engineerStopVoiceCue({ phase: 'nope', at: 1 }, 'if_sara')).toBeNull()
+    expect(engineerStopVoiceCue({ phase: 'received' }, 'if_sara')).toBeNull()
+    expect(engineerStopVoiceCue(null, 'if_sara')).toBeNull()
+  })
+  it('reaches the audio region through the overlay surface and the page listens', () => {
+    let receive: any
+    const callback = vi.fn()
+    const bridge = createSurfaceRegionBridge({ onOverlaySurfaceEvent: (fn: any) => { receive = fn; return () => {} } }, 'audio')
+    bridge.onEngineerStopVoice(callback)
+    receive({ id: 'audio', channel: 'engineer:stop-voice', payload: 'ok' })
+    expect(callback).toHaveBeenCalledExactlyOnceWith('ok')
+    const page = readFileSync(resolve('app/pages/spotter-audio-runtime.vue'), 'utf8')
+    expect(page).toContain('onEngineerStopVoice?.')
+    expect(page).toContain('removeEngineerStopListener?.()')
   })
 })

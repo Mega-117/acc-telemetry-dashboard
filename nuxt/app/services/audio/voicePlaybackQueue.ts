@@ -4,7 +4,7 @@ import {
   type PlayableAudio,
 } from './audioPlayback'
 
-export type VoiceCueSource = 'lap-time' | 'target-lap' | 'pressure-warning' | 'spotter' | 'track-reference' | 'coach' | 'pit-strategy' | 'setup-automation'
+export type VoiceCueSource = 'lap-time' | 'target-lap' | 'pressure-warning' | 'spotter' | 'track-reference' | 'coach' | 'pit-strategy' | 'setup-automation' | 'engineer-stop'
 export type VoiceCuePathRole = 'primary' | 'fallback'
 
 export interface VoiceCue {
@@ -24,7 +24,8 @@ export interface VoiceCue {
 }
 
 /** Longest wait to make a composed clip (a few small local files): beyond it the cue is dropped. */
-export const RESOLVE_TIMEOUT_MS = 3000
+// Prova 01/12 evening: a spotter sentence may wait 2.6 s for Kokoro (spotterWholeSentence.WHOLE_DEADLINE_MS).
+export const RESOLVE_TIMEOUT_MS = 4500
 
 export type VoicePlaybackQueueEventKind =
   | 'queued'

@@ -98,16 +98,16 @@
                     ".validate": false
                   },
                   "FL": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "FR": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "RL": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "RR": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   }
                 },
                 "fuelLiters": {
@@ -185,16 +185,16 @@
                       ".validate": false
                     },
                     "FL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                     },
                     "FR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                     },
                     "RL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                     },
                     "RR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                     }
                   }
                 },
@@ -233,16 +233,16 @@
                       ".validate": false
                     },
                     "FL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "FR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     }
                   },
                   "changeTyres": {
@@ -293,16 +293,16 @@
                       ".validate": false
                     },
                     "FL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "FR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     }
                   },
                   "changeTyres": {
@@ -353,16 +353,16 @@
                       ".validate": false
                     },
                     "FL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "FR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     }
                   },
                   "changeTyres": {
@@ -484,16 +484,16 @@
                     ".validate": false
                   },
                   "FL": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "FR": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "RL": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   },
                   "RR": {
-                    ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35"
+                    ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35"
                   }
                 },
                 "fuelLiters": {
@@ -568,16 +568,16 @@
                       ".validate": false
                     },
                     "FL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "FR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RL": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     },
                     "RR": {
-                      ".validate": "newData.isNumber() && newData.val() >= 20.3 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
+                      ".validate": "newData.isNumber() && newData.val() >= 20.4 && newData.val() <= 35 && (newData.val() * 10) % 1 == 0"
                     }
                   },
                   "changeTyres": {

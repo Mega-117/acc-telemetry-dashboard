@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setLocale } from '~/i18n'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { accRainIntensity, raceWeatherCells, raceWeatherGlyph, raceWeatherItem } from '~/utils/raceWeatherPresentation'
+import { accRainIntensity, forecastHorizonMinutes, raceWeatherCells, raceWeatherGlyph, raceWeatherItem } from '~/utils/raceWeatherPresentation'
 import RaceWeatherIcon from '~/components/overlay/RaceWeatherIcon.vue'
 
 // The HUD texts below are asserted in Italian (jsdom defaults to English).
@@ -69,5 +69,17 @@ describe('HUD style v2 weather strip (27/10)', () => {
     const stale = [0, 10, 30].map(minutes => raceWeatherItem(1, minutes, false))
     expect(raceWeatherCells(stale)).toHaveLength(3)
     expect(raceWeatherCells(stale).every(item => item.glyph.kind === 'none')).toBe(true)
+  })
+})
+
+describe('forecast horizons follow the time multiplier (user 01/12 evening, meteo ×48)', () => {
+  it('×1 keeps 0/10/30; ×48 reads 0,5′ and 1′ as the pit MFD; unknown multiplier = ×1', () => {
+    expect([0, 10, 30].map(m => forecastHorizonMinutes(m, 1))).toEqual([0, 10, 30])
+    expect([0, 10, 30].map(m => forecastHorizonMinutes(m, 48))).toEqual([0, 0.5, 1])
+    expect([10, 30].map(m => forecastHorizonMinutes(m, null))).toEqual([10, 30])
+    expect([10, 30].map(m => forecastHorizonMinutes(m, 2))).toEqual([5, 15])
+    expect(raceWeatherItem(2, 10, true, 48).horizon).toBe('0,5′')
+    expect(raceWeatherItem(2, 30, true, 48).horizon).toBe('1′')
+    expect(raceWeatherItem(2, 30, true, 48).title).toContain('30')
   })
 })

@@ -67,6 +67,7 @@ export const EMPTY_FAST_STATE: FastOverlayState = {
   rainIntensity: null,
   rainIntensity10Min: null,
   rainIntensity30Min: null,
+  timeMultiplier: null,
   lapPressureAverage: {
     status: 'waiting_for_full_lap',
     lap: null,

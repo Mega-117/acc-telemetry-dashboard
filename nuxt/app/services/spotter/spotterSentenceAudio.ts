@@ -15,6 +15,8 @@ export const SENTENCE_JOIN = {
   keepMs: 25,         // silence kept at each edge of a piece, so no consonant is clipped
   joinMs: 40,         // between two pieces of the same clause
   clauseMs: 160,      // after a comma or a full stop
+  // User 01/12 evening: the joined call started and ended "tagliata". Plain silence at both ends, no fade.
+  edgeMs: 300,
 }
 
 /** First and last sample above the threshold (10 ms windows), or the whole clip when all is quiet. */
@@ -37,7 +39,8 @@ export function speechBounds(x: Float32Array, sampleRate: number, thresholdDb = 
 
 export function joinSentence(pieces: readonly SentencePiece[], sampleRate: number, options = SENTENCE_JOIN): Float32Array {
   const keep = Math.round(sampleRate * options.keepMs / 1000)
-  const parts: Float32Array[] = []
+  const edge = new Float32Array(Math.round(sampleRate * (options.edgeMs ?? 0) / 1000))
+  const parts: Float32Array[] = [edge]
   pieces.forEach((piece, index) => {
     const [a, b] = speechBounds(piece.samples, sampleRate, options.thresholdDb)
     parts.push(piece.samples.subarray(Math.max(0, a - keep), Math.min(piece.samples.length, b + keep)))
@@ -46,6 +49,7 @@ export function joinSentence(pieces: readonly SentencePiece[], sampleRate: numbe
       parts.push(new Float32Array(Math.round(sampleRate * pause / 1000)))
     }
   })
+  parts.push(edge)
   const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0))
   let offset = 0
   for (const p of parts) { out.set(p, offset); offset += p.length }

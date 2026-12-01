@@ -9,14 +9,27 @@ export function accRainIntensity(value: unknown): number | null {
 // PIP-665: one label per ACC rain category (0..5), in the interface language.
 const RAIN_KEYS = ['overlays.weather.rain0', 'overlays.weather.rain1', 'overlays.weather.rain2', 'overlays.weather.rain3', 'overlays.weather.rain4', 'overlays.weather.rain5'] as const
 
-export function raceWeatherItem(value: unknown, minutes: number, fresh: boolean) {
+/**
+ * User 01/12 evening (meteo ×48): ACC's forecast is in game minutes and the pit MFD labels it in real ones
+ * (×48: 0,5′ and 1′, our HUD said 10′ and 30′). Real minutes = game minutes / multiplier; under ten rounded UP
+ * to half a minute (as observed on the MFD: 0,21 -> 0,5 and 0,63 -> 1), whole minutes above.
+ */
+export function forecastHorizonMinutes(gameMinutes: number, multiplier: unknown): number {
+  const m = typeof multiplier === 'number' && Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : 1
+  const real = gameMinutes / m
+  if (gameMinutes === 0) return 0
+  return real >= 10 ? Math.round(real) : Math.max(0.5, Math.ceil(real * 2) / 2)
+}
+
+export function raceWeatherItem(value: unknown, gameMinutes: number, fresh: boolean, multiplier: unknown = null) {
   const { t } = useI18n()
   const intensity = fresh ? accRainIntensity(value) : null
   const label = t(intensity === null ? 'overlays.weather.noData' : RAIN_KEYS[intensity]!)
+  const minutes = forecastHorizonMinutes(gameMinutes, multiplier)
   return {
     intensity,
-    horizon: `${minutes}′`,
-    title: `${minutes === 0 ? t('overlays.weather.now') : t('overlays.weather.forecast', { minutes })}: ${label}`,
+    horizon: `${String(minutes).replace('.', ',')}′`,
+    title: `${gameMinutes === 0 ? t('overlays.weather.now') : t('overlays.weather.forecast', { minutes: gameMinutes })}: ${label}`,
     glyph: raceWeatherGlyph(intensity),
     thunder: intensity === 5,
   }

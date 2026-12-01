@@ -8,6 +8,7 @@ const EVENTS: Record<string, string> = {
   onPitwallIntentState: 'pitwall:intent-state',
   onPitwallOrderOutcome: 'pitwall:order-outcome',
   onSetupAutomationCompleted: 'setup:automation-completed',
+  onEngineerStopVoice: 'engineer:stop-voice',
   onFriendRequestsState: 'friend-requests:state',
 }
 

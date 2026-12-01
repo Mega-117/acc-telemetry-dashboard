@@ -1,4 +1,5 @@
 import type { VoiceCue } from '../audio/voicePlaybackQueue'
+import { spotterClipPath } from './spotterRadioVoice'
 import { isVoiceId } from '~/config/voiceCatalog'
 
 /** Live completion from the local executor only; never feed recovered outcomes here. */
@@ -27,4 +28,25 @@ export function setupAutomationCompletedCue(event: unknown, voice: string): Voic
   if (!scenarioId) return null
   return { id: `setup:${value.requestId}`, path: `/voice/qualifying/${scenarioId}-${voice}.wav`,
     source: 'setup-automation', correlationId: value.requestId, scenarioId }
+}
+
+// User 01/12 evening ("premo ok e non succede niente, non so se è partito"): the desktop answers every OK on
+// Sara's stop question (desktop-app spokenStopConfirm.okVoicePhase) and a write that set nothing up.
+// One clip per phase, in the spotter catalogue (logger_core/spotter/phrases.py), in the spotter voice.
+export const ENGINEER_STOP_CLIPS = {
+  received: 'spRicevutoPreparo',
+  busy: 'spStoImpostando',
+  stale: 'spSostaCambiata',
+  'already-set': 'spSostaGiaImpostata',
+  cannot: 'spSostaNonRiesco',
+  failed: 'spSostaNonImpostata',
+} as const
+
+export function engineerStopVoiceCue(event: unknown, voice: string): VoiceCue | null {
+  if (!event || typeof event !== 'object') return null
+  const value = event as { phase?: unknown, at?: unknown }
+  const clip = (ENGINEER_STOP_CLIPS as Record<string, string>)[String(value.phase)]
+  if (!clip || !Number.isFinite(value.at)) return null
+  return { id: `engineerStop:${String(value.phase)}:${String(value.at)}`, path: spotterClipPath(clip, voice),
+    source: 'engineer-stop', correlationId: String(value.at), scenarioId: clip }
 }

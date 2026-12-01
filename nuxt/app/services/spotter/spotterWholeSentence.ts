@@ -8,8 +8,10 @@
 // time; any other call waits at most WHOLE_DEADLINE_MS. A late, broken or undecodable answer is never played:
 // the clips are. The voice is the one of the call, fixed when it was decided.
 
-// Codex 29/11: the audio queue gives a cue 3 s to resolve; the clips' own decode needs its share of it.
-export const WHOLE_DEADLINE_MS = 900
+// Prova 01/12 evening: at 900 ms 13 of 20 sentences fell back to pieces (Kokoro 1.7-2.2 s). The synthesis now
+// starts at the decision (spotter-audio-runtime.vue), so by the time the call plays most of it is done; the
+// queue gives a cue RESOLVE_TIMEOUT_MS (4.5 s) to resolve, the clips keep their share of it.
+export const WHOLE_DEADLINE_MS = 2600
 export const URGENT_PEEK_MS = 60          // a sentence already on disk answers in a few ms
 
 export interface SentenceAnswer { ok: boolean, dataBase64?: string, cached?: boolean, error?: string }

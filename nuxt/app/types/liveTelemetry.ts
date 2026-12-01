@@ -244,6 +244,8 @@ export interface FastOverlayState {
   rainIntensity: number | null
   rainIntensity10Min: number | null
   rainIntensity30Min: number | null
+  /** Race time multiplier measured by the logger (game clock vs wall clock), null until known. */
+  timeMultiplier?: number | null
   lapPressureAverage: FastStateLapPressureAverage
   tyreSetup: TyreSetupViewModel
   trackReferencePhase: TrackReferencePhase | null

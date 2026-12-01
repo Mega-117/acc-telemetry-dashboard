@@ -10,11 +10,11 @@ export const PITWALL_WHEELS = ['FL', 'FR', 'RL', 'RR'] as const
 export type PitwallWheel = (typeof PITWALL_WHEELS)[number]
 
 export const PITWALL_PRESSURE_STEP_PSI = 0.1
-// 20,3 e' il fondo corsa vero del Pit MFD di ACC, non un 20 arrotondato: sotto
-// quella soglia le frecce del gioco non scendono. Lasciar comporre un valore
-// piu' basso vorrebbe dire mandare al pilota un ordine irraggiungibile, che
-// fallirebbe la verifica su un bersaglio che ACC non puo' raggiungere.
-export const PITWALL_PRESSURE_MIN_PSI = 20.3
+// 20,4 e' il fondo corsa vero del Pit MFD di ACC (prova 01/12: FR da bagnato
+// ferma a 20,4 con 20,3 chiesto; 20,3 e' il minimo del setup in garage). Sotto
+// quella soglia le frecce del gioco non scendono: un valore piu' basso sarebbe
+// un ordine irraggiungibile. Stessa fonte del desktop: mfdV4/limits.json.
+export const PITWALL_PRESSURE_MIN_PSI = 20.4
 export const PITWALL_PRESSURE_MAX_PSI = 35
 
 export const PITWALL_FUEL_STEP_L = 1

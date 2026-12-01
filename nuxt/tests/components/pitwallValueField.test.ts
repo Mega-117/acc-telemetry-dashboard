@@ -6,7 +6,7 @@ import PitwallValueField from '~/components/pitwall/PitwallValueField.vue'
 
 const echo = { changed: false, carValue: '', delta: '' }
 const fuel = (value: number | null = 40) => mount(PitwallValueField, { props: { inputLabel: 'Benzina', value, min: 0, max: 120, step: 1, echo: echo as never } })
-const psi = () => mount(PitwallValueField, { props: { inputLabel: 'PSI', value: 26.5, min: 20.3, max: 35, step: 0.1, decimals: 1, echo: echo as never } })
+const psi = () => mount(PitwallValueField, { props: { inputLabel: 'PSI', value: 26.5, min: 20.4, max: 35, step: 0.1, decimals: 1, echo: echo as never } })
 // setValue sends both input and change (the field listens to change only).
 async function type(view: ReturnType<typeof fuel>, text: string) { const input = view.get('input'); await input.setValue(text); return input }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
-import { pitStrategyAppliedCue, setupAutomationCompletedCue } from '~/services/spotter/pitStrategyVoice'
+import { engineerStopVoiceCue, pitStrategyAppliedCue, setupAutomationCompletedCue } from '~/services/spotter/pitStrategyVoice'
 import { audioContextKey, audioFeatureAvailable, bindAudioCue } from '~/services/spotter/audioSourceContext'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useFastStatePoller } from '~/composables/useFastStatePoller'
@@ -90,6 +90,7 @@ const trackVoiceReferences = ref<TrackVoiceReference[]>([])
 const trackVoiceReferenceRuntimeState = ref(createTrackVoiceReferenceRuntimeState())
 let removeTrackVoiceReferenceChangeListener = () => {}
 let removePitStrategyListener: (() => void) | undefined
+let removeEngineerStopListener: (() => void) | undefined
 let removeSetupCompletionListener: (() => void) | undefined
 let cueSequence = 0
 const usageVoiceRun = crypto.randomUUID()
@@ -99,7 +100,7 @@ const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
     const feature = ({ 'lap-time': 'voice.laps', 'target-lap': 'voice.target', 'pressure-warning': 'voice.pressure', spotter: 'voice.spotter',
-      'track-reference': 'voice.coach', coach: 'voice.coach', 'pit-strategy': 'voice.coach', 'setup-automation': 'voice.coach' } as const)[event.cue.source]
+      'track-reference': 'voice.coach', coach: 'voice.coach', 'pit-strategy': 'voice.coach', 'setup-automation': 'voice.coach', 'engineer-stop': 'voice.spotter' } as const)[event.cue.source]
     const phase = event.kind === 'playback_started' ? 'played' : event.kind === 'playback_ended' ? 'completed'
       : ['playback_error', 'playback_timeout'].includes(event.kind) ? 'failed' : null
     if (phase) recordUsage({ feature, event: phase, id: `${usageVoiceRun}:${event.cue.id}` })
@@ -412,7 +413,7 @@ const finishLineVoiceRuntime = createFinishLineVoiceRuntime({
 onMounted(async () => {
   // PIP-716: an outcome sent with a check id gets an answer (announce / none / off): a listener that
   // never ran shows in the diary as voice.missing.
-  const answer = (event: unknown, source: 'setup-automation' | 'pit-strategy', outcome: 'announce' | 'none' | 'off') => {
+  const answer = (event: unknown, source: 'setup-automation' | 'pit-strategy' | 'engineer-stop', outcome: 'announce' | 'none' | 'off') => {
     const id = (event as { voiceCheckId?: unknown } | null)?.voiceCheckId
     if (typeof id === 'string') voiceRuntimeDiagnostics.record({ kind: 'cue_decision', correlationId: id, source, outcome })
   }
@@ -427,6 +428,14 @@ onMounted(async () => {
     const cue = pitStrategyAppliedCue(event, selectedVoice.value)
     answer(event, 'pit-strategy', cue ? 'announce' : 'none')
     if (cue) voiceQueue.enqueue({ ...cue, canPlay: () => canRunSpotterAudio.value })
+  })
+  // User 01/12 evening: Sara answers the wheel's OK at once ("ricevuto, preparo la sosta", ...).
+  removeEngineerStopListener = getRuntimeApi()?.onEngineerStopVoice?.((event: unknown) => {
+    const allowed = () => canRunSpotterAudio.value && spotterRadioEnabled.value
+    if (!allowed()) { answer(event, 'engineer-stop', 'off'); return }
+    const cue = engineerStopVoiceCue(event, selectedVoice.value)
+    answer(event, 'engineer-stop', cue ? 'announce' : 'none')
+    if (cue) voiceQueue.enqueue({ ...cue, canPlay: allowed })
   })
   loadSpotterVoiceSettings()
   const api = getRuntimeApi()
@@ -491,6 +500,15 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     const first = decision.cues[0]
     if (!first) continue
     const pieces = decision.cues.map(cue => getPublicPath(cue.path))
+    // Prova 01/12 evening: 13 of 20 sentences fell back to pieces (Kokoro takes 1.7-2.2 s, the synthesis was asked
+    // only when the call reached the head of the queue). Asked now, at the decision: while the call waits its
+    // turn the sentence is being made; resolvePaths below takes this same answer (one synthesis per call).
+    const radioTable = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
+    const earlyText = wholeSentenceText(episode.parts, spotterIsEnglish(decision.voice) ? radioTable.clipsEn : radioTable.clips)
+    const kokoroSentence: SynthesizeSentence | undefined = getRuntimeApi()?.kokoroSentence
+    const early = earlyText && kokoroSentence && episode.parts.length > 1
+      ? kokoroSentence({ text: earlyText, voice: decision.voice, speed: radioTable.speed ?? 1.15 }).catch(() => ({ ok: false, error: 'ipc' }))
+      : null
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
@@ -500,7 +518,8 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
         const table = spotterIsEnglish(decision.voice) ? radio.clipsEn : radio.clips
         // Iniziativa 29/11, fase 3: the whole sentence first (spotterWholeSentence.ts); the clips otherwise.
         const text = wholeSentenceText(episode.parts, table)
-        const synthesize: SynthesizeSentence | undefined = getRuntimeApi()?.kokoroSentence
+        // One clip is already a whole sentence (box box, pit exit): no synthesis, the clip plays at once.
+        const synthesize: SynthesizeSentence | undefined = early ? () => early : undefined
         if (text && synthesize) {
           const whole = await resolveWholeSentence({
             text, voice: decision.voice, speed: radio.speed ?? 1.15, urgent: spotterCutsIn(episode), synthesize,
@@ -601,6 +620,7 @@ watch(
 
 onBeforeUnmount(() => {
   removePitStrategyListener?.()
+  removeEngineerStopListener?.()
   removeSetupCompletionListener?.()
   targetSettingsDisposed = true
   removeTargetSettingsListener?.()

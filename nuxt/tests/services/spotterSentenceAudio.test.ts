@@ -42,6 +42,20 @@ describe('spotter sentence as one clip (iniziativa 29/11)', () => {
     expect(out.length).toBeGreaterThanOrEqual(word.length)
   })
 
+  it('user 01/12 evening: 300 ms of plain silence at both ends of the joined call, the speech untouched', () => {
+    const word = tone(400)
+    const out = joinSentence([{ samples: cat(quiet(50), word, quiet(50)), endsClause: false }], SR)
+    const edge = Math.round(SR * SENTENCE_JOIN.edgeMs / 1000)
+    expect(SENTENCE_JOIN.edgeMs).toBe(300)
+    const [a, b] = speechBounds(out, SR)
+    expect(a).toBeGreaterThanOrEqual(edge)
+    expect(out.length - b).toBeGreaterThanOrEqual(edge)
+    expect(out.subarray(0, edge).every(v => v === 0)).toBe(true)
+    expect(out.subarray(out.length - edge).every(v => v === 0)).toBe(true)
+    // no fade: the loudest sample of the speech is the tone's own
+    expect(Math.max(...out.map(Math.abs))).toBeCloseTo(Math.max(...word.map(Math.abs)), 5)
+  })
+
   it('a silent piece is kept whole, not dropped', () => {
     expect(speechBounds(quiet(100), SR)).toEqual([0, quiet(100).length])
   })

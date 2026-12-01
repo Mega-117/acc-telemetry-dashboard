@@ -144,3 +144,47 @@ it('Codex 29/11: a recalculated proposal keeps the items the driver switched off
   await flushPromises()
   expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's2', parts: expect.objectContaining({ repair: false, fuel: true }) }))
 })
+
+it('user 01/12 evening (meteo ×48): refreshed every 5 s, a change is said before the click, the setup on the car too', async () => {
+  vi.useFakeTimers()
+  try {
+    let cold = [25.4, 26.2, 25.0, 25.6]
+    let onCar = { front: 4, rear: 4 }
+    const api = {
+      engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: onCar, pads: null })),
+      engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { grid: { cold: [...cold], expectedHot: null, source: 'simulation' } } })),
+    }
+    const dry = { ...grid, compound: 'DRY', pressures: { cold: [25, 25, 25, 25], expectedHot: null } }
+    const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('25,4')
+    expect(wrapper.text()).not.toContain('Valori aggiornati')
+    cold = [24.8, 25.6, 24.4, 25.0]
+    onCar = { front: 2, rear: 3 }
+    await vi.advanceTimersByTimeAsync(5_000)
+    await flushPromises()
+    expect(wrapper.text()).toContain('24,8')
+    expect(wrapper.text()).toContain('Valori aggiornati col meteo o col setup')
+    expect(wrapper.text()).toContain('ora 2/3')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('Codex review 01/12 evening: the kept items reach the main process for the wheel\'s OK; null when the card goes', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerPanelParts: vi.fn(async () => ({ ok: true })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: false,
+    pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: true, rientra: false, optionalTyreExtraS: null }
+  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
+  await flushPromises()
+  expect(api.engineerPanelParts).toHaveBeenLastCalledWith({ tyres: true, fuel: true, repair: true })
+  await wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerPanelParts).toHaveBeenLastCalledWith({ tyres: true, fuel: true, repair: false })
+  wrapper.unmount()
+  expect(api.engineerPanelParts).toHaveBeenLastCalledWith(null)
+})
