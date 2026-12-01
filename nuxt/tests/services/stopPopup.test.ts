@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { STOP_POPUP_MAX_AGE_S, stopPopupAsk } from '~/services/overlay/stopPopup'
+import type { SpotterEpisode } from '~/types/liveTelemetry'
+
+const ep = (id: string, kind: string, at: number, decision: 'announce' | 'silent' = 'announce') =>
+  ({ id, kind, parts: [], at, ttlS: 30, session: 'race', decision, reason: '' }) as SpotterEpisode
+
+describe('Box pop-up for Sara\'s stop question (user 01/12 evening)', () => {
+  const now = 1000
+  it('shows the latest announced question while the stop is proposed', () => {
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(), now)).toBe('a')
+    expect(stopPopupAsk([ep('a', 'box_ask', 980), ep('b', 'box_ask', 995)], [], true, new Set(), now)).toBe('b')
+  })
+  it('not when the stop is gone, the question was silent, withdrawn, handled or too old', () => {
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], false, new Set(), now)).toBeNull()
+    expect(stopPopupAsk([ep('a', 'box_ask', 990, 'silent')], [], true, new Set(), now)).toBeNull()
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now)).toBeNull()
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(['a']), now)).toBeNull()
+    expect(stopPopupAsk([ep('a', 'box_ask', now - STOP_POPUP_MAX_AGE_S - 1)], [], true, new Set(), now)).toBeNull()
+  })
+  it('not once "sosta pronta" was said after it (set up with the wheel\'s OK while Ctrl+K was hidden)', () => {
+    expect(stopPopupAsk([ep('a', 'box_ask', 990), ep('r', 'box_ready', 995)], [], true, new Set(), now)).toBeNull()
+    expect(stopPopupAsk([ep('r', 'box_ready', 980), ep('a', 'box_ask', 990)], [], true, new Set(), now)).toBe('a')
+  })
+})

@@ -1,0 +1,27 @@
+import type { SpotterEpisode } from '~/types/liveTelemetry'
+
+// User 01/12 evening: when Sara proposes the stop ("preparo la sosta? ... conferma dal pannello box"), Ctrl+K shows
+// the Box screen as a pop-up over whatever it showed (hidden Ctrl+K stays hidden: the pop-up is there when it opens).
+// Shown while the question is recent and not answered: no "sosta pronta" said after it (the stop was set up, from the
+// panel or the wheel's OK) and not already handled in the pop-up (Conferma / No / Chiudi).
+export const STOP_POPUP_MAX_AGE_S = 60
+
+/** The id of Sara's stop question the Box pop-up should show now, or null. */
+export function stopPopupAsk(
+  episodes: readonly SpotterEpisode[] | undefined,
+  withdrawn: readonly string[] | undefined,
+  stopReady: boolean,
+  handled: ReadonlySet<string>,
+  nowSec: number,
+): string | null {
+  if (!stopReady || !episodes?.length) return null
+  let ask: SpotterEpisode | null = null
+  for (let i = episodes.length - 1; i >= 0; i--) {
+    const e = episodes[i]!
+    if (e.kind === 'box_ask' && e.decision === 'announce') { ask = e; break }
+  }
+  if (!ask || ask.at === null || handled.has(ask.id) || (withdrawn ?? []).includes(ask.id)) return null
+  if (nowSec - ask.at > STOP_POPUP_MAX_AGE_S || ask.at - nowSec > 2) return null
+  const setUp = episodes.some(e => e.kind === 'box_ready' && e.at !== null && e.at >= ask!.at!)
+  return setUp ? null : ask.id
+}

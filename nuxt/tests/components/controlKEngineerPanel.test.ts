@@ -171,20 +171,42 @@ it('user 01/12 evening (meteo ×48): refreshed every 5 s, a change is said befor
   }
 })
 
-it('Codex review 01/12 evening: the kept items reach the main process for the wheel\'s OK; null when the card goes', async () => {
-  const api = {
-    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
-    engineerPanelParts: vi.fn(async () => ({ ok: true })),
+it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; No declines and closes, Conferma applies and closes', async () => {
+  vi.useFakeTimers()
+  try {
+    const api = {
+      engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+      engineerDucts: vi.fn(async () => ({ ok: false })),
+      engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+      engineerDeclineStop: vi.fn(async () => ({ ok: true })),
+    }
+    const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true,
+      pressures: { cold: [21, 21, 21, 21], expectedHot: null }, fuelAddL: 12, repair: false, rientra: true, optionalTyreExtraS: null }
+    const g = { ...grid, id: 'g1' }
+    const pop = mount(Panel, { props: { engineer: { grid: g, stop } as never, api: api as never, popup: true } })
+    await flushPromises()
+    expect(pop.text()).toContain('Sara propone la sosta')
+    expect(pop.text()).not.toContain('Partenza')
+    expect(pop.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toBe('Conferma')
+    await pop.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
+    await flushPromises()
+    expect(api.engineerDeclineStop).toHaveBeenCalledOnce()
+    expect(api.engineerApplyStop).not.toHaveBeenCalled()
+    expect(pop.emitted('done')).toHaveLength(1)
+    const yes = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+    await flushPromises()
+    await yes.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+    await flushPromises()
+    expect(api.engineerApplyStop).toHaveBeenCalledOnce()
+    expect(yes.text()).toContain('Sosta impostata')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(yes.emitted('done')).toHaveLength(1)
+    // the normal Box screen keeps "Imposta", no "No"
+    const normal = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
+    await flushPromises()
+    expect(normal.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toBe('Imposta')
+    expect(normal.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(false)
+  } finally {
+    vi.useRealTimers()
   }
-  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: false,
-    pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: true, rientra: false, optionalTyreExtraS: null }
-  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
-  await flushPromises()
-  expect(api.engineerPanelParts).toHaveBeenLastCalledWith({ tyres: true, fuel: true, repair: true })
-  await wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').trigger('click')
-  await flushPromises()
-  expect(api.engineerPanelParts).toHaveBeenLastCalledWith({ tyres: true, fuel: true, repair: false })
-  wrapper.unmount()
-  expect(api.engineerPanelParts).toHaveBeenLastCalledWith(null)
 })

@@ -16,10 +16,12 @@ interface EngineerApi {
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerPanelParts?: (parts: { tyres: boolean, fuel: boolean, repair: boolean } | null) => Promise<unknown>
+  engineerDeclineStop?: () => Promise<unknown>
 }
-const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined }>()
-const emit = defineEmits<{ (e: 'cancel'): void }>()
+// popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
+// Conferma / No, and `done` brings the previous screen back.
+const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean }>()
+const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void }>()
 
 const busy = ref(false)
 // What Box is doing now, shown with the spinner (user 28/11: "manca un effetto di loading").
@@ -189,12 +191,6 @@ watch(() => stop.value?.id, () => {
   }
   offeredBefore.value = { ...now }
 }, { immediate: true })
-// Codex review 01/12 evening: the wheel's OK with Ctrl+K open applies Sara's stop in the main process; it must keep
-// what the driver took off here (repair off stays off). Sent on every change, null when the card goes away.
-watch(() => (stop.value ? JSON.stringify(keep.value) : null), (value) => {
-  void Promise.resolve(props.api?.engineerPanelParts?.(value ? JSON.parse(value) : null)).catch(() => {})
-}, { immediate: true })
-onBeforeUnmount(() => { void Promise.resolve(props.api?.engineerPanelParts?.(null)).catch(() => {}) })
 function toggle(part: 'tyres' | 'fuel' | 'repair') {
   if (locked.value[part] || busy.value) return
   keep.value = { ...keep.value, [part]: !keep.value[part] }
@@ -213,12 +209,21 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
     outcome.value = { text: ok ? 'Sosta impostata nell\'MFD.' : (r?.reason || 'Sosta non impostata.'), tone: ok ? 'ok' : 'error' }
     if (r?.code === 'pressures-changed') void loadDucts(true)
+    // Pop-up (user 01/12 evening): once the stop is set up, back to the screen that was open, after the outcome is read.
+    if (ok && props.popup) setTimeout(() => emit('done'), DONE_AFTER_MS)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Sosta non impostata.', tone: 'error' }
   } finally {
     busy.value = false
     working.value = null
   }
+}
+const DONE_AFTER_MS = 1500
+// "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
+async function declineStop() {
+  if (busy.value) return
+  try { await props.api?.engineerDeclineStop?.() } catch { /* the driver's no still closes the pop-up */ }
+  emit('done')
 }
 </script>
 
@@ -235,7 +240,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 
     <p v-if="!grid && !stop" class="box__quiet">{{ engineerEmptyText(engineer) }}</p>
 
-    <article v-if="grid" class="box__card">
+    <article v-if="grid && !popup" class="box__card">
       <p class="box__kicker">Partenza</p>
       <p class="box__hero">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}<span v-if="grid.fuelStartL !== null"> · {{ grid.fuelStartL }} L</span></p>
       <p v-if="racePlanText(grid.plan)" class="box__plan">{{ racePlanText(grid.plan) }}</p>
@@ -269,7 +274,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     </article>
 
     <article v-if="stop" class="box__card" :class="{ 'box__card--urgent': stop.rientra }">
-      <p class="box__kicker">{{ stop.rientra ? 'Rientra ai box' : 'Sosta' }} · {{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
+      <p class="box__kicker">{{ popup ? 'Sara propone la sosta' : stop.rientra ? 'Rientra ai box' : 'Sosta' }} · {{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
       <div class="box__parts" role="group" aria-label="Cosa fa la sosta">
         <!-- User 29/11: what the rules require is shown as such (lock, "obbligatorio"), not as a choice that
              cannot be undone; the driver swap is left out of Box (Box is for the driver racing alone). -->
@@ -289,11 +294,15 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
           <b>Riparazione</b><span>{{ repairText(stop) }}</span>
         </button>
       </div>
-      <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
-              @click="applyStop(null, { ...keep })">Imposta</button>
-      <!-- User 01/12 evening: Sara's question and this card are the same stop; OK on the wheel answers it with
-           Ctrl+K open too (main.js confirmSpokenStop), Sara says "ricevuto" and then what the game accepted. -->
-      <p class="box__meta">Quando Sara chiede la sosta, OK sul volante la conferma anche da qui.</p>
+      <!-- User 01/12 evening: Sara's proposal is confirmed here, Conferma / No; OK on the wheel presses the selected
+           button (main.js leaves the OK to the panel while Ctrl+K is open). -->
+      <div class="box__answer" :class="{ 'box__answer--two': popup }">
+        <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
+                @click="applyStop(null, { ...keep })">{{ popup ? 'Conferma' : 'Imposta' }}</button>
+        <button v-if="popup" type="button" class="box__go box__go--no" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
+                @click="declineStop">No</button>
+      </div>
+      <p v-if="!popup" class="box__meta">Scorciatoia: con il pannello chiuso, OK sul volante conferma la sosta che Sara ha chiesto.</p>
     </article>
 
     <p v-if="changed" class="box__outcome box__outcome--warn" role="status" aria-live="polite">Valori aggiornati col meteo o col setup: controllali prima di impostare.</p>
@@ -332,6 +341,9 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 .box__part span { font-size: 12px; opacity: .75; }
 .box__part em { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
 .box__go { min-height: 52px; border-radius: 12px; font-size: 17px; font-weight: 700; }
+.box__answer { display: grid; gap: 8px; }
+.box__answer--two { grid-template-columns: 2fr 1fr; }
+.box__go--no { opacity: .8; }
 .box__outcome { margin: 0; }
 .box__outcome--error { color: #ff8b8b; }
 .box__outcome--ok { color: #7ee2a8; }

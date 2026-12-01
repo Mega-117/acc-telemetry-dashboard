@@ -41,6 +41,7 @@ import {
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
+import { stopPopupAsk } from '~/services/overlay/stopPopup'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
 import { useQuickCountdown } from '~/composables/useQuickCountdown'
 import QuickPanelVoiceControls from '~/components/overlay/QuickPanelVoiceControls.vue'
@@ -151,7 +152,7 @@ const isFullQuickPanelPreview = computed(() => showQuickPanelDevTools && preview
 // The development preview shows the same full ACC set.
 const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value)
 const isHorizontalQuickPanel = computed(() => phase.value === 'launcher' && !usesAccLayout.value
-  && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value
+  && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value && !isStopPopup.value
   && quickPanelLayout.value === 'horizontal')
 const remainingMs = ref(0)
 const isElectronRuntime = ref(false)
@@ -335,6 +336,28 @@ function closeFuelSetup() { isFuelSetupOpen.value = false; void nextTick(() => a
 const isEngineerOpen = ref(false)
 function openEngineer() { isEngineerOpen.value = true; void nextTick(() => actionSelection.select('engineer-close')) }
 function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
+// User 01/12 evening: Sara's stop proposal shows the Box screen as a pop-up with priority over whatever is open
+// (a hidden Ctrl+K stays hidden: the pop-up is there when it opens). Conferma / No / Chiudi = back to the screen and
+// the selection that were there. The other editors keep their state underneath.
+const stopPopupHandled = ref(new Set<string>())
+const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
+  : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,
+    stopPopupHandled.value, Date.now() / 1000))
+const isStopPopup = computed(() => stopPopupId.value !== null)
+let selectionBeforeStopPopup: string | null = null
+watch(stopPopupId, (id, before) => {
+  if (id && !before) {
+    selectionBeforeStopPopup = selectedWheelActionId.value
+    void nextTick(() => actionSelection.select('engineer-stop-confirm'))
+  }
+})
+function endStopPopup() {
+  const id = stopPopupId.value
+  if (id) stopPopupHandled.value = new Set([...stopPopupHandled.value, id])
+  const back = selectionBeforeStopPopup
+  selectionBeforeStopPopup = null
+  void nextTick(() => { if (back) actionSelection.select(back) })
+}
 // PIP-526: the minutes editor opens on "+", never on "Torna al pannello".
 function openFuelSetup() { isFuelSetupOpen.value = true; void nextTick(() => actionSelection.select(usesAccLayout.value ? 'fuel-minutes' : 'fuel-plus')) }
 const isTargetSetupOpen = ref(false)
@@ -597,7 +620,7 @@ function onPressureTestOutcome(message: ControlKStatusMessage | null) {
   showVoicePointNotice(message.text, message.tone === 'error' ? 'error' : 'ok')
   // The driver just asked for it: show the result card at once (the only
   // automatic opening of Notifiche), unless an editor is open.
-  if (usesAccLayout.value && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value) {
+  if (usesAccLayout.value && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value && !isStopPopup.value) {
     // After the teleported card is rendered and counted.
     setTimeout(() => { if (notificationCount.value > 0 && !isNotificationsOpen.value) openNotifications() }, 200)
   }
@@ -1185,7 +1208,8 @@ async function prepareOverlayReopen(revision?: number) {
     if (Date.now() >= deadline) { preparingReopen.value = false; return }
     await new Promise(resolve => setTimeout(resolve, 16))
   }
-  actionSelection.select(rememberedAction)
+  // (user 01/12 evening: Sara's stop pop-up opens on Conferma)
+  actionSelection.select(isStopPopup.value ? 'engineer-stop-confirm' : rememberedAction)
   actionSelection.refresh()
   await overlaySizeComp.applyOverlaySize(overlaySizePreset.value, true)
   await nextTick()
@@ -1607,7 +1631,7 @@ onBeforeUnmount(() => {
               :class="[
                 'overlay-content',
                 `overlay-content--${overlaySizePreset}`,
-                { 'overlay-content--target': isTargetSetupOpen || isSectorReferenceSetupOpen || isFuelSetupOpen || isQuickTimerOpen || isEngineerOpen,
+                { 'overlay-content--target': isTargetSetupOpen || isSectorReferenceSetupOpen || isFuelSetupOpen || isQuickTimerOpen || isEngineerOpen || isStopPopup,
                   'overlay-content--target-lap': isTargetSetupOpen,
                   'overlay-content--horizontal': isHorizontalQuickPanel,
                   'overlay-content--acc': usesAccLayout && phase === 'launcher',
@@ -1616,7 +1640,7 @@ onBeforeUnmount(() => {
             >
 
               <template v-if="phase === 'launcher'">
-                <div v-if="!isTargetSetupOpen && !isSectorReferenceSetupOpen && !isFuelSetupOpen && !isQuickTimerOpen && !isEngineerOpen" class="launcher-tools" :class="accLayoutClasses" :aria-label="t('controlK.toolsAria')"
+                <div v-if="!isTargetSetupOpen && !isSectorReferenceSetupOpen && !isFuelSetupOpen && !isQuickTimerOpen && !isEngineerOpen && !isStopPopup" class="launcher-tools" :class="accLayoutClasses" :aria-label="t('controlK.toolsAria')"
                   @pointerover="updateQuickPanelHint" @pointerleave="hoveredQuickPanelAction = null"
                   @focusin="updateQuickPanelHint" @focusout="hoveredQuickPanelAction = null">
                   <header class="launcher-tools__header">
@@ -1877,7 +1901,9 @@ onBeforeUnmount(() => {
                 <div v-else :class="usesAccLayout ? 'ck-shell' : 'ck-shell--plain'">
                 <img v-if="usesAccLayout" class="quick-panel-logo ck-shell__logo" src="/branding/auth/racercore-rc.svg" alt="Racer Core" width="56" height="28">
                 <div :class="usesAccLayout ? 'ck-shell__view' : 'ck-shell--plain'">
-                <QuickCountdown v-if="isQuickTimerOpen" ref="quickCountdownView" :status="quickTimer.status.value" :display="quickTimer.display.value" @start="startQuickTimer" @cancel="closeQuickTimer"
+                <!-- User 01/12 evening: Sara's stop proposal as a pop-up over whatever was open; done = back to it. -->
+                <ControlKEngineerPanel v-if="isStopPopup" popup :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @done="endStopPopup" @cancel="endStopPopup" />
+                <QuickCountdown v-else-if="isQuickTimerOpen" ref="quickCountdownView" :status="quickTimer.status.value" :display="quickTimer.display.value" @start="startQuickTimer" @cancel="closeQuickTimer"
                   :armed="timerCancelArmed" @back="leaveQuickTimer" />
                 <InfoTargetSetup
                   v-else-if="isTargetSetupOpen"
