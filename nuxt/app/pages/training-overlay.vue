@@ -570,6 +570,11 @@ watch(stopPopupId, (id, before) => {
   if (id && !before) {
     selectionBeforeStopPopup = selectedWheelActionId.value
     void nextTick(() => actionSelection.select('engineer-stop-confirm'))
+  } else if (!id && before && selectionBeforeStopPopup) {
+    // Opus review: gone by itself ("sosta pronta" after the wheel's OK, expired, withdrawn): back to the old selection.
+    const back = selectionBeforeStopPopup
+    selectionBeforeStopPopup = null
+    void nextTick(() => actionSelection.select(back))
   }
 })
 // PIP-533: Ctrl+K shows and changes each alert for the session being driven;
