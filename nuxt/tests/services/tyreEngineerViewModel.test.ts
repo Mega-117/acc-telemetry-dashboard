@@ -127,6 +127,10 @@ describe('gridApplyOutcome', () => {
     const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'tasti interrotti' } }, { compound: 'DRY', fuelStartL: 60 })
     expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina: tasti interrotti', tone: 'error' })
   })
+  it('practice and qualifying: the driver keeps his fuel, said as such (user 01/12)', () => {
+    const o = gridApplyOutcome({ ok: true, pressures: { ok: true }, fuel: { ok: true, skipped: true } }, { compound: 'DRY', fuelStartL: null })
+    expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina: la tua, fuori dalla gara Box non la tocca.', tone: 'ok' })
+  })
   it('setup stopped: the reason, red', () => {
     expect(gridApplyOutcome({ ok: false, reason: 'Condotti letti dopo diversi. Controlla il setup.', pressures: { ok: false } }, wet))
       .toEqual({ text: 'Condotti letti dopo diversi. Controlla il setup.', tone: 'error' })

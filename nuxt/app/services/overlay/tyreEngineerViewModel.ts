@@ -162,7 +162,7 @@ export interface GridApplyResult {
   compound?: { from?: string, to?: string } | null
   ducts?: { ok?: boolean, after?: { rear?: number, front?: number } } | null
   pressures?: { ok?: boolean, reason?: string }
-  fuel?: { ok?: boolean, reason?: string }
+  fuel?: { ok?: boolean, reason?: string, skipped?: boolean }
 }
 
 /**
@@ -177,6 +177,8 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   if (r?.ducts?.ok && r.ducts.after) parts.push(`condotti ${r.ducts.after.front ?? '—'} davanti e ${r.ducts.after.rear ?? '—'} dietro`)
   parts.push('pressioni')
   const setup = `Impostati e riletti: ${parts.join(', ')}.`
+  // User 01/12: in practice and qualifying Box leaves the driver's fuel (Benzina a minuti / sessione) alone.
+  if (r?.ok && r.fuel?.skipped) return { text: `${setup} Benzina: la tua, fuori dalla gara Box non la tocca.`, tone: 'ok' }
   if (r?.ok) return { text: `${setup} Benzina impostata.`, tone: 'ok' }
   if (r?.pressures?.ok && g.fuelStartL === null) {
     return { text: `${setup} Benzina non calcolabile in questa sessione: impostala a mano.`, tone: 'ok' }
