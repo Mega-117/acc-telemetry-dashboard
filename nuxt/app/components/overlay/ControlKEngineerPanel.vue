@@ -12,7 +12,8 @@ import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDu
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
+  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
+    seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
   engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
@@ -23,7 +24,7 @@ interface EngineerApi {
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean }>()
-const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void, (e: 'ready', action: string): void }>()
+const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void }>()
 
 const busy = ref(false)
 // What Box is doing now, shown with the spinner (user 28/11: "manca un effetto di loading").
@@ -247,7 +248,7 @@ async function applyGrid() {
     if (stopMarks.value.length && !atBoxPlan.value) request.planStopsMin = [...stopMarks.value]
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
-    if (r?.code === 'pressures-changed') void loadDucts(true)
+    if (r?.code === 'pressures-changed') void loadDucts(false)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
   } finally {
@@ -292,24 +293,28 @@ function toggle(part: 'tyres' | 'fuel' | 'repair') {
   keep.value = { ...keep.value, [part]: !keep.value[part] }
 }
 const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
-// Live 01/12 (wets at a stop): Imposta stayed disabled behind the ducts calculation the stop does not need - the
-// stop's pressures are the logger's until the app's arrive (the apply checks them again and reloads on a change).
-// The wheel selection starts on Imposta as soon as it can be pressed (it fell on Rifiuta).
-const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!stopCold.value))
-watch(stopReady, (ready) => { if (ready) emit('ready', 'engineer-stop-confirm') }, { immediate: true })
+// Live 01/12 + review (Codex, Opus): Imposta waits for the pressures BOX will write (a wet stop gets them at once,
+// no duct simulation), shown "busy" - never disabled, so the wheel selection stays on it (it fell on Rifiuta, or
+// on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
+const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
+// The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
+const MFD_MIN_PSI = 20.4
+const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_MIN_PSI))
 
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
-  if (!stop.value || busy.value) return
+  if (!stop.value || busy.value || !stopReady.value) return
   busy.value = true
   working.value = 'Box sta impostando la sosta nell\'MFD…'
   changed.value = false
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null })
+    // (what the driver saw: a stop whose litres moved a little meanwhile is still his - main currentStop)
+    const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: stop.value.fuelAddL }
+    const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null, seen })
     const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
     outcome.value = { text: ok ? 'Sosta impostata nell\'MFD.' : (r?.reason || 'Sosta non impostata.'), tone: ok ? 'ok' : 'error' }
-    if (r?.code === 'pressures-changed') void loadDucts(true)
+    if (r?.code === 'pressures-changed') void loadDucts(false)
     // Pop-up (user 01/12 evening): once the stop is set up, back to the screen that was open, after the outcome is read.
     if (ok && props.popup) setTimeout(() => emit('done'), DONE_AFTER_MS)
   } catch (error: unknown) {
@@ -455,10 +460,14 @@ async function declineStop() {
           <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
         </button>
       </div>
+      <p v-if="keep.tyres && boxStop?.cold" class="box__meta box__psi-line">
+        Pressioni {{ boxStop.cold.map(psiText).join(' · ') }}<template v-if="stopAtMinimum"> - al minimo dell'MFD: più alte dell'obiettivo a caldo</template>
+      </p>
+      <p v-else-if="keep.tyres && offered.tyres && !calculating && !boxStop?.cold" class="box__meta">Pressioni non calcolate: imposta le gomme nell'MFD.</p>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
-        <button type="button" class="box__primary" :disabled="!stopReady" data-overlay-wheel-action="engineer-stop-confirm"
+        <button type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>
@@ -529,6 +538,8 @@ async function declineStop() {
 .box__option.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; }
 .box__option:disabled { opacity: .5; }
 .box__read { justify-self: start; }
+.box__psi-line { font-variant-numeric: tabular-nums; }
+.box__primary[aria-busy="true"] { opacity: .6; }
 .box__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 
 /* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),

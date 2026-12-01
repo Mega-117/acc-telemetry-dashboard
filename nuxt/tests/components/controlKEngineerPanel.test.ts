@@ -61,7 +61,7 @@ it('refreshes the ducts on the car after the grid apply', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: onCar, pads: { front: 1, rear: 1 } })),
     engineerApplyGrid: vi.fn(async () => { onCar = { front: 3, rear: 3 }; return { ok: true, ducts: { ok: true, after: onCar }, pressures: { ok: true }, fuel: { ok: false, reason: 'x' } } }),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
   }
   const wrapper = mount(Panel, { props: { engineer: { grid } as never, api } })
   await flushPromises()
@@ -74,7 +74,7 @@ it('refreshes the ducts on the car after the grid apply', async () => {
 it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   }
   const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
@@ -127,7 +127,7 @@ it('user 29/11: required parts say "obbligatorio" and look different; no driver 
 it('Codex 29/11: a recalculated proposal keeps the items the driver switched off', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   }
   const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: false, tyresRequired: false,
@@ -173,7 +173,7 @@ it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; N
   try {
     const api = {
       engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-      engineerDucts: vi.fn(async () => ({ ok: false })),
+      engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
       engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
       engineerDeclineStop: vi.fn(async () => ({ ok: true })),
     }
@@ -216,7 +216,7 @@ it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; N
 it('user 01/12 evening: the race line - stops, window, minutes; moving the first stop changes the start litres sent', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
     engineerApplyGrid: vi.fn(async () => ({ ok: true })),
   }
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 50, stops: 1,
@@ -298,7 +298,7 @@ it('review 01/12 late: no system target (weather unknown) - Consigliati shows wh
 describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
   const api = () => ({
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
     engineerApplyGrid: vi.fn(async () => ({ ok: true })),
   })
   const tl = { raceMin: 90, windowMin: [20, 80], stopMin: [30, 60], fuelPerMinL: 1.5, formationL: 2, tankL: 120 }
@@ -350,7 +350,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
 describe('review 01/12 late: the stop screen', () => {
   const api = (decline: unknown = { ok: true }) => ({
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
     engineerDeclineStop: vi.fn(async () => decline),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   })
@@ -405,10 +405,12 @@ it('Codex round 2: a slow advice is not cancelled by the next refresh; Imposta s
   }
 })
 
-it('live 01/12: the stop\'s Imposta is ready while the ducts are still calculating, and says so to select it', async () => {
+
+it('live 01/12 + review: Imposta stays selectable (busy, never disabled) until Box\'s pressures arrive, then applies them', async () => {
+  let answer: (v: unknown) => void = () => {}
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(() => new Promise(() => {})),                // the calculation never ends
+    engineerDucts: vi.fn(() => new Promise(resolve => { answer = resolve })),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   }
   const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: true,
@@ -416,11 +418,30 @@ it('live 01/12: the stop\'s Imposta is ready while the ducts are still calculati
     repair: false, rientra: true, optionalTyreExtraS: null }
   const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(w.text()).toContain('Calcolo')
-  const confirm = w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
-  expect(confirm.attributes('disabled')).toBeUndefined()
-  expect(w.emitted('ready')?.[0]).toEqual(['engineer-stop-confirm'])
-  await confirm.trigger('click')
+  const confirm = () => w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
+  expect(confirm().attributes('disabled')).toBeUndefined()
+  expect(confirm().attributes('aria-busy')).toBe('true')
+  await confirm().trigger('click')
   await flushPromises()
-  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', cold: [27.9, 28.3, 27.4, 27.7] }))
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()
+  answer({ ok: false, box: { stop: { cold: [27.8, 28.2, 27.3, 27.6], source: 'memory+gara' } } })
+  await flushPromises()
+  expect(confirm().attributes('aria-busy')).toBeUndefined()
+  expect(w.text()).toContain('Pressioni 27,8 · 28,2 · 27,3 · 27,6')
+  await confirm().trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', cold: [27.8, 28.2, 27.3, 27.6],
+    seen: { compound: 'WET', tyres: true, repair: false, fuelAddL: 27 } }))
+})
+
+it('review: pressures held by the MFD minimum are said', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [21.4, 20.4, 20.4, 20.4], source: 'memory' } } })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: false,
+    fuelMandatory: false, repairAvailable: false, pressures: null, fuelAddL: 27, repair: false, rientra: true, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(w.text()).toContain('al minimo dell')
 })
