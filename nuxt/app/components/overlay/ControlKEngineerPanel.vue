@@ -23,7 +23,7 @@ interface EngineerApi {
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean }>()
-const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void }>()
+const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void, (e: 'ready', action: string): void }>()
 
 const busy = ref(false)
 // What Box is doing now, shown with the spinner (user 28/11: "manca un effetto di loading").
@@ -292,6 +292,11 @@ function toggle(part: 'tyres' | 'fuel' | 'repair') {
   keep.value = { ...keep.value, [part]: !keep.value[part] }
 }
 const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
+// Live 01/12 (wets at a stop): Imposta stayed disabled behind the ducts calculation the stop does not need - the
+// stop's pressures are the logger's until the app's arrive (the apply checks them again and reloads on a change).
+// The wheel selection starts on Imposta as soon as it can be pressed (it fell on Rifiuta).
+const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!stopCold.value))
+watch(stopReady, (ready) => { if (ready) emit('ready', 'engineer-stop-confirm') }, { immediate: true })
 
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
@@ -453,7 +458,7 @@ async function declineStop() {
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
-        <button type="button" class="box__primary" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
+        <button type="button" class="box__primary" :disabled="!stopReady" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>

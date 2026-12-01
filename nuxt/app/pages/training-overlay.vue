@@ -346,6 +346,12 @@ const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
 const isStopPopup = computed(() => stopPopupId.value !== null)
 let selectionBeforeStopPopup: string | null = null
 // (its watch sits after `fastState` is declared: a watch evaluates at once - Codex review 01/12 evening)
+// Live 01/12: the wheel selection starts on the stop's Imposta once it can be pressed - never left on Rifiuta because
+// Imposta was still disabled when the pop-up opened (only if the driver has not moved the selection himself).
+function selectBoxDefault(action: string) {
+  const now = selectedWheelActionId.value
+  if (!now || now === 'engineer-stop-decline' || now === action) void nextTick(() => actionSelection.select(action))
+}
 function endStopPopup() {
   const id = stopPopupId.value
   if (id) stopPopupHandled.value = new Set([...stopPopupHandled.value, id])
@@ -1929,7 +1935,8 @@ onBeforeUnmount(() => {
                 <img v-if="usesAccLayout" class="quick-panel-logo ck-shell__logo" src="/branding/auth/racercore-rc.svg" alt="Racer Core" width="56" height="28">
                 <div :class="usesAccLayout ? 'ck-shell__view' : 'ck-shell--plain'">
                 <!-- User 01/12 evening: Sara's stop proposal as a pop-up over whatever was open; done = back to it. -->
-                <ControlKEngineerPanel v-if="isStopPopup" popup :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @done="endStopPopup" @cancel="endStopPopup" />
+                <ControlKEngineerPanel v-if="isStopPopup" popup :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @done="endStopPopup" @cancel="endStopPopup"
+                  @ready="selectBoxDefault" />
                 <QuickCountdown v-else-if="isQuickTimerOpen" ref="quickCountdownView" :status="quickTimer.status.value" :display="quickTimer.display.value" @start="startQuickTimer" @cancel="closeQuickTimer"
                   :armed="timerCancelArmed" @back="leaveQuickTimer" />
                 <InfoTargetSetup

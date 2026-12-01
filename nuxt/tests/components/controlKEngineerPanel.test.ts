@@ -404,3 +404,23 @@ it('Codex round 2: a slow advice is not cancelled by the next refresh; Imposta s
     vi.useRealTimers()
   }
 })
+
+it('live 01/12: the stop\'s Imposta is ready while the ducts are still calculating, and says so to select it', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(() => {})),                // the calculation never ends
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: true,
+    fuelMandatory: false, repairAvailable: false, pressures: { cold: [27.9, 28.3, 27.4, 27.7], expectedHot: null }, fuelAddL: 27,
+    repair: false, rientra: true, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(w.text()).toContain('Calcolo')
+  const confirm = w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
+  expect(confirm.attributes('disabled')).toBeUndefined()
+  expect(w.emitted('ready')?.[0]).toEqual(['engineer-stop-confirm'])
+  await confirm.trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', cold: [27.9, 28.3, 27.4, 27.7] }))
+})
