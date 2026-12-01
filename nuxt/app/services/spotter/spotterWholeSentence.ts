@@ -55,15 +55,22 @@ export interface WholeSentenceRequest {
 
 export type WholeSentenceOutcome =
   | { kind: 'whole', blob: Blob, cached: boolean }
-  | { kind: 'pieces', reason: 'urgent-not-ready' | 'timeout' | 'error' | 'undecodable' }
+  | { kind: 'pieces', reason: 'urgent-not-ready' | 'timeout' | 'error' | 'undecodable', error?: string }
+
+// Prova 01/12: 42/42 sentences failed with only "error" in the diary. The service's short code goes with it
+// ('not-allowed', 'busy', 'voice'...); a free-text message becomes 'service' (never text in the diary).
+function errorCode(error: unknown): string {
+  const text = String(error ?? '').trim()
+  return /^[a-z][a-z-]{1,30}$/.test(text) ? text : (text ? 'service' : 'no-data')
+}
 
 /** The whole sentence as a playable WAV, or why the clips play instead. Never throws. */
 export async function resolveWholeSentence(req: WholeSentenceRequest): Promise<WholeSentenceOutcome> {
   const pending: Promise<SentenceAnswer> = req.synthesize({ text: req.text, voice: req.voice, speed: req.speed })
-    .catch((error: unknown) => ({ ok: false, error: String(error) }))
+    .catch(() => ({ ok: false, error: 'ipc' }))
   const answer = await withDeadline(pending, req.urgent ? URGENT_PEEK_MS : WHOLE_DEADLINE_MS)
   if (!answer) return { kind: 'pieces', reason: req.urgent ? 'urgent-not-ready' : 'timeout' }
-  if (!answer.ok || !answer.dataBase64) return { kind: 'pieces', reason: 'error' }
+  if (!answer.ok || !answer.dataBase64) return { kind: 'pieces', reason: 'error', error: errorCode(answer.error) }
   // An urgent call only takes what was already on disk: a fresh synthesis that happened to be fast is kept
   // for next time, the clips already had their turn.
   if (req.urgent && !answer.cached) return { kind: 'pieces', reason: 'urgent-not-ready' }

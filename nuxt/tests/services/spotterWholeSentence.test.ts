@@ -46,9 +46,21 @@ describe('resolveWholeSentence', () => {
 
   it('an error, a refusal or an undecodable answer plays the clips, never silence', async () => {
     expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => { throw new Error('ipc') } }))
-      .toEqual({ kind: 'pieces', reason: 'error' })
+      .toEqual({ kind: 'pieces', reason: 'error', error: 'ipc' })
     expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => ({ ok: false, error: 'busy' }) }))
-      .toEqual({ kind: 'pieces', reason: 'error' })
+      .toEqual({ kind: 'pieces', reason: 'error', error: 'busy' })
+  })
+
+  it('prova 01/12: the refusal code reaches the diary, free text never does', async () => {
+    expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => ({ ok: false, error: 'not-allowed' }) }))
+      .toEqual({ kind: 'pieces', reason: 'error', error: 'not-allowed' })
+    expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => ({ ok: false, error: 'Servizio Kokoro incompatibile: identita runtime' }) }))
+      .toEqual({ kind: 'pieces', reason: 'error', error: 'service' })
+    expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => ({ ok: true }) }))
+      .toEqual({ kind: 'pieces', reason: 'error', error: 'no-data' })
+  })
+
+  it('an undecodable answer plays the clips', async () => {
     expect(await resolveWholeSentence({ ...base, urgent: false, synthesize: async () => ok(), decode: async () => { throw new Error('bad') } }))
       .toEqual({ kind: 'pieces', reason: 'undecodable' })
   })

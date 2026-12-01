@@ -227,6 +227,40 @@ export function composedLapTimeName(parts: readonly LapTimePart[], voice: string
   return `lap-time-${String(tenthsFromParts(parts)).padStart(4, '0')}-${voice}.composed`
 }
 
+// Prova 01/12: the joined pieces are heard as three clips (seconds, "punto", tenth). The whole sentence comes
+// from Kokoro when already on disk; a fresh one takes ~2 s, too late at the line, so after each lap the times
+// around it are prepared for the next laps (LAP_TIME_PREFETCH_TENTHS either side).
+export const LAP_TIME_PREFETCH_TENTHS = 3
+
+/** The time as one sentence, the same words as the pieces; null when the pieces would not say it either. */
+export function lapTimeSentenceText(tenths: number, valid: boolean, language: 'it' | 'en' = 'it'): string | null {
+  if (!Number.isInteger(tenths) || tenths <= 0) return null
+  const minutes = Math.floor(tenths / 600)
+  if (minutes > LAP_TIME_PART_MAX_MINUTES) return null
+  const seconds = Math.floor(tenths / 10) % 60
+  const tenth = tenths % 10
+  let time: string
+  if (language === 'en') {
+    const secondText = minutes > 0 && seconds < 10 ? `oh-${seconds === 0 ? 'oh' : englishNumber0To59(seconds)}` : englishNumber0To59(seconds)
+    time = `${minutes > 0 ? `${englishNumber0To59(minutes)} ` : ''}${secondText}, point ${englishNumber0To59(tenth)}.`
+  } else {
+    const secondText = minutes > 0 && seconds < 10 ? `zero ${italianNumber0To59(seconds)}` : italianNumber0To59(seconds)
+    time = `${minutes > 0 ? `${italianNumber0To59(minutes)}, ` : ''}${secondText}, punto ${italianNumber0To59(tenth)}.`
+  }
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+  // A capital after the full stop: Kokoro reads a new sentence (same as spotterWholeSentence.ts).
+  return valid ? capital(time) : `${language === 'en' ? 'Invalid lap.' : 'Giro non valido.'} ${capital(time)}`
+}
+
+/** The times to prepare after a lap: the nearest first, never the lap itself (already asked at the line). */
+export function lapTimePrefetchTenths(tenths: number, span = LAP_TIME_PREFETCH_TENTHS): number[] {
+  const out: number[] = []
+  for (let step = 1; step <= span; step++) {
+    for (const t of [tenths - step, tenths + step]) if (t > 0 && Math.floor(t / 600) <= LAP_TIME_PART_MAX_MINUTES) out.push(t)
+  }
+  return out
+}
+
 /** Files to join into one clip at the line: "giro non valido" first when the lap is invalid. */
 export function composedLapTimePaths(timeMs: number | null, valid: boolean, voice: string): string[] {
   const parts = lapTimeParts(timeMs)
