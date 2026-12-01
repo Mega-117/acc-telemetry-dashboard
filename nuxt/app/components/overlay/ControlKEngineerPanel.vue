@@ -362,7 +362,7 @@ async function declineStop() {
         </span>
       </div>
       <p v-else-if="known.ducts || recommendedDucts" class="box__meta">
-        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="!adviceFresh"> · calcolo…</template><template v-else-if="ductsAgree"> · vanno bene, Box non li cambia</template>
+        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="!adviceFresh"> · calcolo…</template><template v-else-if="ductsAgree"> · uguali ai consigliati</template>
       </p>
       <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
 

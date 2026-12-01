@@ -258,7 +258,7 @@ it('user 01/12 evening: ducts equal to the recommended ones are one line; gomme 
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
   const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Condotti 3/2 · vanno bene, Box non li cambia')
+  expect(wrapper.text()).toContain('Condotti 3/2 · uguali ai consigliati')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
   expect(wrapper.find('.box__facts button').exists()).toBe(false)
 })
