@@ -3,7 +3,7 @@
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, Lock, RotateCcw, Wrench, X } from '@lucide/vue'
+import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, RotateCcw, Wrench, X } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
@@ -363,13 +363,13 @@ async function declineStop() {
 
     <div v-if="stop" class="box__block">
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
-           (iniziativa 29/11), what the rules require stays on with its lock. -->
+           (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
       <div class="box__rows" role="group" aria-label="Cosa fa la sosta">
         <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__row"
                    :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
                    :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" @click="toggle('tyres')">
           <svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>
-          <b>Gomme<em v-if="locked.tyres"><Lock :size="12" aria-hidden="true" />obbligatorio</em></b>
+          <b>Gomme<em v-if="locked.tyres">obbligatorio</em></b>
           <span>{{ offered.tyres ? (stop.compound === 'WET' ? 'Bagnato' : 'Asciutto') : '' }}</span>
           <Check v-if="offered.tyres && keep.tyres" :size="20" class="box__yes" aria-label="Si fa" />
           <X v-else :size="18" class="box__no" aria-label="Non si fa" />
@@ -378,7 +378,7 @@ async function declineStop() {
                    :class="{ on: offered.fuel && keep.fuel, locked: locked.fuel }" :aria-pressed="offered.fuel ? keep.fuel : undefined"
                    :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" @click="toggle('fuel')">
           <Fuel :size="19" aria-hidden="true" />
-          <b>Benzina<em v-if="locked.fuel"><Lock :size="12" aria-hidden="true" />obbligatorio</em></b>
+          <b>Benzina<em v-if="locked.fuel">obbligatorio</em></b>
           <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : '' }}</span>
           <Check v-if="offered.fuel && keep.fuel" :size="20" class="box__yes" aria-label="Si fa" />
           <X v-else :size="18" class="box__no" aria-label="Non si fa" />
