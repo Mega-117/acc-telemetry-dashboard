@@ -24,8 +24,9 @@ export interface VoiceCue {
 }
 
 /** Longest wait to make a composed clip (a few small local files): beyond it the cue is dropped. */
-// Prova 01/12 evening: a spotter sentence may wait 2.6 s for Kokoro (spotterWholeSentence.WHOLE_DEADLINE_MS).
-export const RESOLVE_TIMEOUT_MS = 4500
+// User 01/12 evening: Kokoro is off in the race (spotterWholeSentence.KOKORO_IN_RACE) - the clips are on disk, the
+// original 3 s bound is back (4.5 s only if the whole-sentence wait of 2.6 s is ever turned on again).
+export const RESOLVE_TIMEOUT_MS = 3000
 
 export type VoicePlaybackQueueEventKind =
   | 'queued'

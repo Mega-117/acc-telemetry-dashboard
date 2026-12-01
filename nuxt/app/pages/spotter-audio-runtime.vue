@@ -50,7 +50,7 @@ import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
 import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterIsEnglish, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
-import { resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
+import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
 
@@ -370,7 +370,7 @@ function announceLapTime(id: string, timeMs: number, valid: boolean) {
   enqueueAudioPath(paths[0]!, { source: 'lap-time', id: `${id}-0`, correlationId: id }, async () => {
     // Prova 01/12: the whole sentence when already on disk (asked now, kept for the next time), else the pieces.
     const text = tenths === null ? null : lapTimeSentenceText(tenths, valid, language)
-    const synthesize: SynthesizeSentence | undefined = getRuntimeApi()?.kokoroSentence
+    const synthesize: SynthesizeSentence | undefined = KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined
     if (text && synthesize) {
       const whole = await resolveWholeSentence({ text, voice, speed: LAP_TIME_SENTENCE_SPEED, urgent: true, synthesize, decode: decodeSpotterAudio })
       voiceRuntimeDiagnostics.record({
@@ -385,7 +385,8 @@ function announceLapTime(id: string, timeMs: number, valid: boolean) {
         return [url]
       }
     }
-    const url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path))))
+    // user 01/12 evening: 0.3 s of silence at both ends, as the spotter calls
+    const url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path)), fetch, 300))
     setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
     return [url]
   })
@@ -505,7 +506,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // turn the sentence is being made; resolvePaths below takes this same answer (one synthesis per call).
     const radioTable = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
     const earlyText = wholeSentenceText(episode.parts, spotterIsEnglish(decision.voice) ? radioTable.clipsEn : radioTable.clips)
-    const kokoroSentence: SynthesizeSentence | undefined = getRuntimeApi()?.kokoroSentence
+    const kokoroSentence: SynthesizeSentence | undefined = KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined
     const early = earlyText && kokoroSentence && episode.parts.length > 1
       ? kokoroSentence({ text: earlyText, voice: decision.voice, speed: radioTable.speed ?? 1.15 }).catch(() => ({ ok: false, error: 'ipc' }))
       : null
@@ -553,7 +554,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
 // Iniziativa 29/11, fase 3: the shipped Kokoro service speaks the whole sentences; started with the spotter
 // (it takes a few seconds; until then the clips play). A start that fails leaves the clips, never silence.
 watch(() => spotterRadioEnabled.value && canRunSpotterAudio.value, (on) => {
-  if (on) void Promise.resolve(getRuntimeApi()?.kokoroStart?.()).catch(() => {})
+  if (on && KOKORO_IN_RACE) void Promise.resolve(getRuntimeApi()?.kokoroStart?.()).catch(() => {})
 }, { immediate: true })
 
 watch(fastState, frame => {

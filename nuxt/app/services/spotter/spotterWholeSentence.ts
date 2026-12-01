@@ -84,3 +84,8 @@ export async function resolveWholeSentence(req: WholeSentenceRequest): Promise<W
   }
   return { kind: 'whole', blob: new Blob([bytes.slice().buffer as ArrayBuffer], { type: 'audio/wav' }), cached: Boolean(answer.cached) }
 }
+
+// User 01/12 evening (decision 2 of the Box/Sara plan): in the race every call is played from the pre-recorded clips,
+// joined with fixed pauses and 0.3 s of silence at both ends (spotterSentenceAudio.joinSentence) - no Kokoro started,
+// no synthesis, no wait. The whole-sentence path above stays for the voice lab and a later decision.
+export const KOKORO_IN_RACE = false

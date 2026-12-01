@@ -33,13 +33,19 @@ export function parsePcmWav(buffer: ArrayBuffer): PcmWav {
 }
 
 /** One WAV made of the pieces in order; they must share rate, channels and sample size. */
-export function concatPcmWavs(pieces: readonly PcmWav[]): Blob {
+export function concatPcmWavs(pieces: readonly PcmWav[], edgeMs = 0): Blob {
   if (pieces.length === 0) throw new Error('nothing to join')
   const first = pieces[0]!
   for (const piece of pieces) {
     if (piece.sampleRate !== first.sampleRate || piece.channels !== first.channels || piece.bitsPerSample !== first.bitsPerSample) {
       throw new Error('WAV pieces differ in format')
     }
+  }
+  // User 01/12 evening: plain silence at both ends of the joined clip (no fade), so the words are never cut.
+  if (edgeMs > 0) {
+    const align = first.channels * first.bitsPerSample / 8
+    const silence = { ...first, data: new Uint8Array(Math.round(first.sampleRate * edgeMs / 1000) * align) }
+    pieces = [silence, ...pieces, silence]
   }
   const dataLength = pieces.reduce((sum, piece) => sum + piece.data.byteLength, 0)
   const header = new ArrayBuffer(44)
@@ -60,11 +66,11 @@ export function concatPcmWavs(pieces: readonly PcmWav[]): Blob {
 }
 
 /** Fetches the pieces (in parallel, kept in order) and joins them; any missing piece fails the whole. */
-export async function composeWav(paths: readonly string[], fetchImpl: typeof fetch = fetch): Promise<Blob> {
+export async function composeWav(paths: readonly string[], fetchImpl: typeof fetch = fetch, edgeMs = 0): Promise<Blob> {
   const buffers = await Promise.all(paths.map(async (path) => {
     const response = await fetchImpl(path)
     if (!response.ok) throw new Error(`missing voice piece ${path}`)
     return parsePcmWav(await response.arrayBuffer())
   }))
-  return concatPcmWavs(buffers)
+  return concatPcmWavs(buffers, edgeMs)
 }

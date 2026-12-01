@@ -63,6 +63,16 @@ describe('one clip from the pieces', () => {
     expect([joined.sampleRate, joined.channels, joined.bitsPerSample]).toEqual([24000, 1, 16])
   })
 
+  it('user 01/12 evening: 0.3 s of plain silence at both ends when asked, the samples untouched', async () => {
+    const blob = concatPcmWavs([parsePcmWav(wav([1, 2, 3])), parsePcmWav(wav([4, 5]))], 300)
+    const joined = parsePcmWav(await blob.arrayBuffer())
+    const s = Array.from(new Int16Array(joined.data.buffer.slice(joined.data.byteOffset, joined.data.byteOffset + joined.data.byteLength)))
+    const edge = 24000 * 0.3
+    expect(s.length).toBe(5 + 2 * edge)
+    expect(s.slice(0, edge).every(v => v === 0) && s.slice(-edge).every(v => v === 0)).toBe(true)
+    expect(s.slice(edge, edge + 5)).toEqual([1, 2, 3, 4, 5])
+  })
+
   it('refuses pieces of different formats or that are not WAV', () => {
     expect(() => concatPcmWavs([parsePcmWav(wav([1])), parsePcmWav(wav([1], 22050))])).toThrow('differ')
     expect(() => parsePcmWav(new TextEncoder().encode('OggS....').buffer as ArrayBuffer)).toThrow()
