@@ -32,3 +32,10 @@ describe('box timeline', () => {
     expect(nearestStop([36, 63], 10)).toBe(0)
   })
 })
+
+it('review 01/12 late (Codex): a stop corrected by the stint (simulation+gara) keeps its pressures on the panel', async () => {
+  const { normalizeBoxPressures } = await import('~/services/overlay/tyreEngineerViewModel')
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'simulation+gara' })).toMatchObject({ source: 'simulation' })
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'memory+gara' })).toMatchObject({ source: 'memory' })
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'other' })).toBeNull()
+})

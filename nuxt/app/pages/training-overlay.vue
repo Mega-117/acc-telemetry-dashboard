@@ -1232,7 +1232,21 @@ async function prepareOverlayReopen(revision?: number) {
   await getOverlayApi()?.trainingOverlayPrepared?.(revision)
 }
 
+// Review 01/12 late (Codex + Opus): Back follows the screen on top - Sara's stop pop-up first (Back = Rifiuta, as the
+// pop-up has no arrow), then the Box screen (its own arrow: back to the commands, never closing the whole panel),
+// and never while Box is writing in the game (the arrow is disabled then: the result must be seen).
+function runBoxBack(): boolean {
+  if (isStopPopup.value) {
+    overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-stop-decline"]:not(:disabled)')?.click()
+    return true
+  }
+  if (!isEngineerOpen.value) return false
+  if (!overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-close"]')?.disabled) closeEngineer()
+  return true
+}
+
 function runBackAction() {
+  if (runBoxBack()) return
   if (isNotificationsOpen.value) { closeNotifications(); return }
   if (isVoiceViewOpen.value) { closeVoiceView(); return }
   if (isQuickTimerOpen.value) { leaveQuickTimer(); return }

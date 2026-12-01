@@ -71,6 +71,11 @@ export interface EngineerStopProposal {
   compound: EngineerCompound
   tyres: boolean
   tyresRequired: boolean
+  /** Review 01/12 late: what the RULES require at this stop (a mandatory stop still owed) - the only "obbligatorio". */
+  tyresMandatory: boolean
+  fuelMandatory: boolean
+  /** Damage on the car: the driver may repair even when Box does not advise it. */
+  repairAvailable: boolean
   pressures: EngineerPressures | null
   fuelAddL: number | null
   repair: boolean
@@ -96,10 +101,18 @@ export interface TyreEngineerViewModel {
   raceStarted: boolean
   /** User 01/12 evening: when the driver last said "No" to a stop (ms, box_applied declined record): the pop-up stays closed. */
   declinedAtMs?: number | null
+  /** Review 01/12 late: the race attempt (survives a Suite restart, new with Riavvia): the driver's draft lives with it. */
+  raceId?: string | null
+  /** Where air/road come from: "gioco" (read now) or the last reading of this race (race menu, UDP down). */
+  weatherSource?: string | null
+  /** The grid proposal is waiting for something the game has not given yet (grip unknown). */
+  gridWaiting?: string | null
 }
 
 /** 28/11: what the empty Proposta says. In a running race it is "nothing to do now", not "start ACC". */
 export function engineerEmptyText(engineer: TyreEngineerViewModel | null | undefined): string {
+  // Review 01/12 late: the game is there but has not said the grip yet - not "start ACC".
+  if (!engineer?.raceStarted && engineer?.gridWaiting) return 'In attesa del grip della pista dal gioco.'
   return engineer?.raceStarted
     ? 'Nessuna sosta necessaria per ora: mescola giusta e benzina sufficiente.'
     : 'Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.'
@@ -165,6 +178,9 @@ function stop(raw: unknown): EngineerStopProposal | null {
     compound: c,
     tyres: s.tyres === true,
     tyresRequired: s.tyres_required === true,
+    tyresMandatory: s.tyres_mandatory === true,
+    fuelMandatory: s.fuel_mandatory === true,
+    repairAvailable: s.repair_available === true || s.repair === true,
     pressures: pressures(s.pressures),
     fuelAddL: num(s.fuel_add_l),
     repair: s.repair === true,
@@ -187,6 +203,9 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
+    raceId: typeof e.race_id === 'string' ? e.race_id : null,
+    weatherSource: typeof obj(e.conditions)?.weather_source === 'string' ? obj(e.conditions)!.weather_source as string : null,
+    gridWaiting: obj(e.grid)?.status === 'waiting' ? String(obj(e.grid)?.reason ?? 'waiting') : null,
   }
 }
 
@@ -256,8 +275,11 @@ export interface BoxPressures { cold: [number, number, number, number], expected
 export function normalizeBoxPressures(raw: unknown): BoxPressures | null {
   const p = obj(raw)
   const cold = four(p?.cold)
-  if (!p || !cold || (p.source !== 'simulation' && p.source !== 'memory')) return null
-  return { cold, expectedHot: four(p.expectedHot), source: p.source }
+  // Review 01/12 late (Codex): a stop corrected by the stint just driven comes as "simulation+gara" / "memory+gara";
+  // dropping it made the panel send other pressures and the apply refuse "pressures changed" at every try.
+  const base = typeof p?.source === 'string' ? p.source.split('+')[0] : null
+  if (!p || !cold || (base !== 'simulation' && base !== 'memory')) return null
+  return { cold, expectedHot: four(p.expectedHot), source: base }
 }
 
 export function normalizeDuctAdvice(raw: unknown): DuctAdvice | null {
@@ -330,6 +352,9 @@ export interface EngineerTimeline {
   fuelPerMinL: number
   formationL: number
   tankL: number | null
+  /** Box's own stops and start litres when the driver's plan replaced them (reset goes back to these). */
+  boxStopMin?: number[] | null
+  boxStartL?: number | null
   /** One lap in minutes (the reference lap): stops are never closer. */
   lapMin?: number | null
 }
@@ -341,7 +366,9 @@ function timeline(raw: unknown): EngineerTimeline | null {
   const w0 = Array.isArray(t.window_min) ? num(t.window_min[0]) : null, w1 = Array.isArray(t.window_min) ? num(t.window_min[1]) : null
   const stops = Array.isArray(t.stop_min) ? t.stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : []
   return { raceMin, windowMin: w0 !== null && w1 !== null && w1 > w0 ? [w0, w1] : null, stopMin: stops, fuelPerMinL: perMin,
-    formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l), lapMin: num(t.lap_min) }
+    formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l), lapMin: num(t.lap_min),
+    boxStopMin: Array.isArray(t.box_stop_min) ? t.box_stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : null,
+    boxStartL: num(t.box_start_l) }
 }
 
 /** User 01/12 evening: the start litres for a first stop at minute `m` (formation lap + m minutes of racing), whole litres, tank-capped. */

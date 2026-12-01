@@ -116,7 +116,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('sectorReferenceSetup.value?.handleWheelCommand?.(command)')
     // PIP-532: the notifications view is closed first, then the timer.
     // PIP-556: then the voice alerts view.
-    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
     expect(source).toContain("function openFuelSetup() { isFuelSetupOpen.value = true; void nextTick(() => actionSelection.select(usesAccLayout.value ? 'fuel-minutes' : 'fuel-plus')) }")
     expect(source).toContain("selectedWheelActionId.value = 'target-time'")
     expect(source).toContain("<span>{{ t('controlK.targetLap') }}</span>")
@@ -141,7 +141,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     // Open view hides the buttons; X / wheel Back closes it; a new error opens it.
     expect(source).toContain(":class=\"{ 'quick-panel-main--behind-notifications': isNotificationsOpen }\"")
     expect(styles).toContain('.quick-panel-main--behind-notifications { display: none !important; }')
-    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
     // PIP-556: Notifiche never opens by itself; viewing it marks errors as read.
     const count = source.slice(source.indexOf('function countNotifications()'), source.indexOf('function openNotifications()'))
     expect(count).not.toContain('openNotifications()')

@@ -52,7 +52,8 @@ it('Codex 29/11: an older answer never overwrites the newer one; the apply sends
   expect(wrapper.text()).not.toContain('25,4')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29], keepDucts: false })
+  // (no ducts known and no system target: the ducts stay - "I tuoi" - with the pressures shown)
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29], keepDucts: true })
 })
 
 it('refreshes the ducts on the car after the grid apply', async () => {
@@ -76,7 +77,7 @@ it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on'
     engineerDucts: vi.fn(async () => ({ ok: false })),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   }
-  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: true,
+  const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
     pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: true, rientra: false, optionalTyreExtraS: null }
   const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
   await flushPromises()
@@ -91,7 +92,7 @@ it('user 29/11: "Condotti: miei" shows and sends the pressures for the driver\'s
   localStorage.removeItem('acc.box.keepDucts')
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 2, rear: 2 }, ductsSource: 'memoria', pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: true, advice: null,
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: { front: { duct: 3, reason: 'x', brake_mean: 500, core: 80 }, rear: { duct: 4, reason: 'x', brake_mean: 450, core: 82 } },
       box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [25.9, 26.7, 25.3, 25.9], source: 'simulation' } } })),
     engineerApplyGrid: vi.fn(async () => ({ ok: true })),
   }
@@ -108,18 +109,11 @@ it('user 29/11: "Condotti: miei" shows and sends the pressures for the driver\'s
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'g1', cold: [25.9, 26.7, 25.3, 25.9], keepDucts: true })
-  // Codex 29/11: "Miei" stays chosen; with the fitted ducts no longer known nothing can be applied (never Box's).
-  api.engineerDucts.mockResolvedValue({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' } } } as never)
-  await wrapper.setProps({ engineer: { grid: { ...dry, id: 'g2' } } as never })
-  await flushPromises()
-  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(true)
-  expect(wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeDefined()
-  expect(wrapper.text()).toContain('non calcolate')
   localStorage.removeItem('acc.box.keepDucts')
 })
 it('user 29/11: required parts say "obbligatorio" and look different; no driver item in Box', async () => {
   const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
-  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true,
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
     pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: false, rientra: false, optionalTyreExtraS: null }
   const wrapper = mount(Panel, { props: { engineer: { stop, driverSwapRequired: true } as never, api: api as never } })
   await flushPromises()
@@ -280,19 +274,107 @@ it('user 01/12 evening: a stop row is green with a check when done; no repair li
   expect(wrapper.text()).not.toContain('30 s')
 })
 
-it('user 01/12: an advice computed from the previous ducts is never compared with the new ones (no switch flicker)', async () => {
-  localStorage.removeItem('acc.box.keepDucts')
+it('review 01/12 late: no system target (weather unknown) - Consigliati shows why and cannot be chosen, Imposta still works', async () => {
   const api = {
-    // the driver just set 2/2; the advice still comes from the run with 0/0 (base 0/0, advice 0/0)
-    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 2, rear: 2 }, ductsSource: 'memoria', pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: true, advice: { front: { duct: 0, reason: 'x', brake_mean: 500, core: 80 }, rear: { duct: 0, reason: 'x', brake_mean: 450, core: 82 } },
-      box: { base: { front: 0, rear: 0 }, grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [25.9, 26.7, 25.3, 25.9], source: 'simulation' } } })),
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 0, rear: 0 }, ductsSource: 'memoria', pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, reason: 'Condizioni della pista non ancora lette: condotti non calcolati.',
+      box: { grid: { cold: [26, 26, 26, 26], source: 'memory' }, gridKeep: { cold: [26, 26, 26, 26], source: 'memory' } } })),
+    engineerApplyGrid: vi.fn(async () => ({ ok: true })),
   }
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
-  const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
+  const wrapper = mount(Panel, { props: { engineer: { grid: g, weatherSource: 'ultima lettura' } as never, api: api as never } })
   await flushPromises()
   const box = wrapper.find('[data-overlay-wheel-action="engineer-ducts-box"]')
-  expect(box.text()).toContain('calcolo')                          // never the previous setup's 0/0
+  expect(box.text()).toBe('Consigliati · –')
   expect(box.attributes('disabled')).toBeDefined()
-  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').text()).toContain('2/2')
+  expect(wrapper.text()).toContain('Consigliati non calcolati: Condizioni della pista non ancora lette')
+  expect(wrapper.text()).toContain('Temperature: ultima lettura di questa gara')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeUndefined()
+  await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ keepDucts: true, cold: [26, 26, 26, 26] }))
+})
+
+describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
+  const api = () => ({
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerApplyGrid: vi.fn(async () => ({ ok: true })),
+  })
+  const tl = { raceMin: 90, windowMin: [20, 80], stopMin: [30, 60], fuelPerMinL: 1.5, formationL: 2, tankL: 120 }
+  const g = (over = {}) => ({ id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null },
+    fuelStartL: 50, stops: 2, fuelSplit: { startLaps: 20, needL: 120 }, timeline: tl, ...over })
+  it('moving only P2 keeps the start litres; the plan sent is the stops on screen', async () => {
+    const a = api()
+    const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
+    await flushPromises()
+    await w.find('[data-overlay-wheel-action="engineer-stop-pick"]').trigger('click')       // P2
+    await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+    expect(w.text()).toContain('61′')
+    expect(w.text()).toContain('50 L')
+    await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+    await flushPromises()
+    const sent = a.engineerApplyGrid.mock.calls[0]![0] as Record<string, unknown>
+    expect(sent.planStopsMin).toEqual([30, 61])
+    expect(sent.startFuelL).toBeUndefined()
+  })
+  it('the draft survives a recalculation of the same race; a new race (Riavvia) clears it', async () => {
+    const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: api() as never } })
+    await flushPromises()
+    await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+    await w.setProps({ engineer: { grid: g({ id: 'g2' }), rulesFromGame: true, raceId: 'r1' } as never })
+    await flushPromises()
+    expect(w.text()).toContain('31′')
+    await w.setProps({ engineer: { grid: g({ id: 'g3' }), rulesFromGame: true, raceId: 'r2' } as never })
+    await flushPromises()
+    expect(w.text()).toContain('30′')
+    expect(w.text()).not.toContain('31′')
+  })
+  it('after the driver\'s plan is applied, "torna alle soste consigliate" goes back to Box\'s own and its litres', async () => {
+    const a = api()
+    const mine = g({ fuelStartL: 47, timeline: { ...tl, stopMin: [29, 60], boxStopMin: [30, 60], boxStartL: 50 } })
+    const w = mount(Panel, { props: { engineer: { grid: mine, rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
+    await flushPromises()
+    expect(w.text()).toContain('47 L')
+    await w.find('[data-overlay-wheel-action="engineer-stop-reset"]').trigger('click')
+    expect(w.text()).toContain('30′')
+    expect(w.text()).toContain('50 L')
+    await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+    await flushPromises()
+    const sent = a.engineerApplyGrid.mock.calls[0]![0] as Record<string, unknown>
+    expect(sent.planStopsMin).toBeUndefined()                         // Box's plan
+    expect(sent.startFuelL).toBe(50)
+  })
+})
+
+describe('review 01/12 late: the stop screen', () => {
+  const api = (decline: unknown = { ok: true }) => ({
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerDeclineStop: vi.fn(async () => decline),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  })
+  const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: false,
+    fuelMandatory: false, repairAvailable: true, pressures: null, fuelAddL: 12, repair: false, rientra: true, optionalTyreExtraS: null }
+  it('a weather stop is not "obbligatorio"; damage can be repaired even when Box does not advise it', async () => {
+    const w = mount(Panel, { props: { engineer: { stop } as never, api: api() as never } })
+    await flushPromises()
+    expect(w.text()).not.toContain('obbligatorio')
+    const repair = w.find('[data-overlay-wheel-action="engineer-part-repair"]')
+    expect(repair.classes()).not.toContain('on')
+    await repair.trigger('click')
+    expect(repair.classes()).toContain('on')
+    await w.find('[data-overlay-wheel-action="engineer-part-tyres"]').trigger('click')
+    expect(w.find('[data-overlay-wheel-action="engineer-part-tyres"]').classes()).not.toContain('on')
+  })
+  it('Rifiuta sends the stop shown and says when it was not recorded', async () => {
+    const a = api({ ok: false, reason: 'La sosta proposta è cambiata: guarda quella nuova.' })
+    const w = mount(Panel, { props: { engineer: { stop } as never, api: a as never, popup: true } })
+    await flushPromises()
+    await w.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
+    await flushPromises()
+    expect(a.engineerDeclineStop).toHaveBeenCalledWith({ proposalId: 's1' })
+    expect(w.emitted('done')).toBeUndefined()
+    expect(w.text()).toContain('La sosta proposta è cambiata')
+  })
 })
