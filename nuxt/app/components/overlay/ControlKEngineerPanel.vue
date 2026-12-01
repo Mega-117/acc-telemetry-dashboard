@@ -404,7 +404,7 @@ async function declineStop() {
       <p v-if="!popup" class="box__meta">Con il pannello chiuso, OK sul volante conferma la sosta che Sara ha chiesto.</p>
     </div>
 
-    <p v-if="changed" class="box__outcome box__outcome--warn" role="status" aria-live="polite">Valori aggiornati col meteo o col setup: controllali prima di impostare.</p>
+    <!-- User 01/12: no "valori aggiornati" line - the driver expects the values to follow the weather on their own. -->
 
     <p v-if="outcome" class="box__outcome" :class="`box__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
   </section>
@@ -476,7 +476,11 @@ async function declineStop() {
 .box__answer--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 0;
   font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__primary { border: 0; background: var(--box-red); color: #fff; }
+/* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
+   --quick-action-bg (user 01/12: Imposta lost its red when selected). */
+.box__primary { --quick-action-bg: var(--box-red); border: 0; background: var(--box-red); color: #fff; }
+.box__row.on { --quick-action-bg: #0f5c36; }
+.box__option.on { --quick-action-bg: #ffffff14; }
 .box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
 .box__primary:disabled, .box__secondary:disabled { opacity: .45; }
 

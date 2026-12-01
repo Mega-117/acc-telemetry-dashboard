@@ -167,7 +167,7 @@ it('user 01/12 evening (meteo ×48): refreshed every 5 s, a change is said befor
     await vi.advanceTimersByTimeAsync(5_000)
     await flushPromises()
     expect(wrapper.text()).toContain('24,8')
-    expect(wrapper.text()).toContain('Valori aggiornati col meteo o col setup')
+    expect(wrapper.text()).not.toContain('Valori aggiornati')   // user 01/12: the values follow, nothing said
     expect(wrapper.text()).toContain('Condotti 2/3')
   } finally {
     vi.useRealTimers()
