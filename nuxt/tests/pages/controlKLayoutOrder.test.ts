@@ -210,7 +210,9 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(source).toContain("'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false")
   })
   it('editors keep the logo column, so their ← never sits under the placement lock', () => {
-    expect(source).toContain(`<div v-else :class="usesAccLayout ? 'ck-shell' : 'ck-shell--plain'">`)
+    expect(source).toContain(`<div v-else :class="usesAccLayout ? ['ck-shell', { 'ck-shell--box': isEngineerOpen || isStopPopup }] : 'ck-shell--plain'">`)
+    // User 01/12 evening: on the Box screen the mark is centred on the view's height.
+    expect(acc).toContain('.ck-shell--box .ck-shell__logo { align-self: center; margin-top: 0; }')
     expect(source).toContain('<img v-if="usesAccLayout" class="quick-panel-logo ck-shell__logo"')
     expect(acc).toContain('.ck-shell { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: $ck-gap;')
     // Same height as the grid logo: centred on the two rows of commands.
