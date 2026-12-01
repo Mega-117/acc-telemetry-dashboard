@@ -742,7 +742,8 @@ function leaveQuickTimer() {
 }
 
 const overlaySizeComp = useOverlaySize(getOverlayApi, () => overlaySizePreset.value, overlayRoot,
-  () => isHorizontalQuickPanel.value ? Number.POSITIVE_INFINITY : OVERLAY_WORK_AREA_SIZE.width)
+  // User 01/12 evening: the Box screen is wider than the vertical work area (race line, stop rows) - not clipped at 472.
+  () => isHorizontalQuickPanel.value || isEngineerOpen.value || isStopPopup.value ? Number.POSITIVE_INFINITY : OVERLAY_WORK_AREA_SIZE.width)
 const { cardSize, scheduleOverlaySizeSync, connectResizeObserver, disconnectResizeObserver, cleanup: cleanupSize } = overlaySizeComp
 watch(isHorizontalQuickPanel, () => { scheduleOverlaySizeSync(); nextTick(() => actionSelection.refresh()) })
 
@@ -1910,7 +1911,7 @@ onBeforeUnmount(() => {
                 </div>
                 <!-- ACC: the Racer Core mark keeps its column in every view, so the editor
                      header (←) never sits under the placement lock in the top-left corner. -->
-                <div v-else :class="usesAccLayout ? 'ck-shell' : 'ck-shell--plain'">
+                <div v-else :class="usesAccLayout ? ['ck-shell', { 'ck-shell--box': isEngineerOpen || isStopPopup }] : 'ck-shell--plain'">
                 <img v-if="usesAccLayout" class="quick-panel-logo ck-shell__logo" src="/branding/auth/racercore-rc.svg" alt="Racer Core" width="56" height="28">
                 <div :class="usesAccLayout ? 'ck-shell__view' : 'ck-shell--plain'">
                 <!-- User 01/12 evening: Sara's stop proposal as a pop-up over whatever was open; done = back to it. -->

@@ -3009,6 +3009,9 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   // Same height as in the grid: centred on its two rows of commands.
   .ck-shell__logo { display: block; width: 48px; height: 24px; justify-self: center; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; object-fit: contain; }
   .ck-shell__view { min-width: 0; }
+  // User 01/12 evening: on the Box screen the mark is centred on the height of the view (it still glides there).
+  .ck-shell--box { align-items: stretch; }
+  .ck-shell--box .ck-shell__logo { align-self: center; margin-top: 0; }
   // Voice alerts: ← and title on the first row (as every view), the four switches below.
   .launcher-tools.ck--pause.ck--voice-view {
     grid-template-areas: none;
