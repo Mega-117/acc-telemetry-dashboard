@@ -271,7 +271,9 @@ const DONE_AFTER_MS = 1500
 async function declineStop() {
   if (busy.value) return
   try { await props.api?.engineerDeclineStop?.() } catch { /* the driver's no still closes the pop-up */ }
-  emit('done')
+  // On the Box screen the driver opened (user 01/12: Rifiuta there too) the screen stays, with the outcome said.
+  if (props.popup) emit('done')
+  else outcome.value = { text: 'Sosta rifiutata: Sara non ne parla più.', tone: 'ok' }
 }
 </script>
 
@@ -369,20 +371,18 @@ async function declineStop() {
         <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
                    :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" @click="toggle('tyres')">
-          <b><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme</b>
+          <b><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme<em v-if="locked.tyres">obbligatorio</em></b>
           <Check v-if="offered.tyres && keep.tyres" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
           <span>{{ offered.tyres ? (stop.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span>
-          <em v-if="locked.tyres">obbligatorio</em>
         </component>
         <component :is="offered.fuel ? 'button' : 'div'" :type="offered.fuel ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.fuel && keep.fuel, locked: locked.fuel }" :aria-pressed="offered.fuel ? keep.fuel : undefined"
                    :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" @click="toggle('fuel')">
-          <b><Fuel :size="14" aria-hidden="true" />Benzina</b>
+          <b><Fuel :size="14" aria-hidden="true" />Benzina<em v-if="locked.fuel">obbligatorio</em></b>
           <Check v-if="offered.fuel && keep.fuel" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
           <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : 'No' }}</span>
-          <em v-if="locked.fuel">obbligatorio</em>
         </component>
         <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.repair && keep.repair }" :aria-pressed="offered.repair ? keep.repair : undefined"
@@ -395,10 +395,10 @@ async function declineStop() {
       </div>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
-      <div class="box__answer" :class="{ 'box__answer--two': popup }">
+      <div class="box__answer">
         <button type="button" class="box__primary" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })"><Check :size="18" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
-        <button v-if="popup" type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
+        <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="18" aria-hidden="true" />Rifiuta</button>
       </div>
     </div>
@@ -460,22 +460,23 @@ async function declineStop() {
   font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__option.on { border: 2px solid #ffffffcc; background: #ffffff14; box-shadow: inset 0 -3px var(--box-red); color: #fff; }
 
-/* What the stop does: three tiles as high as a Ctrl+K button - green with a check = done, grey with a cross = not. */
-.box__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.box__tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; height: 64px; padding: 7px 9px;
+/* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),
+   green with a check = done, grey with a cross = not done. */
+.box__tiles { display: grid; gap: 4px; }
+.box__tile { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px;
   border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
 .box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
 .box__tile b .box__tyre { width: 14px; height: 14px; }
-.box__tile > span { grid-column: 1 / -1; align-self: end; font: italic 700 18px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__tile em { position: absolute; right: 8px; bottom: 8px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.box__tile b em { margin-left: 4px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; opacity: .75; }
+.box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__tile > svg { grid-column: 3; grid-row: 1; justify-self: end; }
 .box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
 .box__tile.locked { cursor: default; }
 .box__yes { color: var(--box-ok); }
 .box__no { color: #8a8a92; }
 
 /* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
-.box__answer { display: grid; gap: 8px; }
-.box__answer--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.box__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 0;
   font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 /* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through

@@ -208,7 +208,12 @@ it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; N
     const normal = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
     await flushPromises()
     expect(normal.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toBe('Imposta')
-    expect(normal.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(false)
+    // user 01/12: Rifiuta on the Box screen too - Sara stops talking about it, the screen stays
+    await normal.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
+    await flushPromises()
+    expect(api.engineerDeclineStop).toHaveBeenCalledTimes(2)
+    expect(normal.emitted('done')).toBeUndefined()
+    expect(normal.text()).toContain('Sosta rifiutata')
   } finally {
     vi.useRealTimers()
   }
