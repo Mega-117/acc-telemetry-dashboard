@@ -30,6 +30,8 @@ export interface EngineerRacePlan {
   refuel: boolean
   latestMin: number | null
   why: 'none' | 'race' | 'window' | 'fuel'
+  /** Prova 01/12: the race forbids refuelling (ACC memory) and the tank does not reach the flag. */
+  fuelShort?: boolean
 }
 
 function racePlan(raw: unknown): EngineerRacePlan | null {
@@ -39,12 +41,17 @@ function racePlan(raw: unknown): EngineerRacePlan | null {
   if (!p || stops === null || stops < 0 || !['none', 'race', 'window', 'fuel'].includes(String(why))) return null
   const latest = num(p.latest_min)
   return { stops, tyres: p.tyres === true, refuel: p.refuel === true, latestMin: latest !== null && latest > 0 ? latest : null,
-    why: why as EngineerRacePlan['why'] }
+    why: why as EngineerRacePlan['why'], ...(p.fuel_short === true ? { fuelShort: true } : {}) }
 }
 
 /** One line for the Box card: what the race plan is and why ("il più tardi possibile" = the owner's rule). */
 export function racePlanText(plan: EngineerRacePlan | null): string | null {
   if (!plan) return null
+  // Prova 01/12 (Codex): no refuelling allowed and a tank short of the flag - never "fino in fondo".
+  if (plan.fuelShort) {
+    const short = 'Rifornimento vietato: la benzina non basta fino in fondo.'
+    return plan.stops === 0 ? short : `${short} ${racePlanText({ ...plan, fuelShort: false })}`
+  }
   if (plan.stops === 0) return 'Nessuna sosta: benzina fino in fondo.'
   const work = plan.tyres && plan.refuel ? 'gomme e benzina' : plan.tyres ? 'gomme' : plan.refuel ? 'benzina' : null
   // With several stops a fuel deadline is the FIRST stop's (the tank runs out), otherwise the last one's.

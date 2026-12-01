@@ -118,6 +118,14 @@ describe('race plan (user 01/12: one plan, the stop as late as possible)', () =>
     expect(e?.grid?.plan).toEqual({ stops: 1, tyres: true, refuel: true, latestMin: 57, why: 'race' })
     expect(racePlanText(e!.grid!.plan)).toBe('Sosta (gomme e benzina): il più tardi possibile, entro il minuto 57 (prima della fine).')
   })
+  it('prova 01/12: no refuelling and a short tank is said, never "fino in fondo"', () => {
+    const e = normalizeTyreEngineer({ grid: { status: 'ready', id: 'g', compound: 'DRY',
+      plan: { stops: 0, tyres: false, refuel: false, latest_min: null, why: 'none', no_refuel: true, fuel_short: true } } })
+    expect(racePlanText(e!.grid!.plan)).toBe('Rifornimento vietato: la benzina non basta fino in fondo.')
+    expect(racePlanText({ stops: 1, tyres: true, refuel: false, latestMin: 30, why: 'window', fuelShort: true }))
+      .toBe('Rifornimento vietato: la benzina non basta fino in fondo. Sosta (gomme): il più tardi possibile, entro il minuto 30 (fine finestra).')
+    expect(racePlanText({ stops: 0, tyres: false, refuel: false, latestMin: null, why: 'none' })).toBe('Nessuna sosta: benzina fino in fondo.')
+  })
   it('window, fuel, several stops and no stop', () => {
     expect(racePlanText({ stops: 1, tyres: false, refuel: true, latestMin: 40, why: 'window' }))
       .toBe('Sosta (benzina): il più tardi possibile, entro il minuto 40 (fine finestra).')
