@@ -19,6 +19,8 @@ export interface EngineerGridProposal {
   fuelCappedByTank: boolean
   /** User 01/12 evening: the race fuel split across the stints - the start covers `fuelStartLaps`, the race needs `fuelNeedL`. */
   fuelSplit?: { startLaps: number, needL: number } | null
+  /** User 01/12 evening: the race as a line of minutes for the Box screen (logger strategy.race_timeline). */
+  timeline?: EngineerTimeline | null
   stops: number | null
   rulesKnown: boolean
   forecast: 'rain-increasing' | 'rain-decreasing' | null
@@ -137,6 +139,7 @@ function grid(raw: unknown): EngineerGridProposal | null {
     fuelStartL: num(f?.start_l),
     fuelLaps: num(f?.laps_left),
     fuelCappedByTank: f?.capped_by_tank === true,
+    timeline: timeline(g.timeline),
     fuelSplit: f?.split === true && num(f?.start_laps) !== null && num(f?.need_l) !== null
       ? { startLaps: num(f?.start_laps) as number, needL: num(f?.need_l) as number } : null,
     stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
@@ -318,4 +321,29 @@ export function fuelSplitText(g: Pick<EngineerGridProposal, 'fuelSplit'> | null 
   const s = g?.fuelSplit
   if (!s) return null
   return `Benzina per ${Math.floor(s.startLaps)} giri, il resto alla sosta: ${Math.ceil(s.needL)} L in tutto.`
+}
+
+export interface EngineerTimeline {
+  raceMin: number
+  windowMin: [number, number] | null
+  stopMin: number[]
+  fuelPerMinL: number
+  formationL: number
+  tankL: number | null
+}
+
+function timeline(raw: unknown): EngineerTimeline | null {
+  const t = obj(raw)
+  const raceMin = num(t?.race_min), perMin = num(t?.fuel_per_min_l)
+  if (!t || raceMin === null || raceMin <= 0 || perMin === null || perMin <= 0) return null
+  const w0 = Array.isArray(t.window_min) ? num(t.window_min[0]) : null, w1 = Array.isArray(t.window_min) ? num(t.window_min[1]) : null
+  const stops = Array.isArray(t.stop_min) ? t.stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : []
+  return { raceMin, windowMin: w0 !== null && w1 !== null && w1 > w0 ? [w0, w1] : null, stopMin: stops, fuelPerMinL: perMin,
+    formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l) }
+}
+
+/** User 01/12 evening: the start litres for a first stop at minute `m` (formation lap + m minutes of racing), whole litres, tank-capped. */
+export function startFuelForStop(t: EngineerTimeline, m: number): number {
+  const litres = Math.ceil(t.formationL + Math.max(0, m) * t.fuelPerMinL)
+  return t.tankL ? Math.min(litres, Math.floor(t.tankL)) : litres
 }

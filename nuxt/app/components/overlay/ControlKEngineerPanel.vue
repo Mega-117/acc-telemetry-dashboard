@@ -3,15 +3,16 @@
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { LoaderCircle, Lock, Wrench } from '@lucide/vue'
+import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, Lock, RotateCcw, Wrench, X } from '@lucide/vue'
+import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { ductAdviceText, ductText, engineerEmptyText, fuelSplitText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, psiText, racePlanText, repairText, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
+import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
@@ -50,11 +51,15 @@ const boxStop = ref<BoxPressures | null>(null)
 // User 29/11: "Condotti: miei" - the driver starts with his own ducts; Box sets the rest, pressures for those ducts.
 const boxGridKeep = ref<BoxPressures | null>(null)
 const KEEP_KEY = 'acc.box.keepDucts'
-const keepDucts = ref((() => { try { return localStorage.getItem(KEEP_KEY) === '1' } catch { return false } })())
-watch(keepDucts, (v) => { try { localStorage.setItem(KEEP_KEY, v ? '1' : '0') } catch { /* this window only */ } })
+// User 01/12 evening: until the driver chooses, his own ducts start chosen when Box knows them (and has their pressures).
+const keepDucts = ref<boolean | null>((() => { try { const v = localStorage.getItem(KEEP_KEY); return v === '1' ? true : v === '0' ? false : null } catch { return null } })())
+function chooseDucts(mine: boolean) {
+  keepDucts.value = mine
+  try { localStorage.setItem(KEEP_KEY, mine ? '1' : '0') } catch { /* this window only */ }
+}
 // Codex 29/11: "Miei" chosen stays "Miei" - with the fitted ducts unknown nothing is offered to write (never
 // Box's ducts instead of the driver's).
-const usingOwnDucts = computed(() => keepDucts.value)
+const usingOwnDucts = computed(() => keepDucts.value ?? (known.value.ducts !== null && boxGridKeep.value !== null))
 const calculating = ref(false)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
@@ -141,7 +146,51 @@ async function readDucts() {
     working.value = null
   }
 }
-const ductLine = computed(() => (ductAdvice.value ? ductAdviceText(ductAdvice.value) : null))
+// User 01/12 evening: one line when the driver's ducts are Box's; the two choices only when they differ.
+const recommendedDucts = computed(() => (ductAdvice.value ? { front: ductAdvice.value.front.duct, rear: ductAdvice.value.rear.duct } : null))
+const ductsAgree = computed(() => !!known.value.ducts && !!recommendedDucts.value
+  && known.value.ducts.front === recommendedDucts.value.front && known.value.ducts.rear === recommendedDucts.value.rear)
+const ductChoice = computed(() => !ductsAgree.value && (boxGridKeep.value !== null || keepDucts.value === true))
+const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')
+
+// User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver can
+// move the first stop (mouse on the line, or the wheel arrows); the start litres follow it (formation + minutes x rate).
+const timeline = computed(() => grid.value?.timeline ?? null)
+const movedFirst = ref<number | null>(null)
+watch(() => grid.value?.id, () => { movedFirst.value = null })
+const canMove = computed(() => !!timeline.value && timeline.value.stopMin.length > 0 && !!grid.value?.fuelSplit)
+const firstBounds = computed(() => {
+  const t = timeline.value
+  if (!t) return [0, 0] as const
+  const tankMin = t.tankL ? (t.tankL - t.formationL) / t.fuelPerMinL : t.raceMin
+  const lo = Math.max(1, t.windowMin ? t.windowMin[0] : 1)
+  const hi = Math.min(t.raceMin - 1, t.windowMin ? t.windowMin[1] : t.raceMin - 1, tankMin)
+  return [Math.ceil(lo), Math.max(Math.ceil(lo), Math.floor(hi))] as const
+})
+const stopMarks = computed(() => {
+  const t = timeline.value
+  if (!t) return [] as number[]
+  if (movedFirst.value === null || !t.stopMin.length) return t.stopMin.map(m => Math.round(m))
+  const n = t.stopMin.length, first = movedFirst.value, rest = (t.raceMin - first) / n
+  return Array.from({ length: n }, (_, i) => Math.round(first + i * rest))
+})
+const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`
+function moveFirst(to: number) {
+  if (!canMove.value || busy.value) return
+  const [lo, hi] = firstBounds.value
+  const m = Math.max(lo, Math.min(hi, Math.round(to)))
+  movedFirst.value = Math.round(timeline.value!.stopMin[0]!) === m ? null : m
+}
+const stepFirst = (delta: number) => moveFirst((movedFirst.value ?? Math.round(timeline.value?.stopMin[0] ?? 0)) + delta)
+let dragging = false
+function onTrack(event: PointerEvent, start = false) {
+  if (!canMove.value || (!start && !dragging)) return
+  if (start) { dragging = true; (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId) }
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  if (box.width > 0) moveFirst(((event.clientX - box.left) / box.width) * (timeline.value?.raceMin ?? 0))
+}
+function endDrag() { dragging = false }
+const startFuelShown = computed(() => (movedFirst.value !== null && timeline.value ? startFuelForStop(timeline.value, movedFirst.value) : grid.value?.fuelStartL ?? null))
 
 async function applyGrid() {
   if (!grid.value || busy.value) return
@@ -150,8 +199,10 @@ async function applyGrid() {
   changed.value = false
   outcome.value = null
   try {
-    const r = await props.api?.engineerApplyGrid?.({ proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null,
-      keepDucts: usingOwnDucts.value })
+    const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number } = {
+      proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
+    if (movedFirst.value !== null && startFuelShown.value !== null) request.startFuelL = startFuelShown.value
+    const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
     if (r?.code === 'pressures-changed') void loadDucts(true)
   } catch (error: unknown) {
@@ -192,7 +243,7 @@ watch(() => stop.value?.id, () => {
   offeredBefore.value = { ...now }
 }, { immediate: true })
 function toggle(part: 'tyres' | 'fuel' | 'repair') {
-  if (locked.value[part] || busy.value) return
+  if (!offered.value[part] || locked.value[part] || busy.value) return
   keep.value = { ...keep.value, [part]: !keep.value[part] }
 }
 const nothingToDo = computed(() => !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k]))
@@ -228,11 +279,13 @@ async function declineStop() {
 </script>
 
 <template>
-  <section class="box" aria-label="Box: gomme, pressioni, condotti, benzina e riparazioni">
-    <header class="box__head">
-      <strong class="box__title"><Wrench :size="18" aria-hidden="true" />Box</strong>
-      <button type="button" class="box__close" data-overlay-wheel-action="engineer-close" @click="emit('cancel')">Chiudi</button>
-    </header>
+  <!-- User 01/12 evening (mock V4, "proviamo"): one language for the whole Box screen -
+       yellow border = where the wheel is (global selector); green row with a check = this is done; chosen option =
+       white border with a red bar; main action = Racer Core red; secondary = outline only. -->
+  <section class="box" :class="{ 'box--popup': popup }" aria-label="Box: gomme, pressioni, condotti, benzina e riparazioni">
+    <h2 v-if="popup" class="box__popup-title">Sosta proposta<small v-if="stop">{{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</small></h2>
+    <ControlKViewHeader v-else :title="grid ? 'Box · Partenza' : stop ? 'Box · Sosta' : 'Box'"
+                        :subtitle="!grid && stop ? (STOP_REASON_TEXT[stop.reason] || stop.reason) : null" action="engineer-close" @back="emit('cancel')" />
 
     <p v-if="working || calculating" class="box__status" role="status" aria-live="polite">
       <LoaderCircle :size="16" class="box__spin" aria-hidden="true" />{{ working || 'Calcolo…' }}
@@ -240,71 +293,116 @@ async function declineStop() {
 
     <p v-if="!grid && !stop" class="box__quiet">{{ engineerEmptyText(engineer) }}</p>
 
-    <article v-if="grid && !popup" class="box__card">
-      <p class="box__kicker">Partenza</p>
-      <p class="box__hero">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}<span v-if="grid.fuelStartL !== null"> · {{ grid.fuelStartL }} L</span></p>
-      <p v-if="racePlanText(grid.plan)" class="box__plan">{{ racePlanText(grid.plan) }}</p>
-      <p v-if="fuelSplitText(grid)" class="box__meta">{{ fuelSplitText(grid) }}</p>
-      <div v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo">
+    <div v-if="grid && !popup" class="box__block">
+      <!-- What Box will write: plain lines, not buttons (user 01/12 evening). -->
+      <dl class="box__facts">
+        <div class="box__fact">
+          <dt><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme</dt>
+          <dd>{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</dd>
+        </div>
+        <div v-if="startFuelShown !== null" class="box__fact">
+          <dt><Fuel :size="20" aria-hidden="true" />Benzina</dt>
+          <dd>{{ startFuelShown }} L</dd>
+        </div>
+      </dl>
+      <p v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo">
         <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
         <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
-      </div>
-      <p class="box__meta">
-        <template v-if="usingOwnDucts && known.ducts">Condotti tuoi {{ known.ducts.front }}/{{ known.ducts.rear }}</template>
-        <template v-else>
-          <template v-if="ductAdvice">Condotti {{ ductAdvice.front.duct }}/{{ ductAdvice.rear.duct }}</template>
-          <template v-if="known.ducts">{{ ductAdvice ? ' · ora ' : 'Condotti ora ' }}{{ known.ducts.front }}/{{ known.ducts.rear }}</template>
-        </template>
-        <template v-if="grid.stops"> · {{ grid.stops }} {{ grid.stops === 1 ? 'sosta' : 'soste' }}</template>
       </p>
-      <div v-if="boxGridKeep || keepDucts" class="box__seg" role="group" aria-label="Condotti">
-        <span>Condotti</span>
-        <button type="button" :class="{ on: !keepDucts }" :aria-pressed="!keepDucts" data-overlay-wheel-action="engineer-ducts-box" @click="keepDucts = false">Box</button>
-        <button type="button" :class="{ on: keepDucts }" :aria-pressed="keepDucts" data-overlay-wheel-action="engineer-ducts-mine" @click="keepDucts = true">Miei</button>
-      </div>
-      <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__ask">
-        <span>Rifornimento obbligatorio</span>
-        <button type="button" :class="{ on: ruleValue('refuelRequired') === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
-        <button type="button" :class="{ on: ruleValue('refuelRequired') === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
-        <span>Cambio gomme obbligatorio</span>
-        <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
-        <button type="button" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
-      </div>
-      <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
-      <button type="button" class="box__go" :disabled="busy || calculating || (usingOwnDucts && !boxGridKeep)" data-overlay-wheel-action="engineer-grid-apply" @click="applyGrid">Imposta</button>
-    </article>
 
-    <article v-if="stop" class="box__card" :class="{ 'box__card--urgent': stop.rientra }">
-      <p class="box__kicker">{{ popup ? 'Sara propone la sosta' : stop.rientra ? 'Rientra ai box' : 'Sosta' }} · {{ STOP_REASON_TEXT[stop.reason] || stop.reason }}</p>
-      <div class="box__parts" role="group" aria-label="Cosa fa la sosta">
-        <!-- User 29/11: what the rules require is shown as such (lock, "obbligatorio"), not as a choice that
-             cannot be undone; the driver swap is left out of Box (Box is for the driver racing alone). -->
-        <button v-if="offered.tyres" type="button" class="box__part" :class="{ on: keep.tyres, locked: locked.tyres }" :aria-pressed="keep.tyres"
-                :aria-disabled="locked.tyres" data-overlay-wheel-action="engineer-part-tyres" @click="toggle('tyres')">
-          <b>Gomme<Lock v-if="locked.tyres" :size="12" aria-hidden="true" /></b>
-          <span>{{ stop.compound === 'WET' ? 'bagnato' : 'asciutto' }}<template v-if="stopCold"> · {{ psiText(stopCold[0]) }}</template></span>
-          <em v-if="locked.tyres">obbligatorio</em>
-        </button>
-        <button v-if="offered.fuel" type="button" class="box__part" :class="{ on: keep.fuel, locked: locked.fuel }" :aria-pressed="keep.fuel"
-                :aria-disabled="locked.fuel" data-overlay-wheel-action="engineer-part-fuel" @click="toggle('fuel')">
-          <b>Benzina<Lock v-if="locked.fuel" :size="12" aria-hidden="true" /></b><span>+{{ stop.fuelAddL }} L</span>
-          <em v-if="locked.fuel">obbligatorio</em>
-        </button>
-        <button v-if="offered.repair" type="button" class="box__part" :class="{ on: keep.repair }" :aria-pressed="keep.repair"
-                data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
-          <b>Riparazione</b><span>{{ repairText(stop) }}</span>
-        </button>
+      <div v-if="timeline && timeline.stopMin.length" class="box__soste">
+        <div class="box__soste-head">
+          <span class="box__label">Soste</span>
+          <span v-if="canMove" class="box__soste-tools">
+            <button type="button" class="box__icon" aria-label="Prima sosta un minuto prima" data-overlay-wheel-action="engineer-stop-earlier" @click="stepFirst(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button>
+            <button type="button" class="box__icon" aria-label="Prima sosta un minuto dopo" data-overlay-wheel-action="engineer-stop-later" @click="stepFirst(1)"><ChevronRight :size="18" aria-hidden="true" /></button>
+            <button type="button" class="box__icon" :disabled="movedFirst === null" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
+                    data-overlay-wheel-action="engineer-stop-reset" @click="movedFirst = null"><RotateCcw :size="18" aria-hidden="true" /></button>
+          </span>
+        </div>
+        <div class="box__minutes" aria-hidden="true">
+          <span class="box__minute--edge">0′</span>
+          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: pct(m) }">{{ m }}′</span>
+          <span class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
+        </div>
+        <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="`Soste ai minuti ${stopMarks.join(', ')}`"
+             @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
+          <i class="box__line" />
+          <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
+          <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick" :class="{ 'box__tick--moved': i === 0 && movedFirst !== null }" :style="{ left: pct(m) }" />
+        </div>
+        <div class="box__minutes box__minutes--names" aria-hidden="true">
+          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: pct(m) }">Sosta {{ i + 1 }}</span>
+        </div>
       </div>
-      <!-- User 01/12 evening: Sara's proposal is confirmed here, Conferma / No; OK on the wheel presses the selected
-           button (main.js leaves the OK to the panel while Ctrl+K is open). -->
+
+      <div v-if="ductChoice" class="box__options" role="group" aria-label="Condotti">
+        <span class="box__label">Condotti</span>
+        <button type="button" class="box__option" :class="{ on: usingOwnDucts }" :aria-pressed="usingOwnDucts" data-overlay-wheel-action="engineer-ducts-mine"
+                @click="chooseDucts(true)">I tuoi · {{ ductPair(known.ducts) }}</button>
+        <button type="button" class="box__option" :class="{ on: !usingOwnDucts }" :aria-pressed="!usingOwnDucts" data-overlay-wheel-action="engineer-ducts-box"
+                @click="chooseDucts(false)">Consigliati<template v-if="recommendedDucts"> · {{ ductPair(recommendedDucts) }}</template></button>
+      </div>
+      <p v-else-if="known.ducts || recommendedDucts" class="box__meta">
+        Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="ductsAgree"> · come consigliato</template>
+      </p>
+      <p v-if="usingOwnDucts && !boxGridKeep && !calculating" class="box__meta">Condotti montati non letti: pressioni per i tuoi condotti non calcolate.</p>
+
+      <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__rules">
+        <span class="box__label">Rifornimento obbligatorio</span>
+        <button type="button" class="box__option" :class="{ on: ruleValue('refuelRequired') === true }" data-overlay-wheel-action="engineer-refuel-yes" @click="setRule('refuelRequired', true)">Sì</button>
+        <button type="button" class="box__option" :class="{ on: ruleValue('refuelRequired') === false }" data-overlay-wheel-action="engineer-refuel-no" @click="setRule('refuelRequired', false)">No</button>
+        <span class="box__label">Cambio gomme obbligatorio</span>
+        <button type="button" class="box__option" :class="{ on: ruleValue('tyreChangeRequired') === true }" data-overlay-wheel-action="engineer-tyres-yes" @click="setRule('tyreChangeRequired', true)">Sì</button>
+        <button type="button" class="box__option" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
+      </div>
+
+      <button type="button" class="box__primary" :disabled="busy || calculating || (usingOwnDucts && !boxGridKeep)" data-overlay-wheel-action="engineer-grid-apply"
+              @click="applyGrid"><Check :size="22" aria-hidden="true" />Imposta</button>
+    </div>
+
+    <div v-if="stop" class="box__block">
+      <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
+           (iniziativa 29/11), what the rules require stays on with its lock. -->
+      <div class="box__rows" role="group" aria-label="Cosa fa la sosta">
+        <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__row"
+                   :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
+                   :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" @click="toggle('tyres')">
+          <svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>
+          <b>Gomme<em v-if="locked.tyres"><Lock :size="12" aria-hidden="true" />obbligatorio</em></b>
+          <span>{{ offered.tyres ? (stop.compound === 'WET' ? 'Bagnato' : 'Asciutto') : '' }}</span>
+          <Check v-if="offered.tyres && keep.tyres" :size="24" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="22" class="box__no" aria-label="Non si fa" />
+        </component>
+        <component :is="offered.fuel ? 'button' : 'div'" :type="offered.fuel ? 'button' : undefined" class="box__row"
+                   :class="{ on: offered.fuel && keep.fuel, locked: locked.fuel }" :aria-pressed="offered.fuel ? keep.fuel : undefined"
+                   :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" @click="toggle('fuel')">
+          <Fuel :size="22" aria-hidden="true" />
+          <b>Benzina<em v-if="locked.fuel"><Lock :size="12" aria-hidden="true" />obbligatorio</em></b>
+          <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : '' }}</span>
+          <Check v-if="offered.fuel && keep.fuel" :size="24" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="22" class="box__no" aria-label="Non si fa" />
+        </component>
+        <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__row"
+                   :class="{ on: offered.repair && keep.repair }" :aria-pressed="offered.repair ? keep.repair : undefined"
+                   :data-overlay-wheel-action="offered.repair ? 'engineer-part-repair' : undefined" @click="toggle('repair')">
+          <Wrench :size="22" aria-hidden="true" />
+          <b>Riparazione</b>
+          <span />
+          <Check v-if="offered.repair && keep.repair" :size="24" class="box__yes" aria-label="Si fa" />
+          <X v-else :size="22" class="box__no" aria-label="Non si fa" />
+        </component>
+      </div>
+      <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
+           selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer" :class="{ 'box__answer--two': popup }">
-        <button type="button" class="box__go" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
-                @click="applyStop(null, { ...keep })">{{ popup ? 'Conferma' : 'Imposta' }}</button>
-        <button v-if="popup" type="button" class="box__go box__go--no" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
-                @click="declineStop">No</button>
+        <button type="button" class="box__primary" :disabled="busy || calculating || nothingToDo" data-overlay-wheel-action="engineer-stop-confirm"
+                @click="applyStop(null, { ...keep })"><Check :size="22" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
+        <button v-if="popup" type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
+                @click="declineStop"><X :size="22" aria-hidden="true" />Rifiuta</button>
       </div>
-      <p v-if="!popup" class="box__meta">Scorciatoia: con il pannello chiuso, OK sul volante conferma la sosta che Sara ha chiesto.</p>
-    </article>
+      <p v-if="!popup" class="box__meta">Con il pannello chiuso, OK sul volante conferma la sosta che Sara ha chiesto.</p>
+    </div>
 
     <p v-if="changed" class="box__outcome box__outcome--warn" role="status" aria-live="polite">Valori aggiornati col meteo o col setup: controllali prima di impostare.</p>
 
@@ -312,39 +410,76 @@ async function declineStop() {
   </section>
 </template>
 <style scoped>
-.box { display: grid; gap: 14px; font-size: 14px; }
-.box__head { display: flex; justify-content: space-between; align-items: center; }
-.box__title { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; }
-.box__close { background: none; border: 0; opacity: .7; padding: 4px 8px; }
-.box__status { display: flex; align-items: center; gap: 8px; margin: 0; opacity: .8; }
+.box { --box-red: #e3122a; --box-ok: #21ff83; --box-line: #ffffff25; --box-muted: #b3b3b8;
+  display: grid; gap: 12px; font-size: 14px; color: #ededf0; }
+.box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
+  font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
+.box__status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--box-muted); }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
-.box__quiet { margin: 0; opacity: .7; }
-.box__card { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
-.box__card--urgent { box-shadow: inset 0 0 0 2px #e5484d; }
-.box__kicker { margin: 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
-.box__hero { margin: 0; font-size: 24px; font-weight: 700; }
-.box__psi { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 28px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.box__plan { margin: 0; font-size: 15px; font-weight: 600; }
-.box__meta { margin: 0; opacity: .7; }
-.box__ask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
-.box__ask button { min-width: 48px; min-height: 36px; border-radius: 10px; }
-.box__ask button.on { outline: 2px solid #e5484d; }
-.box__seg { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
-.box__seg span { opacity: .7; }
-.box__seg button { min-width: 64px; min-height: 36px; border-radius: 10px; opacity: .55; }
-.box__seg button.on { opacity: 1; outline: 2px solid #e5484d; }
-.box__parts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.box__part { display: grid; gap: 2px; padding: 12px 10px; border-radius: 12px; text-align: left; opacity: .45; border: 1px solid rgba(255, 255, 255, .15); }
-.box__part.on { opacity: 1; border-color: #e5484d; }
-.box__part.locked { cursor: default; opacity: 1; border-color: transparent; background: rgba(255, 255, 255, .1); }
-.box__part b { display: inline-flex; align-items: center; gap: 6px; }
-.box__part span { font-size: 12px; opacity: .75; }
-.box__part em { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
-.box__go { min-height: 52px; border-radius: 12px; font-size: 17px; font-weight: 700; }
+.box__quiet { margin: 0; color: var(--box-muted); }
+.box__block { display: grid; gap: 12px; }
+.box__label { font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__meta { margin: 0; color: var(--box-muted); font-size: 13px; }
+.box__tyre { width: 22px; height: 22px; fill: none; stroke: currentColor; flex: none; }
+
+/* What Box will write: plain lines, no box (not buttons). */
+.box__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.box__fact { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--box-line); }
+.box__fact dt { display: inline-flex; align-items: center; gap: 8px; color: var(--box-muted); font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__fact dd { margin: 0; font: italic 700 20px/1.2 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__psi { display: flex; gap: 14px; margin: 0; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* The race as a line of minutes. */
+.box__soste { display: grid; gap: 4px; }
+.box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.box__soste-tools { display: flex; gap: 6px; }
+.box__icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
+.box__icon:disabled { opacity: .35; }
+.box__minutes { position: relative; height: 18px; margin: 0 2px; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.box__minutes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.box__minute--edge { left: 0; transform: none !important; }
+.box__minute--end { left: auto; right: 0; }
+.box__minute--stop { color: #fff; font-weight: 600; }
+.box__minutes--names span { color: #fff; font: italic 700 13px/1.3 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__track { position: relative; height: 26px; margin: 0 2px; touch-action: none; }
+.box__track--move { cursor: ew-resize; }
+.box__track i { position: absolute; display: block; }
+.box__line { left: 0; right: 0; top: 9px; height: 8px; background: #4a4a52; }
+.box__window { top: 9px; height: 8px; background: var(--box-ok); }
+.box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
+.box__tick--moved { background: #ffd400; }
+
+/* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
+.box__options { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.box__options .box__label { margin-right: 6px; }
+.box__rules { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; align-items: center; }
+.box__option { min-height: 40px; padding: 0 10px; border: 1px solid #ffffff30; border-radius: 0; background: transparent; color: var(--box-muted);
+  font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__option.on { border: 2px solid #ffffffcc; background: #ffffff14; box-shadow: inset 0 -3px var(--box-red); color: #fff; }
+
+/* What the stop does: green with a check = done; grey with a cross = not done. */
+.box__rows { display: grid; gap: 6px; }
+.box__row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 28px; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px;
+  border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
+.box__row b { display: inline-flex; align-items: baseline; gap: 10px; font: italic 700 19px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__row b em { display: inline-flex; align-items: center; gap: 4px; font: normal 600 11px/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.box__row > span { font: italic 700 19px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__row.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
+.box__row.locked { cursor: default; }
+.box__yes { color: var(--box-ok); }
+.box__no { color: #8a8a92; }
+
+/* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
 .box__answer { display: grid; gap: 8px; }
-.box__answer--two { grid-template-columns: 2fr 1fr; }
-.box__go--no { opacity: .8; }
+.box__answer--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 0;
+  font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__primary { border: 0; background: var(--box-red); color: #fff; }
+.box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
+.box__primary:disabled, .box__secondary:disabled { opacity: .45; }
+
 .box__outcome { margin: 0; }
 .box__outcome--error { color: #ff8b8b; }
 .box__outcome--ok { color: #7ee2a8; }

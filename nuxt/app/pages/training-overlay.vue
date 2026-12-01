@@ -925,6 +925,9 @@ const hudTransitionKey = computed(() => `${phase.value}-${activeStepIndex.value}
 // plays the same swap as the timer instead of switching at once.
 const contentKey = computed(() => {
   if (isQuickTimerOpen.value) return 'quick-timer'
+  // User 01/12 evening: the Box screen swaps in like every view, and the Racer Core mark glides to its column.
+  if (isStopPopup.value) return 'stop-popup'
+  if (phase.value === 'launcher' && isEngineerOpen.value) return 'launcher-engineer'
   if (phase.value === 'launcher' && isTargetSetupOpen.value) return 'launcher-target'
   if (phase.value === 'launcher' && isSectorReferenceSetupOpen.value) return 'launcher-sectors'
   if (phase.value === 'launcher' && isFuelSetupOpen.value) return 'launcher-fuel'
@@ -1640,6 +1643,8 @@ onBeforeUnmount(() => {
                 `overlay-content--${overlaySizePreset}`,
                 { 'overlay-content--target': isTargetSetupOpen || isSectorReferenceSetupOpen || isFuelSetupOpen || isQuickTimerOpen || isEngineerOpen || isStopPopup,
                   'overlay-content--target-lap': isTargetSetupOpen,
+                  // User 01/12 evening: the Box screen is wider (timeline of the race, rows readable at a glance).
+                  'overlay-content--box': isEngineerOpen || isStopPopup,
                   'overlay-content--horizontal': isHorizontalQuickPanel,
                   'overlay-content--acc': usesAccLayout && phase === 'launcher',
                   'overlay-content--preview': isFullQuickPanelPreview },

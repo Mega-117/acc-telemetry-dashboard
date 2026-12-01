@@ -64,10 +64,10 @@ it('refreshes the ducts on the car after the grid apply', async () => {
   }
   const wrapper = mount(Panel, { props: { engineer: { grid } as never, api } })
   await flushPromises()
-  expect(wrapper.text()).toContain('ora 4/4')
+  expect(wrapper.text()).toContain('Condotti 4/4')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(wrapper.text()).toContain('ora 3/3')
+  expect(wrapper.text()).toContain('Condotti 3/3')
 })
 
 it('iniziativa 29/11: the stop is what the driver keeps; required parts stay on', async () => {
@@ -98,9 +98,12 @@ it('user 29/11: "Condotti: miei" shows and sends the pressures for the driver\'s
   const dry = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
   const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
   await flushPromises()
+  // user 01/12 evening: his own ducts (known, with their pressures) start chosen
+  expect(wrapper.text()).toContain('25,9')
+  await wrapper.find('[data-overlay-wheel-action="engineer-ducts-box"]').trigger('click')
   expect(wrapper.text()).toContain('25,4')
   await wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').trigger('click')
-  expect(wrapper.text()).toContain('Condotti tuoi 2/2')
+  expect(wrapper.text()).toContain('I tuoi · 2/2')
   expect(wrapper.text()).toContain('25,9')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
@@ -165,7 +168,7 @@ it('user 01/12 evening (meteo ×48): refreshed every 5 s, a change is said befor
     await flushPromises()
     expect(wrapper.text()).toContain('24,8')
     expect(wrapper.text()).toContain('Valori aggiornati col meteo o col setup')
-    expect(wrapper.text()).toContain('ora 2/3')
+    expect(wrapper.text()).toContain('Condotti 2/3')
   } finally {
     vi.useRealTimers()
   }
@@ -185,9 +188,9 @@ it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; N
     const g = { ...grid, id: 'g1' }
     const pop = mount(Panel, { props: { engineer: { grid: g, stop } as never, api: api as never, popup: true } })
     await flushPromises()
-    expect(pop.text()).toContain('Sara propone la sosta')
+    expect(pop.text()).toContain('Sosta proposta')
     expect(pop.text()).not.toContain('Partenza')
-    expect(pop.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toBe('Conferma')
+    expect(pop.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toBe('Applica')
     await pop.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
     await flushPromises()
     expect(api.engineerDeclineStop).toHaveBeenCalledOnce()
@@ -209,4 +212,64 @@ it('user 01/12 evening: the pop-up shows only Sara\'s stop with Conferma / No; N
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('user 01/12 evening: the race line - stops, window, minutes; moving the first stop changes the start litres sent', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerApplyGrid: vi.fn(async () => ({ ok: true })),
+  }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 50, stops: 1,
+    fuelSplit: { startLaps: 20, needL: 120 },
+    timeline: { raceMin: 60, windowMin: [20, 50], stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120 } }
+  const wrapper = mount(Panel, { props: { engineer: { grid: g, rulesFromGame: true } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.text()).toContain('30′')
+  expect(wrapper.text()).toContain('60′')
+  expect(wrapper.text()).toContain('Sosta 1')
+  expect(wrapper.find('.box__window').attributes('style')).toContain('left: 33.3')
+  expect(wrapper.text()).toContain('50 L')
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+  expect(wrapper.text()).toContain('31′')
+  expect(wrapper.text()).toContain('49 L')                        // ceil(2 + 31 x 1.5) = 49
+  for (let i = 0; i < 30; i++) await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+  expect(wrapper.text()).toContain('50′')                        // never past the window
+  await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 'g1', startFuelL: 77 }))
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-reset"]').trigger('click')
+  expect(wrapper.text()).toContain('30′')
+  expect(wrapper.text()).toContain('50 L')
+})
+
+it('user 01/12 evening: ducts equal to the recommended ones are one line; gomme and benzina are not buttons', async () => {
+  localStorage.removeItem('acc.box.keepDucts')
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, ductsSource: 'memoria', pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: { front: { duct: 3, reason: 'x', brake_mean: 500, core: 80 }, rear: { duct: 2, reason: 'x', brake_mean: 450, core: 82 } },
+      box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' } } })),
+  }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
+  const wrapper = mount(Panel, { props: { engineer: { grid: g } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Condotti 3/2 · come consigliato')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-ducts-mine"]').exists()).toBe(false)
+  expect(wrapper.find('.box__facts button').exists()).toBe(false)
+})
+
+it('user 01/12 evening: a stop row is green with a check when done; Riparazione not offered is a grey cross, not a button', async () => {
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
+  const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: false,
+    pressures: null, fuelAddL: 21, repair: false, rientra: true, optionalTyreExtraS: null }
+  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const tyres = wrapper.find('[data-overlay-wheel-action="engineer-part-tyres"]')
+  expect(tyres.classes()).toContain('on')
+  expect(tyres.text()).toContain('Bagnato')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-part-fuel"]').text()).toContain('+21 L')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Riparazione')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-decline"]').text()).toBe('Rifiuta')
+  expect(wrapper.text()).not.toContain('30 s')
 })
