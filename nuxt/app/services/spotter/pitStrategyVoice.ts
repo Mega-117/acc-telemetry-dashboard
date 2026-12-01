@@ -40,6 +40,7 @@ export const ENGINEER_STOP_CLIPS = {
   'already-set': 'spSostaGiaImpostata',
   cannot: 'spSostaNonRiesco',
   failed: 'spSostaNonImpostata',
+  'set-unconfirmed': 'spSetNonConfermato',     // no white dot in 8 sets (Box's new-set search)
 } as const
 
 export function engineerStopVoiceCue(event: unknown, voice: string): VoiceCue | null {
