@@ -13,7 +13,7 @@ import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDu
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[] }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
@@ -196,9 +196,11 @@ async function applyGrid() {
   changed.value = false
   outcome.value = null
   try {
-    const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number } = {
+    const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[] } = {
       proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
     if (movedStops.value && startFuelShown.value !== null) request.startFuelL = startFuelShown.value
+    // User 01/12 evening: the stops the driver placed - Sara follows them (box_plan.json); none sent = Box's plan.
+    if (movedStops.value) request.planStopsMin = [...movedStops.value]
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
     if (r?.code === 'pressures-changed') void loadDucts(true)

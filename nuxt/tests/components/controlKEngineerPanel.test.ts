@@ -242,7 +242,7 @@ it('user 01/12 evening: the race line - stops, window, minutes; moving the first
   expect(wrapper.text()).toContain('48′')                        // never past the window: a lap (2 min) before it closes
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 'g1', startFuelL: 74 }))
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 'g1', startFuelL: 74, planStopsMin: [48] }))
   await wrapper.find('[data-overlay-wheel-action="engineer-stop-reset"]').trigger('click')
   expect(wrapper.text()).toContain('30′')
   expect(wrapper.text()).toContain('50 L')
