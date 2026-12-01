@@ -341,12 +341,15 @@ async function declineStop() {
         </div>
       </div>
 
-      <div v-if="ductChoice" class="box__options" role="group" aria-label="Condotti">
+      <!-- User 01/12: one two-way switch (I tuoi | Consigliati), one line, same height as the rows. -->
+      <div v-if="ductChoice" class="box__ducts" role="group" aria-label="Condotti">
         <span class="box__label">Condotti</span>
+        <span class="box__switch">
         <button type="button" class="box__option" :class="{ on: usingOwnDucts }" :aria-pressed="usingOwnDucts" data-overlay-wheel-action="engineer-ducts-mine"
                 @click="chooseDucts(true)">I tuoi · {{ ductPair(known.ducts) }}</button>
         <button type="button" class="box__option" :class="{ on: !usingOwnDucts }" :aria-pressed="!usingOwnDucts" data-overlay-wheel-action="engineer-ducts-box"
                 @click="chooseDucts(false)">Consigliati<template v-if="recommendedDucts"> · {{ ductPair(recommendedDucts) }}</template></button>
+        </span>
       </div>
       <p v-else-if="known.ducts || recommendedDucts" class="box__meta">
         Condotti {{ ductPair(known.ducts ?? recommendedDucts) }}<template v-if="ductsAgree"> · come consigliato</template>
@@ -429,7 +432,7 @@ async function declineStop() {
 .box__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .box__fact { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--box-line); }
 .box__fact dt { display: inline-flex; align-items: center; gap: 6px; color: var(--box-muted); font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__fact dd { margin: 0; font: italic 700 17px/1.2 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__fact dd { margin: 0; font: italic 700 15px/1.2 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__psi { display: flex; gap: 14px; margin: 0; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* The race as a line of minutes. */
@@ -455,12 +458,19 @@ async function declineStop() {
 .box__icon--pick { width: auto; min-width: 32px; padding: 0 6px; font: italic 700 13px/1 'Racer Display', sans-serif; }
 
 /* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
-.box__options { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
-.box__options .box__label { margin-right: 6px; }
+.box__ducts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+/* The ducts switch: two halves of one control (no gap), the chosen half lit with the red bar under it. */
+.box__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
+.box__switch .box__option { min-height: 30px; border: 0; white-space: nowrap; }
+.box__switch .box__option + .box__option { border-left: 1px solid #ffffff30; }
+.box__switch .box__option.on { border: 0; }
+.box__switch .box__option + .box__option.on { border-left: 1px solid #ffffff30; }
 .box__rules { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; align-items: center; }
-.box__option { min-height: 36px; padding: 0 8px; border: 1px solid #ffffff30; border-radius: 0; background: transparent; color: var(--box-muted);
-  font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__option.on { border: 2px solid #ffffffcc; background: #ffffff14; box-shadow: inset 0 -3px var(--box-red); color: #fff; }
+.box__option { position: relative; min-height: 32px; padding: 0 8px; border: 1px solid #ffffff30; border-radius: 0; background: transparent; color: var(--box-muted);
+  font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+/* chosen: lit, with a red bar (a pseudo-element, so the wheel selector's own shadow never hides it) */
+.box__option.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; }
+.box__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 
 /* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),
    green with a check = done, grey with a cross = not done. */
@@ -470,7 +480,7 @@ async function declineStop() {
 .box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
 .box__tile b .box__tyre { width: 14px; height: 14px; }
 .box__tile b em { margin-left: 4px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; opacity: .75; }
-.box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 17px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__tile > svg { grid-column: 3; grid-row: 1; justify-self: end; }
 .box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
 .box__tile.locked { cursor: default; }
@@ -489,7 +499,7 @@ async function declineStop() {
 .box__primary { --quick-action-bg: var(--box-red); border: 2px solid var(--box-red); background: var(--box-red); color: #fff; }
 .box__primary svg, .box__secondary svg { display: block; flex: none; }
 .box__tile.on { --quick-action-bg: #0f5c36; }
-.box__option.on { --quick-action-bg: #ffffff14; }
+.box__option.on { --quick-action-bg: #ffffff1f; }
 .box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
 .box__primary:disabled, .box__secondary:disabled { opacity: .45; }
 
