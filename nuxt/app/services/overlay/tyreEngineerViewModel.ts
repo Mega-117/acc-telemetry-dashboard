@@ -17,6 +17,8 @@ export interface EngineerGridProposal {
   fuelStartL: number | null
   fuelLaps: number | null
   fuelCappedByTank: boolean
+  /** User 01/12 evening: the race fuel split across the stints - the start covers `fuelStartLaps`, the race needs `fuelNeedL`. */
+  fuelSplit?: { startLaps: number, needL: number } | null
   stops: number | null
   rulesKnown: boolean
   forecast: 'rain-increasing' | 'rain-decreasing' | null
@@ -133,6 +135,8 @@ function grid(raw: unknown): EngineerGridProposal | null {
     fuelStartL: num(f?.start_l),
     fuelLaps: num(f?.laps_left),
     fuelCappedByTank: f?.capped_by_tank === true,
+    fuelSplit: f?.split === true && num(f?.start_laps) !== null && num(f?.need_l) !== null
+      ? { startLaps: num(f?.start_laps) as number, needL: num(f?.need_l) as number } : null,
     stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
     rulesKnown: g.rules_known === true,
     forecast: g.forecast === 'rain-increasing' || g.forecast === 'rain-decreasing' ? g.forecast : null,
@@ -304,4 +308,11 @@ export function repairText(stop: Pick<EngineerStopProposal, 'repair' | 'repairWh
   }
   if (stop.repairWhy === 'measuring') return 'sì · costo del danno in misura'
   return stop.repair ? 'sì' : 'no'
+}
+
+/** User 01/12 evening: the fuel line of the plan when the race fuel is split ("Benzina per 17 giri, il resto alla sosta: 118 L in tutto."). */
+export function fuelSplitText(g: Pick<EngineerGridProposal, 'fuelSplit'> | null | undefined): string | null {
+  const s = g?.fuelSplit
+  if (!s) return null
+  return `Benzina per ${Math.floor(s.startLaps)} giri, il resto alla sosta: ${Math.ceil(s.needL)} L in tutto.`
 }

@@ -170,3 +170,12 @@ describe('gridApplyOutcome', () => {
     expect(gridApplyOutcome(undefined, wet)).toEqual({ text: 'Setup non impostato.', tone: 'error' })
   })
 })
+
+describe('fuel split line (user 01/12 evening)', () => {
+  it('says the laps of the start fuel and the race total; nothing without a split', async () => {
+    const { fuelSplitText } = await import('~/services/overlay/tyreEngineerViewModel')
+    expect(fuelSplitText({ fuelSplit: { startLaps: 16.7, needL: 118.1 } })).toBe('Benzina per 16 giri, il resto alla sosta: 119 L in tutto.')
+    expect(fuelSplitText({ fuelSplit: null })).toBeNull()
+    expect(fuelSplitText(null)).toBeNull()
+  })
+})
