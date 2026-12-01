@@ -2862,8 +2862,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   --overlay-preferred-content-width: 0px;
   width: max-content;
   &.overlay-content--target { width: $ck-width; }
-  // User 01/12 evening: Box (grid timeline, stop rows) needs room - one cell more than the editors (user: three was too wide).
-  &.overlay-content--target.overlay-content--box { width: $ck-width + $ck-cell + $ck-gap; }
+  // User 01/12 evening: Box (grid timeline, stop rows) needs room - half a cell more than the editors (user 01/12: three, then one were too wide).
+  &.overlay-content--target.overlay-content--box { width: $ck-width + 0.5 * $ck-cell; }
 
   .launcher-tools.ck {
     gap: $ck-gap;
