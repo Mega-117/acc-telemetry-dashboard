@@ -384,14 +384,14 @@ async function declineStop() {
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
           <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : 'No' }}</span>
         </component>
-        <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__tile"
-                   :class="{ on: offered.repair && keep.repair }" :aria-pressed="offered.repair ? keep.repair : undefined"
-                   :data-overlay-wheel-action="offered.repair ? 'engineer-part-repair' : undefined" @click="toggle('repair')">
+        <!-- user 01/12: the repair line only when there is damage to repair (height while driving) -->
+        <button v-if="offered.repair" type="button" class="box__tile"
+                :class="{ on: keep.repair }" :aria-pressed="keep.repair" data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
           <b><Wrench :size="14" aria-hidden="true" />Riparazione</b>
-          <Check v-if="offered.repair && keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
+          <Check v-if="keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
-          <span>{{ offered.repair && keep.repair ? 'Sì' : 'No' }}</span>
-        </component>
+          <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
+        </button>
       </div>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
@@ -410,7 +410,7 @@ async function declineStop() {
 </template>
 <style scoped>
 .box { --box-red: #e3122a; --box-ok: #21ff83; --box-line: #ffffff25; --box-muted: #b3b3b8;
-  display: grid; gap: 12px; font-size: 14px; color: #ededf0; }
+  display: grid; gap: 6px; font-size: 14px; color: #ededf0; }
 .box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
   font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
@@ -418,7 +418,7 @@ async function declineStop() {
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
 .box__quiet { margin: 0; color: var(--box-muted); }
-.box__block { display: grid; gap: 12px; }
+.box__block { display: grid; gap: 6px; }
 .box__label { font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__meta { margin: 0; color: var(--box-muted); font-size: 13px; }
 .box__tyre { width: 19px; height: 19px; fill: none; stroke: currentColor; flex: none; }
@@ -463,7 +463,7 @@ async function declineStop() {
 /* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),
    green with a check = done, grey with a cross = not done. */
 .box__tiles { display: grid; gap: 4px; }
-.box__tile { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px;
+.box__tile { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px;
   border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
 .box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
 .box__tile b .box__tyre { width: 14px; height: 14px; }

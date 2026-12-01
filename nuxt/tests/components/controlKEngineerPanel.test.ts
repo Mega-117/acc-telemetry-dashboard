@@ -263,7 +263,7 @@ it('user 01/12 evening: ducts equal to the recommended ones are one line; gomme 
   expect(wrapper.find('.box__facts button').exists()).toBe(false)
 })
 
-it('user 01/12 evening: a stop row is green with a check when done; Riparazione not offered is a grey cross, not a button', async () => {
+it('user 01/12 evening: a stop row is green with a check when done; no repair line without damage', async () => {
   const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
   const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: false,
     pressures: null, fuelAddL: 21, repair: false, rientra: true, optionalTyreExtraS: null }
@@ -274,7 +274,7 @@ it('user 01/12 evening: a stop row is green with a check when done; Riparazione 
   expect(tyres.text()).toContain('Bagnato')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-part-fuel"]').text()).toContain('+21 L')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').exists()).toBe(false)
-  expect(wrapper.text()).toContain('Riparazione')
+  expect(wrapper.text()).not.toContain('Riparazione')            // user 01/12: no damage, no repair line
   expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-decline"]').text()).toBe('Rifiuta')
   expect(wrapper.text()).not.toContain('30 s')
 })
