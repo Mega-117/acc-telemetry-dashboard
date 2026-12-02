@@ -50,10 +50,13 @@ SEARCH_S = 0.030                 # cut moved to the quietest point within +-30 m
 WINDOW_S = 0.005
 END_TAIL_S = 0.090               # minimum release after the last word of a sentence
 RELEASE_MAX_S = 0.350            # a sentence end may keep up to this much after the word's end...
-RELEASE_FLOOR_DB = -40.0         # ...until the voice falls this far under the loudest 10 ms of the clip
+# ...until the voice falls this far under the loudest 10 ms of the clip
+RELEASE_FLOOR_DB = -40.0
 RELEASE_WINDOW_S = 0.010
-# Iniziativa 29/11: Kokoro's word boundary sits after the real onset in connected speech: 526 of 2,179
-# spotter clips lost their first syllable for Whisper ("centootto" -> "18", "il nove" -> silence). On 40
+# Iniziativa 29/11: Kokoro's word boundary sits after the real onset in connected speech:
+# 526 of 2,179
+# spotter clips lost their first syllable for Whisper ("centootto" -> "18",
+# "il nove" -> silence). On 40
 # failing clips, starting 40-80 ms earlier made 25-27 exact (8 before); 120 ms let the carrier in.
 ONSET_LEAD_S = 0.060
 MAX_GAP_S = 0.140               # pause kept before the next clip of a composed sentence
@@ -139,7 +142,8 @@ def release_end(audio, end: int, hi: int | None = None, start: int = 0) -> int:
     RELEASE_MAX_S; never before `end` + END_TAIL_S, never past `hi`."""
     hi = len(audio) if hi is None else min(hi, len(audio))
     win = round(RELEASE_WINDOW_S * SAMPLE_RATE)
-    loud = max((_energy(audio, p, win) for p in range(max(0, start), max(start + 1, end - win + 1), win)), default=0.0)
+    starts = range(max(0, start), max(start + 1, end - win + 1), win)
+    loud = max((_energy(audio, p, win) for p in starts), default=0.0)
     floor = loud * 10 ** (RELEASE_FLOOR_DB / 10)          # energy ratio
     minimum = min(hi, end + round(END_TAIL_S * SAMPLE_RATE))
     limit = min(hi, end + round(RELEASE_MAX_S * SAMPLE_RATE))
@@ -180,8 +184,10 @@ def _soft_limit(x: float, cap: float) -> float:
 
 def normalise(audio, target_rms_dbfs: float = TARGET_RMS_DBFS,
               peak_cap_dbfs: float = PEAK_CAP_DBFS - OPUS_HEADROOM_DB):
-    """Same speech level for every clip. User 29/11: the few peaks above the cap are softly limited instead
-    of lowering the whole clip (a plosive digit - "tre", "sei" of a lap time - came out 4 dB quieter than
+    """Same speech level for every clip. User 29/11: the few peaks above the cap are softly
+    limited instead
+    of lowering the whole clip (a plosive digit - "tre", "sei" of a lap time - came out 4 dB
+    quieter than
     the rest of the time); the cap keeps room for Opus's decoding overshoot."""
     rms = speech_rms(audio)
     if rms <= 0:

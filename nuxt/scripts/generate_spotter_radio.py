@@ -68,7 +68,8 @@ def main() -> None:
     parser.add_argument("--only", default="")
     parser.add_argument("--convert-wav", action="store_true")
     # Iniziativa 29/11 (user): every voice speaks the spotter; English voices read "clipsEn".
-    parser.add_argument("--voice", default=VOICE, help="if_sara | im_nicola | af_heart | am_michael | all")
+    parser.add_argument("--voice", default=VOICE,
+                        help="if_sara | im_nicola | af_heart | am_michael | all")
     args = parser.parse_args()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if args.convert_wav:

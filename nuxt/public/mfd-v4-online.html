@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 f5cf765564306205f544bb16a8073317d56e6d8c52b2ac76865ea312313e329b -->
+<!-- Generated V4 online; SHA256 2594cdde6f9a52af79e3dca28932ec46c4be1bac54520e48e236a5f3fd366a7e -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -1229,10 +1229,13 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
         tyreSet: plan.tyreSet, fl: plan.pressures?.FL, fr: plan.pressures?.FR,
         rl: plan.pressures?.RL, rr: plan.pressures?.RR, brakes: plan.brakes,
         brakeFront: plan.brakeFront, brakeRear: plan.brakeRear, brakeFrontNow: null, brakeRearNow: null,
-        driverIdx: null, driverEntryIndex: plan.driverId ?? null, susp: plan.repairSuspension, body: plan.repairBodywork };
+        driverIdx: null, driverEntryIndex: plan.driverId ?? null, susp: plan.repairSuspension, body: plan.repairBodywork,
+        findNewSet: plan.findNewSet === true };
+      globalThis.v4NewSet = null;
       await apply(intent);
       if (plan.operation !== 'preset' && typeof v4FinalObservation !== 'undefined') {
         observed = v4FinalObservation || {};
+        if (globalThis.v4NewSet) observed = { ...observed, newSetSearch: { value: globalThis.v4NewSet, source: 'visual' } };
         if (!globalThis.v4VerificationReached || LIM_TOCCATO || PROBLEMI.length)
           failure = lastError || 'Applicazione interrotta prima della verifica completa.';
         return;
@@ -1350,7 +1353,7 @@ function validatePlan(p) {
         ok: false,
         reason
     });
-    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy'].includes(k))) return bad('Payload V4 non valido.');
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy', 'findNewSet'].includes(k))) return bad('Payload V4 non valido.');
     if (p.version !== 1 || typeof p.contextId !== 'string' || !/^[a-f0-9]{64}$/.test(p.contextId) || !integer(p.stepMs,60,300)) return bad('Contesto V4 non valido.');
     if (p.operation === 'preset') {
         if (Object.keys(p).length !== 5 || p.pitStrategy == null) return bad('Preset V4 non valido.');
@@ -1386,6 +1389,10 @@ function validatePlan(p) {
         brakeFront: p.brakeFront,
         brakeRear: p.brakeRear
     });
+    // User 01/12 evening: Box (local stop only, never a Pitwall order) asks the runner to confirm the set is NEW
+    // (white dot on the MFD) and to try the next ones, at most 8.
+    if (p.findNewSet != null && (p.findNewSet !== true || !p.changeTyres || p.compound !== 'dry')) return bad('Ricerca set nuovo non valida.');
+    if (p.findNewSet === true) plan.findNewSet = true;
     if (p.changeTyres) Object.assign(plan, {
         compound: p.compound,
         pressures: {

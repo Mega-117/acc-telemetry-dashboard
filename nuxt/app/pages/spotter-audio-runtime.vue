@@ -11,7 +11,8 @@ import { usePublicPath } from '~/composables/usePublicPath'
 import { ADAPTIVE_COACH_AVAILABLE, useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
 import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBridge'
-import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimePrefetchTenths, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
+import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
+import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
 import { composeWav } from '~/services/audio/wavConcat'
 import {
   createVoicePlaybackQueue,
@@ -333,20 +334,7 @@ function tickTrackVoiceReferences() {
   }
 }
 
-// Prova 01/12: the lap times around the last one, prepared one at a time for the next laps (a valid lap is
-// the common case). A newer lap stops the older preparation; a busy service is left alone.
-const LAP_TIME_SENTENCE_SPEED = 1.15
-let lapPrefetchGeneration = 0
-async function prefetchLapTimeSentences(tenths: number, voice: string, language: 'it' | 'en', synthesize: SynthesizeSentence) {
-  const generation = ++lapPrefetchGeneration
-  for (const near of lapTimePrefetchTenths(tenths)) {
-    if (generation !== lapPrefetchGeneration || !canRunSpotterAudio.value) return
-    const text = lapTimeSentenceText(near, true, language)
-    if (!text) continue
-    const answer = await synthesize({ text, voice, speed: LAP_TIME_SENTENCE_SPEED }).catch(() => null)
-    if (answer?.error === 'busy') return
-  }
-}
+const prefetchLapTimeSentences = createLapTimePrefetcher(() => canRunSpotterAudio.value)
 
 function announceLapTime(id: string, timeMs: number, valid: boolean) {
   // PIP-716: one decision per completed lap, whatever it is, so the main process can tell a voice
@@ -379,16 +367,10 @@ function announceLapTime(id: string, timeMs: number, valid: boolean) {
       })
       // After the line's own synthesis (~2 s), so the spotter keeps its second slot meanwhile.
       if (tenths !== null) setTimeout(() => void prefetchLapTimeSentences(tenths, voice, language, synthesize), 3000)
-      if (whole.kind === 'whole') {
-        const url = URL.createObjectURL(whole.blob)
-        setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
-        return [url]
-      }
+      if (whole.kind === 'whole') return [temporaryAudioUrl(whole.blob)]
     }
     // user 01/12 evening: 0.3 s of silence at both ends, as the spotter calls
-    const url = URL.createObjectURL(await composeWav(paths.map(path => getPublicPath(path)), fetch, 300))
-    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
-    return [url]
+    return [temporaryAudioUrl(await composeWav(paths.map(path => getPublicPath(path)), fetch, 300))]
   })
 }
 

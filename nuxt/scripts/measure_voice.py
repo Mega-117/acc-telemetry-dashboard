@@ -7,7 +7,8 @@ the pieces joined as the app joins them (spotterSentenceAudio.ts) and a whole ge
 Per sentence:
   wer        words misheard by faster-whisper (small), numbers spelled out like the catalogue
   utmos      UTMOSv2 naturalness (1-5). Trained on English TTS: only a relative A/B measure here
-  pitch_st   largest pitch jump between two words (semitones; voiced 80 ms each side of the boundary)
+  pitch_st   largest pitch jump between two words
+             (semitones; voiced 80 ms each side of the boundary)
   pause_ms   longest silence between two words (whisper word timestamps)
   level_db   loudness spread between words (max - min of per-word RMS, dB)
 
@@ -34,7 +35,9 @@ JOIN = {"threshold_db": -42, "keep_ms": 25, "join_ms": 40, "clause_ms": 160}
 
 
 def load(path: str | Path) -> np.ndarray:
-    data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+    command = ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1",
+               "-ar", str(SR), "pipe:1"]
+    data = subprocess.run(command,
                           capture_output=True, check=True).stdout
     return np.frombuffer(data, dtype=np.float32).copy()
 
@@ -59,7 +62,8 @@ def join_like_app(pieces: list[np.ndarray], clause: list[bool]) -> np.ndarray:
         a, b = speech_bounds(p)
         parts.append(p[max(0, a - keep):min(len(p), b + keep)])
         if i < len(pieces) - 1:
-            parts.append(np.zeros(SR * (JOIN["clause_ms"] if clause[i] else JOIN["join_ms"]) // 1000, dtype=np.float32))
+            gap_ms = JOIN["clause_ms"] if clause[i] else JOIN["join_ms"]
+            parts.append(np.zeros(SR * gap_ms // 1000, dtype=np.float32))
     return np.concatenate(parts)
 
 
@@ -95,7 +99,8 @@ class Meter:
         out = {"heard": heard.strip(), "wer": round(wer(words_of(text), words_of(heard)), 3)}
         gaps = [max(0.0, b.start - a.end) for a, b in zip(words, words[1:])]
         out["pause_ms"] = round(1000 * max(gaps, default=0.0))
-        pitch = parselmouth.Sound(audio.astype(np.float64), SR).to_pitch(time_step=0.01, pitch_floor=75, pitch_ceiling=500)
+        sound = parselmouth.Sound(audio.astype(np.float64), SR)
+        pitch = sound.to_pitch(time_step=0.01, pitch_floor=75, pitch_ceiling=500)
         times, f0 = pitch.xs(), pitch.selected_array["frequency"]
 
         def median_f0(t0: float, t1: float):
@@ -107,7 +112,8 @@ class Meter:
             if left and right:
                 jumps.append(abs(12 * math.log2(right / left)))
         out["pitch_st"] = round(max(jumps, default=0.0), 2)
-        # Loudness of each word from its loudest 10 ms windows (whisper's edges may include silence), then the
+        # Loudness of each word from its loudest 10 ms windows (whisper's edges may include
+        # silence), then the
         # spread between the 10th and 90th percentile word.
         levels = []
         win = SR // 100
@@ -115,24 +121,33 @@ class Meter:
             seg = audio[int(w.start * SR):int(w.end * SR)]
             frames = [seg[i:i + win] for i in range(0, len(seg) - win + 1, win)]
             if len(frames) >= 3:
-                rms = sorted(math.sqrt(float(np.mean(f * f))) for f in frames)[-max(1, len(frames) // 2):]
+                rms = sorted(math.sqrt(float(np.mean(f * f))) for f in frames)
+                rms = rms[-max(1, len(frames) // 2):]
                 levels.append(20 * math.log10(max(1e-6, float(np.mean(rms)))))
-        out["level_db"] = round(float(np.percentile(levels, 90) - np.percentile(levels, 10)), 1) if len(levels) > 1 else 0.0
+        spread = 0.0
+        if len(levels) > 1:
+            spread = float(np.percentile(levels, 90) - np.percentile(levels, 10))
+        out["level_db"] = round(spread, 1)
         if self.utmos is not None:
             import tempfile
             import soundfile as sf
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "x.wav"
                 sf.write(path, audio, SR)
-                out["utmos"] = round(float(self.utmos.predict(input_path=str(path), device="cpu", verbose=False)), 3)
+                score = self.utmos.predict(input_path=str(path), device="cpu", verbose=False)
+                out["utmos"] = round(float(score), 3)
         return out
 
 
 def summary(rows: list[dict]) -> dict:
     def stat(key):
         values = [r[key] for r in rows if key in r]
-        return {"mean": round(float(np.mean(values)), 3), "p95": round(float(np.percentile(values, 95)), 3)} if values else None
-    return {k: stat(k) for k in ("wer", "utmos", "pitch_st", "pause_ms", "level_db")} | {"n": len(rows)}
+        if not values:
+            return None
+        return {"mean": round(float(np.mean(values)), 3),
+                "p95": round(float(np.percentile(values, 95)), 3)}
+    keys = ("wer", "utmos", "pitch_st", "pause_ms", "level_db")
+    return {k: stat(k) for k in keys} | {"n": len(rows)}
 
 
 def main(argv=None) -> int:
@@ -140,7 +155,8 @@ def main(argv=None) -> int:
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-utmos", action="store_true")
-    ap.add_argument("--save-audio", default=None, help="folder: write each measured sentence as WAV")
+    ap.add_argument("--save-audio", default=None,
+                    help="folder: write each measured sentence as WAV")
     args = ap.parse_args(argv)
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     meter = Meter(utmos=not args.no_utmos)
@@ -149,12 +165,14 @@ def main(argv=None) -> int:
         if "wav" in item:
             audio = load(item["wav"])
         else:
-            audio = join_like_app([load(p) for p in item["pieces"]], item.get("clause") or [False] * len(item["pieces"]))
+            clause = item.get("clause") or [False] * len(item["pieces"])
+            audio = join_like_app([load(p) for p in item["pieces"]], clause)
         if args.save_audio:
             import soundfile as sf
             Path(args.save_audio).mkdir(parents=True, exist_ok=True)
             sf.write(Path(args.save_audio) / f"{item['id']}.wav", audio, SR)
-        row = {"id": item["id"], "text": item["text"], **meter.measure(audio, item["text"], item.get("lang", "it"))}
+        measured = meter.measure(audio, item["text"], item.get("lang", "it"))
+        row = {"id": item["id"], "text": item["text"], **measured}
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False), flush=True)
     report = {"summary": summary(rows), "rows": rows}

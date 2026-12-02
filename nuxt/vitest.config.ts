@@ -422,6 +422,7 @@ export default defineConfig({
         'app/services/audio/voicePlaybackQueue.ts',
         'app/services/audio/wavConcat.ts',
         'app/services/spotter/spotterSentenceAudio.ts',
+      'app/services/spotter/lapTimePrefetch.ts',
         'app/services/spotter/spotterWholeSentence.ts',
         'app/services/overlay/lapTimeAnnouncer.ts',
         'app/services/monitoring/voiceRuntimeDiagnostics.ts',

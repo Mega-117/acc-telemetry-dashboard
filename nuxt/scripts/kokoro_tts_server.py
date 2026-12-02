@@ -194,14 +194,17 @@ class KokoroOnnxRuntime:
         if not ONNX_VOICES_PATH.exists():
             raise RuntimeError(f"Kokoro ONNX voices not found: {ONNX_VOICES_PATH}")
 
-        # Iniziativa 29/11 (Codex): the spotter now asks for whole sentences while ACC runs; ONNX's default
-        # uses every core and could steal frames from the game. A small fixed pool: ~0.5 s per sentence on
+        # Iniziativa 29/11 (Codex): the spotter now asks for whole sentences while ACC runs;
+        # ONNX's default
+        # uses every core and could steal frames from the game. A small fixed pool:
+        # ~0.5 s per sentence on
         # an i7 with 2 threads; ACC_KOKORO_THREADS overrides it.
         import onnxruntime as rt
         options = rt.SessionOptions()
         options.intra_op_num_threads = max(1, int(os.environ.get("ACC_KOKORO_THREADS", "2")))
         options.inter_op_num_threads = 1
-        session = rt.InferenceSession(str(ONNX_MODEL_PATH), sess_options=options, providers=["CPUExecutionProvider"])
+        session = rt.InferenceSession(str(ONNX_MODEL_PATH), sess_options=options,
+                                      providers=["CPUExecutionProvider"])
         self.model = self.Kokoro.from_session(session, str(ONNX_VOICES_PATH))
         return self.model
 
