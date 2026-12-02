@@ -10,15 +10,16 @@ describe('box timeline', () => {
     expect(stopBounds(t, [36, 63], 0)).toEqual([30, 58])
     expect(moveStop(t, [36, 63], 0, 70)).toEqual([58, 63])
     expect(moveStop(t, [36, 63], 0, 10)).toEqual([30, 63])
-    expect(stopBounds({ ...t, tankL: 60 }, [36, 63], 0)[1]).toBe(38)       // (60 - 2) / 1.5 = 38.6
+    // Codex review 02/12: a lap less than the tank allows - the start litres carry the lap of margin
+    expect(stopBounds({ ...t, tankL: 60 }, [36, 63], 0)[1]).toBe(37)       // (60 - 2) / 1.5 - 1.6 = 37.1
   })
   it('two stops one lap apart: the second can come right after the first, never closer', () => {
     expect(moveStop(t, [36, 63], 1, 37)).toEqual([36, 38])                  // 36 + 1.6 -> 38 (whole minutes)
     expect(moveStop(t, [36, 63], 1, 200)).toEqual([36, 88])                 // a lap before the flag
   })
   it('a stint never longer than one tank', () => {
-    const small = { ...t, tankL: 60 }                                        // 40 min a tank
-    expect(stopBounds(small, [30, 55], 1)).toEqual([50, 70])                 // the last stint reaches the flag; no stint over a tank
+    const small = { ...t, tankL: 60 }                                        // 40 min a tank, one lap of it is margin
+    expect(stopBounds(small, [30, 55], 1)).toEqual([52, 68])                 // the last stint reaches the flag; no stint over a tank
     expect(stopBounds({ ...t, tankL: 40 }, [30, 55], 1)).toEqual([55, 55])   // no valid minute: the stop stays where it is
   })
   it('ticks keep a minimum gap: close stops change only their minutes', () => {
@@ -45,4 +46,13 @@ it('end-of-day review 01/12: the start litres reach the stop minute plus one lap
   const t = { raceMin: 60, windowMin: null, stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
   expect(startFuelForStop(t, 30)).toBe(Math.ceil(2 + (30 + 1.6) * 1.5))
   expect(startFuelForStop({ ...t, lapMin: null }, 30)).toBe(47)
+})
+
+it('Codex review 02/12: at the tank limit the furthest first stop still gets its lap of margin in the litres', async () => {
+  const { startFuelForStop } = await import('~/services/overlay/tyreEngineerViewModel')
+  const small = { ...t, tankL: 60 }
+  const last = stopBounds(small, [36, 63], 0)[1]
+  const litres = Math.ceil(small.formationL + (last + small.lapMin) * small.fuelPerMinL)
+  expect(litres).toBeLessThanOrEqual(60)                                   // no litre cut by the tank
+  expect(startFuelForStop(small, last)).toBe(litres)
 })

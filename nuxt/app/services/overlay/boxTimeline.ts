@@ -14,12 +14,14 @@ export const lapMinutes = (t: EngineerTimeline) => (t.lapMin && t.lapMin > 0 ? t
  */
 export function stopBounds(t: EngineerTimeline, stops: number[], index: number): [number, number] {
   const lap = lapMinutes(t)
-  const tankMin = t.tankL ? t.tankL / t.fuelPerMinL : Number.POSITIVE_INFINITY
+  // Codex review 02/12: a stint's litres carry one lap of margin (Sara lets the stop come a lap after its minute),
+  // so a tank lasts one lap less than its litres - at the tank limit the margin must not be cut by the cap.
+  const tankMin = t.tankL ? t.tankL / t.fuelPerMinL - lap : Number.POSITIVE_INFINITY
   let lo = index > 0 ? stops[index - 1]! + lap : 1
   let hi = index < stops.length - 1 ? stops[index + 1]! - lap : t.raceMin - lap
   if (index === 0) {
     if (t.windowMin) { lo = Math.max(lo, t.windowMin[0]); hi = Math.min(hi, t.windowMin[1] - lap) }
-    if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL)
+    if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL - lap)
   } else {
     hi = Math.min(hi, stops[index - 1]! + tankMin)
   }
