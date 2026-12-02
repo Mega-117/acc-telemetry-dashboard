@@ -486,3 +486,16 @@ it('Codex review 02/12: a required refuel with the litres unknown says so and le
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
   expect(w.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(true)
 })
+
+it('Codex round 2 02/12: tyres to change and a required refuel with unknown litres - no Imposta (the whole order would be refused)', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [26, 26, 26, 26], source: 'memory' } } })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
+    fuelMandatory: true, repairAvailable: false, stopOnly: false, pressures: null, fuelAddL: null, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(w.text()).toContain('metti i litri nell')
+  expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
+})

@@ -473,8 +473,8 @@ async function declineStop() {
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
-        <!-- (no dead button: with nothing Box can write, only Rifiuta stays) -->
-        <button v-if="!(fuelUnknownMandatory && nothingToDo)" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
+        <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
+        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>
