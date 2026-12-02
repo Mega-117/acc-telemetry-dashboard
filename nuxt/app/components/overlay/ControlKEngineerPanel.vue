@@ -301,6 +301,8 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
+// Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
+const fuelUnknownMandatory = computed(() => !!stop.value?.fuelMandatory && stop.value.fuelAddL == null)
 const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_MIN_PSI))
 
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
@@ -463,6 +465,7 @@ async function declineStop() {
         </button>
       </div>
       <p v-if="stop.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered[k] && keep[k])" class="box__meta">Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).</p>
+      <p v-if="fuelUnknownMandatory" class="box__meta">Benzina obbligatoria, consumo non ancora misurato: metti i litri nell'MFD a mano.</p>
       <p v-if="keep.tyres && boxStop?.cold" class="box__meta box__psi-line">
         Pressioni {{ boxStop.cold.map(psiText).join(' · ') }}<template v-if="stopAtMinimum"> - al minimo dell'MFD: più alte dell'obiettivo a caldo</template>
       </p>
@@ -470,7 +473,8 @@ async function declineStop() {
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
-        <button type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
+        <!-- (no dead button: with nothing Box can write, only Rifiuta stays) -->
+        <button v-if="!(fuelUnknownMandatory && nothingToDo)" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>
