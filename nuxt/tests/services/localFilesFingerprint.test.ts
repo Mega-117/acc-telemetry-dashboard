@@ -29,6 +29,15 @@ describe('localFilesFingerprint (owner 03/12: Dati re-read every session every 1
     const refresh = page.slice(page.indexOf('async function refreshLocal'))
     expect(refresh.indexOf('localFilesFingerprint(')).toBeGreaterThan(0)
     expect(refresh.indexOf('localFilesFingerprint(')).toBeLessThan(refresh.indexOf('loader.loadFromLocalFiles('))
-    expect(refresh).toContain('print === lastLocalPrint) return')
+    expect(refresh).toContain('print === lastLocalPrint && skippedPolls < FULL_RELOAD_EVERY_POLLS - 1')
+  })
+
+  it('Codex 03/12: a full reload at least once a minute, and the fingerprint counts as seen only after its reload applied', () => {
+    const page = readFileSync(resolve(__dirname, '../../app/pages/dati.vue'), 'utf8')
+    expect(page).toContain('const FULL_RELOAD_EVERY_POLLS = 6')
+    const refresh = page.slice(page.indexOf('async function refreshLocal'), page.indexOf('watch(stintNumber'))
+    const firstAssign = refresh.indexOf('lastLocalPrint = print')
+    expect(firstAssign).toBeGreaterThan(refresh.indexOf('loader.loadFromLocalFiles('))
+    expect(refresh).toContain('if (result) lastLocalPrint = print')
   })
 })

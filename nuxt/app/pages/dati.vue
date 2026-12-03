@@ -213,24 +213,27 @@ async function load() {
     if (gateway.error.value) error.value = gateway.error.value
   } catch { if (request === revision) { error.value = t('sessions.loadError'); busy.value = false } }
 }
-// Owner 03/12: reload only when the newest own session files changed (services/telemetry/localFilesFingerprint.ts).
+// Owner 03/12: reload only when the newest own session files changed (services/telemetry/localFilesFingerprint.ts),
+// and in any case once a minute (Codex 03/12: a session imported with an old date, a deletion, a session that
+// settles later). The fingerprint counts as seen only once its reload was applied, so a failed read is retried.
 let lastLocalPrint: string | null = null
+let skippedPolls = 0
+const FULL_RELOAD_EVERY_POLLS = 6
 async function refreshLocal() {
   if (refreshing || busy.value || !profileUser.value) return
-  if (typeof document !== 'undefined' && document.hidden) return
   refreshing = true
   const request = revision, uid = profileUser.value.uid
   try {
     const api = (window as Window & { electronAPI?: { getRecentSessionFiles?: () => Promise<{ ok?: boolean; files?: LocalFileStamp[] } | null> } }).electronAPI
     const recent = api?.getRecentSessionFiles ? await api.getRecentSessionFiles().catch(() => null) : null
     const print = recent?.ok ? localFilesFingerprint(recent.files) : null
-    if (print !== null && print === lastLocalPrint) return
+    if (print !== null && print === lastLocalPrint && skippedPolls < FULL_RELOAD_EVERY_POLLS - 1) { skippedPolls += 1; return }
+    skippedPolls = 0
     const local = await loader.loadFromLocalFiles(uid)
-    lastLocalPrint = print
     if (request !== revision || uid !== profileUser.value?.uid) return
     const previousLatest = latest.value?.sessionId
     sessions.value = sorted(mergeSessionsDeterministic(local, sessions.value, { localWins: true, includeSyncedLocal: true }))
-    if (latest.value && previousLatest !== latest.value.sessionId) { await selectSession(latest.value.sessionId); return }
+    if (latest.value && previousLatest !== latest.value.sessionId) { await selectSession(latest.value.sessionId); lastLocalPrint = print; return }
     // Poll only the selected local file; historical cloud data is immutable here.
     if (local.some(s => s.sessionId === sessionId.value)) {
       // Watching the last lap: a new lap takes over, like the live ACC Drive panel.
@@ -244,7 +247,8 @@ async function refreshLocal() {
       if (onLast && stintNumber.value === watched.stint && lapNumber.value === watched.lap) { stintNumber.value = stints.value.at(-1)?.stint_number ?? 0; lapNumber.value = stints.value.at(-1)?.laps.at(-1)?.lap_number ?? 0 }
       reconcileSelection(); saveSelection()
       updatedAt.value = new Date().toLocaleTimeString(intlLocale.value)
-    }
+      if (result) lastLocalPrint = print
+    } else lastLocalPrint = print
   } catch { if (request === revision) error.value = t('data.errors.refresh') }
   finally { refreshing = false }
 }
