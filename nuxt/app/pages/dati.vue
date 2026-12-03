@@ -13,6 +13,7 @@ import { lapCountLabel, sessionKindLabel } from '~/services/session-detail/sessi
 import { brakeColor, pressureColor, tyreColor, type BrakePad } from '~/utils/temperatureColor'
 import type { FullSession, SectorTelemetry, SessionDocument } from '~/types/telemetry'
 import { useI18n, type TranslationKey } from '~/i18n'
+import { localFilesFingerprint, type LocalFileStamp } from '~/services/telemetry/localFilesFingerprint'
 
 definePageMeta({ layout: 'dashboard' })
 const { t, intlLocale } = useI18n()
@@ -212,12 +213,20 @@ async function load() {
     if (gateway.error.value) error.value = gateway.error.value
   } catch { if (request === revision) { error.value = t('sessions.loadError'); busy.value = false } }
 }
+// Owner 03/12: reload only when the newest own session files changed (services/telemetry/localFilesFingerprint.ts).
+let lastLocalPrint: string | null = null
 async function refreshLocal() {
   if (refreshing || busy.value || !profileUser.value) return
+  if (typeof document !== 'undefined' && document.hidden) return
   refreshing = true
   const request = revision, uid = profileUser.value.uid
   try {
+    const api = (window as Window & { electronAPI?: { getRecentSessionFiles?: () => Promise<{ ok?: boolean; files?: LocalFileStamp[] } | null> } }).electronAPI
+    const recent = api?.getRecentSessionFiles ? await api.getRecentSessionFiles().catch(() => null) : null
+    const print = recent?.ok ? localFilesFingerprint(recent.files) : null
+    if (print !== null && print === lastLocalPrint) return
     const local = await loader.loadFromLocalFiles(uid)
+    lastLocalPrint = print
     if (request !== revision || uid !== profileUser.value?.uid) return
     const previousLatest = latest.value?.sessionId
     sessions.value = sorted(mergeSessionsDeterministic(local, sessions.value, { localWins: true, includeSyncedLocal: true }))

@@ -90,6 +90,8 @@ export default defineConfig({
         'app/composables/useCompareTargets.ts',
         // PIP-636: bordi della pista dal sito.
         'app/services/telemetry/trackEdges.ts',
+        // Owner 03/12 (performance): the Dati page reloads only when the newest own files changed.
+        'app/services/telemetry/localFilesFingerprint.ts',
         // PIP-637: percorso della vista pilota.
         'app/utils/pilotTrail.ts',
         // PIP-632: tracce d'uso delle funzioni nuove.
