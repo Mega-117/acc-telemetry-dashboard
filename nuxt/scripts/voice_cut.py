@@ -46,10 +46,11 @@ TARGET_RMS_DBFS = -16.0          # speech level of every clip
 PEAK_CAP_DBFS = -1.0
 FADE_IN_S = 0.006
 FADE_OUT_S = 0.005
-# User 02/12: fragment ends sounded cut (190 of 2,376 Sara clips at full voice in their last 40 ms). Kokoro makes no
-# pause between a fragment and the carrier word after it (measured: no punctuation helps), so the voice is still on
-# where the fragment must end: it dies away over FRAGMENT_FADE_OUT_S instead of stopping in 5 ms. Every clip also
-# gets EDGE_PAD_S of silence at both ends ("lo spazio di 8 ms all'inizio e alla fine").
+# User 02/12: fragment ends sounded cut (190 of 2,376 Sara clips at full voice in their
+# last 40 ms). Kokoro makes no pause between a fragment and the carrier word after it
+# (measured: no punctuation helps), so the voice is still on where the fragment must end:
+# it dies away over FRAGMENT_FADE_OUT_S instead of stopping in 5 ms. Every clip also gets
+# EDGE_PAD_S of silence at both ends ("lo spazio di 8 ms all'inizio e alla fine").
 FRAGMENT_FADE_OUT_S = 0.040
 EDGE_PAD_S = 0.010
 SEARCH_S = 0.030                 # cut moved to the quietest point within +-30 ms
@@ -257,9 +258,10 @@ def clip_span(words: list[Word], lead: int, own: int, *, ends_sentence: bool,
     # The cut may reach back into the carrier word before, up to its middle (never its first half).
     lo = (words[lead - 1].start + words[lead - 1].end) // 2 if lead > 0 else 0
     start = max(lo, start - round(ONSET_LEAD_S * SAMPLE_RATE))
-    # User 02/12: Kokoro's boundary of the carrier word after the clip sits after its real onset (as at the start,
-    # ONSET_LEAD_S): the cut at that boundary carried the 'd' of "dodici" (the voice rose again in the last 10 ms
-    # of "sedici", "gara di"). The clip ends that much earlier, never inside its own last word.
+    # User 02/12: Kokoro's boundary of the carrier word after the clip sits after its real
+    # onset (as at the start, ONSET_LEAD_S): the cut at that boundary carried the 'd' of
+    # "dodici" (the voice rose again in the last 10 ms of "sedici", "gara di"). The clip
+    # ends that much earlier, never inside its own last word.
     hi = max(end, following - round(ONSET_LEAD_S * SAMPLE_RATE)) if following is not None else total
     if ends_sentence or following is None:
         # The release itself is measured on the audio (release_end) by the caller that has it.
@@ -346,7 +348,8 @@ class Synthesizer:
         phonemes, _tokens = pipeline.g2p(text)
         return len([w for w in str(phonemes or '').split(' ') if w])
 
-    def clip(self, text: str, voice: str, speed: float, *, lead: str = '', tail: str = '', pad_s: float = 0.0) -> bytes:
+    def clip(self, text: str, voice: str, speed: float, *, lead: str = '', tail: str = '',
+             pad_s: float = 0.0) -> bytes:
         """The WAV of `text` spoken inside `lead text tail`, cut, levelled and faded."""
         lead_words = self.count_words(lead, voice) if lead.strip() else 0
         own_words = self.count_words(text, voice)
@@ -364,11 +367,14 @@ class Synthesizer:
         ends_sentence = not tail.strip()
         start, end, lo, hi = clip_span(words, lead_words, own_words,
                                        ends_sentence=ends_sentence, total=len(audio))
-        # User 02/12: a fragment, too, keeps its voice until it dies away (within the pause before the next
-        # carrier word), never a fixed point that can fall inside the last syllable.
+        # User 02/12: a fragment, too, keeps its voice until it dies away (within the pause
+        # before the next carrier word), never a fixed point inside the last syllable.
         last_end = words[lead_words + own_words - 1].end
         end = release_end(audio, last_end, hi, start)
-        if not ends_sentence:          # (Codex 02/12: a fragment keeps at most the old 140 ms after its word)
-            end = min(end, max(last_end + 1, min(hi, last_end + round(MAX_GAP_S * SAMPLE_RATE))))
+        if not ends_sentence:
+            # Codex 02/12: a fragment keeps at most the old 140 ms after its word
+            gap_end = last_end + round(MAX_GAP_S * SAMPLE_RATE)
+            end = min(end, max(last_end + 1, min(hi, gap_end)))
+        fade = FADE_OUT_S if ends_sentence else FRAGMENT_FADE_OUT_S
         return wav_bytes(finish(cut(audio, start, end, lo=lo, hi=hi),
-                                fade_out_s=FADE_OUT_S if ends_sentence else FRAGMENT_FADE_OUT_S, pad_s=pad_s))
+                                fade_out_s=fade, pad_s=pad_s))
