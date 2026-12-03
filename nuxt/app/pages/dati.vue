@@ -233,7 +233,12 @@ async function refreshLocal() {
     if (request !== revision || uid !== profileUser.value?.uid) return
     const previousLatest = latest.value?.sessionId
     sessions.value = sorted(mergeSessionsDeterministic(local, sessions.value, { localWins: true, includeSyncedLocal: true }))
-    if (latest.value && previousLatest !== latest.value.sessionId) { await selectSession(latest.value.sessionId); lastLocalPrint = print; return }
+    if (latest.value && previousLatest !== latest.value.sessionId) {
+      await selectSession(latest.value.sessionId)
+      // Astra 03/12: seen only if the new session really loaded; otherwise the next poll retries it.
+      lastLocalPrint = request === revision && full.value ? print : null
+      return
+    }
     // Poll only the selected local file; historical cloud data is immutable here.
     if (local.some(s => s.sessionId === sessionId.value)) {
       // Watching the last lap: a new lap takes over, like the live ACC Drive panel.
@@ -241,13 +246,15 @@ async function refreshLocal() {
       const watched = { stint: stintNumber.value, lap: lapNumber.value }
       const result = await gateway.getSessionDetail(sessionId.value, uid, { warmupSessions: false })
       if (request !== revision || uid !== profileUser.value?.uid) return
+      // Astra 03/12: a failed read keeps the lap on screen and is retried at the next poll (never a blank minute).
+      if (!result) { lastLocalPrint = null; return }
       full.value = result
       runDataCheck(sessionId.value, result)
       // Only if the pilot did not pick another lap while the file was loading.
       if (onLast && stintNumber.value === watched.stint && lapNumber.value === watched.lap) { stintNumber.value = stints.value.at(-1)?.stint_number ?? 0; lapNumber.value = stints.value.at(-1)?.laps.at(-1)?.lap_number ?? 0 }
       reconcileSelection(); saveSelection()
       updatedAt.value = new Date().toLocaleTimeString(intlLocale.value)
-      if (result) lastLocalPrint = print
+      lastLocalPrint = print
     } else lastLocalPrint = print
   } catch { if (request === revision) error.value = t('data.errors.refresh') }
   finally { refreshing = false }
