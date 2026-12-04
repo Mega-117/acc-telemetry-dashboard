@@ -179,3 +179,15 @@ describe('fuel split line (user 01/12 evening)', () => {
     expect(fuelSplitText(null)).toBeNull()
   })
 })
+
+
+describe('owner 04/12: stop already set up', () => {
+  it('reads stop_set and the stop the game accepted', () => {
+    const vm = normalizeTyreEngineer({ stop_set: true, box_applied: { kind: 'stop', tyres: true, compound: 'DRY', fuel_l: 3, repair: true } })
+    expect(vm?.stopSet).toBe(true)
+    expect(vm?.applied).toEqual({ tyres: true, compound: 'DRY', fuelL: 3, repair: true })
+    const grid = normalizeTyreEngineer({ box_applied: { kind: 'grid', tyres: true, compound: 'DRY', fuel_l: 28 } })
+    expect(grid?.stopSet).toBe(false)
+    expect(grid?.applied).toBeNull()
+  })
+})

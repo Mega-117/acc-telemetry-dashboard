@@ -499,3 +499,23 @@ it('Codex round 2 02/12: tyres to change and a required refuel with unknown litr
   expect(w.text()).toContain('metti i litri nell')
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
 })
+
+
+it('owner 04/12: once the stop is set up the panel shows "Sosta impostata" read-only, with what the game accepted', async () => {
+  const stop = { id: 's1', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
+    fuelMandatory: true, repairAvailable: true, pressures: null, fuelAddL: 3, repair: true, repairWhy: 'pace',
+    repairLossSPerLap: null, repairS: 19.6, rientra: false, optionalTyreExtraS: null }
+  const applied = { tyres: true, compound: 'DRY', fuelL: 3, repair: true }
+  const set = mount(Panel, { props: { engineer: { stop, stopSet: true, applied, raceStarted: true } as never, api: {} } })
+  await flushPromises()
+  expect(set.text()).toContain('Sosta impostata')
+  expect(set.text()).toContain('Asciutto')
+  expect(set.text()).toContain('+3 L')
+  expect(set.text()).toContain('20 s')
+  expect(set.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
+  expect(set.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(false)
+  const open = mount(Panel, { props: { engineer: { stop, stopSet: false, applied, raceStarted: true } as never, api: {} } })
+  await flushPromises()
+  expect(open.text()).not.toContain('Sosta impostata')
+  expect(open.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(true)
+})

@@ -435,7 +435,17 @@ async function declineStop() {
       <p v-if="blockedReason" class="box__meta">{{ blockedReason }}</p>
     </div>
 
-    <div v-if="stop" class="box__block">
+    <!-- Owner 04/12: once written, the stop is shown read-only - what the game accepted, no buttons (the wheel OK
+         finds nothing to press). A new proposal from Box brings the proposal view back. -->
+    <div v-if="stop && engineer?.stopSet && engineer?.applied" class="box__block" role="status">
+      <p class="box__set"><Check :size="16" aria-hidden="true" />Sosta impostata</p>
+      <div class="box__tiles" aria-label="Cosa fa la sosta">
+        <div class="box__tile on"><b>Gomme</b><span>{{ engineer.applied.tyres ? (engineer.applied.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span></div>
+        <div class="box__tile on"><b><Fuel :size="14" aria-hidden="true" />Benzina</b><span>{{ engineer.applied.fuelL > 0 ? `+${engineer.applied.fuelL} L` : 'No' }}</span></div>
+        <div v-if="engineer.applied.repair" class="box__tile on"><b><Wrench :size="14" aria-hidden="true" />Riparazione</b><span>Sì<template v-if="stop.repairS"> · {{ Math.round(stop.repairS) }} s</template></span></div>
+      </div>
+    </div>
+    <div v-else-if="stop" class="box__block">
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
            (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
       <div class="box__tiles" role="group" aria-label="Cosa fa la sosta">
@@ -496,6 +506,8 @@ async function declineStop() {
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
 .box__quiet { margin: 0; color: var(--box-muted); }
+.box__set { display: flex; align-items: center; gap: 6px; margin: 0; font: italic 700 15px/1 'Racer Display', sans-serif;
+  text-transform: uppercase; color: var(--box-ok); }
 .box__block { display: grid; gap: 6px; }
 .box__label { font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__meta { margin: 0; color: var(--box-muted); font-size: 13px; }

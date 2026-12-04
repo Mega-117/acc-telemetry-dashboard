@@ -103,6 +103,10 @@ export interface TyreEngineerViewModel {
   raceStarted: boolean
   /** User 01/12 evening: when the driver last said "No" to a stop (ms, box_applied declined record): the pop-up stays closed. */
   declinedAtMs?: number | null
+  /** Owner 04/12: the stop proposed now is already written in the game (logger tracker stop_is_set). */
+  stopSet?: boolean
+  /** What the game accepted for the last stop written (box_applied, stop kind): shown read-only once set. */
+  applied?: { tyres: boolean, compound: EngineerCompound | null, fuelL: number, repair: boolean } | null
   /** Review 01/12 late: the race attempt (survives a Suite restart, new with Riavvia): the driver's draft lives with it. */
   raceId?: string | null
   /** Where air/road come from: "gioco" (read now) or the last reading of this race (race menu, UDP down). */
@@ -206,6 +210,11 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
+    stopSet: e.stop_set === true,
+    applied: obj(e.box_applied)?.kind === 'stop'
+      ? { tyres: obj(e.box_applied)!.tyres === true, compound: compound(obj(e.box_applied)!.compound),
+          fuelL: num(obj(e.box_applied)!.fuel_l) ?? 0, repair: obj(e.box_applied)!.repair === true }
+      : null,
     raceId: typeof e.race_id === 'string' ? e.race_id : null,
     weatherSource: typeof obj(e.conditions)?.weather_source === 'string' ? obj(e.conditions)!.weather_source as string : null,
     gridWaiting: obj(e.grid)?.status === 'waiting' ? String(obj(e.grid)?.reason ?? 'waiting') : null,
