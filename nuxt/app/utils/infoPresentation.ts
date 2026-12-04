@@ -6,15 +6,11 @@ export interface InfoOptions {
   showYellowFlag: boolean
   showDelta: boolean
   showStint: boolean
-  showQFuel: boolean
   showFuelLeft: boolean
-  showIncidents: boolean
   showGrip: boolean
-  showPitExitTraffic: boolean
   showOptimal: boolean
   showBest: boolean
   showDamage: boolean
-  showTime: boolean
 }
 
 export interface InfoRow {
@@ -24,7 +20,6 @@ export interface InfoRow {
   tone: 'default' | 'yellow' | 'orange' | 'green' | 'red' | 'purple'
   /** PIP-671 (approved drafts 30/10): a warning row, drawn with the caution band. */
   caution: boolean
-  localTime?: boolean
 }
 
 export interface InfoPresentation {
@@ -52,15 +47,11 @@ export const DEFAULT_INFO_OPTIONS: InfoOptions = {
   showYellowFlag: true,
   showDelta: true,
   showStint: true,
-  showQFuel: false,
   showFuelLeft: false,
-  showIncidents: false,
   showGrip: true,
-  showPitExitTraffic: true,
   showOptimal: false,
   showBest: true,
   showDamage: true,
-  showTime: false,
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -149,14 +140,6 @@ export function evaluateInfoTarget(
 
 const CAUTION_TONES: ReadonlySet<InfoRow['tone']> = new Set(['yellow', 'orange', 'red'])
 
-function fuelTone(value: number | null): InfoRow['tone'] {
-  if (value === null) return 'default'
-  return value < 0 ? 'green' : 'yellow'
-}
-
-function fuelValue(value: number | null): string {
-  return value === null ? '---' : `${value.toFixed(1)}L`
-}
 
 function fuelLeftTone(
   valueMs: number | null | undefined,
@@ -171,14 +154,6 @@ function fuelLeftTone(
   return 'orange'
 }
 
-function trafficValue(value: number | null): { value: string, tone: InfoRow['tone'] } {
-  if (value === null) return { value: '--', tone: 'default' }
-  if (value <= 0) return { value: 'Clear', tone: 'default' }
-  if (value <= 2) return { value: 'Low', tone: 'yellow' }
-  if (value <= 4) return { value: 'Busy', tone: 'orange' }
-  return { value: 'Crowded', tone: 'red' }
-}
-
 export function buildInfoPresentation(
   state: FastOverlayState,
   options: InfoOptions = DEFAULT_INFO_OPTIONS,
@@ -190,20 +165,15 @@ export function buildInfoPresentation(
   const info: FastStateInfo | null = state.info
   const unknownCommonDelta = (hudSourcePolicy(state).explicitDeltaAvailability
     && info?.delta.available !== true) || info?.delta.absent === true
-  const traffic = trafficValue(info?.pitExitTraffic ?? null)
   const rows: Array<Omit<InfoRow, 'caution'>> = []
   if (options.showStint) rows.push({ id: 'stint', label: 'Stint:', value: formatInfoStintDuration(info?.stintTimeLeftMs ?? info?.stintTimeElapsedMs), tone: 'default' })
-  if (options.showQFuel) rows.push({ id: 'q-fuel', label: `${info?.fuelLabel || 'Q-Fuel'}:`, value: fuelValue(info?.fuelNeededL ?? null), tone: fuelTone(info?.fuelNeededL ?? null) })
   if (options.showFuelLeft) rows.push({ id: 'fuel-left', label: 'Fuel Left:', value: formatInfoFuelDuration(info?.fuelLeftTimeMs), tone: fuelLeftTone(info?.fuelLeftTimeMs, info?.fuelLeftReferenceLapMs) })
-  if (options.showIncidents) rows.push({ id: 'incidents', label: 'Incidents:', value: info?.incidents === null || info?.incidents === undefined ? '--' : String(info.incidents), tone: 'default' })
   if (options.showGrip) rows.push({ id: 'grip', label: 'Grip:', value: info?.grip || info?.initialGrip || '--', tone: 'default' })
-  if (options.showPitExitTraffic && state.sessionType === 2) rows.push({ id: 'pit-exit', label: 'Pit Exit:', value: traffic.value, tone: traffic.tone })
   if (options.showOptimal) rows.push({ id: 'optimal', label: 'Optimal:', value: formatInfoLapTime(info?.optimalLapTimeMs), tone: 'default' })
   // Info style A (28/10): a set best lap reads in the session-best purple.
   if (options.showBest) rows.push({ id: 'best', label: 'Best:', value: formatInfoLapTime(info?.bestLapTimeMs), tone: positive(info?.bestLapTimeMs) === null ? 'default' : 'purple' })
   // PIP-671: a car that needs repairs (repair time above zero) is a warning row, as in the draft.
   if (options.showDamage) rows.push({ id: 'damage', label: 'Damage:', value: formatInfoLapTime(info?.damageTimeMs), tone: positive(info?.damageTimeMs) === null ? 'default' : 'yellow' })
-  if (options.showTime) rows.push({ id: 'local-time', label: 'Time:', value: '--:--:--', tone: 'default', localTime: true })
   return {
     yellowFlagActive: options.showYellowFlag && state.flag === 2,
     delta: {
@@ -213,7 +183,8 @@ export function buildInfoPresentation(
       ratio: unknownCommonDelta ? 0 : clamp(info?.delta.ratio ?? 0, 0, 1),
       purple: !unknownCommonDelta && info?.delta.purple === true,
     },
-    // The warning tones (fuel short or running out, pit-exit traffic, damage) are the caution rows.
+    // The warning tones (fuel running out, damage) are the caution rows. Owner 04/12: Q-Fuel, Incidents,
+    // Pit Exit and Time removed; labels are translated by InfoHud (row id), English text stays the fallback.
     rows: rows.map(row => ({ ...row, caution: CAUTION_TONES.has(row.tone) })),
   }
 }
@@ -229,7 +200,7 @@ export function infoDeltaFillStyle(delta: InfoPresentation['delta']): Record<'le
     : { left: '50%', right: 'auto', width }
 }
 
-// Row labels keep their English text; style A shows them without the trailing colon.
+// The English label without the trailing colon (style A); InfoHud shows the translated one by row id.
 export function infoRowLabel(label: string): string {
   return label.replace(/:\s*$/, '')
 }

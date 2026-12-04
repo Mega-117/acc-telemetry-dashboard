@@ -137,15 +137,11 @@ const infoSettings = reactive({
   showYellowFlag: true,
   showDelta: true,
   showStint: true,
-  showQFuel: false,
   showFuelLeft: false,
-  showIncidents: false,
   showGrip: true,
-  showPitExitTraffic: true,
   showOptimal: false,
   showBest: true,
   showDamage: true,
-  showTime: false,
 })
 const standingsSettings = reactive({
   topCars: 3,
@@ -170,21 +166,17 @@ type InfoSettingKey = keyof typeof infoSettings
 const infoOptionDefinitions: Array<{ key: InfoSettingKey, labelKey: TranslationKey }> = [
   { key: 'showYellowFlag', labelKey: 'hud.info.yellowFlag' },
   { key: 'showStint', labelKey: 'hud.info.stintTime' },
-  { key: 'showQFuel', labelKey: 'hud.info.qualifyFuel' },
   { key: 'showFuelLeft', labelKey: 'hud.info.fuelLeft' },
-  { key: 'showIncidents', labelKey: 'hud.info.incidents' },
   { key: 'showDelta', labelKey: 'hud.info.delta' },
   { key: 'showGrip', labelKey: 'hud.info.grip' },
-  { key: 'showPitExitTraffic', labelKey: 'hud.info.pitExitTraffic' },
   { key: 'showOptimal', labelKey: 'hud.info.optimal' },
   { key: 'showBest', labelKey: 'hud.info.best' },
   { key: 'showDamage', labelKey: 'hud.info.damage' },
-  { key: 'showTime', labelKey: 'hud.info.localTime' },
 ]
 const infoSettingGroups: Array<{ id: string, labelKey: TranslationKey, icon: typeof Trophy, keys: InfoSettingKey[] }> = [
-  { id: 'race', labelKey: 'hud.info.groupRace', icon: Trophy, keys: ['showYellowFlag', 'showIncidents', 'showPitExitTraffic'] },
+  { id: 'race', labelKey: 'hud.info.groupRace', icon: Trophy, keys: ['showYellowFlag'] },
   { id: 'performance', labelKey: 'hud.info.groupPerformance', icon: ChartNoAxesCombined, keys: ['showGrip', 'showOptimal', 'showDelta', 'showBest', 'showDamage'] },
-  { id: 'strategy', labelKey: 'hud.info.groupStrategy', icon: Clock3, keys: ['showQFuel', 'showStint', 'showFuelLeft', 'showTime'] },
+  { id: 'strategy', labelKey: 'hud.info.groupStrategy', icon: Clock3, keys: ['showStint', 'showFuelLeft'] },
 ]
 
 type StandingsBooleanSettingKey = Exclude<keyof typeof standingsSettings, 'topCars' | 'carsAhead' | 'carsBehind'>

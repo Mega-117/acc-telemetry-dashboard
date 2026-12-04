@@ -2,15 +2,34 @@
 import HudFixedDigits from '~/components/overlay/HudFixedDigits.vue'
 import HudOverlayBackground from '~/components/overlay/HudOverlayBackground.vue'
 import { infoDeltaFillStyle, infoRowLabel, type InfoPresentation } from '~/utils/infoPresentation'
+import { useI18n } from '~/i18n'
 
-const props = defineProps<{
+defineProps<{
   model: InfoPresentation
-  localTimeValue: string
   backgroundOpacity: number
 }>()
 
+const { t } = useI18n()
+// Owner 04/12: labels and grip values in the UI language (translated at render time, so a language
+// change shows at once even while the HUD keeps the last data on screen).
+const ROW_LABEL_KEYS: Record<string, string> = {
+  'stint': 'overlays.infoHud.rows.stint',
+  'fuel-left': 'overlays.infoHud.rows.fuelLeft',
+  'grip': 'overlays.infoHud.rows.grip',
+  'optimal': 'overlays.infoHud.rows.optimal',
+  'best': 'overlays.infoHud.rows.best',
+  'damage': 'overlays.infoHud.rows.damage',
+}
+const GRIP_VALUES = new Set(['green', 'fast', 'optimum', 'greasy', 'damp', 'wet', 'flooded'])
+
+function rowLabel(row: InfoPresentation['rows'][number]): string {
+  const key = ROW_LABEL_KEYS[row.id]
+  return key ? t(key as never) : infoRowLabel(row.label)
+}
+
 function rowValue(row: InfoPresentation['rows'][number]): string {
-  if (row.localTime) return props.localTimeValue
+  const grip = row.value.toLowerCase()
+  if (row.id === 'grip' && GRIP_VALUES.has(grip)) return t(`data.grip.${grip}` as never)
   return row.value
 }
 </script>
@@ -44,7 +63,7 @@ function rowValue(row: InfoPresentation['rows'][number]): string {
         class="info-row"
         :class="[`info-row--${row.tone}`, { 'info-row--caution': row.caution }]"
       >
-        <dt>{{ infoRowLabel(row.label) }}</dt>
+        <dt>{{ rowLabel(row) }}</dt>
         <dd><HudFixedDigits :value="rowValue(row)" /></dd>
       </div>
     </dl>

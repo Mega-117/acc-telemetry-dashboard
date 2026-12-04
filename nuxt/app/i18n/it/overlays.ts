@@ -9,6 +9,8 @@ export default {
     staleData: 'Dati non aggiornati',
     standingsWaiting: 'In attesa dei dati della sessione',
     trackmapCircleUnsupported: 'Sagoma pista non disponibile: vista circolare',
+      // Owner 04/12: Info rows. Best and Optimal stay as written; Damage becomes "Danni".
+      infoHud: { rows: { stint: 'Stint', fuelLeft: 'Autonomia', grip: 'Grip', optimal: 'Optimal', best: 'Best', damage: 'Danni' } },
     dashboardHud: {
       aria: 'Cruscotto',
       spectatorAria: 'Cruscotto del pilota osservato',

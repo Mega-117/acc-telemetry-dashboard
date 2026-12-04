@@ -115,11 +115,12 @@ it('filters EVO settings and restores ACC controls without writing preferences',
   expect(wrapper!.text()).toContain('Mappa circolare')
   expect(wrapper!.text()).not.toContain('Pit prediction')
   await items[3]!.trigger('click')
-  expect(wrapper!.text()).not.toContain('Traffico uscita box')
+  expect(wrapper!.text()).not.toContain('Traffico uscita box')     // removed for every game (owner 04/12)
   expect(wrapper!.text()).not.toContain('Danni')
   expect(wrapper!.text()).toContain('Tempo stint')
   useGameContext().selectGame('acc'); await flushPromises()
-  expect(wrapper!.text()).toContain('Traffico uscita box')
+  expect(wrapper!.text()).toContain('Danni')
+  expect(wrapper!.text()).not.toContain('Traffico uscita box')
 })
 
 it('shows the settings page in English when the interface is English, keeping overlay ids', async () => {

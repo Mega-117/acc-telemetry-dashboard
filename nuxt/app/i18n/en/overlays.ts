@@ -9,6 +9,7 @@ export default {
     staleData: 'Data not updated',
     standingsWaiting: 'Waiting for session data',
     trackmapCircleUnsupported: 'Track outline not available: circle view',
+      infoHud: { rows: { stint: 'Stint', fuelLeft: 'Fuel Left', grip: 'Grip', optimal: 'Optimal', best: 'Best', damage: 'Damage' } },
     dashboardHud: {
       aria: 'Dashboard',
       spectatorAria: 'Dashboard of the observed driver',

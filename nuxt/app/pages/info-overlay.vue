@@ -4,7 +4,6 @@ import { useHudValuesReport } from '~/services/overlay/hudValuesReport'
 import TelemetryFeatureNotice from '~/components/overlay/TelemetryFeatureNotice.vue'
 import { useHudPresentationMemory } from '~/services/overlay/hudPresentationMemory'
 import OverlayPlacementLock from '~/components/overlay/OverlayPlacementLock.vue'
-import { usePresentationInterval } from '~/composables/usePresentationVisibility'
 import { stableComputed } from '~/services/overlay/stableTelemetry'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -19,7 +18,6 @@ import { useHudOverlayBackground } from '~/composables/useHudOverlayBackground'
 import {
   buildInfoPresentation,
   DEFAULT_INFO_OPTIONS,
-  formatInfoLocalTime,
 } from '~/utils/infoPresentation'
 
 definePageMeta({ layout: 'hud-overlay' })
@@ -32,23 +30,17 @@ const telemetry = useOverlayTelemetrySource(getApi)
 // PIP-710: which lap this window shows and for how long it held retained data (hud.shown).
 useHudShownReport('info', telemetry.fastState)
 const canvasElement = ref<HTMLDivElement | null>(null)
-const clockMs = ref(Date.now())
-const clockActivity = usePresentationInterval(() => { clockMs.value = Date.now() }, 1000)
 let resizeObserver: ResizeObserver | null = null
 
 const options = computed(() => ({
   showYellowFlag: overlay.settings.value?.showYellowFlag ?? DEFAULT_INFO_OPTIONS.showYellowFlag,
   showDelta: overlay.settings.value?.showDelta ?? DEFAULT_INFO_OPTIONS.showDelta,
   showStint: overlay.settings.value?.showStint ?? DEFAULT_INFO_OPTIONS.showStint,
-  showQFuel: overlay.settings.value?.showQFuel ?? DEFAULT_INFO_OPTIONS.showQFuel,
   showFuelLeft: overlay.settings.value?.showFuelLeft ?? DEFAULT_INFO_OPTIONS.showFuelLeft,
-  showIncidents: overlay.settings.value?.showIncidents ?? DEFAULT_INFO_OPTIONS.showIncidents,
   showGrip: overlay.settings.value?.showGrip ?? DEFAULT_INFO_OPTIONS.showGrip,
-  showPitExitTraffic: overlay.settings.value?.showPitExitTraffic ?? DEFAULT_INFO_OPTIONS.showPitExitTraffic,
   showOptimal: overlay.settings.value?.showOptimal ?? DEFAULT_INFO_OPTIONS.showOptimal,
   showBest: overlay.settings.value?.showBest ?? DEFAULT_INFO_OPTIONS.showBest,
   showDamage: overlay.settings.value?.showDamage ?? DEFAULT_INFO_OPTIONS.showDamage,
-  showTime: overlay.settings.value?.showTime ?? DEFAULT_INFO_OPTIONS.showTime,
 }))
 const liveModel = stableComputed(() => buildInfoPresentation(telemetry.fastState.value, options.value))
 const model = useHudPresentationMemory(liveModel, telemetry.fastState)
@@ -62,7 +54,7 @@ useHudValuesReport('info', telemetry.fastState, () => {
   const shown: Record<string, string> = { ...own?.shown }
   if (model.value.delta.visible) shown.delta = model.value.delta.value
   for (const row of model.value.rows) {
-    if (['best', 'optimal', 'incidents', 'stint', 'fuel-left'].includes(row.id)) shown[row.id] = row.value
+    if (['best', 'optimal', 'stint', 'fuel-left'].includes(row.id)) shown[row.id] = row.value
   }
   return {
     inputs: { deltaMs: info?.delta.ms ?? null, deltaAvailable: info?.delta.available ?? null,
@@ -86,7 +78,6 @@ useHudValuesReport('info', telemetry.fastState, () => {
   }
   return { inputs, shown }
 }, spectator.roster.state)
-const localTimeValue = computed(() => formatInfoLocalTime(clockMs.value))
 
 // PIP-704: the delta on screen dropping out for a moment while driving (own car, on track,
 // away from the line where a reset is expected).
@@ -125,7 +116,6 @@ onMounted(async () => {
   overlay.startInteractionSurface()
   await overlay.loadSettings()
   telemetry.startFastStatePolling()
-  clockActivity.start()
   if (typeof ResizeObserver === 'function' && canvasElement.value) {
     resizeObserver = new ResizeObserver(() => { void syncInfoViewport() })
     resizeObserver.observe(canvasElement.value)
@@ -139,7 +129,6 @@ onUnmounted(() => {
   telemetry.stopFastStatePolling()
   overlay.stop()
   resizeObserver?.disconnect()
-  clockActivity.stop()
 })
 </script>
 
@@ -155,7 +144,6 @@ onUnmounted(() => {
     >
       <InfoHud
         :model="model"
-        :local-time-value="localTimeValue"
         :background-opacity="backgroundOpacity"
       />
     </div>

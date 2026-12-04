@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import InfoHud from '~/components/overlay/InfoHud.vue'
 import type { FastOverlayState } from '~/composables/useFastStatePoller'
 import { buildInfoPresentation, DEFAULT_INFO_OPTIONS, type InfoOptions } from '~/utils/infoPresentation'
+import { setLocale } from '~/i18n'
 
 describe('Info overlay window contract', () => {
   it('exposes a draggable Electron app region for HUD placement mode', () => {
@@ -102,15 +103,15 @@ describe('Info overlay window contract', () => {
         optimalLapTimeMs: 103_260, bestLapTimeMs: 103_362, damageTimeMs: 12_400,
       },
     } as unknown as FastOverlayState, Object.fromEntries(Object.keys(DEFAULT_INFO_OPTIONS).map(key => [key, true])) as unknown as InfoOptions)
-    const html = await renderToString(createSSRApp(InfoHud, { model, localTimeValue: '14:32:05', backgroundOpacity: 0.35 }))
+    setLocale('en')
+    const html = await renderToString(createSSRApp(InfoHud, { model, backgroundOpacity: 0.35 }))
 
     const labels = [...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map(match => match[1])
-    expect(labels).toEqual(['Stint', 'Q-Fuel', 'Fuel Left', 'Incidents', 'Grip', 'Pit Exit', 'Optimal', 'Best', 'Damage', 'Time'])
-    expect(html).toContain('info-row--green')
+    // Owner 04/12: Q-Fuel, Incidents, Pit Exit and Time removed.
+    expect(labels).toEqual(['Stint', 'Fuel Left', 'Grip', 'Optimal', 'Best', 'Damage'])
     expect(html).toContain('info-row--purple')
     expect(html).toContain('class="hud-fixed-digits" aria-label="+0.245"')
     expect(html).toContain('class="hud-fixed-digits" aria-label="25:30"')
-    expect(html).toContain('class="hud-fixed-digits" aria-label="14:32:05"')
     expect(html).toContain('>Optimum<')
     expect(html).toContain('style="left:50%;right:auto;width:20%;"')
     expect(html).toContain('--hud-overlay-background-opacity:0.35;')
@@ -119,10 +120,21 @@ describe('Info overlay window contract', () => {
     expect(html).toMatch(/info-row--caution[^>]*>\s*<dt[^>]*>Damage</)
     expect(html).toContain('info-hud--yellow-flag')
 
+    // Owner 04/12: the Italian UI translates labels and grip; Best and Optimal stay as written.
+    setLocale('it')
+    const italian = await renderToString(createSSRApp(InfoHud, { model, backgroundOpacity: 0.35 }))
+    expect([...italian.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map(match => match[1]))
+      .toEqual(['Stint', 'Autonomia', 'Grip', 'Optimal', 'Best', 'Danni'])
+    expect(italian).toContain('>Ottimale<')
+    for (const [grip, shown] of [['Green', 'Verde'], ['Fast', 'Veloce'], ['Greasy', 'Unta'], ['Damp', 'Umida'], ['Wet', 'Bagnata'], ['Flooded', 'Allagata'], ['--', '--']]) {
+      const one = buildInfoPresentation({ info: { delta: { ms: 0, available: true, side: 'zero', ratio: 0, purple: false }, grip } } as unknown as FastOverlayState, { ...DEFAULT_INFO_OPTIONS, showStint: false, showBest: false, showDamage: false })
+      expect(await renderToString(createSSRApp(InfoHud, { model: one, backgroundOpacity: 0 }))).toMatch(new RegExp(`(>|aria-label=")${shown}(<|")`))
+    }
+    setLocale('en')
     const fewer = buildInfoPresentation({ info: null } as unknown as FastOverlayState, {
       ...DEFAULT_INFO_OPTIONS, showDelta: false, showStint: false, showGrip: false, showDamage: false,
     })
-    const fewerHtml = await renderToString(createSSRApp(InfoHud, { model: fewer, localTimeValue: '', backgroundOpacity: 0.8 }))
+    const fewerHtml = await renderToString(createSSRApp(InfoHud, { model: fewer, backgroundOpacity: 0.8 }))
     expect([...fewerHtml.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map(match => match[1])).toEqual(['Best'])
     expect(fewerHtml).not.toContain('info-delta')
   })

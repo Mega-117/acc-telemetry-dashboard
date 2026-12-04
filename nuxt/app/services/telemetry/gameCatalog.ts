@@ -43,7 +43,7 @@ export function gameUiSupport(gameId: string | null | undefined) {
 export function hudSettingSupported(gameId: string, overlay: string, key: string): boolean {
   if (gameId === 'acc') return true
   if (gameId !== 'evo') return false
-  if (overlay === 'info') return ['showStint', 'showFuelLeft', 'showDelta', 'showGrip', 'showBest', 'showTime'].includes(key)
+  if (overlay === 'info') return ['showStint', 'showFuelLeft', 'showDelta', 'showGrip', 'showBest'].includes(key)
   if (overlay === 'standings') return ['showFastestLap', 'showLastLap', 'showLapProgressBar'].includes(key)
   return false
 }

@@ -41,13 +41,13 @@ describe('Info presentation', () => {
   it('hides unsupported EVO rows without erasing saved ACC preferences', () => {
     const options = Object.fromEntries(Object.keys(DEFAULT_INFO_OPTIONS).map(key => [key, true])) as typeof DEFAULT_INFO_OPTIONS
     const evo = buildInfoPresentation({ ...state, commonLive: { gameId: 'evo' } } as any, options)
-    expect(evo.rows.map(row => row.id)).toEqual(['stint', 'fuel-left', 'grip', 'best', 'local-time'])
+    expect(evo.rows.map(row => row.id)).toEqual(['stint', 'fuel-left', 'grip', 'best'])
     expect(evo.yellowFlagActive).toBe(false)
     expect(evo.delta.visible).toBe(true)
     expect(options.showDamage).toBe(true)
     const acc = buildInfoPresentation({ ...state, commonLive: { gameId: 'acc' } } as any, options)
     expect(acc.rows.map(row => row.id)).toContain('damage')
-    expect(acc.rows.map(row => row.id)).toContain('q-fuel')
+    expect(acc.rows.map(row => row.id)).toContain('optimal')
   })
   it('does not present an unavailable common delta as a measured zero', () => {
     const common = { ...state, commonLive: { gameId: 'synthetic' },
@@ -86,41 +86,26 @@ describe('Info presentation', () => {
   it('mantiene ordine e fallback dei campi Info', () => {
     const model = buildInfoPresentation(state, {
       ...DEFAULT_INFO_OPTIONS,
-      showQFuel: true,
       showFuelLeft: true,
-      showIncidents: true,
       showOptimal: true,
     })
     expect(model.yellowFlagActive).toBe(true)
     expect(model.delta).toMatchObject({ value: '-0.245', side: 'negative', ratio: 0.5 })
     expect(model.rows.map(row => row.id)).toEqual([
-      'stint', 'q-fuel', 'fuel-left', 'incidents', 'grip',
-      'optimal', 'best', 'damage',
+      'stint', 'fuel-left', 'grip', 'optimal', 'best', 'damage',
     ])
     expect(model.rows.find(row => row.id === 'fuel-left')?.value).toBe('0:06:00')
     expect(model.rows.find(row => row.id === 'lap-timer')).toBeUndefined()
   })
 
-  it('mostra Pit Exit soltanto in gara', () => {
-    const model = buildInfoPresentation({ ...state, sessionType: 2 } as any, {
-      ...DEFAULT_INFO_OPTIONS,
-      showPitExitTraffic: true,
-    })
-    expect(model.rows.find(row => row.id === 'pit-exit')?.value).toBe('--')
-  })
-
-  it('classifica il traffico Pit Exit già attribuito dal provider', () => {
-    const options = { ...DEFAULT_INFO_OPTIONS, showPitExitTraffic: true }
-    const row = (value: number | null) => buildInfoPresentation({
-      ...state,
-      sessionType: 2,
-      info: { ...state.info, pitExitTraffic: value },
-    } as any, options).rows.find(item => item.id === 'pit-exit')
-
-    expect(row(0)).toMatchObject({ value: 'Clear', tone: 'default' })
-    expect(row(2)).toMatchObject({ value: 'Low', tone: 'yellow' })
-    expect(row(4)).toMatchObject({ value: 'Busy', tone: 'orange' })
-    expect(row(5)).toMatchObject({ value: 'Crowded', tone: 'red' })
+  it('owner 04/12: Q-Fuel, Incidents, Pit Exit and Time are gone, even from an old saved profile', () => {
+    const legacy = { ...DEFAULT_INFO_OPTIONS, showQFuel: true, showIncidents: true, showPitExitTraffic: true, showTime: true } as any
+    const model = buildInfoPresentation({ ...state, sessionType: 2 } as any, legacy)
+    expect(model.rows.map(row => row.id)).toEqual(['stint', 'grip', 'best', 'damage'])
+    expect(Object.keys(DEFAULT_INFO_OPTIONS)).not.toEqual(expect.arrayContaining(['showQFuel']))
+    for (const gone of ['showQFuel', 'showIncidents', 'showPitExitTraffic', 'showTime']) {
+      expect(DEFAULT_INFO_OPTIONS).not.toHaveProperty(gone)
+    }
   })
 
   it('mantiene il Delta neutro e la barra visibili quando il valore e zero', () => {
@@ -164,17 +149,6 @@ describe('Info presentation', () => {
     expect(row(0, 90_000)).toMatchObject({ value: '-:--.---', tone: 'orange' })
   })
 
-  it('mantiene Local Time senza aggiungere Lap Timer', () => {
-    const model = buildInfoPresentation(state, { ...DEFAULT_INFO_OPTIONS, showTime: true })
-    expect(model.rows.at(-1)?.id).toBe('local-time')
-    expect(model.rows.find(row => row.id === 'lap-timer')).toBeUndefined()
-    expect(model.rows.find(row => row.id === 'local-time')).toMatchObject({
-      label: 'Time:',
-      value: '--:--:--',
-      localTime: true,
-    })
-  })
-
   it('applica la soglia massima di ritardo del Target', () => {
     const target = { active: true, targetTimeMs: 90_000, toleranceMs: 500, keepBetweenSessions: false }
     expect(evaluateInfoTarget(88_000, true, target)).toBe('inside')
@@ -206,12 +180,9 @@ describe('Info style A (28/10)', () => {
     const pick = (list: ReturnType<typeof rows>, id: string) => list.find(row => row.id === id)!
     const normal = rows({ fuelNeededL: -1.8, fuelLeftTimeMs: 2_000_000, pitExitTraffic: 0, damageTimeMs: 0 })
     expect(normal.filter(row => row.caution)).toEqual([])
-    expect(pick(normal, 'q-fuel')).toMatchObject({ tone: 'green', caution: false })
     expect(pick(normal, 'damage')).toMatchObject({ tone: 'default', caution: false })
     const alarms = rows({ fuelNeededL: 8.4, fuelLeftTimeMs: 60_000, pitExitTraffic: 5, damageTimeMs: 12_400 })
-    expect(pick(alarms, 'q-fuel')).toMatchObject({ tone: 'yellow', caution: true })
     expect(pick(alarms, 'fuel-left')).toMatchObject({ tone: 'orange', caution: true })
-    expect(pick(alarms, 'pit-exit')).toMatchObject({ value: 'Crowded', tone: 'red', caution: true })
     expect(pick(alarms, 'damage')).toMatchObject({ value: '0:12.400', tone: 'yellow', caution: true })
     // A set best lap is a record, not a warning.
     expect(pick(alarms, 'best')).toMatchObject({ tone: 'purple', caution: false })
