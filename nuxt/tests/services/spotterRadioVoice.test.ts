@@ -104,7 +104,7 @@ describe('spotter radio, audio side (PIP-774)', () => {
   })
 
   it('in practice the grip and forecast changes are spoken too (PIP-777, Monza 27/11: they were dropped)', () => {
-    const grip = wire({ session: 'practice', kind: 'weather_grip', parts: ['spAggiornamentoPista', 'spGripAllagata'] })
+    const grip = wire({ session: 'practice', kind: 'weather_grip', parts: ['spGripCambiatoAllagata'] })
     const rain = wire({ session: 'practice', kind: 'weather_forecast', parts: ['spPiuPioggia10'] })
     for (const call of [grip, rain]) {
       const [decision] = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(call), context)

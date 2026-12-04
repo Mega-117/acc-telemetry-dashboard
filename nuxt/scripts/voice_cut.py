@@ -294,6 +294,12 @@ class CleanRuntime:
         self.leads = leads or {}
         self.fallbacks = 0
 
+    def whole(self, text: str, voice: str, speed: float) -> bytes:
+        """Owner 04/12: a whole sentence as Kokoro says it (as in the Voice Lab): its own start and end, only levelled
+        like every clip and with the usual few-millisecond fades against clicks."""
+        audio, _ = self.synth.words(text, voice, speed)
+        return wav_bytes(fade(normalise(audio)))
+
     def synthesize(self, text: str, voice: str, speed: float, clip_id: str = '') -> bytes:
         from voice_language import is_english
         lead_override = next(

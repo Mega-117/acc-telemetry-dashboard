@@ -6,6 +6,7 @@ import {
 } from '~/services/pitwall/pitwallRealtimeTransport'
 import { PITWALL_SOCIAL_ROOT } from '~/services/pitwall/pitwallSocialRoom'
 import { combinePitwallIoMetrics } from '~/services/pitwall/pitwallIoMetrics'
+import { setPitwallClosedWhileIdle } from '~/services/pitwall/pitwallIdleState'
 
 let transport: ReturnType<typeof createPitwallRealtimeTransport> | null = null
 let socialTransport: ReturnType<typeof createPitwallRealtimeTransport> | null = null
@@ -43,7 +44,7 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null
 export async function wakePitwallRealtime(database = transport?.database): Promise<void> {
   if (idleTimer) { clearTimeout(idleTimer); idleTimer = null }
   if (!database) return
-  if (closedWhileIdle) { closedWhileIdle = false; goOnline(database) }
+  if (closedWhileIdle) { closedWhileIdle = false; setPitwallClosedWhileIdle(false); goOnline(database) }
   // Also right after start-up the first operation waits for the connection instead of failing at once.
   await waitPitwallRealtimeConnected(database, WAKE_TIMEOUT_MS)
 }
@@ -57,6 +58,7 @@ export function closePitwallRealtimeWhenIdle(delayMs = IDLE_CLOSE_MS) {
     idleTimer = null
     if (closedWhileIdle || !pitwallRealtimeDatabaseIdle(database)) return
     closedWhileIdle = true
+    setPitwallClosedWhileIdle(true)
     goOffline(database)
   }, delayMs)
 }

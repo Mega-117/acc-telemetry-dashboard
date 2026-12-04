@@ -3,6 +3,7 @@ import type { RealtimeConnection } from './pitwallRealtimeProtocol'
 import { stablePitwallValue } from './pitwallChangePublisher'
 import { PITWALL_SOCIAL_ROOT } from './pitwallSocialRoom'
 import { emitPitwallDiagnostic } from './pitwallDiagnostics'
+import { pitwallConnectionReason } from './pitwallIdleState'
 import { recordUsage } from '../usage/usageClient'
 
 /** PIP-593: how long the device named by the directory must stay absent before another device repairs it. */
@@ -153,7 +154,7 @@ export function createPitwallRealtimeSession(io: PitwallRealtimeTransport, uid: 
   }
   const stopConnection = io.onConnection(online => {
     if (!online && wanted) recordUsage({ feature: `pitwall.${wanted.kind}`, active: false })
-    emitPitwallDiagnostic('connection_changed', { uid, connectionId: connectionId || undefined, roomId: currentRoom ?? undefined, reason: online ? 'connected' : 'reconnecting' })
+    emitPitwallDiagnostic('connection_changed', { uid, connectionId: connectionId || undefined, roomId: currentRoom ?? undefined, reason: pitwallConnectionReason(online) })
     generation++
     signature = ''
     connectionId = ''

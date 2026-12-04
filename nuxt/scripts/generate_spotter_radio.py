@@ -67,6 +67,7 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default="")
     parser.add_argument("--convert-wav", action="store_true")
+    parser.add_argument("--whole-only", action="store_true", help="only the whole-sentence clips (owner 04/12)")
     # Iniziativa 29/11 (user): every voice speaks the spotter; English voices read "clipsEn".
     parser.add_argument("--voice", default=VOICE,
                         help="if_sara | im_nicola | af_heart | am_michael | all")
@@ -80,6 +81,12 @@ def main() -> None:
 
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
     only = {c for c in args.only.split(",") if c}
+    whole = set(data.get("whole", []))
+    if args.whole_only:
+        only = only & whole if only else set(whole)
+        if not only:                        # Codex 04/12: an empty intersection is nothing to do, never "all"
+            print("Nothing to generate: no whole-sentence clip in --only.")
+            return
     speed = float(data.get("speed", 1.15))
     # Car numbers close "davanti ora c'è il ventitré": spoken after that lead, they keep its
     # intonation.
@@ -98,7 +105,10 @@ def main() -> None:
                 skipped += 1
                 continue
             try:
-                to_ogg(runtime.synthesize(text, voice, speed, clip_id), out, trim=False)
+                # Owner 04/12: whole-sentence clips straight from Kokoro, like the Voice Lab (no carrier, no word cut).
+                audio = (runtime.whole(text, voice, speed) if clip_id in whole
+                         else runtime.synthesize(text, voice, speed, clip_id))
+                to_ogg(audio, out, trim=False)
                 generated += 1
             except Exception as exc:  # one bad clip must not stop the rest
                 print(f"[ERR] {voice} {clip_id}: {exc}", file=sys.stderr)

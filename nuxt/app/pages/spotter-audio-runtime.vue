@@ -521,7 +521,9 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
         }
         try {
           const clips = table ?? radio.clips
-          const blob = await composeSpotterSentence(pieces, episode.parts.map(clip => clipEndsClause(clips[clip])), decodeSpotterAudio)
+          const whole = new Set((spotterRadio as { whole?: string[] }).whole ?? [])
+          const blob = await composeSpotterSentence(pieces, episode.parts.map(clip => clipEndsClause(clips[clip])), decodeSpotterAudio,
+            fetch, episode.parts.map(clip => whole.has(clip)))
           const url = URL.createObjectURL(blob)
           setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
           return [url]

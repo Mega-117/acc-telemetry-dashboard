@@ -56,6 +56,19 @@ describe('spotter sentence as one clip (iniziativa 29/11)', () => {
     expect(Math.max(...out.map(Math.abs))).toBeCloseTo(Math.max(...word.map(Math.abs)), 5)
   })
 
+  it('owner 04/12: whole-sentence clips keep their own edges - nothing trimmed, no pause added', () => {
+    const sentence = cat(quiet(120), tone(400), quiet(150))           // Kokoro's own start and end
+    const out = joinSentence([{ samples: sentence, endsClause: true, whole: true }, { samples: sentence, endsClause: true, whole: true }], SR)
+    const edge = Math.round(SR * SENTENCE_JOIN.edgeMs / 1000)
+    expect(out.length).toBe(2 * edge + 2 * sentence.length)            // both clips entire, nothing between them
+    expect(longestInnerSilence(out) * SR / 1000).toBeCloseTo(Math.round(SR * 0.27), -1)   // 150 + 120 ms, as generated
+    // a whole clip next to an old piece: the old piece is still trimmed, no pause on either side of the whole one
+    const old = cat(quiet(300), tone(200), quiet(300))
+    const mixed = joinSentence([{ samples: old, endsClause: true }, { samples: sentence, endsClause: true, whole: true }], SR)
+    const keep = Math.round(SR * SENTENCE_JOIN.keepMs / 1000)
+    expect(mixed.length).toBe(2 * edge + (tone(200).length + 2 * keep) + sentence.length)
+  })
+
   it('a silent piece is kept whole, not dropped', () => {
     expect(speechBounds(quiet(100), SR)).toEqual([0, quiet(100).length])
   })

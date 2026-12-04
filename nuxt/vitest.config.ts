@@ -243,6 +243,7 @@ export default defineConfig({
         'app/services/pitwall/pitwallSocialDiscovery.ts',
         'app/services/pitwall/pitwallRoomErrors.ts',
         'app/services/pitwall/pitwallRoomErrorKeys.ts',
+        'app/services/pitwall/pitwallIdleState.ts',
         'app/services/pitwall/pitwallRealtimeSession.ts',
         'app/services/pitwall/pitwallRealtimeTransport.ts',
         'app/services/pitwall/pitwallRealtimeOrders.ts',

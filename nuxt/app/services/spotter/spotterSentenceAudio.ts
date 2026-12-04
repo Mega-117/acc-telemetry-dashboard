@@ -8,6 +8,8 @@ export interface SentencePiece {
   samples: Float32Array
   /** The clip text ends a clause ("se rientri ora," / "ti passa."): a short breath follows. */
   endsClause: boolean
+  /** Owner 04/12: a whole-sentence clip (spotterRadio.json "whole") keeps its own edges: no trim, no added pause. */
+  whole?: boolean
 }
 
 export const SENTENCE_JOIN = {
@@ -42,9 +44,14 @@ export function joinSentence(pieces: readonly SentencePiece[], sampleRate: numbe
   const edge = new Float32Array(Math.round(sampleRate * (options.edgeMs ?? 0) / 1000))
   const parts: Float32Array[] = [edge]
   pieces.forEach((piece, index) => {
-    const [a, b] = speechBounds(piece.samples, sampleRate, options.thresholdDb)
-    parts.push(piece.samples.subarray(Math.max(0, a - keep), Math.min(piece.samples.length, b + keep)))
-    if (index < pieces.length - 1) {
+    if (piece.whole) {
+      parts.push(piece.samples)
+    }
+    else {
+      const [a, b] = speechBounds(piece.samples, sampleRate, options.thresholdDb)
+      parts.push(piece.samples.subarray(Math.max(0, a - keep), Math.min(piece.samples.length, b + keep)))
+    }
+    if (index < pieces.length - 1 && !piece.whole && !pieces[index + 1]!.whole) {
       const pause = piece.endsClause ? options.clauseMs : options.joinMs
       parts.push(new Float32Array(Math.round(sampleRate * pause / 1000)))
     }
@@ -81,6 +88,7 @@ export async function composeSpotterSentence(
   endsClause: readonly boolean[],
   decode: DecodeAudio,
   fetchImpl: typeof fetch = fetch,
+  whole: readonly boolean[] = [],
 ): Promise<Blob> {
   const decoded = await Promise.all(paths.map(async (path) => {
     const response = await fetchImpl(path)
@@ -89,7 +97,7 @@ export async function composeSpotterSentence(
   }))
   const sampleRate = decoded[0]!.sampleRate
   if (decoded.some(d => d.sampleRate !== sampleRate)) throw new Error('voice pieces differ in rate')
-  return pcmWav(joinSentence(decoded.map((d, i) => ({ samples: d.getChannelData(0), endsClause: !!endsClause[i] })), sampleRate), sampleRate)
+  return pcmWav(joinSentence(decoded.map((d, i) => ({ samples: d.getChannelData(0), endsClause: !!endsClause[i], whole: !!whole[i] })), sampleRate), sampleRate)
 }
 
 /** The clip text ends a clause (comma, full stop, question or exclamation mark). */
