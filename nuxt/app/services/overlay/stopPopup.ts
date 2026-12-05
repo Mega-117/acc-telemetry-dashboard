@@ -6,8 +6,9 @@ import type { SpotterEpisode } from '~/types/liveTelemetry'
 // panel or the wheel's OK) and not already handled in the pop-up (Conferma / No / Chiudi).
 // Owner 05/12 evening (race 17:17: the pop-up vanished while he was about to confirm, 60 s after the question): the
 // pop-up stays until the driver answers, the question is withdrawn (its stop changed, or the car is in the pit lane)
-// or "sosta pronta" is said. The age is only a safety net for a stale episode list.
-export const STOP_POPUP_MAX_AGE_S = 600
+// or "sosta pronta" is said. Codex 05/12 evening: not beyond the logger's own check of the question (~126 s) - an
+// unanswered question is asked again a lap later (a new episode keeps the pop-up open).
+export const STOP_POPUP_MAX_AGE_S = 120
 
 /** The id of Sara's stop question the Box pop-up should show now, or null. */
 export function stopPopupAsk(
