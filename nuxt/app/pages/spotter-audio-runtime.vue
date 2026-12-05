@@ -50,7 +50,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterIsEnglish, spotterSentenceGate, spotterStillPlayable } from '~/services/spotter/spotterRadioVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
 import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
@@ -451,6 +451,7 @@ function decodeSpotterAudio(buffer: ArrayBuffer) {
 
 // PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
 const spotterVoiceState = createSpotterVoiceState()
+const spotterDropped = new Set<string>()          // one diary row per dropped call (the gate may be asked again)
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
     enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
@@ -472,11 +473,16 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
     // User 28-29/11: sentences heard cut ("Gara di…" without "15 minuti", Monza 28/11 20:50). The checks
     // decide whether a call starts; once its first clip is heard, the rest of the sentence follows.
-    const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value,
-      () => spotterStillPlayable(episode, Date.now() / 1000)
-        && (fastState.value.spotterEpisodes ?? []).some(item => item.id === episode.id)
-        // Withdrawn by the logger while it waited behind another voice (rival already passed).
-        && !(fastState.value.spotterWithdrawn ?? []).includes(episode.id))
+    // Owner 05/12 (flow X3): a still-true call is never dropped here by its age - the logger withdraws what turns
+    // false. Every refusal leaves a diary row with its reason, so R2 sees a call lost in the player.
+    const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value, () => {
+      const reason = spotterDropReason(episode, Date.now() / 1000, fastState.value.spotterEpisodes ?? [], fastState.value.spotterWithdrawn ?? [])
+      if (reason && !spotterDropped.has(episode.id)) {
+        spotterDropped.add(episode.id)
+        voiceRuntimeDiagnostics.record({ kind: 'spotter_dropped', correlationId: episode.id, source: 'spotter', scenarioId: episode.kind, outcome: reason })
+      }
+      return reason === null
+    })
     // Iniziativa 29/11: the whole call is ONE clip (pieces decoded, edge silence trimmed, fixed joins).
     // Played piece by piece each <audio> added 0-950 ms of start-up delay: the voice came "a tratti".
     // If joining fails, the pieces are played one by one as before: never a silent call.

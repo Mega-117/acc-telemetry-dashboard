@@ -307,18 +307,18 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
   }
 }
 
-// Every clip the director may name: the spotter catalogue plus the six pressure-loss phrases.
-const SPOTTER_CLIPS = new Set([
-  ...Object.keys(spotterRadio.clips),
-  ...['FL', 'FR', 'RL', 'RR', 'Left', 'Right'].map(side => `pressureLoss${side}`),
-])
+// Every clip the director may name: the spotter catalogue (the pressure-loss phrases are in it since 29/11).
+const SPOTTER_CLIPS = new Set(Object.keys(spotterRadio.clips))
 
 export function normalizeSpotterWithdrawn(raw: unknown): string[] {
   const list = raw && typeof raw === 'object' ? (raw as { withdrawn?: unknown }).withdrawn : undefined
   return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96).slice(-24) : []
 }
 
-const PRACTICE_KINDS = new Set(['hazard_ahead', 'weather_grip', 'weather_forecast'])
+// Owner 04-05/12 (flow contract): in practice the session recap, grip and forecast, the tyre HUD's pressure losses
+// and "sosta pronta" when Box's automation wrote a stop - the logger's OUT_OF_RACE set.
+const PRACTICE_KINDS = new Set(['hazard_ahead', 'weather_grip', 'weather_forecast', 'pressure_loss', 'box_ready',
+  'recap_length', 'recap_conditions', 'recap_temps', 'recap_fuel'])
 
 /** PIP-774: only well-formed calls reach the audio runtime; anything odd is dropped, never guessed. */
 export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {

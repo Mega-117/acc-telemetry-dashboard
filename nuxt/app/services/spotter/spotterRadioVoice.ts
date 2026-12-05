@@ -86,6 +86,19 @@ export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): b
 }
 
 /**
+ * Owner 05/12 (flow X3): why a call may not start now, or null when it may. 'withdrawn' = the logger said it is no
+ * longer true (the only reason a live call is dropped); 'gone' = no longer in the logger's list (new run, reload);
+ * 'expired' = older than its ttl (the logger's long guard against a stale call after a reconnect).
+ */
+export function spotterDropReason(episode: SpotterEpisode, nowSec: number, live: SpotterEpisode[], withdrawn: string[]):
+  'withdrawn' | 'gone' | 'expired' | null {
+  if (withdrawn.includes(episode.id)) return 'withdrawn'
+  if (!live.some(item => item.id === episode.id)) return 'gone'
+  if (!spotterStillPlayable(episode, nowSec)) return 'expired'
+  return null
+}
+
+/**
  * User 28-29/11: a call is one sentence of several clips. `allowed` (voice on, runtime may speak) is
  * checked for every clip; `stillTrue` (timely, not withdrawn) only for the first: once the sentence has
  * started it is finished, never left at "Gara di…". A sentence whose first clip was skipped stays silent.
