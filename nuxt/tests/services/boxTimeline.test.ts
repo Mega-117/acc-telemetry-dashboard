@@ -6,9 +6,9 @@ import type { EngineerTimeline } from '~/services/overlay/tyreEngineerViewModel'
 const t: EngineerTimeline = { raceMin: 90, windowMin: [30, 60], stopMin: [36, 63], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
 
 describe('box timeline', () => {
-  it('the first stop stays in the window, a lap before it closes, and reachable with the tank', () => {
-    expect(stopBounds(t, [36, 63], 0)).toEqual([30, 58])
-    expect(moveStop(t, [36, 63], 0, 70)).toEqual([58, 63])
+  it('the first stop stays in the window, two laps before it closes (owner 05/12), and reachable with the tank', () => {
+    expect(stopBounds(t, [36, 63], 0)).toEqual([30, 56])                         // 60 - 2 x 1.6, whole minutes
+    expect(moveStop(t, [36, 63], 0, 70)).toEqual([56, 63])
     expect(moveStop(t, [36, 63], 0, 10)).toEqual([30, 63])
     // Codex review 02/12: a lap less than the tank allows - the start litres carry the lap of margin
     expect(stopBounds({ ...t, tankL: 60 }, [36, 63], 0)[1]).toBe(37)       // (60 - 2) / 1.5 - 1.6 = 37.1
