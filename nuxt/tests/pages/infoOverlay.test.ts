@@ -126,7 +126,7 @@ describe('Info overlay window contract', () => {
     expect([...italian.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map(match => match[1]))
       .toEqual(['Stint', 'Autonomia', 'Grip', 'Optimal', 'Best', 'Danni'])
     expect(italian).toContain('>Ottimale<')
-    for (const [grip, shown] of [['Green', 'Verde'], ['Fast', 'Veloce'], ['Greasy', 'Unta'], ['Damp', 'Umida'], ['Wet', 'Bagnata'], ['Flooded', 'Allagata'], ['--', '--']]) {
+    for (const [grip, shown] of [['Green', 'Verde'], ['Fast', 'Veloce'], ['Greasy', 'Scivolosa'], ['Damp', 'Umida'], ['Wet', 'Bagnata'], ['Flooded', 'Allagata'], ['--', '--']]) {
       const one = buildInfoPresentation({ info: { delta: { ms: 0, available: true, side: 'zero', ratio: 0, purple: false }, grip } } as unknown as FastOverlayState, { ...DEFAULT_INFO_OPTIONS, showStint: false, showBest: false, showDamage: false })
       expect(await renderToString(createSSRApp(InfoHud, { model: one, backgroundOpacity: 0 }))).toMatch(new RegExp(`(>|aria-label=")${shown}(<|")`))
     }

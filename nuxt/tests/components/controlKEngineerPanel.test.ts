@@ -519,3 +519,31 @@ it('owner 04/12: once the stop is set up the panel shows "Sosta impostata" read-
   expect(open.text()).not.toContain('Sosta impostata')
   expect(open.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(true)
 })
+
+it('owner 05/12: the pop-up says "Calcolo…" on its button until the stop is calculated, then asks once for "ecco la sosta"', async () => {
+  let answer: (v: unknown) => void = () => undefined
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(resolve => { answer = resolve })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+    engineerStopShown: vi.fn(async () => ({ ok: true })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true,
+    pressures: { cold: [21, 21, 21, 21], expectedHot: null }, fuelAddL: 12, repair: false, rientra: true, optionalTyreExtraS: null }
+  const pop = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const button = () => pop.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
+  expect(button().text()).toBe('Calcolo…')
+  expect(api.engineerStopShown).not.toHaveBeenCalled()
+  await button().trigger('click')                          // pressed too early: nothing is written
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()
+  answer({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })
+  await flushPromises()
+  expect(button().text()).toBe('Applica')
+  expect(api.engineerStopShown).toHaveBeenCalledExactlyOnceWith({ proposalId: 's1' })
+  // the Box screen opened by the driver (not by Sara's question) never asks for it
+  const normal = mount(Panel, { props: { engineer: { stop } as never, api: { ...api, engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26] } } })) } as never } })
+  await flushPromises()
+  expect(api.engineerStopShown).toHaveBeenCalledOnce()
+  normal.unmount()
+})

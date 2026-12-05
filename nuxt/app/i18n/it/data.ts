@@ -92,7 +92,7 @@ export default {
       pit: 'Box',
     },
     pad: { standard: 'Standard', endurance: 'Endurance', wet: 'Bagnato', qualy: 'Qualifica' },
-    grip: { green: 'Verde', fast: 'Veloce', optimum: 'Ottimale', greasy: 'Unta', damp: 'Umida', wet: 'Bagnata', flooded: 'Allagata' },
+    grip: { green: 'Verde', fast: 'Veloce', optimum: 'Ottimale', greasy: 'Scivolosa', damp: 'Umida', wet: 'Bagnata', flooded: 'Allagata' },
     box: {
       timeLeft: 'Tempo rimasto',
       timeLeftHint: 'Tempo che manca alla fine della sessione',

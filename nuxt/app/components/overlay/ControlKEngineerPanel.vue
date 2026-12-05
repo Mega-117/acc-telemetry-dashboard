@@ -20,6 +20,7 @@ interface EngineerApi {
     pads?: { front?: number, rear?: number } | null } | undefined>
   engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerDeclineStop?: (request: { proposalId: string }) => Promise<{ ok?: boolean, reason?: string } | undefined>
+  engineerStopShown?: (request: { proposalId: string }) => Promise<{ ok?: boolean } | undefined>
 }
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
@@ -299,6 +300,14 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 // no duct simulation), shown "busy" - never disabled, so the wheel selection stays on it (it fell on Rifiuta, or
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
+// Owner 05/12 (test drive: Sara said "conferma" while this was still calculating): opened by Sara's question, the
+// panel asks for "ecco la sosta. conferma se va bene." once the stop is calculated - once per popup.
+let shownAsked = false
+watch(() => (props.popup && stopReady.value && stop.value?.id) || null, (id) => {
+  if (!id || shownAsked) return
+  shownAsked = true
+  void Promise.resolve(props.api?.engineerStopShown?.({ proposalId: id })).catch(() => undefined)
+}, { immediate: true })
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
 // Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
@@ -485,7 +494,11 @@ async function declineStop() {
       <div class="box__answer">
         <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
         <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
-                @click="applyStop(null, { ...keep })"><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</button>
+                @click="applyStop(null, { ...keep })">
+          <!-- owner 05/12: while the pressures are calculated the button itself says so, big (the small line was missed) -->
+          <template v-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />Calcolo…</template>
+          <template v-else><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</template>
+        </button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"
                 @click="declineStop"><X :size="15" aria-hidden="true" />Rifiuta</button>
       </div>
@@ -502,7 +515,7 @@ async function declineStop() {
 .box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
   font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
-.box__status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--box-muted); }
+.box__status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--box-muted); font-size: 1.05em; }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
 .box__quiet { margin: 0; color: var(--box-muted); }
