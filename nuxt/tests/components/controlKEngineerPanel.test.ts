@@ -547,3 +547,22 @@ it('owner 05/12: the pop-up says "Calcolo…" on its button until the stop is ca
   expect(api.engineerStopShown).toHaveBeenCalledOnce()
   normal.unmount()
 })
+
+it('Codex 05/12: a refused "ecco la sosta" (the litres moved) is asked again for the new stop; never with Apply hidden', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })),
+    engineerStopShown: vi.fn(async ({ proposalId }: { proposalId: string }) => ({ ok: proposalId === 's2' })),
+  }
+  const base = { status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true,
+    pressures: { cold: [21, 21, 21, 21], expectedHot: null }, fuelAddL: 12, repair: false, rientra: true, optionalTyreExtraS: null }
+  const pop = mount(Panel, { props: { engineer: { stop: { ...base, id: 's1' } } as never, api: api as never, popup: true } })
+  await flushPromises()
+  await pop.setProps({ engineer: { stop: { ...base, id: 's2', fuelAddL: 13 } } as never })
+  await flushPromises()
+  expect(api.engineerStopShown.mock.calls.map(c => c[0].proposalId)).toEqual(['s1', 's2'])
+  const hidden = { engineerSetupKnown: api.engineerSetupKnown, engineerDucts: api.engineerDucts, engineerStopShown: vi.fn(async () => ({ ok: true })) }
+  mount(Panel, { props: { engineer: { stop: { ...base, id: 's3', fuelMandatory: true, fuelAddL: null } } as never, api: hidden as never, popup: true } })
+  await flushPromises()
+  expect(hidden.engineerStopShown).not.toHaveBeenCalled()
+})

@@ -300,18 +300,22 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 // no duct simulation), shown "busy" - never disabled, so the wheel selection stays on it (it fell on Rifiuta, or
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
-// Owner 05/12 (test drive: Sara said "conferma" while this was still calculating): opened by Sara's question, the
-// panel asks for "ecco la sosta. conferma se va bene." once the stop is calculated - once per popup.
-let shownAsked = false
-watch(() => (props.popup && stopReady.value && stop.value?.id) || null, (id) => {
-  if (!id || shownAsked) return
-  shownAsked = true
-  void Promise.resolve(props.api?.engineerStopShown?.({ proposalId: id })).catch(() => undefined)
-}, { immediate: true })
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
 // Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
 const fuelUnknownMandatory = computed(() => !!stop.value?.fuelMandatory && stop.value.fuelAddL == null)
+// Owner 05/12 (test drive: Sara said "conferma" while this was still calculating): opened by Sara's question, the
+// panel asks for "ecco la sosta. conferma se va bene." once the stop is calculated - once per popup.
+// (Codex 05/12: never with Apply hidden - a required refuel with unknown litres; a refused id - the litres moved -
+// leaves the next id free to ask)
+let shownAsked = false
+watch(() => (props.popup && stopReady.value && !fuelUnknownMandatory.value && stop.value?.id) || null, async (id) => {
+  if (!id || shownAsked) return
+  shownAsked = true
+  let ok = false
+  try { ok = (await props.api?.engineerStopShown?.({ proposalId: id }))?.ok === true } catch { ok = false }
+  if (!ok) shownAsked = false
+}, { immediate: true })
 const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_MIN_PSI))
 
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
