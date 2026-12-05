@@ -194,7 +194,11 @@ export function lapTimeAnnouncementPaths(
 // Any lap time is spoken from pieces cut from carrier phrases (nuxt/scripts/generate_time_parts.py):
 // minutes, seconds, "punto", the tenth — "uno, ventitré, punto quattro" / "one twenty-three, point four".
 // Under a minute there is no minutes piece; from 60 minutes nothing is said (not a lap).
-export interface LapTimePart { kind: 'min' | 'sec' | 'point' | 'tenth'; value: number }
+// Owner 05/12 (listening test, version B): a lap from 1:00.0 to 3:59.9 is said in two pieces - "uno, ventotto,"
+// (minutes and seconds, one clip: value = minutes x 60 + seconds) and "punto quattro." - fewer joins than the four
+// pieces, which stay for any other time.
+export interface LapTimePart { kind: 'min' | 'sec' | 'point' | 'tenth' | 'minsec' | 'pt'; value: number }
+export const LAP_TIME_TWO_PIECE_MINUTES = [1, 3] as const
 
 export const LAP_TIME_PART_MAX_MINUTES = 59
 
@@ -205,6 +209,9 @@ export function lapTimeParts(timeMs: number | null): LapTimePart[] | null {
   const minutes = Math.floor(tenths / 600)
   if (minutes > LAP_TIME_PART_MAX_MINUTES) return null
   const seconds = Math.floor(tenths / 10) % 60
+  if (minutes >= LAP_TIME_TWO_PIECE_MINUTES[0] && minutes <= LAP_TIME_TWO_PIECE_MINUTES[1]) {
+    return [{ kind: 'minsec', value: minutes * 60 + seconds }, { kind: 'pt', value: tenths % 10 }]
+  }
   const parts: LapTimePart[] = []
   if (minutes > 0) parts.push({ kind: 'min', value: minutes })
   parts.push({ kind: 'sec', value: seconds }, { kind: 'point', value: 0 }, { kind: 'tenth', value: tenths % 10 })
@@ -214,11 +221,13 @@ export function lapTimeParts(timeMs: number | null): LapTimePart[] | null {
 /** The tenths the pieces really say (read back from the pieces: the diary checks it against the lap). */
 export function tenthsFromParts(parts: readonly LapTimePart[]): number {
   const value = (kind: LapTimePart['kind']) => parts.find(part => part.kind === kind)?.value ?? 0
-  return (value('min') * 60 + value('sec')) * 10 + value('tenth')
+  return (value('min') * 60 + value('sec') + value('minsec')) * 10 + value('tenth') + value('pt')
 }
 
 export function lapTimePartPath(part: LapTimePart, voice: string): string {
-  const id = part.kind === 'point' ? 'point' : `${part.kind}-${part.value}`
+  const id = part.kind === 'point' ? 'point'
+    : part.kind === 'minsec' ? `ms-${Math.floor(part.value / 60)}-${String(part.value % 60).padStart(2, '0')}`
+    : `${part.kind}-${part.value}`
   return `${TIME_BRICK_DIR}/time-${id}-${voice}.wav`
 }
 

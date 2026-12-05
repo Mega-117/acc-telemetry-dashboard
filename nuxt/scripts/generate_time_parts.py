@@ -94,6 +94,12 @@ def pieces(voice: str):
     for d in range(10):
         yield (f"tenth-{d}", f"{num(d)}.",
                f"{lead} {min_example}{min_sep} {sec_example}, {point}", "")
+    # Owner 05/12 (version B): 1:00-3:59 in two pieces - minutes and seconds together, then the point and the tenth.
+    for m in range(1, 4):
+        for s in range(60):
+            yield (f"ms-{m}-{s:02d}", f"{num(m)}{min_sep} {seconds_text(s, en)}", lead, f", {point} {tenth_example}.")
+    for d in range(10):
+        yield (f"pt-{d}", f"{point} {num(d)}.", f"{lead} {min_example}{min_sep} {sec_example},", "")
     yield ("invalid", "That lap is invalid." if en else "Giro invalidato.",
            "Okay." if en else "Ok.", "")
 

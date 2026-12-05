@@ -18,9 +18,11 @@ vi.mock('~/services/spotter/trackVoiceReferenceChanges', () => ({ subscribeTrack
 // User 28/11: lap times are composed from pieces into one clip, in the lap's place in the queue. Here
 // each piece fetched becomes a tiny WAV and the joined clip is played as 'blob:' + the pieces it joined.
 const INVALID = '/voice/qualifying/time-invalid-if_sara.wav'
-const pieceList = (min: number | null, sec: number, tenth: number, voice = 'if_sara') => [
-  ...(min ? [`/voice/qualifying/time-min-${min}-${voice}.wav`] : []), `/voice/qualifying/time-sec-${sec}-${voice}.wav`,
-  `/voice/qualifying/time-point-${voice}.wav`, `/voice/qualifying/time-tenth-${tenth}-${voice}.wav`]
+// (owner 05/12: 1:00-3:59 in two pieces, "uno, ventotto," + "punto quattro."; four pieces otherwise)
+const pieceList = (min: number | null, sec: number, tenth: number, voice = 'if_sara') => (min && min >= 1 && min <= 3)
+  ? [`/voice/qualifying/time-ms-${min}-${String(sec).padStart(2, '0')}-${voice}.wav`, `/voice/qualifying/time-pt-${tenth}-${voice}.wav`]
+  : [...(min ? [`/voice/qualifying/time-min-${min}-${voice}.wav`] : []), `/voice/qualifying/time-sec-${sec}-${voice}.wav`,
+    `/voice/qualifying/time-point-${voice}.wav`, `/voice/qualifying/time-tenth-${tenth}-${voice}.wav`]
 /** The one clip played for a lap: its pieces joined ("giro non valido" first when invalid). */
 const pieces = (min: number | null, sec: number, tenth: number, invalid = false) => [[...(invalid ? [INVALID] : []), ...pieceList(min, sec, tenth)].join('+')]
 const LAP = pieces(1, 41, 9)   // 101_900 ms = 1:41.9

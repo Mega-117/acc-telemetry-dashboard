@@ -56,8 +56,7 @@ describe('useQualifyingVoice lap time announcements (user 28/11: composed)', () 
     await flushAudioQueue()
 
     expect(fetched).toEqual([
-      '/voice/qualifying/time-min-1-if_sara.wav', '/voice/qualifying/time-sec-30-if_sara.wav',
-      '/voice/qualifying/time-point-if_sara.wav', '/voice/qualifying/time-tenth-9-if_sara.wav',
+      '/voice/qualifying/time-ms-1-30-if_sara.wav', '/voice/qualifying/time-pt-9-if_sara.wav',
     ])
     expect(played).toEqual(['blob:composed'])
   })
@@ -72,7 +71,7 @@ describe('useQualifyingVoice lap time announcements (user 28/11: composed)', () 
   })
 
   it('Codex 28/11: a piece that cannot be joined says nothing (never half a time)', async () => {
-    const { played } = installAudioMock({ missing: 'time-point' })
+    const { played } = installAudioMock({ missing: 'time-pt-' })   // (05/12: 1:30.9 is two pieces - the tenth piece missing)
     const voice = useQualifyingVoice(path => path, () => 'im_nicola', () => true, () => 'qualifying')
     voice.announceLap(1, 90_999, true)
     await flushAudioQueue()

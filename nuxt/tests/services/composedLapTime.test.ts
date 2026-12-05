@@ -24,8 +24,10 @@ function wav(samples: number[], rate = 24000, channels = 1, bits = 16): ArrayBuf
 
 describe('lap time pieces', () => {
   it.each([
-    [85_349, 'min-1 sec-25 point tenth-3', 853],          // 1:25.349 -> 1:25.3 (tenth truncated, as ACC shows)
-    [125_999, 'min-2 sec-5 point tenth-9', 1259],         // 2:05.9: seconds under ten
+    [85_349, 'minsec-85 pt-3', 853],                      // 1:25.349 -> 1:25.3, two pieces (owner 05/12, version B)
+    [125_999, 'minsec-125 pt-9', 1259],                   // 2:05.9: seconds under ten
+    [239_999, 'minsec-239 pt-9', 2399],                   // 3:59.9: the last two-piece time
+    [240_000, 'min-4 sec-0 point tenth-0', 2400],         // 4:00.0: four pieces again
     [58_300, 'sec-58 point tenth-3', 583],                // under a minute: no minutes piece
     [660_000, 'min-11 sec-0 point tenth-0', 6600],        // 11:00.0
     [1_203_456, 'min-20 sec-3 point tenth-4', 12034],     // 20:03.4 (Nordschleife traffic)
@@ -44,10 +46,8 @@ describe('lap time pieces', () => {
   it('paths per voice, "giro non valido" first; the diary name is read back from the pieces', () => {
     expect(composedLapTimePaths(85_349, false, 'if_sara')).toEqual([
       '/voice/qualifying/time-invalid-if_sara.wav',
-      '/voice/qualifying/time-min-1-if_sara.wav',
-      '/voice/qualifying/time-sec-25-if_sara.wav',
-      '/voice/qualifying/time-point-if_sara.wav',
-      '/voice/qualifying/time-tenth-3-if_sara.wav',
+      '/voice/qualifying/time-ms-1-25-if_sara.wav',
+      '/voice/qualifying/time-pt-3-if_sara.wav',
     ])
     expect(composedLapTimePaths(null, false, 'af_heart')).toEqual(['/voice/qualifying/time-invalid-af_heart.wav'])
     expect(composedLapTimeName(lapTimeParts(85_349)!, 'if_sara')).toBe('lap-time-0853-if_sara.composed')
