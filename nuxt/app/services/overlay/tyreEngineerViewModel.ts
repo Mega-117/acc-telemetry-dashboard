@@ -369,6 +369,8 @@ export interface EngineerTimeline {
   boxStartL?: number | null
   /** One lap in minutes (the reference lap): stops are never closer. */
   lapMin?: number | null
+  /** Owner 05/12: how many of the stops (the first ones) are mandatory, i.e. bound to the server's window. */
+  windowStops?: number
 }
 
 function timeline(raw: unknown): EngineerTimeline | null {
@@ -379,6 +381,7 @@ function timeline(raw: unknown): EngineerTimeline | null {
   const stops = Array.isArray(t.stop_min) ? t.stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : []
   return { raceMin, windowMin: w0 !== null && w1 !== null && w1 > w0 ? [w0, w1] : null, stopMin: stops, fuelPerMinL: perMin,
     formationL: num(t.formation_l) ?? 0, tankL: num(t.tank_l), lapMin: num(t.lap_min),
+    windowStops: Math.max(0, Math.round(num(t.window_stops) ?? 1)),
     boxStopMin: Array.isArray(t.box_stop_min) ? t.box_stop_min.map(num).filter((m): m is number => m !== null && m > 0 && m < raceMin) : null,
     boxStartL: num(t.box_start_l) }
 }

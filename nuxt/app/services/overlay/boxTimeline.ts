@@ -19,10 +19,13 @@ export function stopBounds(t: EngineerTimeline, stops: number[], index: number):
   const tankMin = t.tankL ? t.tankL / t.fuelPerMinL - lap : Number.POSITIVE_INFINITY
   let lo = index > 0 ? stops[index - 1]! + lap : 1
   let hi = index < stops.length - 1 ? stops[index + 1]! - lap : t.raceMin - lap
+  // Owner 05/12: every mandatory stop (the first windowStops) inside the server's window, at most two laps before it
+  // closes - never before it opens, also when the window is shorter than two laps (review 05/12).
+  if (t.windowMin && index < (t.windowStops ?? 1)) {
+    lo = Math.max(lo, t.windowMin[0])
+    hi = Math.min(hi, Math.max(t.windowMin[0], t.windowMin[1] - 2 * lap))
+  }
   if (index === 0) {
-    // Owner 05/12: at most two laps before the window closes (Box's own bound). Whether ACC wants every mandatory
-    // stop inside the window is checked on the local two-stop server (flow contract, N stops).
-    if (t.windowMin) { lo = Math.max(lo, t.windowMin[0]); hi = Math.min(hi, t.windowMin[1] - 2 * lap) }
     if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL - lap)
   } else {
     hi = Math.min(hi, stops[index - 1]! + tankMin)

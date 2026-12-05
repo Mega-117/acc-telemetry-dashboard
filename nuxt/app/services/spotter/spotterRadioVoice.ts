@@ -87,13 +87,17 @@ export function spotterStillPlayable(episode: SpotterEpisode, nowSec: number): b
 
 /**
  * Owner 05/12 (flow X3): why a call may not start now, or null when it may. 'withdrawn' = the logger said it is no
- * longer true (the only reason a live call is dropped); 'gone' = no longer in the logger's list (new run, reload);
+ * longer true (the only reason a live call is dropped); 'gone' = no longer in the logger's list after a new logger run
+ * (restart, reload); 'slid' = out of the list while the same run goes on (a still-true call lost: R2 KO);
  * 'expired' = older than its ttl (the logger's long guard against a stale call after a reconnect).
  */
 export function spotterDropReason(episode: SpotterEpisode, nowSec: number, live: SpotterEpisode[], withdrawn: string[]):
-  'withdrawn' | 'gone' | 'expired' | null {
+  'withdrawn' | 'gone' | 'slid' | 'expired' | null {
   if (withdrawn.includes(episode.id)) return 'withdrawn'
-  if (!live.some(item => item.id === episode.id)) return 'gone'
+  if (!live.some(item => item.id === episode.id)) {
+    const run = (id: string) => id.split('-').slice(0, 2).join('-')        // spotter-<run>-<seq>
+    return live.some(item => run(item.id) === run(episode.id)) ? 'slid' : 'gone'
+  }
   if (!spotterStillPlayable(episode, nowSec)) return 'expired'
   return null
 }

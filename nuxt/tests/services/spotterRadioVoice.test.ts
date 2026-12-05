@@ -6,6 +6,7 @@ import {
   decideSpotterEpisodes,
   spotterClipPath,
   spotterCutsIn,
+  spotterDropReason,
   spotterIsEnglish,
   SPOTTER_VOICES,
   spotterSentenceGate,
@@ -101,6 +102,30 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(decision!.cues.map(cue => cue.scenarioId)).toEqual(['spAutoFermaA', 'spMetri300', 'spLatoDestro'])
     expect(decision!.cues.every(cue => existsSync(resolve(__dirname, '../../public', cue.path.slice(1))))).toBe(true)
     expect(episodes(wire({ session: 'practice', kind: 'rival_change' }))).toEqual([])
+  })
+
+  it('owner 05/12: in practice the pressure losses, the recap and "sosta pronta" are spoken too', () => {
+    for (const [kind, part] of [['pressure_loss', 'pressureLossFront'], ['recap_fuel', 'spBenzinaMin10'], ['box_ready', 'spSostaPronta']]) {
+      expect(episodes(wire({ session: 'practice', kind, parts: [part] }))[0]?.session).toBe('practice')
+    }
+    expect(episodes(wire({ session: 'practice', kind: 'pit_exit', parts: ['spUscitaLibera'] }))).toEqual([])
+  })
+
+  it('owner 05/12: the player drops a call only when the logger withdrew it, and says why', () => {
+    const [call] = episodes(wire({ ttl_s: 120 }))
+    expect(spotterDropReason(call!, 1003 + 30, [call!], [])).toBeNull()               // still true after 30 s: it plays
+    expect(spotterDropReason(call!, 1004, [call!], [call!.id])).toBe('withdrawn')
+    expect(spotterDropReason(call!, 1004, [], [])).toBe('gone')
+    const [later] = episodes(wire({ id: 'spotter-ab12cd34-30', ttl_s: 120 }))
+    expect(spotterDropReason(call!, 1004, [later!], [])).toBe('slid')                 // same run, slid out: a lost call
+    const [otherRun] = episodes(wire({ id: 'spotter-ffff0000-1', ttl_s: 120 }))
+    expect(spotterDropReason(call!, 1004, [otherRun!], [])).toBe('gone')
+    expect(spotterDropReason(call!, 1003 + 200, [call!], [])).toBe('expired')
+  })
+
+  it('owner 05/12: a pressure call speaks in corners but never cuts in (logger: immediate false)', () => {
+    const [pressure] = episodes(wire({ kind: 'pressure_loss', parts: ['pressureLossFL'], immediate: false }))
+    expect(spotterCutsIn(pressure!)).toBe(false)
   })
 
   it('in practice the grip and forecast changes are spoken too (PIP-777, Monza 27/11: they were dropped)', () => {

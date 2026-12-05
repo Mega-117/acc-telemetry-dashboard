@@ -312,7 +312,7 @@ const SPOTTER_CLIPS = new Set(Object.keys(spotterRadio.clips))
 
 export function normalizeSpotterWithdrawn(raw: unknown): string[] {
   const list = raw && typeof raw === 'object' ? (raw as { withdrawn?: unknown }).withdrawn : undefined
-  return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96).slice(-24) : []
+  return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96).slice(-48) : []   // the logger keeps 48 (05/12)
 }
 
 // Owner 04-05/12 (flow contract): in practice the session recap, grip and forecast, the tyre HUD's pressure losses
