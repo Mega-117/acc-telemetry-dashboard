@@ -318,6 +318,20 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     expect(sent.planStopsMin).toEqual([30, 61])
     expect(sent.startFuelL).toBeUndefined()
   })
+  it('owner 06/12: refuelling allowed but Box carries the whole race - a moved P1 still takes the start litres', async () => {
+    for (const [canSplit, litres] of [[true, 2 + 29 * 1.5], [false, undefined]] as const) {
+      const a = api()
+      const grid = g({ fuelSplit: null, fuelCanSplit: canSplit, fuelStartL: 55 })
+      const w = mount(Panel, { props: { engineer: { grid, rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
+      await flushPromises()
+      await w.find('[data-overlay-wheel-action="engineer-stop-earlier"]').trigger('click')     // P1 30' -> 29'
+      await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+      await flushPromises()
+      const sent = a.engineerApplyGrid.mock.calls[0]![0] as Record<string, unknown>
+      expect(sent.planStopsMin).toEqual([29, 60])
+      expect(sent.startFuelL).toBe(litres === undefined ? undefined : Math.ceil(litres))
+    }
+  })
   it('the draft survives a recalculation of the same race; a new race (Riavvia) clears it', async () => {
     const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: api() as never } })
     await flushPromises()

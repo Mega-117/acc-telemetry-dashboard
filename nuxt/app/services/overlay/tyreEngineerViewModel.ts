@@ -19,6 +19,9 @@ export interface EngineerGridProposal {
   fuelCappedByTank: boolean
   /** User 01/12 evening: the race fuel split across the stints - the start covers `fuelStartLaps`, the race needs `fuelNeedL`. */
   fuelSplit?: { startLaps: number, needL: number } | null
+  /** Owner 06/12: refuelling allowed and stops planned - a P1 the driver moves takes the start fuel with it, even
+   *  when Box's own plan carries the whole race (logger `fuel.can_split`). */
+  fuelCanSplit?: boolean
   /** User 01/12 evening: the race as a line of minutes for the Box screen (logger strategy.race_timeline). */
   timeline?: EngineerTimeline | null
   stops: number | null
@@ -161,6 +164,7 @@ function grid(raw: unknown): EngineerGridProposal | null {
     timeline: timeline(g.timeline),
     fuelSplit: f?.split === true && num(f?.start_laps) !== null && num(f?.need_l) !== null
       ? { startLaps: num(f?.start_laps) as number, needL: num(f?.need_l) as number } : null,
+    fuelCanSplit: f?.can_split === true,
     stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
     rulesKnown: g.rules_known === true,
     forecast: g.forecast === 'rain-increasing' || g.forecast === 'rain-decreasing' ? g.forecast : null,

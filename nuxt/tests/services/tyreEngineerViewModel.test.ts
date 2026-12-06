@@ -46,6 +46,9 @@ describe('normalizeTyreEngineer', () => {
     expect(vm.stop).toMatchObject({ id: 's1', tyres: false, optionalTyreExtraS: 25, fuelAddL: 3 })
     expect(vm.refuelRequired).toBe(true)
     expect(vm.stintMinutes).toBe(32.3)
+    expect(vm.grid!.fuelCanSplit).toBe(false)
+    const can = normalizeTyreEngineer({ ...block, grid: { ...block.grid, fuel: { ...block.grid.fuel, can_split: true } } })!
+    expect(can.grid!.fuelCanSplit).toBe(true)                    // owner 06/12: refuelling allowed, P1 takes the fuel
   })
   it('malformed or waiting proposals become null, never a guess', () => {
     expect(normalizeTyreEngineer(null)).toBeNull()

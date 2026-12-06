@@ -185,10 +185,10 @@ watch(plannedStops, (now) => {
   if (movedStops.value && movedStops.value.every((m, i) => m === now[i])) movedStops.value = null
   if (selectedStop.value >= now.length) selectedStop.value = 0
 })
-// Moving needs the timing only (a tyre stop with no refuel moves too); the litres follow P1 only when the race
-// fuel is split across the stops.
+// Moving needs the timing only (a tyre stop with no refuel moves too); the litres follow P1 when the race fuel is
+// split across the stops, or (owner 06/12: 55 L with P1 moved to minute 11) when refuelling is allowed at the stops.
 const canMove = computed(() => !!timeline.value && plannedStops.value.length > 0)
-const fuelFollows = computed(() => !!grid.value?.fuelSplit)
+const fuelFollows = computed(() => !!grid.value?.fuelSplit || !!grid.value?.fuelCanSplit)
 const stopMarks = computed(() => movedStops.value ?? plannedStops.value)
 const sameStops = (a: number[], b: number[]) => a.length === b.length && a.every((m, i) => m === b[i])
 const atBoxPlan = computed(() => sameStops(stopMarks.value, boxStops.value))
