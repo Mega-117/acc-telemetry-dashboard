@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest'
 // dietro `hasFullVoiceLabAccess` = solo admin.
 const PAGES = join(__dirname, '..', '..', 'app', 'pages')
 const devPages = readdirSync(PAGES).filter((name) => name === 'dev.vue' || /^dev-.+\.vue$/.test(name))
-const INTERNAL_GATE = new Set(['dev-voice-lab.vue'])
+// dev-box-panel.vue (owner 06/12, PIP-786): fake Box panels only, gated to this machine (isDevToolsHost), no admin
+// login needed so the dev Suite can show it.
+const INTERNAL_GATE = new Set(['dev-voice-lab.vue', 'dev-box-panel.vue'])
 
 describe('dev tools pages are gated', () => {
   it('finds the dev pages', () => {

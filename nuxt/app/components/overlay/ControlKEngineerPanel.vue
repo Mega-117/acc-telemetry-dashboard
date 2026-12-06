@@ -461,12 +461,12 @@ async function declineStop() {
       <dl class="box__facts" :inert="veil ? true : undefined">
         <div class="box__row">
           <dt class="box__label">Gomme</dt>
-          <!-- (owner 06/12: the two halves line up with the switches below; the pressures as the car seen from above) -->
+          <!-- (owner 06/12: the two halves line up with the switches below; pressures on one line, fronts then rears - Fable) -->
           <dd class="box__tyres">
             <span class="box__value">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</span>
             <span v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo: anteriori e posteriori">
-              <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
-              <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
+              <span class="box__psi-pair"><span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span></span>
+              <span class="box__psi-pair"><span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span></span>
             </span>
           </dd>
         </div>
@@ -505,7 +505,7 @@ async function declineStop() {
             <button v-if="canMove" type="button" class="box__chip-step" :aria-label="`Pit ${i + 1} un minuto prima`"
                     :data-overlay-wheel-action="`engineer-stop-earlier-${i + 1}`" @click="selectedStop = i; stepStop(-1)"><ChevronLeft :size="16" aria-hidden="true" /></button>
             <button type="button" class="box__chip-name" :aria-pressed="i === selectedStop" :data-overlay-wheel-action="`engineer-stop-pick-${i + 1}`"
-                    @click="selectedStop = i">Pit {{ i + 1 }} · {{ m }} min</button>
+                    @click="selectedStop = i"><span class="box__chip-pit">Pit</span> {{ i + 1 }} · {{ m }} min</button>
             <button v-if="canMove" type="button" class="box__chip-step" :aria-label="`Pit ${i + 1} un minuto dopo`"
                     :data-overlay-wheel-action="`engineer-stop-later-${i + 1}`" @click="selectedStop = i; stepStop(1)"><ChevronRight :size="16" aria-hidden="true" /></button>
           </span>

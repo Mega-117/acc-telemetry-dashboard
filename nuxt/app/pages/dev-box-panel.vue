@@ -8,8 +8,8 @@ import { isDevToolsHost } from '~/utils/devToolsAccess'
 
 definePageMeta({
   layout: false,
-  // PIP-541: the project's gate (local host + admin), plus the machine itself only (Astra 06/12)
-  middleware: ['dev-tools', () => {
+  // Owner 06/12: outside the admin gate (fake data only, nothing of the user's) - the machine itself only (Astra 06/12)
+  middleware: [() => {
     const host = typeof window !== 'undefined' ? window.location.hostname : useRequestURL().hostname
     // (Astra 06/12: the machine itself only - not any host of a dev server)
     if (!isDevToolsHost(host)) return navigateTo('/panoramica')

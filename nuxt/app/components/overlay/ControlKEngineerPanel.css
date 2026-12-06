@@ -35,9 +35,10 @@
 /* the same two halves as the switches below: compound centred on the left half, pressures (2x2) on the right */
 .box__tyres, .box__halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
 /* the tyres row keeps the 2x2 height even before the pressures arrive (Astra 06/12) */
-.box__tyres { min-height: 44px; }
+/* one line: the row keeps its height before and after the pressures arrive (Astra 06/12) */
+.box__tyres { min-height: 32px; }
 /* the four cold pressures as the car seen from above: fronts on top, rears below */
-.box__psi { display: grid; grid-template-columns: repeat(2, auto); column-gap: var(--s3); row-gap: 4px; margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
+.box__psi { display: flex; gap: var(--s3); white-space: nowrap; margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* The race as a line of minutes. */
 .box__soste { display: grid; gap: 0; padding-bottom: var(--s1); border-bottom: 1px solid var(--box-line); }
@@ -49,7 +50,10 @@
   font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .box__chip.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; --quick-action-bg: #ffffff1f; }
 .box__chip-step, .box__chip-name { height: 28px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; }
-.box__chip-step { display: grid; place-items: center; width: 24px; }
+.box__psi-pair { display: flex; gap: var(--s1); }
+/* (owner 06/12: "Pit" stays, a little smaller; the arrows a little bigger for the wheel - Fable) */
+.box__chip-step { display: grid; place-items: center; width: 28px; }
+.box__chip-pit { font-size: 10px; }
 .box__chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box__chip.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 .box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
