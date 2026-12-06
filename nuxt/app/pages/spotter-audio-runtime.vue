@@ -144,8 +144,7 @@ const matchingReferences = computed(() => trackVoiceReferences.value.filter(poin
   point, fastState.value.commonLive?.gameId ?? 'acc', fastState.value.context?.track ?? liveLap.value.track,
   fastState.value.commonLive?.identity?.variant ?? null,
 )))
-// PIP-256: stato coach adattivo; attivo solo se pista coach = pista corrente
-// e se la voce dedicata "Feedback coach" lo consente (PIP-260)
+// PIP-256/260: coach adattivo solo se pista coach = pista corrente e la voce "Feedback coach" lo consente
 const { coachState, startCoachStatePolling, stopCoachStatePolling } = useCoachStatePoller(getRuntimeApi)
 let postCornerState = createPostCornerState()
 let preCornerState = createPreCornerState()
@@ -165,8 +164,7 @@ const activeCoachFocus = computed(() => {
   if (!coachAllowedForSession.value || !coachTrackMatches.value) return null
   return coachState.value?.focus ?? null
 })
-// PIP-260: in modalita' "tutte le curve" ogni verdetto persistente parla sul
-// proprio marker; in modalita' "focus" solo la curva-focus
+// PIP-260: "tutte le curve" = ogni verdetto persistente sul suo marker; "focus" = solo la curva-focus
 const activeCoachAdvices = computed(() => {
   if (!coachAllowedForSession.value || !coachTrackMatches.value) return []
   if (adaptiveCoachMode.value === 'all') return coachState.value?.cornersAdvice ?? []
@@ -302,8 +300,7 @@ function tickTrackVoiceReferences() {
     enqueueAudioPath(reference.audio_path)
     if (import.meta.dev) console.debug('[spotter-audio-runtime] riferimento vocale', reference.label || reference.id)
   }
-  // Fallback pre-curva senza marker (QA 2026-07-20): se la curva-focus non
-  // ha nessun marker in finestra, la correzione suona su base posizionale.
+  // Fallback pre-curva (QA 2026-07-20): curva-focus senza marker in finestra -> correzione posizionale.
   const focusMarkerOverride = resolveCoachOverride(
     activeCoachFocus.value,
     matchingReferences.value,
@@ -454,15 +451,11 @@ const spotterVoiceState = createSpotterVoiceState()
 const spotterDropped = new Set<string>()          // one diary row per dropped call (the gate may be asked again)
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
-    enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000,
-    voice: selectedVoice.value,
-  })
+    enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000, voice: selectedVoice.value })
   for (const decision of decisions) {
     const { episode } = decision
-    voiceRuntimeDiagnostics.record({
-      kind: 'spotter_decision', correlationId: episode.id, source: 'spotter',
-      scenarioId: episode.kind, outcome: decision.outcome, reason: episode.reason,
-    })
+    voiceRuntimeDiagnostics.record({ kind: 'spotter_decision', correlationId: episode.id, source: 'spotter',
+      scenarioId: episode.kind, outcome: decision.outcome, reason: episode.reason })
     // Grave damage is said at once (contract): whatever voice is playing or waiting (a lap time,
     // a reference) is stopped, as a race engineer cuts in on the radio (Codex 25/11).
     // PIP-776: the same for every urgent call (a stopped car within 300 m, the pit exit - Codex 26/11).
@@ -473,12 +466,10 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // session) while it waits in the queue: each clip is skipped, not played late (Codex 25/11).
     // User 28-29/11: sentences heard cut ("Gara di…" without "15 minuti", Monza 28/11 20:50). The checks
     // decide whether a call starts; once its first clip is heard, the rest of the sentence follows.
-    // Owner 05/12 (flow X3): a still-true call is never dropped here by its age - the logger withdraws what turns
-    // false. Every refusal leaves a diary row with its reason, so R2 sees a call lost in the player.
+    // Owner 05/12 (flow X3): never dropped by age (the logger withdraws); every refusal leaves a diary row for R2.
     const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value, () => {
       const reason = spotterDropReason(episode, Date.now() / 1000, fastState.value.spotterEpisodes ?? [], fastState.value.spotterWithdrawn ?? [])
-      if (reason && !spotterDropped.has(episode.id)) {
-        spotterDropped.add(episode.id)
+      if (reason && !spotterDropped.has(episode.id) && spotterDropped.add(episode.id)) {
         voiceRuntimeDiagnostics.record({ kind: 'spotter_dropped', correlationId: episode.id, source: 'spotter', scenarioId: episode.kind, outcome: reason })
       }
       return reason === null
