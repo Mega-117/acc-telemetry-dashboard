@@ -7,7 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, RotateCcw, Wrench
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
+import { labelLayout, moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
 import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
@@ -193,6 +193,18 @@ const stopMarks = computed(() => movedStops.value ?? plannedStops.value)
 const sameStops = (a: number[], b: number[]) => a.length === b.length && a.every((m, i) => m === b[i])
 const atBoxPlan = computed(() => sameStops(stopMarks.value, boxStops.value))
 const ticks = computed(() => tickPositions(stopMarks.value, timeline.value?.raceMin ?? 1))
+// Owner 06/12: labels spaced by the line's real width (stops a lap apart overlapped)
+const minutesEl = ref<HTMLElement | null>(null)
+const lineWidth = ref(0)
+let lineObserver: ResizeObserver | null = null
+watch(minutesEl, (el) => {
+  lineObserver?.disconnect()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  lineObserver = new ResizeObserver(([e]) => { lineWidth.value = e?.contentRect.width ?? 0 })
+  lineObserver.observe(el)
+})
+onBeforeUnmount(() => lineObserver?.disconnect())
+const labels = computed(() => labelLayout(ticks.value, lineWidth.value))
 const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`
 function setDraft(next: number[]) { movedStops.value = sameStops(next, plannedStops.value) ? null : next }
 function moveSelected(to: number) {
@@ -213,7 +225,7 @@ function onTrack(event: PointerEvent, start = false) {
   const at = ((event.clientX - box.left) / box.width) * 100
   if (start) {
     ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-    selectedStop.value = nearestStop(ticks.value, at)
+    selectedStop.value = nearestStop(labels.value.at, at)
     drag = { x: event.clientX, moving: false }
     return
   }
@@ -402,10 +414,10 @@ async function declineStop() {
                     data-overlay-wheel-action="engineer-stop-reset" @click="resetStops"><RotateCcw :size="18" aria-hidden="true" /></button>
           </span>
         </div>
-        <div class="box__minutes" aria-hidden="true">
-          <span class="box__minute--edge">0′</span>
-          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: `${ticks[i]}%` }">{{ m }}′</span>
-          <span class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
+        <div ref="minutesEl" class="box__minutes" aria-hidden="true">
+          <span v-if="labels.showStart" class="box__minute--edge">0′</span>
+          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: `${labels.at[i]}%` }">{{ m }}′</span>
+          <span v-if="labels.showEnd" class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
         </div>
         <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="`Soste ai minuti ${stopMarks.join(', ')}`"
              @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
@@ -413,10 +425,10 @@ async function declineStop() {
           <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
           <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick"
              :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': canMove && stopMarks.length > 1 && i === selectedStop }"
-             :style="{ left: `${ticks[i]}%` }" />
+             :style="{ left: `${labels.at[i]}%` }" />
         </div>
         <div class="box__minutes box__minutes--names" aria-hidden="true">
-          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: `${ticks[i]}%` }">Pit {{ i + 1 }}</span>
+          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: `${labels.at[i]}%` }">{{ labels.compact ? 'P' : 'Pit ' }}{{ i + 1 }}</span>
         </div>
       </div>
 

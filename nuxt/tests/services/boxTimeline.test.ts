@@ -1,6 +1,6 @@
 // User 01/12 evening: each planned stop is moved by the driver; ticks never get closer than a few pixels.
 import { describe, expect, it } from 'vitest'
-import { moveStop, nearestStop, stopBounds, tickPositions } from '~/services/overlay/boxTimeline'
+import { labelLayout, moveStop, nearestStop, stopBounds, tickPositions } from '~/services/overlay/boxTimeline'
 import type { EngineerTimeline } from '~/services/overlay/tyreEngineerViewModel'
 
 const t: EngineerTimeline = { raceMin: 90, windowMin: [30, 60], stopMin: [36, 63], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
@@ -21,6 +21,22 @@ describe('box timeline', () => {
     const small = { ...t, tankL: 60 }                                        // 40 min a tank, one lap of it is margin
     expect(stopBounds(small, [30, 55], 1)).toEqual([52, 68])                 // the last stint reaches the flag; no stint over a tank
     expect(stopBounds({ ...t, tankL: 40 }, [30, 55], 1)).toEqual([55, 55])   // no valid minute: the stop stays where it is
+  })
+  it('owner 06/12: labels of stops a lap apart never overlap and stay inside the line', () => {
+    const ticks = tickPositions([22, 23, 25], 30)                  // the night race: three stops near the end
+    const { at, showStart, showEnd } = labelLayout(ticks, 400)     // 44 px = 11 % of a 400 px line
+    expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(11 - 1e-9)
+    expect(at[2]! - at[1]!).toBeGreaterThanOrEqual(11 - 1e-9)
+    expect(at[2]! + 5.5).toBeLessThanOrEqual(100 + 1e-9)            // the last label is not cut at the right edge
+    expect(showStart).toBe(true)
+    expect(showEnd).toBe(false)                                     // "30′" would sit under "PIT 3": hidden
+    const far = labelLayout(tickPositions([30, 60], 90), 400)
+    expect(far.at).toEqual(tickPositions([30, 60], 90))             // far apart: labels stay on their ticks
+    expect(far.showEnd).toBe(true)
+    expect(labelLayout([1], 400).at[0]).toBeCloseTo(5.5)            // a stop at the start: label inside the line
+    expect(labelLayout(ticks, 0).at).toEqual(ticks)                 // not measured yet: on the ticks
+    expect(labelLayout(ticks, 400).compact).toBe(false)
+    expect(labelLayout(tickPositions([10, 12, 14, 16, 18, 20], 30), 180).compact).toBe(true)   // 30 px a stop: "P1"
   })
   it('ticks keep a minimum gap: close stops change only their minutes', () => {
     const p = tickPositions([36, 38], 90)

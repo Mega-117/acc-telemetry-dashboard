@@ -594,3 +594,26 @@ it('Codex 05/12: a refused "ecco la sosta" (the litres moved) is asked again for
   await flushPromises()
   expect(hidden.engineerStopShown).not.toHaveBeenCalled()
 })
+
+it('owner 06/12: stops a lap apart - tick, minute and "PIT n" in one column, never on top of each other', async () => {
+  let report: (w: number) => void = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(cb: (e: Array<{ contentRect: { width: number } }>) => void) { report = w => cb([{ contentRect: { width: w } }]) }
+    observe() {}
+    disconnect() {}
+  })
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
+  const tl = { raceMin: 30, windowMin: [5, 27], stopMin: [22, 23, 25], fuelPerMinL: 1.5, formationL: 2, tankL: 120 }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, stops: 3, timeline: tl }
+  const w = mount(Panel, { props: { engineer: { grid: g, rulesFromGame: true, raceId: 'r1' } as never, api: api as never } })
+  await flushPromises()
+  report(400)                                                     // the line is 400 px wide (window shown again)
+  await flushPromises()
+  const left = (sel: string) => w.findAll(sel).map(e => parseFloat((e.attributes('style') ?? '').replace(/.*left:\s*/, '')))
+  const ticks = left('.box__tick'), minutes = left('.box__minute--stop'), names = left('.box__minutes--names span')
+  expect(minutes).toEqual(ticks)
+  expect(names).toEqual(ticks)
+  for (let i = 1; i < ticks.length; i++) expect(ticks[i]! - ticks[i - 1]!).toBeGreaterThanOrEqual(11 - 1e-9)   // 44 px
+  expect(w.text()).not.toContain('30′')                          // the end minute would sit under "PIT 3"
+  vi.unstubAllGlobals()
+})

@@ -60,6 +60,33 @@ export function tickPositions(stops: number[], raceMin: number, minGap = 4): num
   return out
 }
 
+/**
+ * Where the minute and "PIT n" labels go (percent of the line), for a line `widthPx` wide. Owner 06/12: with stops a
+ * lap apart the labels overlapped and could not be read. Labels keep `labelPx` between their centres and stay inside
+ * the line; the ticks are drawn at the same places, so tick, minute and name stay one column (Codex 06/12: a label
+ * beside its tick pointed at the next stop). The "0′" and end labels hide when a stop label would cover them;
+ * `compact` (less than `labelPx` per stop) asks for the short names "P1", "P2".
+ */
+export function labelLayout(ticks: number[], widthPx: number, labelPx = 44, edgePx = 36) {
+  if (!widthPx || widthPx <= 0) return { at: [...ticks], showStart: true, showEnd: true, compact: false }
+  const compact = widthPx / Math.max(ticks.length, 1) < labelPx
+  const gap = Math.min(100 / Math.max(ticks.length, 1), (labelPx / widthPx) * 100)
+  const half = gap / 2
+  const at: number[] = []
+  ticks.forEach((p, i) => at.push(Math.max(i === 0 ? half : at[i - 1]! + gap, p)))
+  for (let i = at.length - 1; i >= 0; i--) {
+    const cap = i === at.length - 1 ? 100 - half : at[i + 1]! - gap
+    if (at[i]! > cap) at[i] = cap
+  }
+  const edge = (edgePx / widthPx) * 100
+  return {
+    at,
+    compact,
+    showStart: !at.length || at[0]! - half >= edge,
+    showEnd: !at.length || at[at.length - 1]! + half <= 100 - edge,
+  }
+}
+
 /** The stop closest to a point of the line (mouse), so a click picks the tick it lands on. */
 export function nearestStop(stops: number[], minute: number): number {
   let best = 0
