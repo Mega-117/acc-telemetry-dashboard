@@ -65,10 +65,16 @@ function leaveHold() { stopHold(); repeated = false }
 const summary = computed(() => {
   const r = shown.value
   if (!r) return 'calcolo…'
-  if (!r.ok) return r.reason || 'benzina non calcolabile'
-  return r.capped ? `pieno ${r.litres} L (servono ${r.needed})` : mode.value === 'auto' ? `${r.litres} L · ${r.coveredMin}′` : `${r.litres} L`
+  if (!r.ok) return '–'
+  return r.capped ? `pieno ${r.litres} L` : mode.value === 'auto' ? `${r.litres} L · ${r.coveredMin}′` : `${r.litres} L`
 })
 const sessionOff = computed(() => shown.value?.sessionUsable === false)
+// live 06/12: a long reason overlapped the Minuti button - it goes on its own line under the row
+const note = computed(() => {
+  const r = shown.value
+  if (r && !r.ok) return r.reason || 'Benzina non calcolabile.'
+  return r?.capped ? `Servono ${r.needed} L: il serbatoio non basta.` : null
+})
 </script>
 
 <template>
@@ -86,6 +92,7 @@ const sessionOff = computed(() => shown.value?.sessionUsable === false)
       </span>
     </span>
     <span class="fuel__litres" data-test="fuel-litres">{{ summary }}</span>
+    <span v-if="note" class="fuel__note" data-test="fuel-note">{{ note }}</span>
   </div>
 </template>
 
@@ -100,5 +107,6 @@ const sessionOff = computed(() => shown.value?.sessionUsable === false)
 .fuel__option:disabled { opacity: .5; }
 .fuel__minutes { gap: 2px; padding: 0 2px; }
 .fuel__step, .fuel__value { display: grid; place-items: center; min-height: 28px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
+.fuel__note { grid-column: 1 / -1; color: #b3b3b8; font-size: 13px; }
 .fuel__litres { justify-self: end; color: #fff; font: italic 700 14px/1.2 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>

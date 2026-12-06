@@ -664,3 +664,17 @@ it('Astra 06/12: a choice remembered in another session does not carry over (bac
   expect(w.find('[data-test="fuel-litres"]').text()).toBe('42 L · 28′')
   w.unmount()
 })
+
+it('live 06/12: a full tank says "pieno 120 L" in the row and the litres needed on the line below (no overlap)', async () => {
+  const { resetFuelChoiceForTests } = await import('~/services/overlay/boxFuelChoice')
+  resetFuelChoiceForTests()
+  const KEY = '["donington","ferrari","q",1,0]'
+  const engineerFuelChoice = vi.fn(async () => ({ ok: true, sessionUsable: true, litres: 120, needed: 303, capped: true, coveredMin: 180, contextKey: KEY }))
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })), engineerFuelChoice }
+  const g = { id: 'g1', status: 'ready', compound: 'WET', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, fuelNotRace: true, timeline: null, stops: null }
+  const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
+  await flushPromises()
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('pieno 120 L')
+  expect(w.find('[data-test="fuel-note"]').text()).toBe('Servono 303 L: il serbatoio non basta.')
+  w.unmount()
+})
