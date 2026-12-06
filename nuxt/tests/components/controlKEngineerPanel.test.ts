@@ -224,21 +224,21 @@ it('user 01/12 evening: the race line - stops, window, minutes; moving the first
     timeline: { raceMin: 60, windowMin: [20, 50], stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120 } }
   const wrapper = mount(Panel, { props: { engineer: { grid: g, rulesFromGame: true } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('30′')
-  expect(wrapper.text()).toContain('60′')
+  expect(wrapper.text()).toContain('30 min')
+  expect(wrapper.text()).toContain('60 min')
   expect(wrapper.text()).toContain('Pit 1')
   expect(wrapper.find('.box__window').attributes('style')).toContain('left: 33.3')
   expect(wrapper.text()).toContain('50 L')
   await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
-  expect(wrapper.text()).toContain('31′')
+  expect(wrapper.text()).toContain('31 min')
   expect(wrapper.text()).toContain('49 L')                        // ceil(2 + 31 x 1.5) = 49
   for (let i = 0; i < 30; i++) await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
-  expect(wrapper.text()).toContain('46′')                        // never past the window: two laps (2 x 2 min) before it closes (owner 05/12)
+  expect(wrapper.text()).toContain('46 min')                        // never past the window: two laps (2 x 2 min) before it closes (owner 05/12)
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   expect(api.engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 'g1', startFuelL: 71, planStopsMin: [46] }))
   await wrapper.find('[data-overlay-wheel-action="engineer-stop-reset"]').trigger('click')
-  expect(wrapper.text()).toContain('30′')
+  expect(wrapper.text()).toContain('30 min')
   expect(wrapper.text()).toContain('50 L')
 })
 
@@ -301,8 +301,8 @@ it('review 01/12 late: no system target (weather unknown) - Consigliati shows wh
   const box = wrapper.find('[data-overlay-wheel-action="engineer-ducts-box"]')
   expect(box.text()).toBe('Consigliati · –')
   expect(box.attributes('disabled')).toBeDefined()
-  expect(wrapper.text()).toContain('Consigliati non calcolati: Condizioni della pista non ancora lette')
-  expect(wrapper.text()).toContain('Temperature: ultima lettura di questa gara')
+  expect(wrapper.text()).toContain('Consigliati: Condizioni della pista non ancora lette')
+  expect(wrapper.text()).toContain('Temperature: ultima lettura')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeUndefined()
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
@@ -322,9 +322,9 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     const a = api()
     const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
     await flushPromises()
-    await w.find('[data-overlay-wheel-action="engineer-stop-pick"]').trigger('click')       // P2
+    await w.find('[data-overlay-wheel-action="engineer-stop-pick-2"]').trigger('click')     // P2 (PIP-786: its box)
     await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
-    expect(w.text()).toContain('61′')
+    expect(w.text()).toContain('61 min')
     expect(w.text()).toContain('50 L')
     await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
     await flushPromises()
@@ -352,11 +352,11 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
     await w.setProps({ engineer: { grid: g({ id: 'g2' }), rulesFromGame: true, raceId: 'r1' } as never })
     await flushPromises()
-    expect(w.text()).toContain('31′')
+    expect(w.text()).toContain('31 min')
     await w.setProps({ engineer: { grid: g({ id: 'g3' }), rulesFromGame: true, raceId: 'r2' } as never })
     await flushPromises()
-    expect(w.text()).toContain('30′')
-    expect(w.text()).not.toContain('31′')
+    expect(w.text()).toContain('30 min')
+    expect(w.text()).not.toContain('31 min')
   })
   it('after the driver\'s plan is applied, "torna alle soste consigliate" goes back to Box\'s own and its litres', async () => {
     const a = api()
@@ -365,7 +365,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     await flushPromises()
     expect(w.text()).toContain('47 L')
     await w.find('[data-overlay-wheel-action="engineer-stop-reset"]').trigger('click')
-    expect(w.text()).toContain('30′')
+    expect(w.text()).toContain('30 min')
     expect(w.text()).toContain('50 L')
     await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
     await flushPromises()
@@ -610,14 +610,15 @@ it('owner 06/12: stops a lap apart - tick, minute and "PIT n" in one column, nev
   report(400)                                                     // the line is 400 px wide (window shown again)
   await flushPromises()
   const left = (sel: string) => w.findAll(sel).map(e => parseFloat((e.attributes('style') ?? '').replace(/.*left:\s*/, '')))
-  const ticks = left('.box__tick'), minutes = left('.box__minute--stop'), names = left('.box__minutes--names span')
-  // labels spread so they never overlap (minute and name in one column); the ticks stay at their minute (owner 06/12:
-  // a tick pushed right by its label looked outside the pit window)
-  expect(names).toEqual(minutes)
-  for (let i = 1; i < minutes.length; i++) expect(minutes[i]! - minutes[i - 1]!).toBeGreaterThanOrEqual(11 - 1e-9)   // 44 px
+  // PIP-786 (owner 06/12, Fable): the ticks stay at their real minute, the stops are equal boxes under the bar
+  const ticks = left('.box__tick')
+  expect(ticks[0]).toBeCloseTo(22 / 30 * 100, 5)
   expect(ticks[2]).toBeCloseTo(25 / 30 * 100, 5)                  // the third stop at 25' - inside the window (5'-27')
   expect(ticks[2]!).toBeLessThan(27 / 30 * 100)
-  expect(w.text()).not.toContain('30′')                          // the end minute would sit under "PIT 3"
+  expect(w.findAll('.box__chip').map(c => c.text())).toEqual(['Pit 1 · 22 min', 'Pit 2 · 23 min', 'Pit 3 · 25 min'])
+  await w.find('[data-overlay-wheel-action="engineer-stop-pick-3"]').trigger('click')
+  expect(w.findAll('.box__chip')[2]!.classes()).toContain('on')
+  expect(w.findAll('.box__tick')[2]!.classes()).toContain('box__tick--picked')
   vi.unstubAllGlobals()
 })
 
@@ -636,19 +637,19 @@ it('owner 06/12, decision 13: in qualifying the fuel row replaces the timeline a
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
   expect(w.find('.box__soste').exists()).toBe(false)
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta · 28 min')               // PIP-786: minutes, not litres
-  await w.find('[data-overlay-wheel-action="engineer-fuel-more"]').trigger('click')            // Minuti 11′ -> 19 L
+  expect(w.find('[data-overlay-wheel-action="engineer-fuel-session"]').classes()).toContain('on')   // Intera sessione
+  await w.find('[data-overlay-wheel-action="engineer-fuel-more"]').trigger('click')            // Minuti 11 -> 19 L
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta')
+  expect(w.find('[data-test="fuel-minutes"]').text()).toBe('11 min')
   await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   expect(engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({
     fuelChoice: expect.objectContaining({ mode: 'minutes', minutes: 11, litres: 19, capped: false, contextKey: KEY }) }))
-  expect(w.text()).toContain('Benzina per 11 min.')                                          // PIP-786: minutes, not litres
+  expect(w.find('.box__veil--ok').text()).toContain('Impostato')                           // PIP-786 (Fable): the answer in the veil
   w.unmount()
   const again = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
-  expect(again.find('.fuel__value').text()).toBe('11 min')                                        // last choice remembered
+  expect(again.find('[data-test="fuel-minutes"]').text()).toBe('11 min')                                        // last choice remembered
   again.unmount()
 })
 
@@ -664,7 +665,7 @@ it('Astra 06/12: a choice remembered in another session does not carry over (bac
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta · 28 min')
+  expect(w.find('[data-overlay-wheel-action="engineer-fuel-session"]').classes()).toContain('on')
   w.unmount()
 })
 
@@ -677,7 +678,6 @@ it('live 06/12 + PIP-786: a full tank says how many minutes it lasts, in the row
   const g = { id: 'g1', status: 'ready', compound: 'WET', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, fuelNotRace: true, timeline: null, stops: null }
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Non basta · max 66 min')
-  expect(w.find('.box__message').text()).toContain('Il serbatoio pieno basta per 66 min: Box mette il pieno.')
+  expect(w.find('.box__message').text()).toContain('Pieno: basta per 66 min.')
   w.unmount()
 })

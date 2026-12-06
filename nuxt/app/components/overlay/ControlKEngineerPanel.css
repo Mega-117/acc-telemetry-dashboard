@@ -8,7 +8,12 @@
 .box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
 /* PIP-786: Box at work - a veil over the content, big spinner and words in the middle; the layout under it stays put */
 .box__veil { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: var(--s2);
-  background: rgba(12, 12, 15, .82); color: #fff; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+  padding: 0 var(--s4); background: rgba(12, 12, 15, .86); color: #fff; text-align: center;
+  font: italic 700 16px/1.25 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__veil--ok svg { color: var(--box-ok); }
+.box__veil--error svg { color: #ff6b6b; }
+.box__veil--error span { font: 500 14px/1.35 Inter, sans-serif; text-transform: none; }
+.box__veil-back { width: 160px; margin-top: var(--s1); }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
 .box__quiet { margin: 0; color: var(--box-muted); }
@@ -22,18 +27,24 @@
 /* What Box will write: one row each, label column of fixed width, a thin line between rows. */
 .box__facts { display: grid; gap: 0; margin: 0; }
 .box__row { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); align-items: center; gap: var(--s2);
-  min-height: 48px; padding: var(--s1) 0; box-sizing: border-box; border-bottom: 1px solid var(--box-line); }
+  min-height: 40px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--box-line); }
 .box__row dd { margin: 0; min-width: 0; }
 .box__row .box__label { color: #ffffffb3; font-size: 12px; }
 .box__value { font: 600 15px/1.2 Inter, sans-serif; color: #fff; }
 .box__tyres { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 /* the four cold pressures as the car seen from above: fronts on top, rears below */
-.box__psi { display: grid; grid-template-columns: repeat(2, auto); column-gap: var(--s3); row-gap: 6px; margin: 0;
-  color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+.box__psi { display: flex; gap: var(--s3); margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; word-spacing: 4px; white-space: nowrap; }
 
 /* The race as a line of minutes. */
 .box__soste { display: grid; gap: 0; padding-bottom: var(--s1); border-bottom: 1px solid var(--box-line); }
 .box__soste-head { margin-bottom: var(--s1); }
+.box__track-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s1); }
+.box__edge { color: var(--box-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.box__chips { display: grid; gap: var(--s1); margin-top: var(--s1); }
+.box__chip { position: relative; height: 30px; padding: 0 6px; border: 1px solid #ffffff30; background: transparent; color: var(--box-muted);
+  font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.box__chip.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; --quick-action-bg: #ffffff1f; }
+.box__chip.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 .box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
 .box__soste-tools { display: flex; gap: 6px; }
 .box__icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
@@ -112,8 +123,9 @@
 
 .box__outcome { margin: 0; }
 /* the message slot: always two lines high, text clipped at two lines; colour says what it is */
-.box__message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; box-sizing: border-box; height: 36px; margin: 0;
-  overflow: hidden; color: var(--box-muted); font-size: 13px; line-height: 18px; }
+/* one line only (owner 06/12): short, direct; cut with an ellipsis rather than growing */
+.box__message { box-sizing: border-box; height: 20px; margin: calc(-1 * var(--s1)) 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--box-muted); font-size: 13px; line-height: 20px; }
 .box__message--ok { color: #7ee2a8; }
 .box__message--error { color: #ff8b8b; }
 .box__message .box__spin { flex: none; margin-top: 1px; }

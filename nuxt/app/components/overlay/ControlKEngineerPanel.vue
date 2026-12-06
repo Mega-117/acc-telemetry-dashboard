@@ -7,7 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, RotateCcw, Wrench
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { labelLayout, moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
+import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
 import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
@@ -196,18 +196,6 @@ const stopMarks = computed(() => movedStops.value ?? plannedStops.value)
 const sameStops = (a: number[], b: number[]) => a.length === b.length && a.every((m, i) => m === b[i])
 const atBoxPlan = computed(() => sameStops(stopMarks.value, boxStops.value))
 const ticks = computed(() => tickPositions(stopMarks.value, timeline.value?.raceMin ?? 1))
-// Owner 06/12: labels spaced by the line's real width (stops a lap apart overlapped)
-const minutesEl = ref<HTMLElement | null>(null)
-const lineWidth = ref(0)
-let lineObserver: ResizeObserver | null = null
-watch(minutesEl, (el) => {
-  lineObserver?.disconnect()
-  if (!el || typeof ResizeObserver === 'undefined') return
-  lineObserver = new ResizeObserver(([e]) => { lineWidth.value = e?.contentRect.width ?? 0 })
-  lineObserver.observe(el)
-})
-onBeforeUnmount(() => lineObserver?.disconnect())
-const labels = computed(() => labelLayout(ticks.value, lineWidth.value))
 const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`
 function setDraft(next: number[]) { movedStops.value = sameStops(next, plannedStops.value) ? null : next }
 function moveSelected(to: number) {
@@ -249,11 +237,27 @@ const startFuelShown = computed(() => {
 const fuelChoice = ref<BoxFuelChoice | null>(null)
 const fuelNote = ref<string | null>(null)
 const busyText = computed(() => working.value || (calculating.value ? 'Box sta calcolando…' : null))
+// PIP-786 (owner 06/12, Fable): the answer of Imposta/Applica in the same veil - "Impostato" goes away by itself after
+// 1.5 s, an error stays with "Torna indietro"; the rows under it never move
+const veilOutcome = ref<{ text: string, tone: string } | null>(null)
+let veilTimer: ReturnType<typeof setTimeout> | null = null
+watch(outcome, (o) => {
+  if (veilTimer) clearTimeout(veilTimer)
+  veilOutcome.value = o
+  if (o && o.tone === 'ok') veilTimer = setTimeout(() => { veilOutcome.value = null }, 1500)
+})
+onBeforeUnmount(() => { if (veilTimer) clearTimeout(veilTimer) })
+const veil = computed<{ kind: 'busy' | 'ok' | 'error', text: string } | null>(() => {
+  if (busyText.value) return { kind: 'busy', text: busyText.value }
+  const o = veilOutcome.value
+  // the grid says "Impostato"; a stop says its own first words ("Sosta impostata", "Sosta rifiutata")
+  const ok = grid.value ? 'Impostato' : (o?.text.split('.')[0] ?? 'Fatto')
+  return o ? { kind: o.tone === 'ok' ? 'ok' : 'error', text: o.tone === 'ok' ? ok : o.text } : null
+})
 // PIP-786: the same slot for the stop screen (not the pop-up, which keeps its own lines while driving)
 const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note' } | null>(() => {
   const st = props.engineer?.stop
   if (!st) return null
-  if (outcome.value) return { text: outcome.value.text, tone: outcome.value.tone === 'ok' ? 'ok' : 'error' }
   if (fuelUnknownMandatory.value) return { text: "Benzina obbligatoria, consumo non ancora misurato: metti i litri nell'MFD a mano.", tone: 'note' }
   if (st.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k])) {
     return { text: "Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).", tone: 'note' }
@@ -267,19 +271,16 @@ const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'no
 // PIP-786 (owner 06/12): the one message of the Box screen, by priority - what Box is doing, the answer of the last
 // Imposta, why it cannot write, then the notes. Shown in a slot of fixed height (two lines).
 const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note', read?: boolean } | null>(() => {
-  // (Astra 06/12: why Imposta is blocked comes before an older outcome)
   if (blockedReason.value) return { text: blockedReason.value, tone: 'note' }
-  if (outcome.value) return { text: outcome.value.text, tone: outcome.value.tone === 'ok' ? 'ok' : 'error' }
   // the notes together, in the same two lines (a third one is cut, never pushed below)
   const notes = [
     fuelNote.value,
-    ductChoice.value && !recommendedDucts.value && ductNote.value ? `Consigliati non calcolati: ${ductNote.value}` : null,
-    props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco'
-      ? `Temperature: ${props.engineer.weatherSource} di questa gara (nel menu il gioco non le dà).` : null,
+    ductChoice.value && !recommendedDucts.value && ductNote.value ? `Consigliati: ${ductNote.value}` : null,
+    props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? `Temperature: ${props.engineer.weatherSource}.` : null,
   ].filter(Boolean)
   if (notes.length) return { text: notes.join(' '), tone: 'note' }
   if (!known.value.ducts || known.value.guessed) {
-    return { text: known.value.ducts ? 'Condotti sull\'auto stimati.' : 'Condotti sull\'auto non letti.', tone: 'note', read: true }
+    return { text: known.value.ducts ? 'Condotti stimati.' : 'Condotti non letti.', tone: 'note', read: true }
   }
   // (owner 06/12: as little text as possible - nothing to say, nothing written)
   return null
@@ -432,7 +433,14 @@ async function declineStop() {
     <div v-if="grid && !popup" class="box__block">
       <!-- PIP-786 (owner 06/12): while Box calculates or writes, a veil over the whole content with a big spinner and what
            it is doing - seen even by a distracted driver; nothing under it moves -->
-      <div v-if="busyText" class="box__veil" role="status" aria-live="polite"><LoaderCircle :size="40" class="box__spin" aria-hidden="true" /><span>{{ busyText }}</span></div>
+      <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
+        <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
+        <Check v-else-if="veil.kind === 'ok'" :size="40" aria-hidden="true" />
+        <X v-else :size="40" aria-hidden="true" />
+        <span>{{ veil.text }}</span>
+        <button v-if="veil.kind === 'error'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
+                @click="veilOutcome = null">Torna indietro</button>
+      </div>
       <!-- PIP-786 (owner 06/12): one row per thing Box writes - label left, value right, the same spacing everywhere;
            nothing in these rows grows or moves when Box calculates, writes or answers (that goes in the message slot). -->
       <dl class="box__facts">
@@ -440,9 +448,9 @@ async function declineStop() {
           <dt class="box__label">Gomme</dt>
           <dd class="box__tyres">
             <span class="box__value">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</span>
+            <!-- (Fable 06/12: one line, fronts then rears, a wider gap between the pairs) -->
             <span v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo: anteriori e posteriori">
-              <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
-              <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
+              <span>{{ psiText(gridCold[0]) }} {{ psiText(gridCold[1]) }}</span><span>{{ psiText(gridCold[2]) }} {{ psiText(gridCold[3]) }}</span>
             </span>
           </dd>
         </div>
@@ -459,36 +467,29 @@ async function declineStop() {
         <div class="box__soste-head">
           <span class="box__label">Soste</span>
           <span v-if="canMove" class="box__soste-tools">
-            <button v-if="stopMarks.length > 1" type="button" class="box__icon box__icon--pick" :aria-label="`Sposta il pit ${selectedStop + 1}`"
-                    data-overlay-wheel-action="engineer-stop-pick" @click="nextStop">P{{ selectedStop + 1 }}</button>
             <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto prima`" data-overlay-wheel-action="engineer-stop-earlier" @click="stepStop(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button>
             <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto dopo`" data-overlay-wheel-action="engineer-stop-later" @click="stepStop(1)"><ChevronRight :size="18" aria-hidden="true" /></button>
             <button type="button" class="box__icon" :disabled="atBoxPlan" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
                     data-overlay-wheel-action="engineer-stop-reset" @click="resetStops"><RotateCcw :size="18" aria-hidden="true" /></button>
           </span>
         </div>
-        <div ref="minutesEl" class="box__minutes" aria-hidden="true">
-          <span v-if="labels.showStart" class="box__minute--edge">0′</span>
-          <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: `${labels.at[i]}%` }">{{ m }}′</span>
-          <span v-if="labels.showEnd" class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
-        </div>
-        <!-- PIP-786 (owner 06/12): the ticks stay at their minute; a thin line ties each spread label to its tick -->
-        <svg class="box__leaders" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-          <line v-for="(m, i) in stopMarks" :key="`l${i}`" :x1="labels.at[i]" y1="0" :x2="ticks[i]" y2="10" />
-        </svg>
+        <!-- PIP-786 (owner 06/12, Fable's layout): the ticks always at their real minute; the stops as fixed, equal boxes
+             under the bar - the box chosen and its tick lit together; nothing overlaps, nothing moves but the tick -->
+        <div class="box__track-row">
+          <span class="box__edge">0</span>
         <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="`Soste ai minuti ${stopMarks.join(', ')}`"
              @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
           <i class="box__line" />
           <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
           <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick"
-             :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': canMove && stopMarks.length > 1 && i === selectedStop }"
+             :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': stopMarks.length > 1 && i === selectedStop }"
              :style="{ left: `${ticks[i]}%` }" />
         </div>
-        <svg class="box__leaders" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-          <line v-for="(m, i) in stopMarks" :key="`b${i}`" :x1="ticks[i]" y1="0" :x2="labels.at[i]" y2="10" />
-        </svg>
-        <div class="box__minutes box__minutes--names" aria-hidden="true">
-          <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: `${labels.at[i]}%` }">{{ labels.compact ? 'P' : 'Pit ' }}{{ i + 1 }}</span>
+          <span class="box__edge">{{ Math.round(timeline.raceMin) }} min</span>
+        </div>
+        <div class="box__chips" :style="{ gridTemplateColumns: `repeat(${stopMarks.length}, minmax(0, 1fr))` }">
+          <button v-for="(m, i) in stopMarks" :key="`c${i}`" type="button" class="box__chip" :class="{ on: i === selectedStop }"
+                  :aria-pressed="i === selectedStop" :data-overlay-wheel-action="`engineer-stop-pick-${i + 1}`" @click="selectedStop = i">Pit {{ i + 1 }} · {{ m }} min</button>
         </div>
       </div>
 
@@ -536,7 +537,14 @@ async function declineStop() {
       </div>
     </div>
     <div v-else-if="stop" class="box__block">
-      <div v-if="busyText" class="box__veil" role="status" aria-live="polite"><LoaderCircle :size="40" class="box__spin" aria-hidden="true" /><span>{{ busyText }}</span></div>
+      <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
+        <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
+        <Check v-else-if="veil.kind === 'ok'" :size="40" aria-hidden="true" />
+        <X v-else :size="40" aria-hidden="true" />
+        <span>{{ veil.text }}</span>
+        <button v-if="veil.kind === 'error'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
+                @click="veilOutcome = null">Torna indietro</button>
+      </div>
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
            (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
       <div class="box__tiles" role="group" aria-label="Cosa fa la sosta">

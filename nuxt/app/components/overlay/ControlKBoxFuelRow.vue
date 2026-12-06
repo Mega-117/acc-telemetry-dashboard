@@ -64,63 +64,43 @@ function clickStep(delta: number) { if (repeated) { repeated = false; return } s
 // (Fable 06/12: a hold that ends outside the button leaves no click behind - the next wheel/keyboard step counts)
 function leaveHold() { stopHold(); repeated = false }
 
-// PIP-786 (owner 06/12): minutes and whether the tank is enough - not litres
-const summary = computed<{ text: string, ok: boolean | null }>(() => {
-  const r = shown.value
-  if (!r) return { text: '…', ok: null }
-  if (!r.ok) return { text: '–', ok: null }
-  if (r.capped) return { text: `Non basta · max ${r.tankMin ?? '–'} min`, ok: false }
-  return { text: mode.value === 'auto' ? `Basta · ${r.coveredMin} min` : 'Basta', ok: true }
-})
 const sessionOff = computed(() => shown.value?.sessionUsable === false)
 // the reason goes to the panel's message slot (PIP-786): nothing under this row
 const note = computed(() => {
   const r = shown.value
   if (r && !r.ok) return r.reason || 'Benzina non calcolabile.'
-  return r?.capped ? `Il serbatoio pieno basta per ${r.tankMin ?? '–'} min: Box mette il pieno.` : null
+  return r?.capped ? `Pieno: basta per ${r.tankMin ?? '–'} min.` : null
 })
 watch(note, n => emit('note', n), { immediate: true })
 </script>
 
 <template>
+  <!-- PIP-786 (owner 06/12, Fable): one line - the same switch as the ducts; its right half IS the minutes stepper, a
+       click on it (value or arrow) chooses Minuti; no "basta" text - the tank speaks only when it is not enough -->
   <div class="fuel" role="group" aria-label="Benzina">
-    <!-- the same two-way switch as the ducts: same column, same width, same height -->
-    <span class="fuel__switch">
-      <button type="button" class="fuel__option" :class="{ on: mode === 'auto' }" :aria-pressed="mode === 'auto'" :disabled="sessionOff"
-              data-overlay-wheel-action="engineer-fuel-session" @click="mode = 'auto'">Intera sessione</button>
-      <button type="button" class="fuel__option" :class="{ on: mode === 'minutes' }" :aria-pressed="mode === 'minutes'"
-              data-overlay-wheel-action="engineer-fuel-minutes" @click="mode = 'minutes'">Minuti</button>
-    </span>
-    <span class="fuel__line">
-      <span class="fuel__stepper" :class="{ 'fuel__stepper--off': mode !== 'minutes' }">
-        <button type="button" class="fuel__step" aria-label="Un minuto in meno" data-overlay-wheel-action="engineer-fuel-less"
-                @click="clickStep(-1)" @pointerdown="startHold(-1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronLeft :size="18" aria-hidden="true" /></button>
-        <span class="fuel__value" data-test="fuel-minutes">{{ minutes }} min</span>
-        <button type="button" class="fuel__step" aria-label="Un minuto in più" data-overlay-wheel-action="engineer-fuel-more"
-                @click="clickStep(1)" @pointerdown="startHold(1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronRight :size="18" aria-hidden="true" /></button>
-      </span>
-      <span class="fuel__state" :class="{ 'fuel__state--ok': summary.ok === true, 'fuel__state--no': summary.ok === false }" data-test="fuel-litres">{{ summary.text }}</span>
+    <button type="button" class="fuel__option" :class="{ on: mode === 'auto' }" :aria-pressed="mode === 'auto'" :disabled="sessionOff"
+            data-overlay-wheel-action="engineer-fuel-session" @click="mode = 'auto'">Intera sessione</button>
+    <span class="fuel__option fuel__minutes" :class="{ on: mode === 'minutes' }">
+      <button type="button" class="fuel__step" aria-label="Un minuto in meno" data-overlay-wheel-action="engineer-fuel-less"
+              @click="clickStep(-1)" @pointerdown="startHold(-1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronLeft :size="16" aria-hidden="true" /></button>
+      <button type="button" class="fuel__value" :aria-pressed="mode === 'minutes'" data-overlay-wheel-action="engineer-fuel-minutes"
+              data-test="fuel-minutes" @click="mode = 'minutes'">{{ minutes }} min</button>
+      <button type="button" class="fuel__step" aria-label="Un minuto in più" data-overlay-wheel-action="engineer-fuel-more"
+              @click="clickStep(1)" @pointerdown="startHold(1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronRight :size="16" aria-hidden="true" /></button>
     </span>
   </div>
 </template>
 
 <style scoped>
-/* PIP-786: the row's value cell - the switch on top (as wide as the ducts switch), the minutes and the answer below */
-.fuel { display: grid; gap: 8px; }
-.fuel__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
-.fuel__option { position: relative; height: 32px; padding: 0 8px; border: 0; background: transparent; color: #b3b3b8;
-  font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
+.fuel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
+.fuel__option { position: relative; display: flex; align-items: center; justify-content: center; height: 30px; padding: 0 8px; border: 0;
+  background: transparent; color: #b3b3b8; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
 .fuel__option + .fuel__option { border-left: 1px solid #ffffff30; }
 .fuel__option.on { background: #ffffff1f; color: #fff; }
 .fuel__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #e3122a; }
 .fuel__option:disabled { opacity: .45; }
-.fuel__line { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; }
-.fuel__stepper { display: inline-flex; align-items: center; height: 32px; border: 1px solid #ffffff30; }
-/* off, not hidden: the line keeps its place and shows the last minutes (a click on an arrow chooses Minuti) */
-.fuel__stepper--off { opacity: .45; }
-.fuel__step { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border: 0; background: transparent; color: #eee; }
-.fuel__value { min-width: 64px; text-align: center; color: #fff; font: 600 14px/1 Inter, sans-serif; font-variant-numeric: tabular-nums; }
-.fuel__state { color: #b3b3b8; font: 600 13px/1.2 Inter, sans-serif; white-space: nowrap; }
-.fuel__state--ok { color: #7ee2a8; }
-.fuel__state--no { color: #ffb36b; }
+.fuel__minutes { justify-content: space-between; padding: 0 2px; }
+.fuel__step, .fuel__value { display: grid; place-items: center; height: 28px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; }
+.fuel__step { width: 28px; }
+.fuel__value { flex: 1; font-variant-numeric: tabular-nums; }
 </style>
