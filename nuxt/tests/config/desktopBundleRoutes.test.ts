@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { isDesktopExcludedRoute, removeDesktopExcludedPages } from '../../shared/desktopBundleRoutes'
+import { isDesktopExcludedRoute, removeDesktopExcludedPages, removeDevServerOnlyPages } from '../../shared/desktopBundleRoutes'
 
 it('excludes developer tools but keeps Voice Lab and product pages', () => {
   // PIP-786 (owner 06/12): the Box panel gallery (fake data) only in development, never in the installer
@@ -21,4 +21,13 @@ it('removes excluded pages in place from the Nuxt page list', () => {
 it('applies the exclusion only to the desktop bundle build', () => {
   const config = readFileSync(new URL('../../nuxt.config.ts', import.meta.url), 'utf8')
   expect(config).toMatch(/desktopBundle \? \{ hooks: \{ 'pages:extend': removeDesktopExcludedPages \} \} : \{\}/)
+})
+
+it('owner 06/12 (PIP-786): the Box panel gallery exists only on the dev server - every build drops it, the online site too', () => {
+  const pages = [{ path: '/' }, { path: '/dev-box-panel' }, { path: '/dev-voice-lab' }, { path: '/hud' }]
+  removeDevServerOnlyPages(pages)
+  expect(pages.map(page => page.path)).toEqual(['/', '/dev-voice-lab', '/hud'])
+  const config = readFileSync(new URL('../../nuxt.config.ts', import.meta.url), 'utf8')
+  // not tied to the desktop bundle: any build that is not the dev server
+  expect(config).toMatch(/\.\.\.\(isDev \? \{\} : \{ hooks: \{ 'pages:extend': \(pages[^)]*\) => \{\s*removeDevServerOnlyPages\(pages\)/)
 })

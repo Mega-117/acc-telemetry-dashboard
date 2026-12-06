@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { PRODUCT } from './shared/productIdentity'
-import { removeDesktopExcludedPages } from './shared/desktopBundleRoutes'
+import { removeDesktopExcludedPages, removeDevServerOnlyPages } from './shared/desktopBundleRoutes'
 import { siteRobotsMeta } from './shared/siteIndexing'
 import { spaLoadingHtml } from './shared/spaLoading'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -71,6 +71,11 @@ export default defineNuxtConfig({
   ...(standingsSmokeBuildDir ? { buildDir: standingsSmokeBuildDir } : {}),
   // Installed desktop bundle: developer pages are not built at all (F5, PIP-501).
   ...(desktopBundle ? { hooks: { 'pages:extend': removeDesktopExcludedPages } } : {}),
+  // Every build (installer, online site, any other): the dev-server-only pages are not built at all (owner 06/12).
+  ...(isDev ? {} : { hooks: { 'pages:extend': (pages: { path: string }[]) => {
+    removeDevServerOnlyPages(pages)
+    if (desktopBundle) removeDesktopExcludedPages(pages)
+  } } }),
 
   // === COMPATIBILITÀ ===
   compatibilityDate: '2025-01-11',
