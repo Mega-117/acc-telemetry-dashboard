@@ -163,9 +163,22 @@ describe('gridApplyOutcome', () => {
     const o = gridApplyOutcome({ ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'tasti interrotti' } }, { compound: 'DRY', fuelStartL: 60 })
     expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina: tasti interrotti', tone: 'error' })
   })
-  it('practice and qualifying: the driver keeps his fuel, said as such (user 01/12)', () => {
+  it('fuel not written (no fuel choice): said as such', () => {
     const o = gridApplyOutcome({ ok: true, pressures: { ok: true }, fuel: { ok: true, skipped: true } }, { compound: 'DRY', fuelStartL: null })
-    expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina: la tua, fuori dalla gara Box non la tocca.', tone: 'ok' })
+    expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina non toccata.', tone: 'ok' })
+  })
+  it('Opus/Astra 06/12: fuel written then a later step fails - the fuel change is still said', () => {
+    const r = { ok: false, reason: 'Condotti letti dopo diversi. Controlla il setup.', pressures: { ok: false },
+      fuel: { ok: true, litres: 42, reason: 'Benzina 30 → 42 L.' } }
+    expect(gridApplyOutcome(r, { compound: 'DRY', fuelStartL: null })).toEqual({
+      text: 'Condotti letti dopo diversi. Controlla il setup. Benzina 30 → 42 L.', tone: 'error' })
+  })
+  it('owner 06/12 (decision 13, Fable): the outcome always shows the fuel change, and the full tank', () => {
+    const fuel = { ok: true, litres: 42, reason: 'Benzina 30 → 42 L.' }
+    expect(gridApplyOutcome({ ok: true, pressures: { ok: true }, fuel }, { compound: 'DRY', fuelStartL: null }).text)
+      .toBe('Impostati e riletti: pressioni. Benzina 30 → 42 L.')
+    expect(gridApplyOutcome({ ok: true, pressures: { ok: true }, fuel: { ...fuel, capped: true } }, { compound: 'DRY', fuelStartL: null }).text)
+      .toContain('Pieno')
   })
   it('setup stopped: the reason, red', () => {
     expect(gridApplyOutcome({ ok: false, reason: 'Condotti letti dopo diversi. Controlla il setup.', pressures: { ok: false } }, wet))

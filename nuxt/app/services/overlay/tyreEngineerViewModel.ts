@@ -22,6 +22,8 @@ export interface EngineerGridProposal {
   /** Owner 06/12: refuelling allowed and stops planned - a P1 the driver moves takes the start fuel with it, even
    *  when Box's own plan carries the whole race (logger `fuel.can_split`). */
   fuelCanSplit?: boolean
+  /** Owner 06/12, decision 13: practice/qualifying - the Box panel shows the fuel row (Sessione / Minuti), not the timeline. */
+  fuelNotRace?: boolean
   /** User 01/12 evening: the race as a line of minutes for the Box screen (logger strategy.race_timeline). */
   timeline?: EngineerTimeline | null
   stops: number | null
@@ -165,6 +167,7 @@ function grid(raw: unknown): EngineerGridProposal | null {
     fuelSplit: f?.split === true && num(f?.start_laps) !== null && num(f?.need_l) !== null
       ? { startLaps: num(f?.start_laps) as number, needL: num(f?.need_l) as number } : null,
     fuelCanSplit: f?.can_split === true,
+    fuelNotRace: f?.reason === 'not-race',
     stops: g.stops_known === true && Array.isArray(g.stops) ? g.stops.length : null,
     rulesKnown: g.rules_known === true,
     forecast: g.forecast === 'rain-increasing' || g.forecast === 'rain-decreasing' ? g.forecast : null,
@@ -247,7 +250,7 @@ export interface GridApplyResult {
   compound?: { from?: string, to?: string } | null
   ducts?: { ok?: boolean, after?: { rear?: number, front?: number } } | null
   pressures?: { ok?: boolean, reason?: string }
-  fuel?: { ok?: boolean, reason?: string, skipped?: boolean }
+  fuel?: { ok?: boolean, reason?: string, skipped?: boolean, litres?: number, capped?: boolean }
 }
 
 /**
@@ -262,14 +265,17 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   if (r?.ducts?.ok && r.ducts.after) parts.push(`condotti ${r.ducts.after.front ?? '—'} davanti e ${r.ducts.after.rear ?? '—'} dietro`)
   parts.push('pressioni')
   const setup = `Impostati e riletti: ${parts.join(', ')}.`
-  // User 01/12: in practice and qualifying Box leaves the driver's fuel (Benzina a minuti / sessione) alone.
-  if (r?.ok && r.fuel?.skipped) return { text: `${setup} Benzina: la tua, fuori dalla gara Box non la tocca.`, tone: 'ok' }
+  if (r?.ok && r.fuel?.skipped) return { text: `${setup} Benzina non toccata.`, tone: 'ok' }
+  // Fable 06/12 (decision 13): the outcome always shows the change, "Benzina 30 → 42 L" (pieno when capped).
+  if (r?.ok && r.fuel?.reason) return { text: `${setup} ${r.fuel.reason}${r.fuel.capped ? ' Pieno: il serbatoio non basta per tutto.' : ''}`, tone: 'ok' }
   if (r?.ok) return { text: `${setup} Benzina impostata.`, tone: 'ok' }
   if (r?.pressures?.ok && g.fuelStartL === null) {
     return { text: `${setup} Benzina non calcolabile in questa sessione: impostala a mano.`, tone: 'ok' }
   }
   if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} Benzina: ${r.fuel.reason ?? 'non impostata.'}`, tone: 'error' }
-  return { text: r?.reason || r?.pressures?.reason || 'Setup non impostato.', tone: 'error' }
+  // Opus/Astra 06/12 (decision 13): the fuel already written stays said when a later step fails
+  const fuelDone = r?.fuel?.ok === true && !r.fuel.skipped && r.fuel.reason ? ` ${r.fuel.reason}` : ''
+  return { text: `${r?.reason || r?.pressures?.reason || 'Setup non impostato.'}${fuelDone}`, tone: 'error' }
 }
 
 /** PIP-777: one axle of the brake-duct simulation (desktop-app/runtime/pressure_model/duct_advisor.py). */

@@ -8,13 +8,16 @@ import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
 import { labelLayout, moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
+import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
+import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
 import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, STOP_REASON_TEXT } from '~/services/overlay/tyreEngineerViewModel'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
     seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerFuelChoice?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
     pads?: { front?: number, rear?: number } | null } | undefined>
@@ -243,6 +246,7 @@ const startFuelShown = computed(() => {
   return startFuelForStop(t, first)
 })
 
+const fuelChoice = ref<BoxFuelChoice | null>(null)
 async function applyGrid() {
   if (!grid.value || busy.value) return
   busy.value = true
@@ -251,11 +255,13 @@ async function applyGrid() {
   outcome.value = null
   try {
     const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[],
-      ductsTarget?: { front: number, rear: number } | null } = {
+      ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice } = {
       proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
     // Codex round 2: the target on screen goes with the click - Box writes no other ducts.
     if (!usingOwnDucts.value) request.ductsTarget = recommendedDucts.value ? { ...recommendedDucts.value } : null
     if (startFuelShown.value !== null && startFuelShown.value !== grid.value.fuelStartL) request.startFuelL = startFuelShown.value
+    // owner 06/12 (decision 13): practice/qualifying - the fuel row's litres, exactly as shown
+    if (grid.value.fuelNotRace && fuelChoice.value) request.fuelChoice = { ...fuelChoice.value }
     // Review 01/12 late: always the stops on screen - Box's own plan is sent as "nothing" (Box's plan), anything else
     // is the driver's (a second Imposta with nothing moved used to erase his plan and keep his fuel).
     if (stopMarks.value.length && !atBoxPlan.value) request.planStopsMin = [...stopMarks.value]
@@ -402,6 +408,7 @@ async function declineStop() {
         <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
       </p>
 
+      <ControlKBoxFuelRow v-if="grid.fuelNotRace" :preview="api?.engineerFuelChoice" @choice="fuelChoice = $event" />
       <div v-if="timeline && stopMarks.length" class="box__soste">
         <div class="box__soste-head">
           <span class="box__label">Soste</span>

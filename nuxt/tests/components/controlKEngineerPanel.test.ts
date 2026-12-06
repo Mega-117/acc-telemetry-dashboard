@@ -617,3 +617,50 @@ it('owner 06/12: stops a lap apart - tick, minute and "PIT n" in one column, nev
   expect(w.text()).not.toContain('30′')                          // the end minute would sit under "PIT 3"
   vi.unstubAllGlobals()
 })
+
+it('owner 06/12, decision 13: in qualifying the fuel row replaces the timeline and Imposta sends the litres shown', async () => {
+  const { resetFuelChoiceForTests } = await import('~/services/overlay/boxFuelChoice')
+  resetFuelChoiceForTests()
+  const KEY = '["monza","ferrari","s",1,0]'
+  const engineerFuelChoice = vi.fn(async (o: { mode: string, minutes: number }) => o.mode === 'auto'
+    ? { ok: true, sessionUsable: true, litres: 42, needed: 42, capped: false, coveredMin: 28, contextKey: KEY }
+    : { ok: true, sessionUsable: true, litres: 8 + o.minutes, needed: 8 + o.minutes, capped: false, contextKey: KEY })
+  const engineerApplyGrid = vi.fn(async () => ({ ok: true, pressures: { ok: true }, fuel: { ok: true, litres: 19, reason: 'Benzina 30 → 19 L.' } }))
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })),
+    engineerFuelChoice, engineerApplyGrid }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null },
+    fuelStartL: null, fuelNotRace: true, timeline: null, stops: null }
+  const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
+  await flushPromises()
+  expect(w.find('.box__soste').exists()).toBe(false)
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('42 L · 28′')
+  await w.find('[data-overlay-wheel-action="engineer-fuel-more"]').trigger('click')            // Minuti 11′ -> 19 L
+  await flushPromises()
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('19 L')
+  await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+  await flushPromises()
+  expect(engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({
+    fuelChoice: { mode: 'minutes', minutes: 11, litres: 19, capped: false, contextKey: KEY } }))
+  expect(w.text()).toContain('Benzina 30 → 19 L.')
+  w.unmount()
+  const again = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
+  await flushPromises()
+  expect(again.find('[data-test="fuel-litres"]').text()).toBe('19 L')                       // last choice remembered
+  again.unmount()
+})
+
+it('Astra 06/12: a choice remembered in another session does not carry over (back to Sessione)', async () => {
+  const { rememberFuelChoice } = await import('~/services/overlay/boxFuelChoice')
+  rememberFuelChoice('["monza","ferrari","old",1,0]', { mode: 'minutes', minutes: 30 })
+  const KEY = '["monza","ferrari","new",1,0]'
+  const engineerFuelChoice = vi.fn(async (o: { mode: string, minutes: number }) => o.mode === 'auto'
+    ? { ok: true, sessionUsable: true, litres: 42, needed: 42, capped: false, coveredMin: 28, contextKey: KEY }
+    : { ok: true, sessionUsable: true, litres: 50, needed: 50, capped: false, contextKey: KEY })
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })), engineerFuelChoice }
+  const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, fuelNotRace: true, timeline: null, stops: null }
+  const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
+  await flushPromises()
+  await flushPromises()
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('42 L · 28′')
+  w.unmount()
+})
