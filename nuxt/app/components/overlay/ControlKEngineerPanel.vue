@@ -364,7 +364,10 @@ async function declineStop() {
     <ControlKViewHeader v-else :title="grid ? 'Box · Partenza' : stop ? 'Box · Sosta' : 'Box'"
                         :subtitle="!grid && stop ? (STOP_REASON_TEXT[stop.reason] || stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')" />
 
-    <p v-if="working || calculating" class="box__status" role="status" aria-live="polite">
+    <!-- Night 06/12 (live): in the pop-up the line keeps its place when the calculation ends - it vanished, Applica
+         jumped 26 px up and a click given that moment landed under it (the question was asked again a lap later). -->
+    <p v-if="popup || working || calculating" class="box__status" :class="{ 'box__status--idle': !(working || calculating) }"
+       role="status" aria-live="polite">
       <LoaderCircle :size="16" class="box__spin" aria-hidden="true" />{{ working || 'Calcolo…' }}
     </p>
 
@@ -520,6 +523,7 @@ async function declineStop() {
   font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
 .box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
 .box__status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--box-muted); font-size: 1.05em; }
+.box__status--idle { visibility: hidden; }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
 .box__quiet { margin: 0; color: var(--box-muted); }

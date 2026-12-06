@@ -274,6 +274,20 @@ it('user 01/12 evening: a stop row is green with a check when done; no repair li
   expect(wrapper.text()).not.toContain('30 s')
 })
 
+it('night 06/12: in the pop-up the "Calcolo…" line keeps its place once calculated (Applica must not jump under a click)', async () => {
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: false, tyresRequired: false,
+    pressures: null, fuelAddL: 11, repair: false, rientra: false, optionalTyreExtraS: null }
+  const pop = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const line = pop.find('.box__status')
+  expect(line.exists()).toBe(true)                                   // still in the layout ...
+  expect(line.classes()).toContain('box__status--idle')              // ... but not shown: nothing is calculating
+  const full = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
+  await flushPromises()
+  expect(full.find('.box__status').exists()).toBe(false)             // the full Box screen keeps its old behaviour
+})
+
 it('review 01/12 late: no system target (weather unknown) - Consigliati shows why and cannot be chosen, Imposta still works', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 0, rear: 0 }, ductsSource: 'memoria', pads: null })),
