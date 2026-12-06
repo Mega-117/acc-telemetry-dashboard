@@ -8,11 +8,12 @@
 .box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
 /* PIP-786: Box at work - a veil over the content, big spinner and words in the middle; the layout under it stays put */
 .box__veil { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: var(--s2);
-  padding: 0 var(--s4); background: rgba(12, 12, 15, .86); color: #fff; text-align: center;
+  padding: 0 var(--s4); background: rgba(12, 12, 15, .94); color: #fff; text-align: center;
   font: italic 700 16px/1.25 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__veil--ok svg { color: var(--box-ok); }
 .box__veil--error svg { color: #ff6b6b; }
-.box__veil--error span { font: 500 14px/1.35 Inter, sans-serif; text-transform: none; }
+.box__veil--warn svg { color: #ffd400; }
+.box__veil--error span, .box__veil--warn span { font: 500 14px/1.35 Inter, sans-serif; text-transform: none; }
 .box__veil-back { width: 160px; margin-top: var(--s1); }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
@@ -29,10 +30,12 @@
 .box__row { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); align-items: center; gap: var(--s2);
   min-height: 40px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--box-line); }
 .box__row dd { margin: 0; min-width: 0; }
-.box__row .box__label { color: #ffffffb3; font-size: 12px; }
+.box__row .box__label, .box__soste-head .box__label { color: #ffffffb3; font-size: 12px; }
 .box__value { font: 600 15px/1.2 Inter, sans-serif; color: #fff; }
 /* the same two halves as the switches below: compound centred on the left half, pressures (2x2) on the right */
-.box__tyres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.box__tyres, .box__halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
+/* the tyres row keeps the 2x2 height even before the pressures arrive (Astra 06/12) */
+.box__tyres { min-height: 44px; }
 /* the four cold pressures as the car seen from above: fronts on top, rears below */
 .box__psi { display: grid; grid-template-columns: repeat(2, auto); column-gap: var(--s3); row-gap: 4px; margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 
@@ -50,26 +53,16 @@
 .box__chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box__chip.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 .box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
-.box__soste-tools { display: flex; gap: 6px; }
 .box__icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
 .box__icon:disabled { opacity: .35; }
-.box__minutes { position: relative; height: 18px; margin: 0 2px; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.box__minutes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.box__minute--edge { left: 0; transform: none !important; }
-.box__minute--end { left: auto; right: 0; }
-.box__minute--stop { color: #fff; font-weight: 600; }
-.box__minutes--names span { color: #fff; font: italic 700 13px/1.3 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__track { position: relative; height: 26px; margin: 0 2px; touch-action: none; }
-.box__leaders { display: block; width: calc(100% - 4px); height: 8px; margin: 0 2px; overflow: visible; }
-.box__leaders line { stroke: #ffffff80; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .box__track--move { cursor: ew-resize; }
 .box__track i { position: absolute; display: block; }
 .box__line { left: 0; right: 0; top: 9px; height: 8px; background: #4a4a52; }
 .box__window { top: 9px; height: 8px; background: var(--box-ok); }
 .box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
 .box__tick--moved { background: #ffd400; }
-.box__tick--picked { box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
-.box__icon--pick { width: auto; min-width: 32px; padding: 0 6px; font: italic 700 13px/1 'Racer Display', sans-serif; }
+.box__tick--picked { z-index: 1; box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
 
 /* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
 /* the ducts row continues the list above (the block's gap would split it off) */

@@ -302,7 +302,7 @@ it('review 01/12 late: no system target (weather unknown) - Consigliati shows wh
   expect(box.text()).toBe('Consigliati · –')
   expect(box.attributes('disabled')).toBeDefined()
   expect(wrapper.text()).toContain('Consigliati: Condizioni della pista non ancora lette')
-  expect(wrapper.text()).toContain('Temperature: ultima lettura')
+  expect(wrapper.text()).not.toContain('Temperature:')                                       // PIP-786: one note at a time, the first one
   expect(wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeUndefined()
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
@@ -480,7 +480,7 @@ it('weather sweep 01/12: a mandatory stop with nothing to change says the driver
     fuelMandatory: false, repairAvailable: false, stopOnly: true, pressures: null, fuelAddL: 0, repair: false, rientra: false, optionalTyreExtraS: null }
   const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(w.text()).toContain('basta fermarsi nella piazzola')
+  expect(w.text()).toContain('Solo sosta: niente da cambiare')
 })
 
 it('end-of-day review 01/12: a tyre-only stop with unknown litres sends no fuel; a stop_only stop can be set (clears the MFD)', async () => {
@@ -499,7 +499,7 @@ it('end-of-day review 01/12: a tyre-only stop with unknown litres sends no fuel;
   const only = { ...wet, id: 's2', reason: 'mandatory', compound: 'DRY', tyres: false, tyresRequired: false, fuelAddL: 0, rientra: false, stopOnly: true }
   const w2 = mount(Panel, { props: { engineer: { stop: only } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(w2.text()).toContain('basta fermarsi')
+  expect(w2.text()).toContain('Solo sosta: niente da cambiare')
   expect(w2.find('[data-overlay-wheel-action="engineer-stop-confirm"]').attributes('disabled')).toBeUndefined()
 })
 
@@ -509,8 +509,8 @@ it('Codex review 02/12: a required refuel with the litres unknown says so and le
     fuelMandatory: true, repairAvailable: false, stopOnly: false, pressures: null, fuelAddL: null, repair: false, rientra: false, optionalTyreExtraS: null }
   const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(w.text()).toContain('metti i litri nell')
-  expect(w.text()).not.toContain('basta fermarsi')
+  expect(w.text()).toContain('litri a mano nell')
+  expect(w.text()).not.toContain('Solo sosta: niente da cambiare')
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
   expect(w.find('[data-overlay-wheel-action="engineer-stop-decline"]').exists()).toBe(true)
 })
@@ -524,7 +524,7 @@ it('Codex round 2 02/12: tyres to change and a required refuel with unknown litr
     fuelMandatory: true, repairAvailable: false, stopOnly: false, pressures: null, fuelAddL: null, repair: false, rientra: false, optionalTyreExtraS: null }
   const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(w.text()).toContain('metti i litri nell')
+  expect(w.text()).toContain('litri a mano nell')
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(false)
 })
 

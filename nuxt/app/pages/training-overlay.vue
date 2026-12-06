@@ -1240,6 +1240,10 @@ async function prepareOverlayReopen(revision?: number) {
 // pop-up has no arrow), then the Box screen (its own arrow: back to the commands, never closing the whole panel),
 // and never while Box is writing in the game (the arrow is disabled then: the result must be seen).
 function runBoxBack(): boolean {
+  // PIP-786 (Astra 06/12): an answer in the veil ("Torna indietro") is closed first - Back never declines the stop
+  // or leaves Box while the driver is only dismissing an error
+  const veilBack = overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-outcome-back"]')
+  if (veilBack) { veilBack.click(); return true }
   if (isStopPopup.value) {
     overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-stop-decline"]:not(:disabled)')?.click()
     return true
