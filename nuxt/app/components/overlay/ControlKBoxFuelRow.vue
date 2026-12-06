@@ -59,6 +59,8 @@ function startHold(delta: number) {
 }
 function stopHold() { if (hold) clearTimeout(hold); if (repeat) clearInterval(repeat); hold = repeat = null }
 function clickStep(delta: number) { if (repeated) { repeated = false; return } step(delta) }
+// (Fable 06/12: a hold that ends outside the button leaves no click behind - the next wheel/keyboard step counts)
+function leaveHold() { stopHold(); repeated = false }
 
 const summary = computed(() => {
   const r = shown.value
@@ -77,10 +79,10 @@ const sessionOff = computed(() => shown.value?.sessionUsable === false)
               data-overlay-wheel-action="engineer-fuel-session" @click="mode = 'auto'">Sessione</button>
       <span class="fuel__option fuel__minutes" :class="{ on: mode === 'minutes' }">
         <button type="button" class="fuel__step" aria-label="Un minuto in meno" data-overlay-wheel-action="engineer-fuel-less"
-                @click="clickStep(-1)" @pointerdown="startHold(-1)" @pointerup="stopHold" @pointerleave="stopHold" @pointercancel="stopHold"><ChevronLeft :size="16" aria-hidden="true" /></button>
+                @click="clickStep(-1)" @pointerdown="startHold(-1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronLeft :size="16" aria-hidden="true" /></button>
         <button type="button" class="fuel__value" :aria-pressed="mode === 'minutes'" data-overlay-wheel-action="engineer-fuel-minutes" @click="mode = 'minutes'">Minuti {{ minutes }}′</button>
         <button type="button" class="fuel__step" aria-label="Un minuto in più" data-overlay-wheel-action="engineer-fuel-more"
-                @click="clickStep(1)" @pointerdown="startHold(1)" @pointerup="stopHold" @pointerleave="stopHold" @pointercancel="stopHold"><ChevronRight :size="16" aria-hidden="true" /></button>
+                @click="clickStep(1)" @pointerdown="startHold(1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronRight :size="16" aria-hidden="true" /></button>
       </span>
     </span>
     <span class="fuel__litres" data-test="fuel-litres">{{ summary }}</span>

@@ -258,7 +258,7 @@ export interface GridApplyResult {
  * pressures, fuel) and what is left to do. In-game 27/11 (practice, no race length): setup written and
  * fuel not computable is a success that names the fuel, not a red failure that hides the rest.
  */
-export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'>):
+export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'> & { fuelNotRace?: boolean }):
   { text: string, tone: 'ok' | 'error' } {
   const parts: string[] = []
   if (r?.compound?.to) parts.push(`gomme ${r.compound.to === 'WET' ? 'da bagnato' : 'da asciutto'}`)
@@ -269,7 +269,8 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   // Fable 06/12 (decision 13): the outcome always shows the change, "Benzina 30 → 42 L" (pieno when capped).
   if (r?.ok && r.fuel?.reason) return { text: `${setup} ${r.fuel.reason}${r.fuel.capped ? ' Pieno: il serbatoio non basta per tutto.' : ''}`, tone: 'ok' }
   if (r?.ok) return { text: `${setup} Benzina impostata.`, tone: 'ok' }
-  if (r?.pressures?.ok && g.fuelStartL === null) {
+  // (Fable 06/12: practice/qualifying with a refused choice says the real reason, below)
+  if (r?.pressures?.ok && g.fuelStartL === null && !g.fuelNotRace) {
     return { text: `${setup} Benzina non calcolabile in questa sessione: impostala a mano.`, tone: 'ok' }
   }
   if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} Benzina: ${r.fuel.reason ?? 'non impostata.'}`, tone: 'error' }

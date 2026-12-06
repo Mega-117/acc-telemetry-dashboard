@@ -167,6 +167,10 @@ describe('gridApplyOutcome', () => {
     const o = gridApplyOutcome({ ok: true, pressures: { ok: true }, fuel: { ok: true, skipped: true } }, { compound: 'DRY', fuelStartL: null })
     expect(o).toEqual({ text: 'Impostati e riletti: pressioni. Benzina non toccata.', tone: 'ok' })
   })
+  it('Fable 06/12: practice/qualifying with the fuel choice refused - the real reason, not "non calcolabile"', () => {
+    const r = { ok: false, pressures: { ok: true }, fuel: { ok: false, reason: 'Capacità serbatoio non disponibile.' } }
+    expect(gridApplyOutcome(r, { compound: 'DRY', fuelStartL: null, fuelNotRace: true }).text).toContain('Capacità serbatoio non disponibile.')
+  })
   it('Opus/Astra 06/12: fuel written then a later step fails - the fuel change is still said', () => {
     const r = { ok: false, reason: 'Condotti letti dopo diversi. Controlla il setup.', pressures: { ok: false },
       fuel: { ok: true, litres: 42, reason: 'Benzina 30 → 42 L.' } }
