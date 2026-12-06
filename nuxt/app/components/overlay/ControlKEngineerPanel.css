@@ -36,7 +36,9 @@
 .box__tyres, .box__halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
 /* the tyres row keeps the 2x2 height even before the pressures arrive (Astra 06/12) */
 /* one line: the row keeps its height before and after the pressures arrive (Astra 06/12) */
-.box__tyres { min-height: 32px; }
+/* night 07/12 (live): in the real Ctrl+K the right half is ~110 px and four pressures did not fit ("25,4 26"): the
+   pressures take their own width, the compound is centred in what is left */
+.box__tyres { min-height: 32px; grid-template-columns: minmax(0, 1fr) auto; }
 /* the four cold pressures as the car seen from above: fronts on top, rears below */
 .box__psi { display: flex; gap: var(--s3); white-space: nowrap; margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 

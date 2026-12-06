@@ -146,6 +146,27 @@ it('stops a minute apart: every tick at its real minute (the middle one too); th
   expect(left[2]).toBeCloseTo(25 / 30 * 100, 5)
 })
 
+it('night 07/12 (live): the stop always has its three lines - without damage "Riparazione · No", not pressable - so Applica never moves', async () => {
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: ducts }
+  const stop = (repair: boolean) => ({ id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: false,
+    tyresMandatory: false, pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 0, repair, rientra: false, optionalTyreExtraS: null })
+  const shape = async (repair: boolean) => {
+    const w = mount(Panel, { props: { engineer: { stop: stop(repair) } as never, api: api as never, popup: true } })
+    await flushPromises()
+    const tiles = w.findAll('.box__tile').map(t => t.text())
+    const pressable = !!w.find('[data-overlay-wheel-action="engineer-part-repair"]').exists()
+    w.unmount()
+    return { tiles, pressable }
+  }
+  const withDamage = await shape(true)
+  const without = await shape(false)
+  expect(withDamage.tiles).toHaveLength(3)
+  expect(without.tiles).toHaveLength(3)
+  expect(without.tiles[2]).toContain('No')
+  expect(withDamage.pressable).toBe(true)
+  expect(without.pressable).toBe(false)
+})
+
 it('Rifiuta is locked while the refusal is recorded', async () => {
   let release: (v: unknown) => void = () => {}
   const api = {

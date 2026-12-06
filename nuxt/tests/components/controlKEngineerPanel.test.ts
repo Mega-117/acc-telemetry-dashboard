@@ -269,7 +269,8 @@ it('user 01/12 evening: a stop row is green with a check when done; no repair li
   expect(tyres.text()).toContain('Bagnato')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-part-fuel"]').text()).toContain('+21 L')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-part-repair"]').exists()).toBe(false)
-  expect(wrapper.text()).not.toContain('Riparazione')            // user 01/12: no damage, no repair line
+  // night 07/12 (owner 06/12 "nothing moves", newer than 01/12): the repair line stays, "No", not pressable
+  expect(wrapper.findAll('.box__tile')[2]!.text()).toContain('No')
   expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-decline"]').text()).toBe('Rifiuta')
   expect(wrapper.text()).not.toContain('30 s')
 })

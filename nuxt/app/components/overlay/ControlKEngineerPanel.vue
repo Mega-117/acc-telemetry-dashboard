@@ -552,7 +552,8 @@ async function declineStop() {
       <div class="box__tiles" aria-label="Cosa fa la sosta">
         <div class="box__tile on"><b>Gomme</b><span>{{ engineer.applied.tyres ? (engineer.applied.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span></div>
         <div class="box__tile on"><b><Fuel :size="14" aria-hidden="true" />Benzina</b><span>{{ engineer.applied.fuelL > 0 ? `+${engineer.applied.fuelL} L` : 'No' }}</span></div>
-        <div v-if="engineer.applied.repair" class="box__tile on"><b><Wrench :size="14" aria-hidden="true" />Riparazione</b><span>Sì<template v-if="stop.repairS"> · {{ Math.round(stop.repairS) }} s</template></span></div>
+        <!-- (night 07/12: always three lines, like the proposal - the height never depends on the damage) -->
+        <div class="box__tile" :class="{ on: engineer.applied.repair }"><b><Wrench :size="14" aria-hidden="true" />Riparazione</b><span><template v-if="engineer.applied.repair">Sì<template v-if="stop.repairS"> · {{ Math.round(stop.repairS) }} s</template></template><template v-else>No</template></span></div>
       </div>
     </div>
     <div v-else-if="stop" class="box__block">
@@ -584,17 +585,19 @@ async function declineStop() {
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
           <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : 'No' }}</span>
         </component>
-        <!-- user 01/12: the repair line only when there is damage to repair (height while driving) -->
-        <button v-if="offered.repair" type="button" class="box__tile"
-                :class="{ on: keep.repair }" :aria-pressed="keep.repair" data-overlay-wheel-action="engineer-part-repair" :disabled="busy" @click="toggle('repair')">
+        <!-- Night 07/12 (live, server): the repair line was there only with damage, so the pop-up changed height and
+             Applica moved ~50 px between two stops; owner 06/12 (panels never push elements, newer than the 01/12
+             "only with damage") - always there, "No" and not pressable without damage, like the fuel line -->
+        <component :is="offered.repair ? 'button' : 'div'" :type="offered.repair ? 'button' : undefined" class="box__tile"
+                   :class="{ on: offered.repair && keep.repair }" :aria-pressed="offered.repair ? keep.repair : undefined"
+                   :data-overlay-wheel-action="offered.repair ? 'engineer-part-repair' : undefined" :disabled="busy" @click="toggle('repair')">
           <b><Wrench :size="14" aria-hidden="true" />Riparazione</b>
-          <Check v-if="keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
+          <Check v-if="offered.repair && keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
-          <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
-        </button>
+          <span>{{ offered.repair && keep.repair ? 'Sì' : 'No' }}</span>
+        </component>
       </div>
-      <!-- PIP-786: the stop's notes and Box's answers share one reserved place (two lines), the buttons never move -->
-      <!-- PIP-786: the stop's notes and Box's answers share one reserved place (three lines), the buttons never move -->
+      <!-- PIP-786: the stop's notes share one reserved line, the buttons never move -->
       <p class="box__message" :class="stopMessage ? `box__message--${stopMessage.tone}` : null" role="status" aria-live="polite">{{ stopMessage?.text }}</p>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
