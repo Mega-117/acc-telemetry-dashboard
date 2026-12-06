@@ -567,6 +567,10 @@ const { fastState, startFastStatePolling, stopFastStatePolling } =
   useFastStatePoller(getOverlayApi, true)
 // Sara's stop pop-up (user 01/12 evening): on Conferma first, the previous selection kept for the way back.
 watch(stopPopupId, (id, before) => {
+  // Owner 05/12 night (decision 10b): with Ctrl+K hidden the pop-up shows by itself and hides again after the
+  // answer; main does it only for a panel it opened (one it did not open, or the driver toggled, stays his).
+  if (id && id !== before) void getOverlayApi()?.trainingOverlayStopPopup?.({ open: true, askId: id })?.catch?.(() => {})
+  else if (!id && before) void getOverlayApi()?.trainingOverlayStopPopup?.({ open: false, askId: before, reason: 'over' })?.catch?.(() => {})
   if (id && !before) {
     selectionBeforeStopPopup = selectedWheelActionId.value
     void nextTick(() => actionSelection.select('engineer-stop-confirm'))
