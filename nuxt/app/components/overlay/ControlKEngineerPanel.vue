@@ -228,7 +228,7 @@ function onTrack(event: PointerEvent, start = false) {
   const at = ((event.clientX - box.left) / box.width) * 100
   if (start) {
     ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-    selectedStop.value = nearestStop(labels.value.at, at)
+    selectedStop.value = nearestStop(ticks.value, at)
     drag = { x: event.clientX, moving: false }
     return
   }
@@ -247,6 +247,43 @@ const startFuelShown = computed(() => {
 })
 
 const fuelChoice = ref<BoxFuelChoice | null>(null)
+const fuelNote = ref<string | null>(null)
+const busyText = computed(() => working.value || (calculating.value ? 'Box sta calcolando…' : null))
+// PIP-786: the same slot for the stop screen (not the pop-up, which keeps its own lines while driving)
+const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note' } | null>(() => {
+  const st = props.engineer?.stop
+  if (!st) return null
+  if (outcome.value) return { text: outcome.value.text, tone: outcome.value.tone === 'ok' ? 'ok' : 'error' }
+  if (fuelUnknownMandatory.value) return { text: "Benzina obbligatoria, consumo non ancora misurato: metti i litri nell'MFD a mano.", tone: 'note' }
+  if (st.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k])) {
+    return { text: "Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).", tone: 'note' }
+  }
+  if (keep.value.tyres && boxStop.value?.cold) {
+    return { text: `Pressioni ${boxStop.value.cold.map(psiText).join(' · ')}${stopAtMinimum.value ? " - al minimo dell'MFD" : ''}`, tone: 'note' }
+  }
+  if (keep.value.tyres && offered.value.tyres && !calculating.value) return { text: "Pressioni non calcolate: imposta le gomme nell'MFD.", tone: 'note' }
+  return null
+})
+// PIP-786 (owner 06/12): the one message of the Box screen, by priority - what Box is doing, the answer of the last
+// Imposta, why it cannot write, then the notes. Shown in a slot of fixed height (two lines).
+const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note', read?: boolean } | null>(() => {
+  // (Astra 06/12: why Imposta is blocked comes before an older outcome)
+  if (blockedReason.value) return { text: blockedReason.value, tone: 'note' }
+  if (outcome.value) return { text: outcome.value.text, tone: outcome.value.tone === 'ok' ? 'ok' : 'error' }
+  // the notes together, in the same two lines (a third one is cut, never pushed below)
+  const notes = [
+    fuelNote.value,
+    ductChoice.value && !recommendedDucts.value && ductNote.value ? `Consigliati non calcolati: ${ductNote.value}` : null,
+    props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco'
+      ? `Temperature: ${props.engineer.weatherSource} di questa gara (nel menu il gioco non le dà).` : null,
+  ].filter(Boolean)
+  if (notes.length) return { text: notes.join(' '), tone: 'note' }
+  if (!known.value.ducts || known.value.guessed) {
+    return { text: known.value.ducts ? 'Condotti sull\'auto stimati.' : 'Condotti sull\'auto non letti.', tone: 'note', read: true }
+  }
+  // (owner 06/12: as little text as possible - nothing to say, nothing written)
+  return null
+})
 async function applyGrid() {
   if (!grid.value || busy.value) return
   busy.value = true
@@ -267,6 +304,13 @@ async function applyGrid() {
     if (stopMarks.value.length && !atBoxPlan.value) request.planStopsMin = [...stopMarks.value]
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
+    // PIP-786 (owner 06/12): in practice/qualifying the driver reads minutes, not litres
+    const sent = request.fuelChoice
+    if (outcome.value && grid.value?.fuelNotRace && sent && r?.fuel?.ok && !r.fuel.skipped && r.fuel.reason) {
+      const what = sent.mode === 'auto' ? "l'intera sessione" : `${sent.minutes} min`
+      const full = sent.capped ? ` Pieno: basta per ${sent.tankMin ?? '–'} min.` : ''
+      outcome.value = { ...outcome.value, text: outcome.value.text.replace(`${r.fuel.reason}${r.fuel.capped ? ' Pieno: il serbatoio non basta per tutto.' : ''}`, `Benzina per ${what}.${full}`) }
+    }
     if (r?.code === 'pressures-changed') void loadDucts(false)
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : 'Setup non impostato.', tone: 'error' }
@@ -382,33 +426,35 @@ async function declineStop() {
     <ControlKViewHeader v-else :title="grid ? 'Box · Partenza' : stop ? 'Box · Sosta' : 'Box'"
                         :subtitle="!grid && stop ? (STOP_REASON_TEXT[stop.reason] || stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')" />
 
-    <!-- Night 06/12 (live): in the pop-up the line keeps its place when the calculation ends - it vanished, Applica
-         jumped 26 px up and a click given that moment landed under it (the question was asked again a lap later). -->
-    <p v-if="popup || working || calculating" class="box__status" :class="{ 'box__status--idle': !(working || calculating) }"
-       role="status" aria-live="polite">
-      <LoaderCircle :size="16" class="box__spin" aria-hidden="true" />{{ working || 'Calcolo…' }}
-    </p>
 
     <p v-if="!grid && !stop" class="box__quiet">{{ engineerEmptyText(engineer) }}</p>
 
     <div v-if="grid && !popup" class="box__block">
-      <!-- What Box will write: plain lines, not buttons (user 01/12 evening). -->
+      <!-- PIP-786 (owner 06/12): while Box calculates or writes, a veil over the whole content with a big spinner and what
+           it is doing - seen even by a distracted driver; nothing under it moves -->
+      <div v-if="busyText" class="box__veil" role="status" aria-live="polite"><LoaderCircle :size="40" class="box__spin" aria-hidden="true" /><span>{{ busyText }}</span></div>
+      <!-- PIP-786 (owner 06/12): one row per thing Box writes - label left, value right, the same spacing everywhere;
+           nothing in these rows grows or moves when Box calculates, writes or answers (that goes in the message slot). -->
       <dl class="box__facts">
-        <div class="box__fact">
-          <dt><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme</dt>
-          <dd>{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</dd>
+        <div class="box__row">
+          <dt class="box__label">Gomme</dt>
+          <dd class="box__tyres">
+            <span class="box__value">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</span>
+            <span v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo: anteriori e posteriori">
+              <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
+              <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
+            </span>
+          </dd>
         </div>
-        <div v-if="startFuelShown !== null" class="box__fact">
-          <dt><Fuel :size="20" aria-hidden="true" />Benzina</dt>
-          <dd>{{ startFuelShown }} L</dd>
+        <div v-if="grid.fuelNotRace" class="box__row">
+          <dt class="box__label">Benzina</dt>
+          <dd><ControlKBoxFuelRow :preview="api?.engineerFuelChoice" @choice="fuelChoice = $event" @note="fuelNote = $event" /></dd>
+        </div>
+        <div v-else-if="startFuelShown !== null" class="box__row">
+          <dt class="box__label">Benzina</dt>
+          <dd class="box__value">{{ startFuelShown }} L</dd>
         </div>
       </dl>
-      <p v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo">
-        <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
-        <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
-      </p>
-
-      <ControlKBoxFuelRow v-if="grid.fuelNotRace" :preview="api?.engineerFuelChoice" @choice="fuelChoice = $event" />
       <div v-if="timeline && stopMarks.length" class="box__soste">
         <div class="box__soste-head">
           <span class="box__label">Soste</span>
@@ -426,14 +472,21 @@ async function declineStop() {
           <span v-for="(m, i) in stopMarks" :key="`m${i}`" class="box__minute--stop" :style="{ left: `${labels.at[i]}%` }">{{ m }}′</span>
           <span v-if="labels.showEnd" class="box__minute--edge box__minute--end">{{ Math.round(timeline.raceMin) }}′</span>
         </div>
+        <!-- PIP-786 (owner 06/12): the ticks stay at their minute; a thin line ties each spread label to its tick -->
+        <svg class="box__leaders" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          <line v-for="(m, i) in stopMarks" :key="`l${i}`" :x1="labels.at[i]" y1="0" :x2="ticks[i]" y2="10" />
+        </svg>
         <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="`Soste ai minuti ${stopMarks.join(', ')}`"
              @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
           <i class="box__line" />
           <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
           <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick"
              :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': canMove && stopMarks.length > 1 && i === selectedStop }"
-             :style="{ left: `${labels.at[i]}%` }" />
+             :style="{ left: `${ticks[i]}%` }" />
         </div>
+        <svg class="box__leaders" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          <line v-for="(m, i) in stopMarks" :key="`b${i}`" :x1="ticks[i]" y1="0" :x2="labels.at[i]" y2="10" />
+        </svg>
         <div class="box__minutes box__minutes--names" aria-hidden="true">
           <span v-for="(m, i) in stopMarks" :key="`n${i}`" :style="{ left: `${labels.at[i]}%` }">{{ labels.compact ? 'P' : 'Pit ' }}{{ i + 1 }}</span>
         </div>
@@ -442,7 +495,7 @@ async function declineStop() {
       <!-- User 01/12: one two-way switch (I tuoi | Consigliati), one line, same height as the rows. Review 01/12 late:
            always shown with a grid; "I tuoi" keeps the ducts on the car (pressures for them), "Consigliati" writes the
            system's target and can be chosen only when there is one. -->
-      <div v-if="ductChoice" class="box__ducts" role="group" aria-label="Condotti">
+      <div v-if="ductChoice" class="box__row box__ducts" role="group" aria-label="Condotti">
         <span class="box__label">Condotti</span>
         <span class="box__switch">
           <button type="button" class="box__option" :class="{ on: usingOwnDucts }" :aria-pressed="usingOwnDucts" data-overlay-wheel-action="engineer-ducts-mine"
@@ -451,10 +504,6 @@ async function declineStop() {
                   :disabled="!recommendedReady" @click="chooseDucts(false)">Consigliati · {{ recommendedReady ? ductPair(recommendedDucts) : (calculating ? 'calcolo…' : '–') }}</button>
         </span>
       </div>
-      <p v-if="ductChoice && !recommendedDucts && ductNote && !calculating" class="box__meta">Consigliati non calcolati: {{ ductNote }}</p>
-      <p v-if="engineer?.weatherSource && engineer.weatherSource !== 'gioco'" class="box__meta">Temperature: {{ engineer.weatherSource }} di questa gara (nel menu il gioco non le dà).</p>
-      <button v-if="!known.ducts || known.guessed" type="button" class="box__option box__read" :disabled="busy" data-overlay-wheel-action="engineer-read-ducts"
-              @click="readDucts">Leggi i condotti dal setup</button>
 
       <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__rules">
         <span class="box__label">Rifornimento obbligatorio</span>
@@ -465,9 +514,15 @@ async function declineStop() {
         <button type="button" class="box__option" :class="{ on: ruleValue('tyreChangeRequired') === false }" data-overlay-wheel-action="engineer-tyres-no" @click="setRule('tyreChangeRequired', false)">No</button>
       </div>
 
+      <!-- PIP-786: one reserved place for what Box is doing or says - two lines, always there, never pushing the rest -->
+      <p class="box__message" :class="message ? `box__message--${message.tone}` : null" role="status" aria-live="polite">
+        {{ message?.text }}
+        <!-- PIP-786: reading the ducts from the setup lives in the message slot - it never adds a line to the panel -->
+        <button v-if="message?.read" type="button" class="box__link" :disabled="busy" data-overlay-wheel-action="engineer-read-ducts"
+                @click="readDucts">Leggi dal setup</button>
+      </p>
       <button type="button" class="box__primary" :disabled="busy || calculating || !gridCold" data-overlay-wheel-action="engineer-grid-apply"
               @click="applyGrid"><Check :size="15" aria-hidden="true" />Imposta</button>
-      <p v-if="blockedReason" class="box__meta">{{ blockedReason }}</p>
     </div>
 
     <!-- Owner 04/12: once written, the stop is shown read-only - what the game accepted, no buttons (the wheel OK
@@ -481,6 +536,7 @@ async function declineStop() {
       </div>
     </div>
     <div v-else-if="stop" class="box__block">
+      <div v-if="busyText" class="box__veil" role="status" aria-live="polite"><LoaderCircle :size="40" class="box__spin" aria-hidden="true" /><span>{{ busyText }}</span></div>
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
            (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
       <div class="box__tiles" role="group" aria-label="Cosa fa la sosta">
@@ -509,12 +565,9 @@ async function declineStop() {
           <span>{{ keep.repair ? 'Sì' : 'No' }}</span>
         </button>
       </div>
-      <p v-if="stop.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered[k] && keep[k])" class="box__meta">Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).</p>
-      <p v-if="fuelUnknownMandatory" class="box__meta">Benzina obbligatoria, consumo non ancora misurato: metti i litri nell'MFD a mano.</p>
-      <p v-if="keep.tyres && boxStop?.cold" class="box__meta box__psi-line">
-        Pressioni {{ boxStop.cold.map(psiText).join(' · ') }}<template v-if="stopAtMinimum"> - al minimo dell'MFD: più alte dell'obiettivo a caldo</template>
-      </p>
-      <p v-else-if="keep.tyres && offered.tyres && !calculating && !boxStop?.cold" class="box__meta">Pressioni non calcolate: imposta le gomme nell'MFD.</p>
+      <!-- PIP-786: the stop's notes and Box's answers share one reserved place (two lines), the buttons never move -->
+      <!-- PIP-786: the stop's notes and Box's answers share one reserved place (three lines), the buttons never move -->
+      <p class="box__message" :class="stopMessage ? `box__message--${stopMessage.tone}` : null" role="status" aria-live="polite">{{ stopMessage?.text }}</p>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer">
@@ -532,108 +585,6 @@ async function declineStop() {
 
     <!-- User 01/12: no "valori aggiornati" line - the driver expects the values to follow the weather on their own. -->
 
-    <p v-if="outcome" class="box__outcome" :class="`box__outcome--${outcome.tone}`" role="status" aria-live="polite">{{ outcome.text }}</p>
   </section>
 </template>
-<style scoped>
-.box { --box-red: #e3122a; --box-ok: #21ff83; --box-line: #ffffff25; --box-muted: #b3b3b8;
-  display: grid; gap: 6px; font-size: 14px; color: #ededf0; }
-.box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
-  font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
-.box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
-.box__status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--box-muted); font-size: 1.05em; }
-.box__status--idle { visibility: hidden; }
-.box__spin { animation: box-spin 1s linear infinite; }
-@keyframes box-spin { to { transform: rotate(360deg); } }
-.box__quiet { margin: 0; color: var(--box-muted); }
-.box__set { display: flex; align-items: center; gap: 6px; margin: 0; font: italic 700 15px/1 'Racer Display', sans-serif;
-  text-transform: uppercase; color: var(--box-ok); }
-.box__block { display: grid; gap: 6px; }
-.box__label { font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
-.box__meta { margin: 0; color: var(--box-muted); font-size: 13px; }
-.box__tyre { width: 19px; height: 19px; fill: none; stroke: currentColor; flex: none; }
-
-/* What Box will write: plain lines, no box (not buttons). */
-.box__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.box__fact { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--box-line); }
-.box__fact dt { display: inline-flex; align-items: center; gap: 6px; color: var(--box-muted); font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__fact dd { margin: 0; font: italic 700 15px/1.2 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
-.box__psi { display: flex; gap: 14px; margin: 0; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-
-/* The race as a line of minutes. */
-.box__soste { display: grid; gap: 4px; }
-.box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
-.box__soste-tools { display: flex; gap: 6px; }
-.box__icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
-.box__icon:disabled { opacity: .35; }
-.box__minutes { position: relative; height: 18px; margin: 0 2px; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.box__minutes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.box__minute--edge { left: 0; transform: none !important; }
-.box__minute--end { left: auto; right: 0; }
-.box__minute--stop { color: #fff; font-weight: 600; }
-.box__minutes--names span { color: #fff; font: italic 700 13px/1.3 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__track { position: relative; height: 26px; margin: 0 2px; touch-action: none; }
-.box__track--move { cursor: ew-resize; }
-.box__track i { position: absolute; display: block; }
-.box__line { left: 0; right: 0; top: 9px; height: 8px; background: #4a4a52; }
-.box__window { top: 9px; height: 8px; background: var(--box-ok); }
-.box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
-.box__tick--moved { background: #ffd400; }
-.box__tick--picked { box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
-.box__icon--pick { width: auto; min-width: 32px; padding: 0 6px; font: italic 700 13px/1 'Racer Display', sans-serif; }
-
-/* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
-.box__ducts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
-/* The ducts switch: two halves of one control (no gap), the chosen half lit with the red bar under it. */
-.box__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
-.box__switch .box__option { min-height: 30px; border: 0; white-space: nowrap; }
-.box__switch .box__option + .box__option { border-left: 1px solid #ffffff30; }
-.box__switch .box__option.on { border: 0; }
-.box__switch .box__option + .box__option.on { border-left: 1px solid #ffffff30; }
-.box__rules { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; align-items: center; }
-.box__option { position: relative; min-height: 32px; padding: 0 8px; border: 1px solid #ffffff30; border-radius: 0; background: transparent; color: var(--box-muted);
-  font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-/* chosen: lit, with a red bar (a pseudo-element, so the wheel selector's own shadow never hides it) */
-.box__option.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; }
-.box__option:disabled { opacity: .5; }
-.box__read { justify-self: start; }
-.box__psi-line { font-variant-numeric: tabular-nums; }
-.box__primary[aria-busy="true"] { opacity: .6; }
-.box__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
-
-/* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),
-   green with a check = done, grey with a cross = not done. */
-.box__tiles { display: grid; gap: 4px; }
-.box__tile { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px;
-  border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
-.box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
-.box__tile b .box__tyre { width: 14px; height: 14px; }
-.box__tile b em { margin-left: 4px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; opacity: .75; }
-.box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-.box__tile > svg { grid-column: 3; grid-row: 1; justify-self: end; }
-.box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
-.box__tile.locked { cursor: default; }
-.box__yes { color: var(--box-ok); }
-.box__no { color: #8a8a92; }
-
-/* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
-.box__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 12px 0 8px; border-radius: 0; line-height: 1;
-  font: italic 700 14px/1 'Racer Display', sans-serif; text-transform: uppercase; }
-/* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
-   --quick-action-bg (user 01/12: Imposta lost its red when selected). */
-/* Same box for both: 34 px, 2 px border (the red one in its own colour), icon and text centred both ways.
-   Measured 01/12: the icon's empty left margin (2.5 px) and the italic slant put the ink ~1-2 px right of centre;
-   the 8/12 padding brings it back (user: "sembra spostato a destra"). */
-.box__primary { --quick-action-bg: var(--box-red); border: 2px solid var(--box-red); background: var(--box-red); color: #fff; }
-.box__primary svg, .box__secondary svg { display: block; flex: none; }
-.box__tile.on { --quick-action-bg: #0f5c36; }
-.box__option.on { --quick-action-bg: #ffffff1f; }
-.box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
-.box__primary:disabled, .box__secondary:disabled { opacity: .45; }
-
-.box__outcome { margin: 0; }
-.box__outcome--error { color: #ff8b8b; }
-.box__outcome--ok { color: #7ee2a8; }
-.box__outcome--warn { color: #ffd27a; }
-</style>
+<style scoped src="./ControlKEngineerPanel.css"></style>

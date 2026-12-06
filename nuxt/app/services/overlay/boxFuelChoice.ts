@@ -9,12 +9,14 @@ export interface BoxFuelPreview {
   needed?: number
   capped?: boolean
   coveredMin?: number
+  /** PIP-786: minutes a full tank lasts (same rule as the plan) */
+  tankMin?: number
   contextKey?: string
   reason?: string | null
 }
 
 /** What goes with the Imposta click: the litres the driver saw, for this session only. */
-export interface BoxFuelChoice { mode: 'auto' | 'minutes', minutes: number | null, litres: number, capped?: boolean, contextKey: string }
+export interface BoxFuelChoice { mode: 'auto' | 'minutes', minutes: number | null, litres: number, capped?: boolean, tankMin?: number | null, coveredMin?: number | null, contextKey: string }
 
 let last: { key: string, mode: 'auto' | 'minutes', minutes: number } | null = null
 

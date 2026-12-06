@@ -23,7 +23,7 @@ it('Box 29/11: shows the pressures Box will write and a loading line while it ca
   const dry = { ...grid, compound: 'DRY', pressures: { cold: [25.5, 26.4, 25.2, 25.8], expectedHot: null } }
   const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
   await flushPromises()
-  expect(wrapper.text()).toContain('Calcolo')
+  expect(wrapper.text()).toContain('calcolando')
   expect(wrapper.text()).toContain('25,5')
   answer({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
   await flushPromises()
@@ -280,12 +280,12 @@ it('night 06/12: in the pop-up the "Calcolo…" line keeps its place once calcul
     pressures: null, fuelAddL: 11, repair: false, rientra: false, optionalTyreExtraS: null }
   const pop = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  const line = pop.find('.box__status')
-  expect(line.exists()).toBe(true)                                   // still in the layout ...
-  expect(line.classes()).toContain('box__status--idle')              // ... but not shown: nothing is calculating
+  // PIP-786: the calculation is a veil over the content (nothing in the layout), the notes have their fixed slot
+  expect(pop.find('.box__veil').exists()).toBe(false)                // calculated: no veil ...
+  expect(pop.find('.box__message').exists()).toBe(true)              // ... and the message slot keeps Applica in place
   const full = mount(Panel, { props: { engineer: { stop } as never, api: api as never } })
   await flushPromises()
-  expect(full.find('.box__status').exists()).toBe(false)             // the full Box screen keeps its old behaviour
+  expect(full.find('.box__message').exists()).toBe(true)
 })
 
 it('review 01/12 late: no system target (weather unknown) - Consigliati shows why and cannot be chosen, Imposta still works', async () => {
@@ -611,9 +611,12 @@ it('owner 06/12: stops a lap apart - tick, minute and "PIT n" in one column, nev
   await flushPromises()
   const left = (sel: string) => w.findAll(sel).map(e => parseFloat((e.attributes('style') ?? '').replace(/.*left:\s*/, '')))
   const ticks = left('.box__tick'), minutes = left('.box__minute--stop'), names = left('.box__minutes--names span')
-  expect(minutes).toEqual(ticks)
-  expect(names).toEqual(ticks)
-  for (let i = 1; i < ticks.length; i++) expect(ticks[i]! - ticks[i - 1]!).toBeGreaterThanOrEqual(11 - 1e-9)   // 44 px
+  // labels spread so they never overlap (minute and name in one column); the ticks stay at their minute (owner 06/12:
+  // a tick pushed right by its label looked outside the pit window)
+  expect(names).toEqual(minutes)
+  for (let i = 1; i < minutes.length; i++) expect(minutes[i]! - minutes[i - 1]!).toBeGreaterThanOrEqual(11 - 1e-9)   // 44 px
+  expect(ticks[2]).toBeCloseTo(25 / 30 * 100, 5)                  // the third stop at 25' - inside the window (5'-27')
+  expect(ticks[2]!).toBeLessThan(27 / 30 * 100)
   expect(w.text()).not.toContain('30′')                          // the end minute would sit under "PIT 3"
   vi.unstubAllGlobals()
 })
@@ -633,19 +636,19 @@ it('owner 06/12, decision 13: in qualifying the fuel row replaces the timeline a
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
   expect(w.find('.box__soste').exists()).toBe(false)
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('42 L · 28′')
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta · 28 min')               // PIP-786: minutes, not litres
   await w.find('[data-overlay-wheel-action="engineer-fuel-more"]').trigger('click')            // Minuti 11′ -> 19 L
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('19 L')
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta')
   await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   expect(engineerApplyGrid).toHaveBeenCalledWith(expect.objectContaining({
-    fuelChoice: { mode: 'minutes', minutes: 11, litres: 19, capped: false, contextKey: KEY } }))
-  expect(w.text()).toContain('Benzina 30 → 19 L.')
+    fuelChoice: expect.objectContaining({ mode: 'minutes', minutes: 11, litres: 19, capped: false, contextKey: KEY }) }))
+  expect(w.text()).toContain('Benzina per 11 min.')                                          // PIP-786: minutes, not litres
   w.unmount()
   const again = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
-  expect(again.find('[data-test="fuel-litres"]').text()).toBe('19 L')                       // last choice remembered
+  expect(again.find('.fuel__value').text()).toBe('11 min')                                        // last choice remembered
   again.unmount()
 })
 
@@ -661,20 +664,20 @@ it('Astra 06/12: a choice remembered in another session does not carry over (bac
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('42 L · 28′')
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Basta · 28 min')
   w.unmount()
 })
 
-it('live 06/12: a full tank says "pieno 120 L" in the row and the litres needed on the line below (no overlap)', async () => {
+it('live 06/12 + PIP-786: a full tank says how many minutes it lasts, in the row and in the message slot', async () => {
   const { resetFuelChoiceForTests } = await import('~/services/overlay/boxFuelChoice')
   resetFuelChoiceForTests()
   const KEY = '["donington","ferrari","q",1,0]'
-  const engineerFuelChoice = vi.fn(async () => ({ ok: true, sessionUsable: true, litres: 120, needed: 303, capped: true, coveredMin: 180, contextKey: KEY }))
+  const engineerFuelChoice = vi.fn(async () => ({ ok: true, sessionUsable: true, litres: 120, needed: 303, capped: true, coveredMin: 180, tankMin: 66, contextKey: KEY }))
   const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })), engineerFuelChoice }
   const g = { id: 'g1', status: 'ready', compound: 'WET', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, fuelNotRace: true, timeline: null, stops: null }
   const w = mount(Panel, { props: { engineer: { grid: g, raceId: null } as never, api: api as never } })
   await flushPromises()
-  expect(w.find('[data-test="fuel-litres"]').text()).toBe('pieno 120 L')
-  expect(w.find('[data-test="fuel-note"]').text()).toBe('Servono 303 L: il serbatoio non basta.')
+  expect(w.find('[data-test="fuel-litres"]').text()).toBe('Non basta · max 66 min')
+  expect(w.find('.box__message').text()).toContain('Il serbatoio pieno basta per 66 min: Box mette il pieno.')
   w.unmount()
 })

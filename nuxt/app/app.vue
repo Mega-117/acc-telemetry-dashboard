@@ -77,7 +77,9 @@ const isTrainingOverlayIntent = computed(() => {
 // Overlay HUD semplici (PIP-175): come il training overlay, vivono in una
 // finestra Electron dedicata e vanno renderizzati standalone, fuori dalla shell
 // auth/dashboard (che altrimenti li redirige a /panoramica).
-const hudOverlayRoutes = ['/overlay-surface', '/tyres-overlay', '/sectors-overlay', '/dashboard-overlay', '/info-overlay', '/standings-overlay', '/trackmap-overlay']
+// PIP-786: the Box panel gallery (all states, fake data) renders standalone like the overlays; its own middleware
+// keeps it to localhost (dev tools).
+const hudOverlayRoutes = ['/dev-box-panel', '/overlay-surface', '/tyres-overlay', '/sectors-overlay', '/dashboard-overlay', '/info-overlay', '/standings-overlay', '/trackmap-overlay']
 const isHudOverlayRoute = computed(() => {
   return hudOverlayRoutes.includes(normalizedRoutePath.value)
     || hudOverlayRoutes.includes(browserOverlayPath.value)
@@ -93,6 +95,7 @@ const isStandaloneRuntimeRoute = computed(() => {
     || standaloneRuntimeRoutes.includes(normalizedRoutePath.value)
     || standaloneRuntimeRoutes.includes(browserOverlayPath.value)
 })
+
 const standaloneDevRoutes = ['/dev-voice-lab']
 const kokoroVoiceLabLifecycle = useKokoroVoiceLabLifecycle()
 const isStandaloneDevRoute = computed(() => {

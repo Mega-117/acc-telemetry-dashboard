@@ -1,0 +1,122 @@
+/* Styles of ControlKEngineerPanel.vue (PIP-786: own file, the panel stays under the 550-line limit). */
+/* PIP-786 (owner 06/12): one spacing scale - 8 / 12 / 16 / 24 - and fixed places; nothing moves between states. */
+.box { --box-red: #e3122a; --box-ok: #21ff83; --box-line: #ffffff1a; --box-muted: #b3b3b8;
+  --s1: 8px; --s2: 12px; --s3: 16px; --s4: 24px; --label-w: 108px;
+  display: grid; gap: var(--s3); font-size: 14px; color: #ededf0; }
+.box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
+  font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
+/* PIP-786: Box at work - a veil over the content, big spinner and words in the middle; the layout under it stays put */
+.box__veil { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: var(--s2);
+  background: rgba(12, 12, 15, .82); color: #fff; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__spin { animation: box-spin 1s linear infinite; }
+@keyframes box-spin { to { transform: rotate(360deg); } }
+.box__quiet { margin: 0; color: var(--box-muted); }
+.box__set { display: flex; align-items: center; gap: 6px; margin: 0; font: italic 700 15px/1 'Racer Display', sans-serif;
+  text-transform: uppercase; color: var(--box-ok); }
+.box__block { position: relative; display: grid; gap: var(--s3); }
+.box__label { font: italic 700 13px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
+.box__meta { margin: 0; color: var(--box-muted); font-size: 13px; }
+.box__tyre { width: 19px; height: 19px; fill: none; stroke: currentColor; flex: none; }
+
+/* What Box will write: one row each, label column of fixed width, a thin line between rows. */
+.box__facts { display: grid; gap: 0; margin: 0; }
+.box__row { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); align-items: center; gap: var(--s2);
+  min-height: 48px; padding: var(--s1) 0; box-sizing: border-box; border-bottom: 1px solid var(--box-line); }
+.box__row dd { margin: 0; min-width: 0; }
+.box__row .box__label { color: #ffffffb3; font-size: 12px; }
+.box__value { font: 600 15px/1.2 Inter, sans-serif; color: #fff; }
+.box__tyres { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+/* the four cold pressures as the car seen from above: fronts on top, rears below */
+.box__psi { display: grid; grid-template-columns: repeat(2, auto); column-gap: var(--s3); row-gap: 6px; margin: 0;
+  color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* The race as a line of minutes. */
+.box__soste { display: grid; gap: 0; padding-bottom: var(--s1); border-bottom: 1px solid var(--box-line); }
+.box__soste-head { margin-bottom: var(--s1); }
+.box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.box__soste-tools { display: flex; gap: 6px; }
+.box__icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
+.box__icon:disabled { opacity: .35; }
+.box__minutes { position: relative; height: 18px; margin: 0 2px; color: var(--box-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.box__minutes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.box__minute--edge { left: 0; transform: none !important; }
+.box__minute--end { left: auto; right: 0; }
+.box__minute--stop { color: #fff; font-weight: 600; }
+.box__minutes--names span { color: #fff; font: italic 700 13px/1.3 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__track { position: relative; height: 26px; margin: 0 2px; touch-action: none; }
+.box__leaders { display: block; width: calc(100% - 4px); height: 8px; margin: 0 2px; overflow: visible; }
+.box__leaders line { stroke: #ffffff80; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.box__track--move { cursor: ew-resize; }
+.box__track i { position: absolute; display: block; }
+.box__line { left: 0; right: 0; top: 9px; height: 8px; background: #4a4a52; }
+.box__window { top: 9px; height: 8px; background: var(--box-ok); }
+.box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
+.box__tick--moved { background: #ffd400; }
+.box__tick--picked { box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
+.box__icon--pick { width: auto; min-width: 32px; padding: 0 6px; font: italic 700 13px/1 'Racer Display', sans-serif; }
+
+/* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
+/* the ducts row continues the list above (the block's gap would split it off) */
+.box__ducts { margin-top: calc(-1 * var(--s3)); }
+/* The ducts switch: two halves of one control (no gap), the chosen half lit with the red bar under it. */
+.box__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
+.box__switch .box__option { min-height: 30px; border: 0; white-space: nowrap; }
+.box__switch .box__option + .box__option { border-left: 1px solid #ffffff30; }
+.box__switch .box__option.on { border: 0; }
+.box__switch .box__option + .box__option.on { border-left: 1px solid #ffffff30; }
+.box__rules { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; align-items: center; }
+.box__option { position: relative; min-height: 32px; padding: 0 8px; border: 1px solid #ffffff30; border-radius: 0; background: transparent; color: var(--box-muted);
+  font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+/* chosen: lit, with a red bar (a pseudo-element, so the wheel selector's own shadow never hides it) */
+.box__option.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; }
+.box__option:disabled { opacity: .5; }
+.box__read { justify-self: start; }
+.box__link { margin-left: 6px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.box__psi-line { font-variant-numeric: tabular-nums; }
+.box__primary[aria-busy="true"] { opacity: .6; }
+.box__option.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
+
+/* What the stop does: a short list - small label, big value (user 01/12: Bagnato and the litres stay big),
+   green with a check = done, grey with a cross = not done. */
+.box__tiles { display: grid; gap: var(--s1); }
+.box__tile { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px;
+  border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
+.box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
+.box__tile b .box__tyre { width: 14px; height: 14px; }
+.box__tile b em { margin-left: 4px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; opacity: .75; }
+.box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+.box__tile > svg { grid-column: 3; grid-row: 1; justify-self: end; }
+.box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
+.box__tile.locked { cursor: default; }
+.box__yes { color: var(--box-ok); }
+.box__no { color: #8a8a92; }
+
+/* Main action Racer Core red, secondary outline only; the wheel's yellow border is the global selector. */
+.box__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.box__primary, .box__secondary { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 12px 0 8px; border-radius: 0; line-height: 1;
+  font: italic 700 14px/1 'Racer Display', sans-serif; text-transform: uppercase; }
+/* The wheel selector (global, yellow ring) paints its own background: each state keeps its colour through
+   --quick-action-bg (user 01/12: Imposta lost its red when selected). */
+/* Same box for both: 34 px, 2 px border (the red one in its own colour), icon and text centred both ways.
+   Measured 01/12: the icon's empty left margin (2.5 px) and the italic slant put the ink ~1-2 px right of centre;
+   the 8/12 padding brings it back (user: "sembra spostato a destra"). */
+.box__primary { --quick-action-bg: var(--box-red); border: 2px solid var(--box-red); background: var(--box-red); color: #fff; }
+.box__primary svg, .box__secondary svg { display: block; flex: none; }
+.box__tile.on { --quick-action-bg: #0f5c36; }
+.box__option.on { --quick-action-bg: #ffffff1f; }
+.box__secondary { border: 2px solid #ffffff40; background: transparent; color: #ededf0; }
+/* (Fable 06/12: disabled is grey - dark red looked pressable) */
+.box__primary:disabled { --quick-action-bg: #2a2a2e; border-color: #2a2a2e; background: #2a2a2e; color: #ffffff66; }
+.box__secondary:disabled { opacity: .45; }
+
+.box__outcome { margin: 0; }
+/* the message slot: always two lines high, text clipped at two lines; colour says what it is */
+.box__message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; box-sizing: border-box; height: 36px; margin: 0;
+  overflow: hidden; color: var(--box-muted); font-size: 13px; line-height: 18px; }
+.box__message--ok { color: #7ee2a8; }
+.box__message--error { color: #ff8b8b; }
+.box__message .box__spin { flex: none; margin-top: 1px; }
+.box__outcome--error { color: #ff8b8b; }
+.box__outcome--ok { color: #7ee2a8; }
+.box__outcome--warn { color: #ffd27a; }

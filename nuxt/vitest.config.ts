@@ -408,6 +408,9 @@ export default defineConfig({
         'app/services/overlay/tyreSetupViewModel.ts',
         'app/services/overlay/tyreEngineerViewModel.ts',
         'app/services/overlay/boxTimeline.ts',
+        // PIP-784/786 (06/12): Box fuel row choice and the panel states gallery data
+        'app/services/overlay/boxFuelChoice.ts',
+        'app/services/overlay/boxPanelStates.ts',
         'app/services/overlay/pressureActionPresentation.ts',
         'app/services/overlay/standingsCarNumber.ts',
         'app/services/overlay/standingsLayout.ts',
