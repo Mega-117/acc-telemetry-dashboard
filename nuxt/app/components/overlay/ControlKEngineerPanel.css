@@ -31,9 +31,10 @@
 .box__row dd { margin: 0; min-width: 0; }
 .box__row .box__label { color: #ffffffb3; font-size: 12px; }
 .box__value { font: 600 15px/1.2 Inter, sans-serif; color: #fff; }
-.box__tyres { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+/* the same two halves as the switches below: compound centred on the left half, pressures (2x2) on the right */
+.box__tyres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
 /* the four cold pressures as the car seen from above: fronts on top, rears below */
-.box__psi { display: flex; gap: var(--s3); margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; word-spacing: 4px; white-space: nowrap; }
+.box__psi { display: grid; grid-template-columns: repeat(2, auto); column-gap: var(--s3); row-gap: 4px; margin: 0; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* The race as a line of minutes. */
 .box__soste { display: grid; gap: 0; padding-bottom: var(--s1); border-bottom: 1px solid var(--box-line); }
@@ -41,9 +42,12 @@
 .box__track-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s1); }
 .box__edge { color: var(--box-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .box__chips { display: grid; gap: var(--s1); margin-top: var(--s1); }
-.box__chip { position: relative; height: 30px; padding: 0 6px; border: 1px solid #ffffff30; background: transparent; color: var(--box-muted);
+.box__chip { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; height: 30px; padding: 0; border: 1px solid #ffffff30; background: transparent; color: var(--box-muted);
   font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .box__chip.on { border-color: #ffffffcc; background: #ffffff1f; color: #fff; --quick-action-bg: #ffffff1f; }
+.box__chip-step, .box__chip-name { height: 28px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; }
+.box__chip-step { display: grid; place-items: center; width: 24px; }
+.box__chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box__chip.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--box-red); }
 .box__soste-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
 .box__soste-tools { display: flex; gap: 6px; }
@@ -113,6 +117,8 @@
    Measured 01/12: the icon's empty left margin (2.5 px) and the italic slant put the ink ~1-2 px right of centre;
    the 8/12 padding brings it back (user: "sembra spostato a destra"). */
 .box__primary { --quick-action-bg: var(--box-red); border: 2px solid var(--box-red); background: var(--box-red); color: #fff; }
+/* (owner 06/12) after the veil the success stays visible: green "Impostato" until a choice changes */
+.box__primary.box__primary--done { --quick-action-bg: #138a4e; border-color: #138a4e; background: #138a4e; }
 .box__primary svg, .box__secondary svg { display: block; flex: none; }
 .box__tile.on { --quick-action-bg: #0f5c36; }
 .box__option.on { --quick-action-bg: #ffffff1f; }

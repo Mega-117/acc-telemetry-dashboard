@@ -229,10 +229,10 @@ it('user 01/12 evening: the race line - stops, window, minutes; moving the first
   expect(wrapper.text()).toContain('Pit 1')
   expect(wrapper.find('.box__window').attributes('style')).toContain('left: 33.3')
   expect(wrapper.text()).toContain('50 L')
-  await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-later-1"]').trigger('click')
   expect(wrapper.text()).toContain('31 min')
   expect(wrapper.text()).toContain('49 L')                        // ceil(2 + 31 x 1.5) = 49
-  for (let i = 0; i < 30; i++) await wrapper.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+  for (let i = 0; i < 30; i++) await wrapper.find('[data-overlay-wheel-action="engineer-stop-later-1"]').trigger('click')
   expect(wrapper.text()).toContain('46 min')                        // never past the window: two laps (2 x 2 min) before it closes (owner 05/12)
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
@@ -323,7 +323,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
     await flushPromises()
     await w.find('[data-overlay-wheel-action="engineer-stop-pick-2"]').trigger('click')     // P2 (PIP-786: its box)
-    await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+    await w.find('[data-overlay-wheel-action="engineer-stop-later-2"]').trigger('click')
     expect(w.text()).toContain('61 min')
     expect(w.text()).toContain('50 L')
     await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
@@ -338,7 +338,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
       const grid = g({ fuelSplit: null, fuelCanSplit: canSplit, fuelStartL: 55 })
       const w = mount(Panel, { props: { engineer: { grid, rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
       await flushPromises()
-      await w.find('[data-overlay-wheel-action="engineer-stop-earlier"]').trigger('click')     // P1 30' -> 29'
+      await w.find('[data-overlay-wheel-action="engineer-stop-earlier-1"]').trigger('click')     // P1 30' -> 29'
       await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
       await flushPromises()
       const sent = a.engineerApplyGrid.mock.calls[0]![0] as Record<string, unknown>
@@ -349,7 +349,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
   it('the draft survives a recalculation of the same race; a new race (Riavvia) clears it', async () => {
     const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: api() as never } })
     await flushPromises()
-    await w.find('[data-overlay-wheel-action="engineer-stop-later"]').trigger('click')
+    await w.find('[data-overlay-wheel-action="engineer-stop-later-1"]').trigger('click')
     await w.setProps({ engineer: { grid: g({ id: 'g2' }), rulesFromGame: true, raceId: 'r1' } as never })
     await flushPromises()
     expect(w.text()).toContain('31 min')

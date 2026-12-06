@@ -17,7 +17,7 @@ async function skeleton(id: string) {
   const block = w.find('.box__block')
   // the veil (Box at work) lies over the content, it is not part of the layout
   const shape = [...block.element.children].filter(c => !c.classList.contains('box__veil'))
-    .map(c => c.className.replace(/\bbox__message--\w+\b/g, '').trim())
+    .map(c => c.className.replace(/\bbox__(message|primary)--\w+\b/g, '').replace(/\s+/g, ' ').trim())   // tone and the green "Impostato" are colours, not layout
   const rows = w.findAll('.box__row').map(r => r.find('.box__label').text())
   const msg = w.find('.box__message')
   w.unmount()

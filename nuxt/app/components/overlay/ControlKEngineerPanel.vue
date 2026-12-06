@@ -3,7 +3,7 @@
 // Grid: compound, cold pressures, ducts, fuel, rules the game does not export. Race: the next stop,
 // applied to the pit MFD by the id the driver saw (engineer:apply-stop).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Check, ChevronLeft, ChevronRight, Fuel, LoaderCircle, RotateCcw, Wrench, X } from '@lucide/vue'
+import { Check, ChevronLeft, ChevronRight, CircleCheck, CircleX, Fuel, LoaderCircle, RotateCcw, Wrench, X } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
@@ -240,6 +240,16 @@ const busyText = computed(() => working.value || (calculating.value ? 'Box sta c
 // PIP-786 (owner 06/12, Fable): the answer of Imposta/Applica in the same veil - "Impostato" goes away by itself after
 // 1.5 s, an error stays with "Torna indietro"; the rows under it never move
 const veilOutcome = ref<{ text: string, tone: string } | null>(null)
+// (owner 06/12: after the veil the success must still show - Imposta stays green "Impostato" until a choice changes)
+const gridDone = ref(false)
+watch(outcome, o => { gridDone.value = !!o && o.tone === 'ok' && !!grid.value })
+// the fuel row re-sends its choice every few seconds (and null while it asks): only a real change of mode or minutes counts
+let lastFuelKey: string | null = null
+watch(() => fuelChoice.value ? `${fuelChoice.value.mode}:${fuelChoice.value.minutes}` : null, (k) => {
+  if (k && lastFuelKey && k !== lastFuelKey) gridDone.value = false
+  if (k) lastFuelKey = k
+})
+watch(() => [usingOwnDucts.value, stopMarks.value.join(',')], () => { gridDone.value = false })
 let veilTimer: ReturnType<typeof setTimeout> | null = null
 watch(outcome, (o) => {
   if (veilTimer) clearTimeout(veilTimer)
@@ -262,10 +272,10 @@ const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'no
   if (st.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k])) {
     return { text: "Sosta obbligatoria: basta fermarsi nella piazzola, niente da cambiare (Imposta svuota l'MFD).", tone: 'note' }
   }
+  // (owner 06/12: the computed pressures stay; "Pressioni non calcolate" is gone - the line stays empty)
   if (keep.value.tyres && boxStop.value?.cold) {
     return { text: `Pressioni ${boxStop.value.cold.map(psiText).join(' · ')}${stopAtMinimum.value ? " - al minimo dell'MFD" : ''}`, tone: 'note' }
   }
-  if (keep.value.tyres && offered.value.tyres && !calculating.value) return { text: "Pressioni non calcolate: imposta le gomme nell'MFD.", tone: 'note' }
   return null
 })
 // PIP-786 (owner 06/12): the one message of the Box screen, by priority - what Box is doing, the answer of the last
@@ -435,8 +445,8 @@ async function declineStop() {
            it is doing - seen even by a distracted driver; nothing under it moves -->
       <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
         <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
-        <Check v-else-if="veil.kind === 'ok'" :size="40" aria-hidden="true" />
-        <X v-else :size="40" aria-hidden="true" />
+        <CircleCheck v-else-if="veil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+        <CircleX v-else :size="44" :stroke-width="1.75" aria-hidden="true" />
         <span>{{ veil.text }}</span>
         <button v-if="veil.kind === 'error'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
                 @click="veilOutcome = null">Torna indietro</button>
@@ -446,11 +456,12 @@ async function declineStop() {
       <dl class="box__facts">
         <div class="box__row">
           <dt class="box__label">Gomme</dt>
+          <!-- (owner 06/12: the two halves line up with the switches below; the pressures as the car seen from above) -->
           <dd class="box__tyres">
             <span class="box__value">{{ grid.compound === 'WET' ? 'Bagnato' : 'Asciutto' }}</span>
-            <!-- (Fable 06/12: one line, fronts then rears, a wider gap between the pairs) -->
             <span v-if="gridCold" class="box__psi" aria-label="Pressioni a freddo: anteriori e posteriori">
-              <span>{{ psiText(gridCold[0]) }} {{ psiText(gridCold[1]) }}</span><span>{{ psiText(gridCold[2]) }} {{ psiText(gridCold[3]) }}</span>
+              <span>{{ psiText(gridCold[0]) }}</span><span>{{ psiText(gridCold[1]) }}</span>
+              <span>{{ psiText(gridCold[2]) }}</span><span>{{ psiText(gridCold[3]) }}</span>
             </span>
           </dd>
         </div>
@@ -466,12 +477,8 @@ async function declineStop() {
       <div v-if="timeline && stopMarks.length" class="box__soste">
         <div class="box__soste-head">
           <span class="box__label">Soste</span>
-          <span v-if="canMove" class="box__soste-tools">
-            <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto prima`" data-overlay-wheel-action="engineer-stop-earlier" @click="stepStop(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button>
-            <button type="button" class="box__icon" :aria-label="`Pit ${selectedStop + 1} un minuto dopo`" data-overlay-wheel-action="engineer-stop-later" @click="stepStop(1)"><ChevronRight :size="18" aria-hidden="true" /></button>
-            <button type="button" class="box__icon" :disabled="atBoxPlan" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
-                    data-overlay-wheel-action="engineer-stop-reset" @click="resetStops"><RotateCcw :size="18" aria-hidden="true" /></button>
-          </span>
+          <button v-if="canMove" type="button" class="box__icon" :disabled="atBoxPlan" aria-label="Torna alle soste consigliate" title="Torna alle soste consigliate"
+                  data-overlay-wheel-action="engineer-stop-reset" @click="resetStops"><RotateCcw :size="18" aria-hidden="true" /></button>
         </div>
         <!-- PIP-786 (owner 06/12, Fable's layout): the ticks always at their real minute; the stops as fixed, equal boxes
              under the bar - the box chosen and its tick lit together; nothing overlaps, nothing moves but the tick -->
@@ -488,8 +495,15 @@ async function declineStop() {
           <span class="box__edge">{{ Math.round(timeline.raceMin) }} min</span>
         </div>
         <div class="box__chips" :style="{ gridTemplateColumns: `repeat(${stopMarks.length}, minmax(0, 1fr))` }">
-          <button v-for="(m, i) in stopMarks" :key="`c${i}`" type="button" class="box__chip" :class="{ on: i === selectedStop }"
-                  :aria-pressed="i === selectedStop" :data-overlay-wheel-action="`engineer-stop-pick-${i + 1}`" @click="selectedStop = i">Pit {{ i + 1 }} · {{ m }} min</button>
+          <!-- (owner 06/12: one box per stop, its own arrows - no separate pick button or arrows above) -->
+          <span v-for="(m, i) in stopMarks" :key="`c${i}`" class="box__chip" :class="{ on: i === selectedStop }">
+            <button v-if="canMove" type="button" class="box__chip-step" :aria-label="`Pit ${i + 1} un minuto prima`"
+                    :data-overlay-wheel-action="`engineer-stop-earlier-${i + 1}`" @click="selectedStop = i; stepStop(-1)"><ChevronLeft :size="16" aria-hidden="true" /></button>
+            <button type="button" class="box__chip-name" :aria-pressed="i === selectedStop" :data-overlay-wheel-action="`engineer-stop-pick-${i + 1}`"
+                    @click="selectedStop = i">Pit {{ i + 1 }} · {{ m }} min</button>
+            <button v-if="canMove" type="button" class="box__chip-step" :aria-label="`Pit ${i + 1} un minuto dopo`"
+                    :data-overlay-wheel-action="`engineer-stop-later-${i + 1}`" @click="selectedStop = i; stepStop(1)"><ChevronRight :size="16" aria-hidden="true" /></button>
+          </span>
         </div>
       </div>
 
@@ -523,7 +537,7 @@ async function declineStop() {
                 @click="readDucts">Leggi dal setup</button>
       </p>
       <button type="button" class="box__primary" :disabled="busy || calculating || !gridCold" data-overlay-wheel-action="engineer-grid-apply"
-              @click="applyGrid"><Check :size="15" aria-hidden="true" />Imposta</button>
+              :class="{ 'box__primary--done': gridDone }" @click="applyGrid"><Check :size="15" aria-hidden="true" />{{ gridDone ? 'Impostato' : 'Imposta' }}</button>
     </div>
 
     <!-- Owner 04/12: once written, the stop is shown read-only - what the game accepted, no buttons (the wheel OK
@@ -539,8 +553,8 @@ async function declineStop() {
     <div v-else-if="stop" class="box__block">
       <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
         <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
-        <Check v-else-if="veil.kind === 'ok'" :size="40" aria-hidden="true" />
-        <X v-else :size="40" aria-hidden="true" />
+        <CircleCheck v-else-if="veil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+        <CircleX v-else :size="44" :stroke-width="1.75" aria-hidden="true" />
         <span>{{ veil.text }}</span>
         <button v-if="veil.kind === 'error'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
                 @click="veilOutcome = null">Torna indietro</button>
@@ -550,7 +564,7 @@ async function declineStop() {
       <div class="box__tiles" role="group" aria-label="Cosa fa la sosta">
         <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
-                   :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" @click="toggle('tyres')">
+                   :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" :disabled="busy" @click="toggle('tyres')">
           <b><svg class="box__tyre" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>Gomme<em v-if="locked.tyres">obbligatorio</em></b>
           <Check v-if="offered.tyres && keep.tyres" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
@@ -558,7 +572,7 @@ async function declineStop() {
         </component>
         <component :is="offered.fuel ? 'button' : 'div'" :type="offered.fuel ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.fuel && keep.fuel, locked: locked.fuel }" :aria-pressed="offered.fuel ? keep.fuel : undefined"
-                   :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" @click="toggle('fuel')">
+                   :aria-disabled="offered.fuel ? locked.fuel : undefined" :data-overlay-wheel-action="offered.fuel ? 'engineer-part-fuel' : undefined" :disabled="busy" @click="toggle('fuel')">
           <b><Fuel :size="14" aria-hidden="true" />Benzina<em v-if="locked.fuel">obbligatorio</em></b>
           <Check v-if="offered.fuel && keep.fuel" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
@@ -566,7 +580,7 @@ async function declineStop() {
         </component>
         <!-- user 01/12: the repair line only when there is damage to repair (height while driving) -->
         <button v-if="offered.repair" type="button" class="box__tile"
-                :class="{ on: keep.repair }" :aria-pressed="keep.repair" data-overlay-wheel-action="engineer-part-repair" @click="toggle('repair')">
+                :class="{ on: keep.repair }" :aria-pressed="keep.repair" data-overlay-wheel-action="engineer-part-repair" :disabled="busy" @click="toggle('repair')">
           <b><Wrench :size="14" aria-hidden="true" />Riparazione</b>
           <Check v-if="keep.repair" :size="16" class="box__yes" aria-label="Si fa" />
           <X v-else :size="14" class="box__no" aria-label="Non si fa" />
