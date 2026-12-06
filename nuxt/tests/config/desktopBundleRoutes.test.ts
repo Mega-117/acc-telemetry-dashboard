@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 import { isDesktopExcludedRoute, removeDesktopExcludedPages } from '../../shared/desktopBundleRoutes'
 
 it('excludes developer tools but keeps Voice Lab and product pages', () => {
-  for (const path of ['/dev', '/dev-firebase', '/dev-rebuild', '/dev-cleanup', '/dev-data-audit', '/dev-upload', '/dev-telemetry-compare']) {
+  // PIP-786 (owner 06/12): the Box panel gallery (fake data) only in development, never in the installer
+  for (const path of ['/dev', '/dev-firebase', '/dev-rebuild', '/dev-cleanup', '/dev-data-audit', '/dev-upload', '/dev-telemetry-compare', '/dev-box-panel']) {
     expect(isDesktopExcludedRoute(path)).toBe(true)
   }
   for (const path of ['/dev-voice-lab', '/panoramica', '/developer', '/hud', '/']) {
