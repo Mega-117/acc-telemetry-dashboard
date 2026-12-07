@@ -10,26 +10,18 @@ export function accRainIntensity(value: unknown): number | null {
 const RAIN_KEYS = ['overlays.weather.rain0', 'overlays.weather.rain1', 'overlays.weather.rain2', 'overlays.weather.rain3', 'overlays.weather.rain4', 'overlays.weather.rain5'] as const
 
 /**
- * User 01/12 evening (meteo ×48): ACC's forecast is in game minutes and the pit MFD labels it in real ones
- * (×48: 0,5′ and 1′, our HUD said 10′ and 30′). Real minutes = game minutes / multiplier; under ten rounded UP
- * to half a minute (as observed on the MFD: 0,21 -> 0,5 and 0,63 -> 1), whole minutes above.
+ * Owner 07/12 (PIP-788, option A): the horizons are always 0′/10′/30′, as ACC's MFD online and as Sara says them.
+ * The 01/12 division by the measured time multiplier (single player ×48: 0,5′/1′) read 1,5′/4′ on a ×8 server
+ * where ACC said 10′/30′ and the rain came about 10 real minutes later.
  */
-export function forecastHorizonMinutes(gameMinutes: number, multiplier: unknown): number {
-  const m = typeof multiplier === 'number' && Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : 1
-  const real = gameMinutes / m
-  if (gameMinutes === 0) return 0
-  return real >= 10 ? Math.round(real) : Math.max(0.5, Math.ceil(real * 2) / 2)
-}
-
-export function raceWeatherItem(value: unknown, gameMinutes: number, fresh: boolean, multiplier: unknown = null) {
+export function raceWeatherItem(value: unknown, minutes: number, fresh: boolean) {
   const { t } = useI18n()
   const intensity = fresh ? accRainIntensity(value) : null
   const label = t(intensity === null ? 'overlays.weather.noData' : RAIN_KEYS[intensity]!)
-  const minutes = forecastHorizonMinutes(gameMinutes, multiplier)
   return {
     intensity,
-    horizon: `${String(minutes).replace('.', ',')}′`,
-    title: `${gameMinutes === 0 ? t('overlays.weather.now') : t('overlays.weather.forecast', { minutes: gameMinutes })}: ${label}`,
+    horizon: `${minutes}′`,
+    title: `${minutes === 0 ? t('overlays.weather.now') : t('overlays.weather.forecast', { minutes })}: ${label}`,
     glyph: raceWeatherGlyph(intensity),
     thunder: intensity === 5,
   }

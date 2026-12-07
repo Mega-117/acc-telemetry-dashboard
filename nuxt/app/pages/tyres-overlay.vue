@@ -49,7 +49,7 @@ const tyresValues = useHudValuesReport('tyres', fastState, () => {
   const cells = typeof document === 'undefined' ? [] : Array.from(document.querySelectorAll('.tyre-race__weather-cell'))
   const rain: Record<string, unknown> = { 0: fastState.value.rainIntensity, 10: fastState.value.rainIntensity10Min,
     30: fastState.value.rainIntensity30Min }
-  // By position (now, +10, +30 game minutes): with a time multiplier the label reads 0,5′ / 1′ (Codex 01/12).
+  // By position (now, +10, +30): the cells are matched by order, not by their label (Codex 01/12).
   for (const [index, cell] of cells.entries()) {
     const minutes = (['0', '10', '30'] as const)[index]
     if (!minutes) continue

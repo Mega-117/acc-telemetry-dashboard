@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { setLocale } from '~/i18n'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { accRainIntensity, forecastHorizonMinutes, raceWeatherCells, raceWeatherGlyph, raceWeatherItem } from '~/utils/raceWeatherPresentation'
+import { accRainIntensity, raceWeatherCells, raceWeatherGlyph, raceWeatherItem } from '~/utils/raceWeatherPresentation'
 import RaceWeatherIcon from '~/components/overlay/RaceWeatherIcon.vue'
+import RaceWeatherHud from '~/components/overlay/RaceWeatherHud.vue'
 
 // The HUD texts below are asserted in Italian (jsdom defaults to English).
 setLocale('it')
@@ -72,14 +73,16 @@ describe('HUD style v2 weather strip (27/10)', () => {
   })
 })
 
-describe('forecast horizons follow the time multiplier (user 01/12 evening, meteo ×48)', () => {
-  it('×1 keeps 0/10/30; ×48 reads 0,5′ and 1′ as the pit MFD; unknown multiplier = ×1', () => {
-    expect([0, 10, 30].map(m => forecastHorizonMinutes(m, 1))).toEqual([0, 10, 30])
-    expect([0, 10, 30].map(m => forecastHorizonMinutes(m, 48))).toEqual([0, 0.5, 1])
-    expect([10, 30].map(m => forecastHorizonMinutes(m, null))).toEqual([10, 30])
-    expect([10, 30].map(m => forecastHorizonMinutes(m, 2))).toEqual([5, 15])
-    expect(raceWeatherItem(2, 10, true, 48).horizon).toBe('0,5′')
-    expect(raceWeatherItem(2, 30, true, 48).horizon).toBe('1′')
-    expect(raceWeatherItem(2, 30, true, 48).title).toContain('30')
+describe('forecast horizons are always 0′/10′/30′ (owner 07/12, PIP-788 option A)', () => {
+  it('the tyre overlay shows 0′/10′/30′ whatever time multiplier the logger measured', async () => {
+    // Live 07/12 (server ×8): the overlay read 1,5′/4′ while ACC's MFD said 10′/30′ and the rain came ~10 real minutes later.
+    for (const timeMultiplier of [null, 1, 8, 48]) {
+      const html = await renderToString(createSSRApp(RaceWeatherHud, { fastState: {
+        isFresh: true, isLive: true, rainIntensity: 2, rainIntensity10Min: 3, rainIntensity30Min: 4, timeMultiplier,
+      } }))
+      const horizons = [...html.matchAll(/(\d+(?:,\d+)?)′/g)].map(m => m[1])
+      expect(horizons).toEqual(['0', '10', '30'])
+    }
+    expect(raceWeatherItem(2, 30, true).title).toContain('30')
   })
 })

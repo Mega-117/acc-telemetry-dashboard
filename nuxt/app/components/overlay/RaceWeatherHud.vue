@@ -10,9 +10,9 @@ const props = defineProps<{ fastState: FastOverlayState }>()
 const unavailableForecast = computed(() => !hudSourcePolicy(props.fastState).weatherForecast)
 // HUD style v2 (27/10): one cell per forecast the data provides; the cells share the width.
 const weather = computed(() => raceWeatherCells([
-  raceWeatherItem(props.fastState.rainIntensity, 0, props.fastState.isFresh && props.fastState.isLive, props.fastState.timeMultiplier),
-  raceWeatherItem(props.fastState.rainIntensity10Min, 10, props.fastState.isFresh && props.fastState.isLive, props.fastState.timeMultiplier),
-  raceWeatherItem(props.fastState.rainIntensity30Min, 30, props.fastState.isFresh && props.fastState.isLive, props.fastState.timeMultiplier),
+  raceWeatherItem(props.fastState.rainIntensity, 0, props.fastState.isFresh && props.fastState.isLive),
+  raceWeatherItem(props.fastState.rainIntensity10Min, 10, props.fastState.isFresh && props.fastState.isLive),
+  raceWeatherItem(props.fastState.rainIntensity30Min, 30, props.fastState.isFresh && props.fastState.isLive),
 ]))
 const { t } = useI18n()
 </script>
