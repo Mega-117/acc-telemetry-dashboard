@@ -28,7 +28,7 @@ interface EngineerApi {
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
 const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean }>()
-const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void }>()
+const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void, (e: 'pending', on: boolean): void }>()
 
 const busy = ref(false)
 // What Box is doing now, shown with the spinner (user 28/11: "manca un effetto di loading").
@@ -383,6 +383,7 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 // no duct simulation), shown "busy" - never disabled, so the wheel selection stays on it (it fell on Rifiuta, or
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
+const applyPending = ref(false)            // Applica pressed while "Calcolo…" (07/12, see applyStop)
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
 // Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
@@ -394,6 +395,9 @@ const fuelUnknownMandatory = computed(() => !!stop.value?.fuelMandatory && stop.
 let shownAsked = false
 watch(() => (props.popup && stopReady.value && !fuelUnknownMandatory.value && stop.value?.id) || null, async (id) => {
   if (!id || shownAsked) return
+  // (07/12: the driver already pressed Applica while it calculated - no "conferma se va bene", the stop is being written;
+  // Opus 07/12: only for the stop he pressed for - a different one cancels the press and is asked for)
+  if (applyPending.value && stopContent(stop.value) === pendingSeen) { shownAsked = true; return }
   shownAsked = true
   let ok = false
   try { ok = (await props.api?.engineerStopShown?.({ proposalId: id }))?.ok === true } catch { ok = false }
@@ -401,9 +405,37 @@ watch(() => (props.popup && stopReady.value && !fuelUnknownMandatory.value && st
 }, { immediate: true })
 const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_MIN_PSI))
 
+// Live 07/12 (server race, stop 2): Applica pressed 2 s after the question, while it said "Calcolo…", did nothing -
+// no write, no word - and at the pit entry Sara said "sosta non preparata". The press now waits for the calculation
+// and writes the stop as soon as it is ready (with the switches as they are then); Rifiuta or a stop gone cancel it.
+// (Astra 07/12: the press is for the stop the driver saw - a new id for new litres keeps it, a different stop (other
+// tyres, fuel added or gone, a repair added or gone) cancels it: the button says "Calcolo…" again and Sara asks again)
+let pendingSeen: string | null = null
+const stopContent = (s: typeof stop.value) => (s
+  ? `${s.tyres ? s.compound : '-'}|${s.tyresRequired ? 1 : 0}|${(s.fuelAddL ?? 0) > 0 ? 1 : 0}|${s.repair ? 1 : 0}` : null)
+watch(stopReady, (ready) => {
+  if (!ready || !applyPending.value) return
+  applyPending.value = false
+  // (Sol 07/12: checked here too - this watcher may run before the content one when the new stop is ready at once)
+  if (stop.value && stopContent(stop.value) === pendingSeen) void applyStop(null, { ...keep.value })
+})
+watch(() => stop.value?.id ?? null, (id) => { if (!id) applyPending.value = false })
+watch(nothingToDo, (none) => { if (none) applyPending.value = false })
+watch(() => stopContent(stop.value), (now) => { if (applyPending.value && now !== pendingSeen) applyPending.value = false })
+// (Opus 07/12: a press cancelled - not written - lets the pop-up expire again; a written one ends with 'done')
+watch(applyPending, (on, was) => { if (!on && was && !busy.value) emit('pending', false) })
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
-  if (!stop.value || busy.value || !stopReady.value) return
+  if (!stop.value || busy.value) return
+  if (!stopReady.value) {
+    if (!nothingToDo.value && !applyPending.value) {
+      pendingSeen = stopContent(stop.value)
+      applyPending.value = true
+      // the pop-up stays open from the press to its answer (Astra 07/12: it could expire while the stop waited)
+      emit('pending', true)
+    }
+    return
+  }
   busy.value = true
   working.value = 'Box sta impostando la sosta nell\'MFD…'
   changed.value = false
@@ -428,6 +460,7 @@ const DONE_AFTER_MS = 1500
 // "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
 async function declineStop() {
   if (busy.value || !stop.value) return
+  applyPending.value = false
   // Review 01/12 late (Codex): the refusal is for the stop on screen, and said only once it is recorded.
   let r: { ok?: boolean, reason?: string } | undefined
   busy.value = true
@@ -610,10 +643,11 @@ async function declineStop() {
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer" :inert="stopVeil ? true : undefined">
         <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
-        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
+        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="applyPending ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })">
           <!-- owner 05/12: while the pressures are calculated the button itself says so, big (the small line was missed) -->
-          <template v-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />Calcolo…</template>
+          <!-- (07/12: pressed while calculating - it says it will write as soon as it can) -->
+          <template v-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />{{ applyPending ? 'Applico…' : 'Calcolo…' }}</template>
           <template v-else><Check :size="15" aria-hidden="true" />{{ popup ? 'Applica' : 'Imposta' }}</template>
         </button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"

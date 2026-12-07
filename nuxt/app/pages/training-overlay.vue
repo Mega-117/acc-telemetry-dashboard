@@ -340,14 +340,20 @@ function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => act
 // (a hidden Ctrl+K stays hidden: the pop-up is there when it opens). Conferma / No / Chiudi = back to the screen and
 // the selection that were there. The other editors keep their state underneath.
 const stopPopupHandled = ref(new Set<string>())
+// Astra 07/12: Applica pressed while the stop is still calculated waits in the panel - the pop-up stays open for it
+// (its question may expire or be withdrawn meanwhile), as long as a stop is there.
+const stopPopupHold = ref<string | null>(null)
 const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
   : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,
-    stopPopupHandled.value, Date.now() / 1000, fastState.value.tyreEngineer?.declinedAtMs ?? null))
+    stopPopupHandled.value, Date.now() / 1000, fastState.value.tyreEngineer?.declinedAtMs ?? null)
+    ?? (stopPopupHold.value && fastState.value.tyreEngineer?.stop ? stopPopupHold.value : null))
+function onStopPopupPending(on: boolean) { stopPopupHold.value = on ? stopPopupId.value : null }
 const isStopPopup = computed(() => stopPopupId.value !== null)
 let selectionBeforeStopPopup: string | null = null
 // (its watch sits after `fastState` is declared: a watch evaluates at once - Codex review 01/12 evening)
 function endStopPopup() {
   const id = stopPopupId.value
+  stopPopupHold.value = null
   if (id) stopPopupHandled.value = new Set([...stopPopupHandled.value, id])
   const back = selectionBeforeStopPopup
   selectionBeforeStopPopup = null
@@ -565,6 +571,8 @@ const { liveLap, startLiveStatePolling, stopLiveStatePolling, resetLiveLap } =
   useLiveStatePoller(getOverlayApi, true)
 const { fastState, startFastStatePolling, stopFastStatePolling } =
   useFastStatePoller(getOverlayApi, true)
+// (Sol 07/12: a stop gone while a press waited ends the hold - the next proposal opens only with its own question)
+watch(() => !!fastState.value.tyreEngineer?.stop, (has) => { if (!has) stopPopupHold.value = null })
 // Sara's stop pop-up (user 01/12 evening): on Conferma first, the previous selection kept for the way back.
 watch(stopPopupId, (id, before) => {
   // Owner 05/12 night (decision 10b): with Ctrl+K hidden the pop-up shows by itself and hides again after the
@@ -1937,7 +1945,7 @@ onBeforeUnmount(() => {
                 <img v-if="usesAccLayout" class="quick-panel-logo ck-shell__logo" src="/branding/auth/racercore-rc.svg" alt="Racer Core" width="56" height="28">
                 <div :class="usesAccLayout ? 'ck-shell__view' : 'ck-shell--plain'">
                 <!-- User 01/12 evening: Sara's stop proposal as a pop-up over whatever was open; done = back to it. -->
-                <ControlKEngineerPanel v-if="isStopPopup" popup :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @done="endStopPopup" @cancel="endStopPopup" />
+                <ControlKEngineerPanel v-if="isStopPopup" popup :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @done="endStopPopup" @cancel="endStopPopup" @pending="onStopPopupPending" />
                 <QuickCountdown v-else-if="isQuickTimerOpen" ref="quickCountdownView" :status="quickTimer.status.value" :display="quickTimer.display.value" @start="startQuickTimer" @cancel="closeQuickTimer"
                   :armed="timerCancelArmed" @back="leaveQuickTimer" />
                 <InfoTargetSetup
