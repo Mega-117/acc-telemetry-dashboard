@@ -274,6 +274,10 @@ const veil = computed<{ kind: 'busy' | 'ok' | 'warn' | 'error', text: string } |
   if (needsHand(o)) return { kind: 'warn', text: o.text }
   return { kind: o.tone === 'ok' ? 'ok' : 'error', text: o.tone === 'ok' ? ok : o.text }
 })
+// Night 07/12 (live, regression): on the stop the calculation is NOT veiled - the veil covered the pop-up while driving
+// and Applica could not be pressed; the button itself says "Calcolo…" and stays pressable (owner 05/12). The veil there
+// only while Box writes and for its answer.
+const stopVeil = computed(() => (veil.value && veil.value.kind === 'busy' && !working.value ? null : veil.value))
 // PIP-786: the same slot for the stop screen (not the pop-up, which keeps its own lines while driving)
 const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note' } | null>(() => {
   const st = props.engineer?.stop
@@ -557,18 +561,18 @@ async function declineStop() {
       </div>
     </div>
     <div v-else-if="stop" class="box__block">
-      <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
-        <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
-        <CircleCheck v-else-if="veil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
-        <CircleAlert v-else-if="veil.kind === 'warn'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+      <div v-if="stopVeil" class="box__veil" :class="`box__veil--${stopVeil.kind}`" role="status" aria-live="polite">
+        <LoaderCircle v-if="stopVeil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
+        <CircleCheck v-else-if="stopVeil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+        <CircleAlert v-else-if="stopVeil.kind === 'warn'" :size="44" :stroke-width="1.75" aria-hidden="true" />
         <CircleX v-else :size="44" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ veil.text }}</span>
-        <button v-if="veil.kind === 'error' || veil.kind === 'warn'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
+        <span>{{ stopVeil.text }}</span>
+        <button v-if="stopVeil.kind === 'error' || stopVeil.kind === 'warn'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
                 @click="veilOutcome = null">Torna indietro</button>
       </div>
       <!-- Each row is what the stop does: green with a check = done, grey with a cross = not done; a click switches it
            (iniziativa 29/11), what the rules require stays on, marked "obbligatorio" (no lock icon: user 01/12). -->
-      <div class="box__tiles" role="group" aria-label="Cosa fa la sosta" :inert="veil ? true : undefined">
+      <div class="box__tiles" role="group" aria-label="Cosa fa la sosta" :inert="stopVeil ? true : undefined">
         <component :is="offered.tyres ? 'button' : 'div'" :type="offered.tyres ? 'button' : undefined" class="box__tile"
                    :class="{ on: offered.tyres && keep.tyres, locked: locked.tyres }" :aria-pressed="offered.tyres ? keep.tyres : undefined"
                    :aria-disabled="offered.tyres ? locked.tyres : undefined" :data-overlay-wheel-action="offered.tyres ? 'engineer-part-tyres' : undefined" :disabled="busy" @click="toggle('tyres')">
@@ -601,7 +605,7 @@ async function declineStop() {
       <p class="box__message" :class="stopMessage ? `box__message--${stopMessage.tone}` : null" role="status" aria-live="polite">{{ stopMessage?.text }}</p>
       <!-- User 01/12 evening: Sara's proposal is answered here, Applica / Rifiuta (same size); OK on the wheel presses the
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
-      <div class="box__answer" :inert="veil ? true : undefined">
+      <div class="box__answer" :inert="stopVeil ? true : undefined">
         <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
         <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="!stopReady ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })">

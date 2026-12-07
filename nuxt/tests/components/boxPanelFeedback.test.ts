@@ -167,6 +167,22 @@ it('night 07/12 (live): the stop always has its three lines - without damage "Ri
   expect(without.pressable).toBe(false)
 })
 
+it('night 07/12 (live regression): while Box calculates the stop, no veil on the pop-up - Applica stays pressable ("Calcolo…")', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(() => {})),                       // the pressures never come back here
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
+    pressures: null, fuelAddL: 3, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const apply = w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
+  expect(apply.text()).toContain('Calcolo')
+  expect(w.find('.box__veil').exists()).toBe(false)
+  expect(w.find('.box__answer').attributes('inert')).toBeUndefined()
+  expect(apply.attributes('disabled')).toBeUndefined()
+})
+
 it('Rifiuta is locked while the refusal is recorded', async () => {
   let release: (v: unknown) => void = () => {}
   const api = {
