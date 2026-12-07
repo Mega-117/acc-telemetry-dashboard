@@ -266,8 +266,11 @@ watch(outcome, (o) => {
 })
 onBeforeUnmount(() => { if (veilTimer) clearTimeout(veilTimer) })
 const veil = computed<{ kind: 'busy' | 'ok' | 'warn' | 'error', text: string } | null>(() => {
-  if (busyText.value) return { kind: 'busy', text: busyText.value }
+  // writing first; then the answer of the last write (Astra night 07/12: an error must not hide behind a calculation
+  // still running, or "Torna indietro" goes and a second OK writes again); the calculation last
+  if (working.value) return { kind: 'busy', text: working.value }
   const o = veilOutcome.value
+  if (!o && busyText.value) return { kind: 'busy', text: busyText.value }
   // the grid says "Impostato"; a stop says its own first words ("Sosta impostata", "Sosta rifiutata")
   const ok = grid.value ? 'Impostato' : (o?.text.split('.')[0] ?? 'Fatto')
   if (!o) return null

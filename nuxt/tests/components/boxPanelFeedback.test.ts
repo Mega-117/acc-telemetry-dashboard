@@ -183,6 +183,24 @@ it('night 07/12 (live regression): while Box calculates the stop, no veil on the
   expect(apply.attributes('disabled')).toBeUndefined()
 })
 
+it('Astra night 07/12: a failed write while the pressures are still calculated shows its error, not the calculation', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise(() => {})),                       // still calculating
+    engineerApplyStop: vi.fn(async () => ({ status: 'failed', reason: 'MFD non leggibile.' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'fuel', compound: 'DRY', tyres: false, tyresRequired: false, tyresMandatory: false,
+    pressures: null, fuelAddL: 6, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledOnce()
+  expect(w.find('.box__veil--error').exists()).toBe(true)
+  expect(w.find('[data-overlay-wheel-action="engineer-outcome-back"]').exists()).toBe(true)
+  expect(w.find('.box__answer').attributes('inert')).toBeDefined()
+})
+
 it('Rifiuta is locked while the refusal is recorded', async () => {
   let release: (v: unknown) => void = () => {}
   const api = {
