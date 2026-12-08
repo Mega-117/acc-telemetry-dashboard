@@ -50,7 +50,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
+import { createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
 import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
@@ -448,14 +448,10 @@ function decodeSpotterAudio(buffer: ArrayBuffer) {
 
 // PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
 const spotterVoiceState = createSpotterVoiceState()
-const spotterDropped = new Set<string>()          // one diary row per dropped call (the gate may be asked again)
+const recordSpotterDrop = createSpotterDropRecorder(row => voiceRuntimeDiagnostics.record(row))
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   // 08/12: a call the logger decided to say and this window cannot (see refusedSpotterEpisodes) leaves its line.
-  for (const refused of frame.spotterRefused ?? []) {
-    if (spotterDropped.has(refused.id)) continue
-    spotterDropped.add(refused.id)
-    voiceRuntimeDiagnostics.record({ kind: 'spotter_dropped', correlationId: refused.id, source: 'spotter', scenarioId: refused.kind, outcome: 'malformed' })
-  }
+  for (const refused of frame.spotterRefused ?? []) recordSpotterDrop(refused.id, refused.kind, 'malformed')
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
     enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000, voice: selectedVoice.value })
   for (const decision of decisions) {
@@ -475,9 +471,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // Owner 05/12 (flow X3): never dropped by age (the logger withdraws); every refusal leaves a diary row for R2.
     const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value, () => {
       const reason = spotterDropReason(episode, Date.now() / 1000, fastState.value.spotterEpisodes ?? [], fastState.value.spotterWithdrawn ?? [])
-      if (reason && !spotterDropped.has(episode.id) && spotterDropped.add(episode.id)) {
-        voiceRuntimeDiagnostics.record({ kind: 'spotter_dropped', correlationId: episode.id, source: 'spotter', scenarioId: episode.kind, outcome: reason })
-      }
+      if (reason) recordSpotterDrop(episode.id, episode.kind, reason)
       return reason === null
     })
     // Iniziativa 29/11: the whole call is ONE clip (pieces decoded, edge silence trimmed, fixed joins).

@@ -156,3 +156,15 @@ export function decideSpotterEpisodes(
   }
   return decisions
 }
+
+export interface SpotterDropRow { kind: 'spotter_dropped'; correlationId: string; source: 'spotter'; scenarioId: string; outcome: string }
+
+/** One diary row per dropped call, however many times it is seen dropped (the sentence gate may be asked again). */
+export function createSpotterDropRecorder(record: (row: SpotterDropRow) => void) {
+  const seen = new Set<string>()
+  return (id: string, kind: string, outcome: string) => {
+    if (seen.has(id)) return
+    seen.add(id)
+    record({ kind: 'spotter_dropped', correlationId: id, source: 'spotter', scenarioId: kind, outcome })
+  }
+}

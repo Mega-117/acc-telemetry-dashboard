@@ -209,3 +209,18 @@ describe('spotter radio, audio side (PIP-774)', () => {
     }
   })
 })
+
+describe('one diary row per dropped call (08/12)', () => {
+  it('records a dropped call once, however many times the gate sees it dropped', async () => {
+    const { createSpotterDropRecorder } = await import('../../app/services/spotter/spotterRadioVoice')
+    const rows: unknown[] = []
+    const drop = createSpotterDropRecorder(row => rows.push(row))
+    drop('a', 'box_ask', 'malformed')
+    drop('a', 'box_ask', 'expired')
+    drop('b', 'blue_behind', 'withdrawn')
+    expect(rows).toEqual([
+      { kind: 'spotter_dropped', correlationId: 'a', source: 'spotter', scenarioId: 'box_ask', outcome: 'malformed' },
+      { kind: 'spotter_dropped', correlationId: 'b', source: 'spotter', scenarioId: 'blue_behind', outcome: 'withdrawn' },
+    ])
+  })
+})
