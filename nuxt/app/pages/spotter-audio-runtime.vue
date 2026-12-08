@@ -450,6 +450,12 @@ function decodeSpotterAudio(buffer: ArrayBuffer) {
 const spotterVoiceState = createSpotterVoiceState()
 const spotterDropped = new Set<string>()          // one diary row per dropped call (the gate may be asked again)
 function handleSpotterEpisodes(frame: typeof fastState.value) {
+  // 08/12: a call the logger decided to say and this window cannot (see refusedSpotterEpisodes) leaves its line.
+  for (const refused of frame.spotterRefused ?? []) {
+    if (spotterDropped.has(refused.id)) continue
+    spotterDropped.add(refused.id)
+    voiceRuntimeDiagnostics.record({ kind: 'spotter_dropped', correlationId: refused.id, source: 'spotter', scenarioId: refused.kind, outcome: 'malformed' })
+  }
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
     enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000, voice: selectedVoice.value })
   for (const decision of decisions) {

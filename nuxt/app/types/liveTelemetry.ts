@@ -255,6 +255,8 @@ export interface FastOverlayState {
   spotterEpisodes?: SpotterEpisode[]
   /** PIP-774: published calls the logger took back (no longer true); never played. */
   spotterWithdrawn?: string[]
+  /** 08/12: calls the logger decided to say that the audio window cannot say (unknown clip, too many clips). */
+  spotterRefused?: { id: string, kind: string }[]
   /** PIP-777: the tyre and strategy engineer's grid and stop proposals. */
   tyreEngineer?: TyreEngineerViewModel | null
 }

@@ -303,12 +303,17 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     tyres,
     spotterEpisodes: normalizeSpotterEpisodes(state.spotter),
     spotterWithdrawn: normalizeSpotterWithdrawn(state.spotter),
+    spotterRefused: refusedSpotterEpisodes(state.spotter),
     tyreEngineer: normalizeTyreEngineer(state.tyre_engineer),
   }
 }
 
 // Every clip the director may name: the spotter catalogue (the pressure-loss phrases are in it since 29/11).
 const SPOTTER_CLIPS = new Set(Object.keys(spotterRadio.clips))
+// The most clips one sentence may have: the logger's own figure (phrases.MAX_PARTS, exported with the catalogue).
+// Live 08/12 (Donington): it was a 6 written here by hand, and the stop question brought forward for fuel has 7 clips -
+// it was never said, the stop pop-up never opened and no diary line told why.
+export const SPOTTER_MAX_PARTS: number = (spotterRadio as { maxParts?: number }).maxParts ?? 12
 
 export function normalizeSpotterWithdrawn(raw: unknown): string[] {
   const list = raw && typeof raw === 'object' ? (raw as { withdrawn?: unknown }).withdrawn : undefined
@@ -320,6 +325,27 @@ export function normalizeSpotterWithdrawn(raw: unknown): string[] {
 const PRACTICE_KINDS = new Set(['hazard_ahead', 'weather_grip', 'weather_forecast', 'pressure_loss', 'box_ready',
   'recap_length', 'recap_conditions', 'recap_temps', 'recap_fuel'])
 
+/** The known clips of a call, or null when its sentence is not one the audio window can say (a clip it does not
+ * know, none, or more than the contract allows). */
+function spotterParts(item: Record<string, unknown>): string[] | null {
+  if (!Array.isArray(item.parts)) return null
+  const parts = item.parts.filter((part): part is string => typeof part === 'string' && SPOTTER_CLIPS.has(part))
+  return !parts.length || parts.length > SPOTTER_MAX_PARTS || parts.length !== item.parts.length ? null : parts
+}
+
+/** 08/12: the calls the logger decided to SAY and the audio window cannot (see spotterParts): their ids, so the
+ * runtime leaves one diary line each ("voice.spotter_dropped", outcome "malformed") - a refused call is never silent. */
+export function refusedSpotterEpisodes(raw: unknown): { id: string, kind: string }[] {
+  const episodes = raw && typeof raw === 'object' ? (raw as { episodes?: unknown }).episodes : undefined
+  const list: unknown[] = Array.isArray(episodes) ? episodes : []
+  return list.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return []
+    const item = entry as Record<string, unknown>
+    if (typeof item.id !== 'string' || !item.id || item.id.length > 96 || item.decision !== 'announce') return []
+    return spotterParts(item) ? [] : [{ id: item.id, kind: typeof item.kind === 'string' ? item.kind.slice(0, 40) : 'unknown' }]
+  })
+}
+
 /** PIP-774: only well-formed calls reach the audio runtime; anything odd is dropped, never guessed. */
 export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
   const episodes = raw && typeof raw === 'object' ? (raw as { episodes?: unknown }).episodes : undefined
@@ -327,9 +353,9 @@ export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
   return list.flatMap((entry): SpotterEpisode[] => {
     if (!entry || typeof entry !== 'object') return []
     const item = entry as Record<string, unknown>
-    if (typeof item.id !== 'string' || !item.id || item.id.length > 96 || !Array.isArray(item.parts)) return []
-    const parts = item.parts.filter((part): part is string => typeof part === 'string' && SPOTTER_CLIPS.has(part))
-    if (!parts.length || parts.length > 6 || parts.length !== item.parts.length) return []
+    if (typeof item.id !== 'string' || !item.id || item.id.length > 96) return []
+    const parts = spotterParts(item)
+    if (!parts) return []
     if (item.decision !== 'announce' && item.decision !== 'silent') return []
     // A race or a qualifying speaks; in practice only a stopped or slow car ahead (PIP-776, user 26/11)
     // and the grip / forecast changes (PIP-777, user 27/11).

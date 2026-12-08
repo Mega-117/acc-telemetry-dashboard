@@ -5737,5 +5737,6 @@
   "spServonoDueSoste",
   "spServonoTreSoste",
   "spServonoPiuSoste"
- ]
+ ],
+ "maxParts": 12
 }

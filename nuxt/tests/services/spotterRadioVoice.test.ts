@@ -12,7 +12,7 @@ import {
   spotterSentenceGate,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
-import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn } from '../../app/services/sim/acc/fastStateAdapter'
+import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn, refusedSpotterEpisodes, SPOTTER_MAX_PARTS } from '../../app/services/sim/acc/fastStateAdapter'
 import spotterRadio from '../../app/config/spotterRadio.json'
 import { voiceScript } from '../../app/config/voiceScript'
 
@@ -140,10 +140,31 @@ describe('spotter radio, audio side (PIP-774)', () => {
 
   it.each([
     wire({ parts: ['spDavantiOra', 'spNum1000'] }), wire({ parts: ['../evil'] }), wire({ parts: [] }),
-    wire({ parts: Array(7).fill('spNum1') }), wire({ decision: 'maybe' }), wire({ session: 'practice' }),
+    wire({ parts: Array(SPOTTER_MAX_PARTS + 1).fill('spNum1') }), wire({ decision: 'maybe' }), wire({ session: 'practice' }),
     wire({ id: '' }), wire({ id: 'x'.repeat(97) }), null, 'text',
   ])('drops a malformed call instead of guessing: %j', item => {
     expect(normalizeSpotterEpisodes({ episodes: [item] })).toEqual([])
+  })
+
+  it('live 08/12: the stop question brought forward for fuel (7 clips) reaches the audio window', () => {
+    // Donington, single player: "anticipiamo la sosta. rientra fra cinque giri. preparo la sosta. gomme da asciutto.
+    // dodici litri. te la mostro" was dropped by a limit of 6 written by hand: never said, no stop pop-up, no diary line
+    const ask = ['spAnticipiamoSosta', 'spRientraFra', 'spGiri5', 'spPreparoLaSosta', 'spSostaGommeAsciutto', 'spLitri12', 'spTeLaMostro']
+    expect(normalizeSpotterEpisodes({ episodes: [wire({ kind: 'box_ask', parts: ask })] }).map(e => e.parts)).toEqual([ask])
+    // the longest sentence the logger builds today (9 clips), and the contract's own figure from the catalogue
+    const longest = [...ask.slice(0, 6), 'spSostaRiparazione', 'spSostaNonContaAncora', 'spTeLaMostro']
+    expect(normalizeSpotterEpisodes({ episodes: [wire({ kind: 'box_ask', parts: longest })] })).toHaveLength(1)
+    expect(SPOTTER_MAX_PARTS).toBe(12)
+  })
+
+  it('08/12: a call the logger decided to say and the window cannot say is reported, never silent', () => {
+    const tooLong = wire({ id: 'spotter-a-9', kind: 'box_ask', parts: Array(SPOTTER_MAX_PARTS + 1).fill('spNum1') })
+    const unknown = wire({ id: 'spotter-a-10', kind: 'box_call', parts: ['spDavantiOra', 'spNotAClip'] })
+    const silent = wire({ id: 'spotter-a-11', decision: 'silent', parts: ['spNotAClip'] })
+    const fine = wire({ id: 'spotter-a-12' })
+    expect(refusedSpotterEpisodes({ episodes: [tooLong, unknown, silent, fine, null] }))
+      .toEqual([{ id: 'spotter-a-9', kind: 'box_ask' }, { id: 'spotter-a-10', kind: 'box_call' }])
+    expect(refusedSpotterEpisodes(null)).toEqual([])
   })
 
   it('withdrawn ids come through as plain strings only', () => {
