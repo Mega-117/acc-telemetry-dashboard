@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 6c3856b783f64dfd3d9bbf9b5a9eac00524a72e42d8bfdfa6fecf6beea1860f2 -->
+<!-- Generated V4 online; SHA256 2594cdde6f9a52af79e3dca28932ec46c4be1bac54520e48e236a5f3fd366a7e -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -1211,7 +1211,10 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
       globalThis.v4VerificationReached = false;
       globalThis.v4PresetObserved = null;
       globalThis.v4PresetCompleted = false;
-      CREW = await api('/crew');
+      // PIP-777: an order with no driver change does not need the crew. Offline or without ACC's
+      // broadcasting the crew is missing ("/crew -> 503"); the driver's own pit stop must still go.
+      if (plan.driverId != null) CREW = await api('/crew');
+      else { try { CREW = await api('/crew'); } catch (_) { CREW = null; } }
       // PIP-747: identity is the EntryList index inside the order's context, never the display name
       // (names over 60 characters were cut on one side only). The runner's crew must be exactly the
       // crew frozen in the context; stale or reordered crews are refused before any input.
@@ -1226,10 +1229,13 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
         tyreSet: plan.tyreSet, fl: plan.pressures?.FL, fr: plan.pressures?.FR,
         rl: plan.pressures?.RL, rr: plan.pressures?.RR, brakes: plan.brakes,
         brakeFront: plan.brakeFront, brakeRear: plan.brakeRear, brakeFrontNow: null, brakeRearNow: null,
-        driverIdx: null, driverEntryIndex: plan.driverId ?? null, susp: plan.repairSuspension, body: plan.repairBodywork };
+        driverIdx: null, driverEntryIndex: plan.driverId ?? null, susp: plan.repairSuspension, body: plan.repairBodywork,
+        findNewSet: plan.findNewSet === true };
+      globalThis.v4NewSet = null;
       await apply(intent);
       if (plan.operation !== 'preset' && typeof v4FinalObservation !== 'undefined') {
         observed = v4FinalObservation || {};
+        if (globalThis.v4NewSet) observed = { ...observed, newSetSearch: { value: globalThis.v4NewSet, source: 'visual' } };
         if (!globalThis.v4VerificationReached || LIM_TOCCATO || PROBLEMI.length)
           failure = lastError || 'Applicazione interrotta prima della verifica completa.';
         return;
@@ -1292,7 +1298,7 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
 })();
 
 </script>
-<script>globalThis.MfdV4Limits = {"version":1,"_sources":{"fuelLiters":"Litres TO ADD, 0..MaxFuel step 1. MaxFuel = ACC shared memory statics of the driver's car, read live (ACC Drive StrategyVM.cs:231 / TelemetryVM.cs:226 / StaticInfo.cs:43). transportMax is the RTDB order cap (database.rules.json), not a car value.","pressure":"20.3-35.0 step 0.1, Dry and Wet alike (ACC Drive StrategyNewOldView.xaml:96-108).","tyreSet":"1-50, Dry only with tyre change (ACC Drive StrategyNewOldView.xaml:89, StrategyModel.cs:130).","brakePads":"1-4: Racer Core limit (not found in ACC Drive).","pitStrategy":"1-30: Racer Core limit (not found in ACC Drive)."},"fuelLiters":{"min":0,"step":1,"transportMax":140,"capacityMax":250},"pressure":{"min":20.3,"max":35.0,"step":0.1},"tyreSet":{"min":1,"max":50,"step":1},"brakePads":{"min":1,"max":4,"step":1},"pitStrategy":{"min":1,"max":30,"step":1}};
+<script>globalThis.MfdV4Limits = {"version":1,"_sources":{"fuelLiters":"Litres TO ADD, 0..MaxFuel step 1. MaxFuel = ACC shared memory statics of the driver's car, read live (ACC Drive StrategyVM.cs:231 / TelemetryVM.cs:226 / StaticInfo.cs:43). transportMax is the RTDB order cap (database.rules.json), not a car value.","pressure":"20.4-35.0 step 0.1, Dry and Wet alike: the pit MFD stops at 20.4 (live race 01/12, FR wet stuck at 20.4 with 20.3 asked; user: MFD range 20.4-35.0). The garage setup still allows 20.3 (ACC Drive StrategyNewOldView.xaml:96-108 says 20.3: that is the setup, not the MFD).","tyreSet":"1-50, Dry only with tyre change (ACC Drive StrategyNewOldView.xaml:89, StrategyModel.cs:130).","brakePads":"1-4: Racer Core limit (not found in ACC Drive).","pitStrategy":"1-30: Racer Core limit (not found in ACC Drive)."},"fuelLiters":{"min":0,"step":1,"transportMax":140,"capacityMax":250},"pressure":{"min":20.4,"max":35.0,"step":0.1},"tyreSet":{"min":1,"max":50,"step":1},"brakePads":{"min":1,"max":4,"step":1},"pitStrategy":{"min":1,"max":30,"step":1}};
 'use strict';
 const METHOD = 'mfd-v4';
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
@@ -1347,7 +1353,7 @@ function validatePlan(p) {
         ok: false,
         reason
     });
-    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy'].includes(k))) return bad('Payload V4 non valido.');
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy', 'findNewSet'].includes(k))) return bad('Payload V4 non valido.');
     if (p.version !== 1 || typeof p.contextId !== 'string' || !/^[a-f0-9]{64}$/.test(p.contextId) || !integer(p.stepMs,60,300)) return bad('Contesto V4 non valido.');
     if (p.operation === 'preset') {
         if (Object.keys(p).length !== 5 || p.pitStrategy == null) return bad('Preset V4 non valido.');
@@ -1383,6 +1389,10 @@ function validatePlan(p) {
         brakeFront: p.brakeFront,
         brakeRear: p.brakeRear
     });
+    // User 01/12 evening: Box (local stop only, never a Pitwall order) asks the runner to confirm the set is NEW
+    // (white dot on the MFD) and to try the next ones, at most 8.
+    if (p.findNewSet != null && (p.findNewSet !== true || !p.changeTyres || p.compound !== 'dry')) return bad('Ricerca set nuovo non valida.');
+    if (p.findNewSet === true) plan.findNewSet = true;
     if (p.changeTyres) Object.assign(plan, {
         compound: p.compound,
         pressures: {
@@ -1439,6 +1449,16 @@ function normalizeV4Order(raw) {
     };
 }
 
+// Prova 01/12: Box computed 20.3 on wets, the pit MFD stops at 20.4 and the order died before the fuel.
+// A value Box computes (never one the user typed: that is refused with fieldIssue) is brought onto the
+// MFD range before the order is built. Only the range: an off-grid value (26.33) is still refused by
+// validatePlan, never rounded here (tyreEngineerApply test "never clamped").
+function clampPressure(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    const p = LIMITS.pressure;
+    return Math.min(p.max, Math.max(p.min, v));
+}
+
 function targets(p) {
     if (p.operation === 'preset') return {
         pitStrategy: p.pitStrategy
@@ -1470,6 +1490,7 @@ const exported = {
     LIMITS,
     fuelLimit,
     fieldIssue,
+    clampPressure,
     checkCapacity,
     validatePlan,
     normalizeV4Order,
