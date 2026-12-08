@@ -590,8 +590,10 @@ async function declineStop() {
     <div v-if="stop && engineer?.stopSet && engineer?.applied" class="box__block" role="status">
       <p class="box__set"><Check :size="16" aria-hidden="true" />Sosta impostata</p>
       <div class="box__tiles" aria-label="Cosa fa la sosta">
-        <div class="box__tile on"><b>Gomme</b><span>{{ engineer.applied.tyres ? (engineer.applied.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span></div>
-        <div class="box__tile on"><b><Fuel :size="14" aria-hidden="true" />Benzina</b><span>{{ engineer.applied.fuelL > 0 ? `+${engineer.applied.fuelL} L` : 'No' }}</span></div>
+        <!-- Owner 08/12 (Monza MP 07/12): "Gomme · No" was green like the rows that do something and read as "tyres
+             to change". Each row is green only for what the written stop does, as in the proposal. -->
+        <div class="box__tile" :class="{ on: engineer.applied.tyres }"><b>Gomme</b><span>{{ engineer.applied.tyres ? (engineer.applied.compound === 'WET' ? 'Bagnato' : 'Asciutto') : 'No' }}</span></div>
+        <div class="box__tile" :class="{ on: engineer.applied.fuelL > 0 }"><b><Fuel :size="14" aria-hidden="true" />Benzina</b><span>{{ engineer.applied.fuelL > 0 ? `+${engineer.applied.fuelL} L` : 'No' }}</span></div>
         <!-- (night 07/12: always three lines, like the proposal - the height never depends on the damage) -->
         <div class="box__tile" :class="{ on: engineer.applied.repair }"><b><Wrench :size="14" aria-hidden="true" />Riparazione</b><span><template v-if="engineer.applied.repair">Sì<template v-if="stop.repairS"> · {{ Math.round(stop.repairS) }} s</template></template><template v-else>No</template></span></div>
       </div>

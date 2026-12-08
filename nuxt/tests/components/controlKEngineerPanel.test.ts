@@ -683,3 +683,24 @@ it('live 06/12 + PIP-786: a full tank says how many minutes it lasts, in the row
   expect(w.find('.box__message').text()).toContain('Pieno: basta per 66 min.')
   w.unmount()
 })
+
+
+it('owner 08/12: in "Sosta impostata" a row is green only for what the written stop does (Gomme · No is not)', async () => {
+  // Monza MP 07/12: a repair + fuel stop without tyres showed "Gomme · No" green like the rows that do something
+  const stop = { id: 's2', reason: 'repair', compound: null, tyres: false, tyresRequired: false, tyresMandatory: false,
+    fuelMandatory: false, repairAvailable: true, pressures: null, fuelAddL: 22, repair: true, repairWhy: 'suspension',
+    repairLossSPerLap: null, repairS: 38.4, rientra: false, optionalTyreExtraS: null }
+  const rows = (applied: Record<string, unknown>) => {
+    const w = mount(Panel, { props: { engineer: { stop, stopSet: true, applied, raceStarted: true } as never, api: {} } })
+    return w.findAll('.box__tile').map(t => `${t.text().replace(/\s+/g, ' ')}|${t.classes().includes('on')}`)
+  }
+  await flushPromises()
+  const repairOnly = rows({ tyres: false, compound: null, fuelL: 22, repair: true })
+  expect(repairOnly[0]).toMatch(/^Gomme ?No\|false$/)
+  expect(repairOnly[1]).toMatch(/\+22 L\|true$/)
+  expect(repairOnly[2]).toMatch(/38 s\|true$/)
+  const tyresOnly = rows({ tyres: true, compound: 'WET', fuelL: 0, repair: false })
+  expect(tyresOnly[0]).toMatch(/Bagnato\|true$/)
+  expect(tyresOnly[1]).toMatch(/No\|false$/)
+  expect(tyresOnly[2]).toMatch(/\|false$/)
+})
