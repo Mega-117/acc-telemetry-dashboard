@@ -186,4 +186,18 @@ describe('VoicePlaybackQueue', () => {
     await queue.drain()
     expect(reasons).toEqual({ refused: 'play_rejected_NotAllowedError', broken: 'media_error', slow: 'watchdog', ok: undefined })
   })
+
+  it('PIP-784 (Codex 09/12): a recap clip handed over early is stopped by cancelAll while its tail still plays', async () => {
+    const audios: PlayableAudio[] = []
+    const queue = createVoicePlaybackQueue({
+      createAudio: () => { const a = fakeAudio(); audios.push(a); return a },
+      play: async () => 'ended',
+    })
+    queue.enqueue({ id: 'recap', path: '/r.wav', source: 'spotter', earlyEndS: 0.1 })
+    queue.enqueue({ id: 'plain', path: '/p.wav', source: 'spotter' })
+    await queue.drain()
+    queue.cancelAll('urgent')
+    expect(audios[0]!.pause).toHaveBeenCalled()          // the recap's tail
+    expect(audios[1]!.pause).not.toHaveBeenCalled()      // an ordinary clip that ended is not touched
+  })
 })

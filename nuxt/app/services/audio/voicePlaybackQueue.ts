@@ -88,6 +88,9 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   let tail = Promise.resolve()
   let generation = 0
   let currentAudio: StoppableAudio | null = null
+  // PIP-784 (Codex 09/12): a recap clip handed over before its end (earlyEndS) is still audible for that tail; an urgent
+  // cancelAll stops it too.
+  const tails = new Set<StoppableAudio>()
   let currentCue: VoiceCue | null = null
 
   function remember(cueId: string) {
@@ -140,6 +143,10 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     })
     if (currentAudio === audio) currentAudio = null
     if (currentCue?.id === cue.id) currentCue = null
+    if (cue.earlyEndS && outcome === 'ended') {
+      tails.add(audio)
+      setTimeout(() => tails.delete(audio), cue.earlyEndS * 1000 + 250)
+    }
     if (queuedGeneration !== generation) {
       emit('cancelled', cue, pathRole, 'generation_changed')
       return 'cancelled'
@@ -200,6 +207,10 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
 
   function cancelAll(reason = 'runtime_stopped') {
     generation += 1
+    for (const audio of tails) {
+      try { audio.pause() } catch { /* best effort */ }
+    }
+    tails.clear()
     if (currentAudio) {
       try {
         currentAudio.pause()
