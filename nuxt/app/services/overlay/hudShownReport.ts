@@ -13,8 +13,11 @@ import type { FastOverlayState } from '~/types/liveTelemetry'
  */
 export interface HudShownFrame { now: number, laps: number | null, fresh: boolean, live: boolean, focused: boolean }
 export interface HudShownReport { laps: number, retainedMs: number, focused: boolean }
+/** PIP-784: what a row showed at that lap (Info's stint and delta). */
+export type HudRowShown = 'value' | 'blank' | 'off'
 
-export function createHudShownTracker(report: (summary: HudShownReport) => void) {
+export function createHudShownTracker(report: (summary: HudShownReport & Record<string, unknown>) => void,
+  extra: () => Record<string, HudRowShown> = () => ({})) {
   let lastLaps: number | null = null
   let staleSince: number | null = null
   return {
@@ -24,15 +27,16 @@ export function createHudShownTracker(report: (summary: HudShownReport) => void)
       if (frame.laps === null || !Number.isFinite(frame.laps)) return
       if (lastLaps !== null && frame.laps > lastLaps && frame.live) {
         report({ laps: frame.laps, retainedMs: staleSince === null ? 0 : Math.round(frame.now - staleSince),
-          focused: frame.focused })
+          focused: frame.focused, ...extra() })
       }
       lastLaps = frame.laps
     },
   }
 }
 
-export function useHudShownReport(hud: string, fastState: Readonly<Ref<FastOverlayState>>) {
-  const tracker = createHudShownTracker(summary => reportHudTrace('hud.shown', { hud, ...summary }))
+export function useHudShownReport(hud: string, fastState: Readonly<Ref<FastOverlayState>>,
+  extra?: () => Record<string, HudRowShown>) {
+  const tracker = createHudShownTracker(summary => reportHudTrace('hud.shown', { hud, ...summary }), extra)
   watch(() => [fastState.value.lapsCompleted, fastState.value.isFresh], () => {
     const state = fastState.value
     tracker.feed({ now: Date.now(), laps: state.lapsCompleted, fresh: state.isFresh === true,

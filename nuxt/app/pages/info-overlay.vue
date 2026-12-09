@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useHudShownReport } from '~/services/overlay/hudShownReport'
+import { useHudShownReport, type HudRowShown } from '~/services/overlay/hudShownReport'
 import { useHudValuesReport } from '~/services/overlay/hudValuesReport'
 import TelemetryFeatureNotice from '~/components/overlay/TelemetryFeatureNotice.vue'
 import { useHudPresentationMemory } from '~/services/overlay/hudPresentationMemory'
@@ -18,6 +18,7 @@ import { useHudOverlayBackground } from '~/composables/useHudOverlayBackground'
 import {
   buildInfoPresentation,
   DEFAULT_INFO_OPTIONS,
+  formatInfoStintDuration,
 } from '~/utils/infoPresentation'
 
 definePageMeta({ layout: 'hud-overlay' })
@@ -28,7 +29,9 @@ const overlay = useHudOverlay('info', getApi)
 const { backgroundOpacity } = useHudOverlayBackground(overlay.settings)
 const telemetry = useOverlayTelemetrySource(getApi)
 // PIP-710: which lap this window shows and for how long it held retained data (hud.shown).
-useHudShownReport('info', telemetry.fastState)
+// PIP-784 (3c): at each lap, whether the stint and delta rows showed a number (Romagnoli 17/11: stint
+// never seen; the bundles did not say what Info showed). Defined below, read only at a lap change.
+useHudShownReport('info', telemetry.fastState, () => infoRowsShown())
 const canvasElement = ref<HTMLDivElement | null>(null)
 let resizeObserver: ResizeObserver | null = null
 
@@ -78,6 +81,14 @@ useHudValuesReport('info', telemetry.fastState, () => {
   }
   return { inputs, shown }
 }, spectator.roster.state)
+
+function infoRowsShown(): Record<string, HudRowShown> {
+  const stint = model.value.rows.find(row => row.id === 'stint')
+  return {
+    stint: !stint ? 'off' : stint.value === formatInfoStintDuration(null) ? 'blank' : 'value',
+    delta: !model.value.delta.visible ? 'off' : model.value.delta.value === '—' ? 'blank' : 'value',
+  }
+}
 
 // PIP-704: the delta on screen dropping out for a moment while driving (own car, on track,
 // away from the line where a reset is expected).

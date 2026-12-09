@@ -353,6 +353,22 @@ describe('PIP-710 hud.shown', () => {
     expect(reports).toEqual([{ laps: 5, retainedMs: 4_200, focused: false }, { laps: 6, retainedMs: 0, focused: false }])
   })
 
+  // PIP-784 (3c): Info adds what its stint and delta rows showed at that lap.
+  it('a window can add what its rows showed at the lap', async () => {
+    const { createHudShownTracker } = await import('~/services/overlay/hudShownReport')
+    const reports: unknown[] = []
+    let stint: 'value' | 'blank' | 'off' = 'blank'
+    const tracker = createHudShownTracker(r => reports.push(r), () => ({ stint, delta: 'value' }))
+    tracker.feed({ now: 0, laps: 1, fresh: true, live: true, focused: false })
+    tracker.feed({ now: 1, laps: 2, fresh: true, live: true, focused: false })
+    stint = 'value'
+    tracker.feed({ now: 2, laps: 3, fresh: true, live: true, focused: false })
+    expect(reports).toEqual([
+      { laps: 2, retainedMs: 0, focused: false, stint: 'blank', delta: 'value' },
+      { laps: 3, retainedMs: 0, focused: false, stint: 'value', delta: 'value' },
+    ])
+  })
+
   it('no report when the lap count does not move or the game is not live', async () => {
     const { createHudShownTracker } = await import('~/services/overlay/hudShownReport')
     const reports: unknown[] = []
