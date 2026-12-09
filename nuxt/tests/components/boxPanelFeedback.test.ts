@@ -125,7 +125,10 @@ it('an error stays in the veil with Torna indietro, nothing under it can be reac
   await w.find('[data-overlay-wheel-action="engineer-outcome-back"]').trigger('click')
   expect(w.find('.box__veil').exists()).toBe(false)
   expect(w.find('.box__facts').attributes('inert')).toBeUndefined()
-  answer = { ok: true, pressures: { ok: true }, fuel: { ok: true, reason: 'Benzina non calcolabile in questa sessione: impostala a mano.' } }
+  // (Codex 09/12: the hand is a flag of the outcome, not the words "a mano" - the real case: no start fuel computable)
+  await w.setProps({ engineer: { grid: raceGrid({ fuelStartL: null }), rulesFromGame: true } as never })
+  await flushPromises()
+  answer = { ok: false, pressures: { ok: true } }
   await imposta().trigger('click')
   await flushPromises()
   await vi.advanceTimersByTimeAsync(5000)

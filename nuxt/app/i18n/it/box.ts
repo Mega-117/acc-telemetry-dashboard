@@ -75,6 +75,9 @@ export default {
     fuelTankLimit: "Pieno: basta per {min} min.",
     minuteLess: "Un minuto in meno",
     minuteMore: "Un minuto in più",
+    fuelUnknownMandatory: "Consumo non misurato: litri a mano nell'MFD.",
+    stopOnly: "Solo sosta: niente da cambiare.",
+    weatherSource: "Temperature: {source}.",
     reason: {
       compound: "il grip è cambiato: serve l'altra mescola",
       mandatory: "sosta obbligatoria",

@@ -259,7 +259,7 @@ export interface GridApplyResult {
  * fuel not computable is a success that names the fuel, not a red failure that hides the rest.
  */
 export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'> & { fuelNotRace?: boolean }):
-  { text: string, tone: 'ok' | 'error' } {
+  { text: string, tone: 'ok' | 'error', manual?: true } {
   const { t } = useI18n()
   const parts: string[] = []
   if (r?.compound?.to) parts.push(r.compound.to === 'WET' ? t('box.gridTyresWet') : t('box.gridTyresDry'))
@@ -272,7 +272,8 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   if (r?.ok) return { text: `${setup} ${t('box.fuelSet')}`, tone: 'ok' }
   // (Fable 06/12: practice/qualifying with a refused choice says the real reason, below)
   if (r?.pressures?.ok && g.fuelStartL === null && !g.fuelNotRace) {
-    return { text: `${setup} ${t('box.fuelManual')}`, tone: 'ok' }
+    // (Codex 09/12: a flag, not the words - the panel used to look for "a mano" in the text, lost in English)
+    return { text: `${setup} ${t('box.fuelManual')}`, tone: 'ok', manual: true }
   }
   if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} ${t('box.fuelError', { reason: r.fuel.reason ?? t('box.fuelNotSet') })}`, tone: 'error' }
   // Opus/Astra 06/12 (decision 13): the fuel already written stays said when a later step fails

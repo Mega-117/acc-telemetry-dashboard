@@ -152,7 +152,7 @@ describe('gridApplyOutcome', () => {
   it('practice without a race length: setup done is a success that names the fuel (in-game 27/11)', () => {
     const o = gridApplyOutcome({ ok: false, compound: { from: 'DRY', to: 'WET' }, ducts: { ok: true, after: { rear: 6, front: 6 } },
       pressures: { ok: true }, fuel: { ok: false, reason: 'Benzina non calcolabile: impostala a mano.' } }, wet)
-    expect(o).toEqual({ tone: 'ok',
+    expect(o).toEqual({ tone: 'ok', manual: true,
       text: 'Impostati e riletti: gomme da bagnato, condotti 6 davanti e 6 dietro, pressioni. Benzina non calcolabile in questa sessione: impostala a mano.' })
   })
   it('nothing changed but the pressures: only they are named', () => {

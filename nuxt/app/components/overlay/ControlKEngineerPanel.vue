@@ -35,7 +35,7 @@ const { t } = useI18n()
 const busy = ref(false)
 // What Box is doing now, shown with the spinner (user 28/11: "manca un effetto di loading").
 const working = ref<string | null>(null)
-const outcome = ref<{ text: string, tone: 'ok' | 'error' } | null>(null)
+const outcome = ref<{ text: string, tone: 'ok' | 'error', manual?: true } | null>(null)
 const grid = computed(() => props.engineer?.grid ?? null)
 const stop = computed(() => props.engineer?.stop ?? null)
 const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
@@ -243,10 +243,10 @@ const fuelNote = ref<string | null>(null)
 const busyText = computed(() => working.value || (calculating.value ? t('box.busyCalculating') : null))
 // PIP-786 (owner 06/12, Fable): the answer of Imposta/Applica in the same veil - "Impostato" goes away by itself after
 // 1.5 s, an error stays with "Torna indietro"; the rows under it never move
-const veilOutcome = ref<{ text: string, tone: string } | null>(null)
+const veilOutcome = ref<{ text: string, tone: string, manual?: true } | null>(null)
 // (owner 06/12: after the veil the success must still show - Imposta stays green "Impostato" until a choice changes)
 const gridDone = ref(false)
-const needsHand = (o: { text: string, tone: string } | null) => !!o && o.tone === 'ok' && /a mano/.test(o.text)
+const needsHand = (o: { text: string, tone: string, manual?: true } | null) => !!o && o.tone === 'ok' && o.manual === true
 watch(outcome, o => { gridDone.value = !!o && o.tone === 'ok' && !needsHand(o) && !!grid.value })
 // the fuel row re-sends its choice every few seconds (and null while it asks): only a real change of mode or minutes counts
 let lastFuelKey: string | null = null
@@ -287,9 +287,9 @@ const stopVeil = computed(() => (veil.value && veil.value.kind === 'busy' && !wo
 const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note' } | null>(() => {
   const st = props.engineer?.stop
   if (!st) return null
-  if (fuelUnknownMandatory.value) return { text: "Consumo non misurato: litri a mano nell'MFD.", tone: 'note' }
+  if (fuelUnknownMandatory.value) return { text: t('box.fuelUnknownMandatory'), tone: 'note' }
   if (st.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k])) {
-    return { text: "Solo sosta: niente da cambiare.", tone: 'note' }
+    return { text: t('box.stopOnly'), tone: 'note' }
   }
   // (owner 06/12: the computed pressures stay; "Pressioni non calcolate" is gone - the line stays empty)
   if (keep.value.tyres && boxStop.value?.cold) {
@@ -304,8 +304,8 @@ const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note',
   // the first note only: one line, never cut in the middle of what to do (Fable 06/12)
   const notes = [
     fuelNote.value,
-    ductChoice.value && !recommendedDucts.value && ductNote.value ? `Consigliati: ${ductNote.value}` : null,
-    props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? `Temperature: ${props.engineer.weatherSource}.` : null,
+    ductChoice.value && !recommendedDucts.value && ductNote.value ? `${t('box.ductsBox')}: ${ductNote.value}` : null,
+    props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? t('box.weatherSource', { source: props.engineer.weatherSource }) : null,
   ].filter(Boolean)
   if (notes.length) return { text: notes[0]!, tone: 'note' }
   if (!known.value.ducts || known.value.guessed) {
