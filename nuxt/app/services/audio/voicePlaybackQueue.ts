@@ -147,7 +147,12 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       // Codex 09/12 round 2: no clock - a stalled clip can still be audible later. Kept until the next cancelAll (pausing
       // a clip that already ended is harmless); the last few only.
       tails.add(audio)
-      if (tails.size > 4) tails.delete(tails.values().next().value as StoppableAudio)
+      if (tails.size > 4) {
+        // Codex 09/12 round 3: the oldest leaves the set paused, so a stalled one cannot resume later unseen.
+        const oldest = tails.values().next().value as StoppableAudio
+        try { oldest.pause() } catch { /* best effort */ }
+        tails.delete(oldest)
+      }
     }
     if (queuedGeneration !== generation) {
       emit('cancelled', cue, pathRole, 'generation_changed')
