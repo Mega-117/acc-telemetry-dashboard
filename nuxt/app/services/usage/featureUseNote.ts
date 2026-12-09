@@ -27,6 +27,8 @@ export type FeatureUseNote =
   | { event: 'page.shown' | 'page.slow', page: number, ms: number, startup?: number }
   /** PIP-740: one sync cycle towards Firebase (stuck: a session failing two cycles in a row while online). */
   | { event: 'sync.sessions', uploaded: number, unchanged: number, skipped: number, errors: number, stuck: number, offline: number, cycleFailed?: number, failCode?: number }
+  /** PIP-784 point 8: the voice alerts kept on, language and voice (codes: services/usage/voiceSettingsNote.ts). */
+  | { event: 'voice.settings', voice: number, lang: number, laps: number, refs: number, pressure: number, target: number, spotter: number }
   /** PIP-757: the introduction opened, stayed closed thanks to the profile, or opened twice for the account (KO). */
   | OnboardingNote
 

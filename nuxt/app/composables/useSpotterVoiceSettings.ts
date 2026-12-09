@@ -10,6 +10,8 @@ import {
 } from '~/services/spotter/spotterSessionPolicy'
 import { DEFAULT_VOICE_ID, isVoiceId, voiceEntry, voiceForLanguage, voicesForLanguage, type VoiceId } from '~/config/voiceCatalog'
 import { useI18n } from '~/i18n'
+import { noteFeatureUse } from '~/services/usage/featureUseNote'
+import { voiceSettingsNote } from '~/services/usage/voiceSettingsNote'
 
 export type SpotterVoiceId = VoiceId
 
@@ -119,6 +121,19 @@ function readSettings() {
   adaptiveCoachSessionModes.value = normalizeSpotterSessionModes(window.localStorage.getItem(STORAGE_KEYS.adaptiveCoachSessionModes))
   adaptiveCoachMode.value = window.localStorage.getItem(STORAGE_KEYS.adaptiveCoachMode) === 'all' ? 'all' : 'focus'
   loaded.value = true
+  noteVoiceSettings()
+}
+
+// PIP-784 point 8: one diary line when the voice choices change (every window loads them: only a change is noted).
+let lastVoiceSettings = ''
+function noteVoiceSettings() {
+  const note = voiceSettingsNote({ voice: selectedVoice.value, locale: locale.value, laps: lapTimeSessionModes.value,
+    references: referenceSessionModes.value, pressure: pressureWarningSessionModes.value, target: targetLapSessionModes.value,
+    spotter: spotterRadioEnabled.value })
+  const signature = JSON.stringify(note)
+  if (signature === lastVoiceSettings) return
+  lastVoiceSettings = signature
+  noteFeatureUse(note)
 }
 
 function emitSettingsChanged() {
@@ -130,6 +145,7 @@ function writeSetting(key: string, value: string) {
   if (!canUseStorage()) return
   window.localStorage.setItem(key, value)
   emitSettingsChanged()
+  noteVoiceSettings()
 }
 
 function selectVoice(voice: SpotterVoiceId) {
