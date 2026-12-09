@@ -177,7 +177,22 @@ export default defineNuxtConfig({
       watch: {
         ignored: ignoredRuntimePaths
       }
-    }
+    },
+    // Owner 09/12 (PIP-783, item 12): the online site loaded one 1.37 MB entry with Firebase inside. Firebase goes in
+    // its own chunk, fetched in parallel and kept in the browser cache across releases (it changes only when the
+    // library is updated). The desktop bundle, read from disk, keeps its layout.
+    ...(desktopBundle ? {} : {
+      build: {
+        rollupOptions: {
+          output: {
+            manualChunks(id: string) {
+              if (/[\\/]node_modules[\\/](?:firebase|@firebase)[\\/]/.test(id)) return 'firebase'
+              return undefined
+            }
+          }
+        }
+      }
+    })
   },
 
   nitro: {
