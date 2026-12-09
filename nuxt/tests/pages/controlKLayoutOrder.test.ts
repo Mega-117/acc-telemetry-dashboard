@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { translate } from '~/i18n'
+import { quickPanelActionHint } from '~/services/overlay/quickPanelActionHint'
 
 // PIP-509: Ctrl+K layout contract (order, driving compaction, waiting state).
 const source = readFileSync(fileURLToPath(new URL('../../app/pages/training-overlay.vue', import.meta.url)), 'utf8')
@@ -271,7 +272,10 @@ describe('ACC Control K Strumenti (PIP-784)', () => {
   })
   it('in Pausa the tools are hidden outside the Strumenti view', () => {
     const pause = acc.slice(acc.indexOf('.launcher-tools.ck--pause {'), acc.indexOf('.launcher-tools.ck--pause.ck--view {'))
-    expect(pause).toContain('.quick-panel-voice-button, .ck-view-close, .quick-reference, .quick-panel-timer { display: none; }')
     expect(pause).toContain('.ck-tools { grid-area: tools; }')
+    // Codex 09/12: the hiding rule must outweigh the shared anatomy (0,4,0), which shows the timer as a flex cell
+    expect(pause).toMatch(/\.launcher-tools\.ck\.ck--pause:not\(\.ck--tools-view\) \{\s*:is\(\.quick-reference, \.quick-panel-timer\) \{ display: none; \}/)
+    expect(quickPanelActionHint('tools')).toBe('Strumenti: giro target, settori target e timer.')
+    expect(quickPanelActionHint('tools-close')).toBe('Torna ai comandi.')
   })
 })

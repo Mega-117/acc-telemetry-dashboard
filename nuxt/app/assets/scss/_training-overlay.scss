@@ -2945,7 +2945,12 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-voice-alerts { grid-area: voice; }
     .quick-panel-notifications-button { grid-area: bell; }
     .ck-status { grid-area: status; }
-    .quick-panel-voice-button, .ck-view-close, .quick-reference, .quick-panel-timer { display: none; }
+    .quick-panel-voice-button, .ck-view-close { display: none; }
+  }
+  // PIP-784 (Codex 09/12): outside the Strumenti view the tools are hidden - stronger than the shared button anatomy
+  // (`.launcher-tools.ck :is(.quick-reference > .launcher-tool-button, ...)`), which would keep the timer in a cell.
+  .launcher-tools.ck.ck--pause:not(.ck--tools-view) {
+    :is(.quick-reference, .quick-panel-timer) { display: none; }
   }
 
   // Views replace the ten commands inside the same two rows.

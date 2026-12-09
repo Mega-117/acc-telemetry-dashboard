@@ -25,6 +25,9 @@ const hints: Record<string, TranslationKey> = {
   'pressure-test': 'quickPanel.hints.pressureTest',
   'voice-alerts': 'quickPanel.hints.voiceAlerts',
   'voice-close': 'quickPanel.hints.voiceClose',
+  // PIP-784 (owner 09/12): the Strumenti button and its view
+  tools: 'quickPanel.hints.tools',
+  'tools-close': 'quickPanel.hints.toolsClose',
   notifications: 'quickPanel.hints.notifications',
   'notifications-close': 'quickPanel.hints.notificationsClose',
   'notifications-clear': 'quickPanel.hints.notificationsClear',

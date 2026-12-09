@@ -24,6 +24,8 @@ export default {
       pressureTest: 'Pressure estimate (BETA): reads the setup and applies starting pressures.',
       voiceAlerts: 'Voice alerts: laps, references, pressures and target.',
       voiceClose: 'Back to the commands.',
+      tools: 'Tools: target lap, target sectors and timer.',
+      toolsClose: 'Back to the commands.',
       notifications: 'Notifications: messages and errors to read.',
       notificationsClose: 'Close: what you read leaves the notifications.',
       notificationsClear: 'Clear: removes what is only to read; decisions stay.',

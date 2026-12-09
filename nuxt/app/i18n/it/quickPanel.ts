@@ -24,6 +24,8 @@ export default {
       pressureTest: 'Stima pressioni (BETA): legge il setup e applica le pressioni iniziali.',
       voiceAlerts: 'Avvisi vocali: giri, riferimenti, pressioni e target.',
       voiceClose: 'Torna ai comandi.',
+      tools: 'Strumenti: giro target, settori target e timer.',
+      toolsClose: 'Torna ai comandi.',
       notifications: 'Notifiche: messaggi ed errori da leggere.',
       notificationsClose: 'Chiudi: le informazioni lette escono dalle notifiche.',
       notificationsClear: 'Svuota: toglie ciò che è solo da leggere; restano le decisioni.',
