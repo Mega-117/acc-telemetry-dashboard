@@ -13,7 +13,8 @@ it('retains failed and unprocessed files, retries without resending acknowledged
   })).rejects.toThrow('offline')
   expect(queue.size()).toBe(2)
   expect(queue.getStatus()).toBe('error')
-  expect((await queue.drain(done)).results).toEqual(['b', 'c'])
+  // PIP-790: the failed file goes to the back.
+  expect((await queue.drain(done)).results).toEqual(['c', 'b'])
   expect(queue.size()).toBe(0)
 })
 // PIP-790 (ErPaglia 08/12): a failed item kept its old snapshot and every retry was refused.
@@ -33,6 +34,14 @@ it('a queued file the scan covered and no longer finds pending leaves the queue'
   expect(queue.forgetNotPending(new Set(['c.json']), new Set(['a.json', 'c.json']))).toBe(1)   // a gone; b not scanned
   expect(queue.forgetNotPending(new Set(['c.json']), null)).toBe(1)                           // full scan: b gone too
   expect((await queue.drain(done)).results).toEqual(['c'])
+})
+it('a file that fails goes to the back of the queue, so the next drain starts with the others', async () => {
+  const queue = createSyncQueueService()
+  queue.enqueue(['a', 'b'].map(file))
+  await expect(queue.drain(async (item) => { if (item.sessionId === 'a') throw new Error('gone'); return done(item) })).rejects.toThrow('gone')
+  const order: string[] = []
+  await queue.drain(async (item) => { order.push(item.sessionId); return done(item) })
+  expect(order).toEqual(['b', 'a'])
 })
 it('logout during an upload prevents further old-owner work and preserves a new queue', async () => {
   const queue = createSyncQueueService()

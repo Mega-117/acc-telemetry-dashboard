@@ -109,7 +109,14 @@ export function createSyncQueueService(params?: {
     try {
       for (const [key, item] of items) {
         if (generation !== startedGeneration) break
-        const outcome = await processor(item)
+        let outcome: SyncQueueProcessOutcome<ResultType>
+        try {
+          outcome = await processor(item)
+        } catch (error) {
+          // PIP-790: the failed file goes to the back, so it cannot keep blocking the files behind it.
+          if (generation === startedGeneration && queue.get(key) === item) { queue.delete(key); queue.set(key, item) }
+          throw error
+        }
         if (generation !== startedGeneration) break
         // Keep unprocessed work on failure; a logout never resurrects old-owner work.
         if (queue.get(key) === item) queue.delete(key)
