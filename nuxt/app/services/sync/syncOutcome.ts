@@ -40,3 +40,21 @@ export function syncOutcomeCounts(results: SyncOutcomeResult[], streaks: Map<str
   }
   return counts
 }
+
+/**
+ * PIP-790: why a sync cycle failed, as a number from a closed list (the diary keeps numbers only).
+ * ErPaglia 08/12: 194 failed cycles with the message only in the console.
+ * 1 local session changed under the sync (registry content mismatch), 2 network or offline,
+ * 3 permission denied, 4 sign-in / lease, 5 quota, 6 a drain already running, 7 other local file error, 9 other.
+ */
+export function syncFailureCode(error: unknown): number {
+  const text = `${(error as { code?: unknown })?.code ?? ''} ${(error as { message?: unknown })?.message ?? error ?? ''}`.toLowerCase()
+  if (text.includes('content_mismatch')) return 1
+  if (/network|offline|unavailable|failed to fetch|timeout|deadline-exceeded/.test(text)) return 2
+  if (text.includes('permission')) return 3
+  if (/lease|unauthenticated|auth/.test(text)) return 4
+  if (/quota|resource-exhausted/.test(text)) return 5
+  if (text.includes('drain_in_progress')) return 6
+  if (text.includes('local_session')) return 7
+  return 9
+}

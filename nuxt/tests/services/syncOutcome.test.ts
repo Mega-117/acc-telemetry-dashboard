@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { syncOutcomeCounts } from '~/services/sync/syncOutcome'
+import { syncFailureCode, syncOutcomeCounts } from '~/services/sync/syncOutcome'
 
 describe('sync outcome spy (PIP-740)', () => {
   it('counts each status, a single failure is not stuck yet', () => {
@@ -41,4 +41,17 @@ describe('sync outcome spy (PIP-740)', () => {
     const streaks = new Map<string, number>()
     for (let i = 0; i < 3; i++) expect(syncOutcomeCounts([{ status: 'error', fileName: 'e' }], streaks, true)).toMatchObject({ stuck: 0, offline: 1, errors: 1 })
   })
+})
+
+// PIP-790: why a sync cycle failed, as a number the diary keeps.
+it('a failed sync cycle has a reason code from a closed list', () => {
+  expect(syncFailureCode(new Error('LOCAL_SESSION_REGISTRY_CONTENT_MISMATCH'))).toBe(1)
+  expect(syncFailureCode({ code: 'unavailable', message: 'x' })).toBe(2)
+  expect(syncFailureCode({ code: 'permission-denied' })).toBe(3)
+  expect(syncFailureCode(new Error('CLOUD_LEASE_STALE'))).toBe(4)
+  expect(syncFailureCode({ code: 'resource-exhausted' })).toBe(5)
+  expect(syncFailureCode(new Error('SYNC_QUEUE_DRAIN_IN_PROGRESS'))).toBe(6)
+  expect(syncFailureCode(new Error('LOCAL_SESSION_ACCESS_DENIED'))).toBe(7)
+  expect(syncFailureCode(new Error('boom'))).toBe(9)
+  expect(syncFailureCode(undefined)).toBe(9)
 })

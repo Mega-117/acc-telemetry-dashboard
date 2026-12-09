@@ -56,9 +56,10 @@ export function createSyncQueueService(params?: {
     for (const item of items) {
       const key = item.fileName || item.sessionId
       if (!key) continue
-      if (queue.has(key)) continue
+      // PIP-790: a newer scan of the same file replaces the queued one (a failed item kept its old
+      // snapshot and every retry was refused). A drain in progress still drops only its own item.
+      if (!queue.has(key)) added++
       queue.set(key, item)
-      added++
     }
     if (queue.size > 0) {
       setStatus('queued')

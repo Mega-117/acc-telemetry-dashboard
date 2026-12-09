@@ -16,6 +16,13 @@ const AUTH_READY_MAX_ATTEMPTS = 3
 const AUTH_READY_RECOVERY_RETRY_DELAY_MS = 60_000
 const AUTH_READY_MAX_TOTAL_ATTEMPTS = 15
 const MAX_BUFFERED_CHANGED_FILES = 500
+/** PIP-790: longest wait between two retries of a held group that keeps failing. */
+export const HOLD_RETRY_MAX_MS = 5 * 60_000
+/** Wait before the next check of held files: the poll, then doubling after each failed release. */
+export function holdRetryDelayMs(pollMs: number, failures: number): number {
+  if (failures <= 1) return pollMs
+  return Math.min(HOLD_RETRY_MAX_MS, pollMs * 2 ** Math.min(failures - 1, 16))
+}
 
 export interface CloudOwnerLease {
   uid: string
@@ -219,12 +226,15 @@ export function setupAutoSyncController(params: {
     holdTimer = null
   }
 
+  // PIP-790 (ErPaglia 08/12): a release that keeps failing was retried at every 5 s check, without
+  // end. The first retry stays at the next check; then the wait doubles, up to 5 minutes.
+  let releaseFailures = 0
   function scheduleHoldCheck() {
     if (holdTimer !== null || !current()) return
     holdTimer = setTimeoutFn(() => {
       holdTimer = null
       void releaseOrKeepHolding()
-    }, drivingHoldPollMs)
+    }, holdRetryDelayMs(drivingHoldPollMs, releaseFailures))
   }
 
   /** Carica il gruppo trattenuto; false se l'upload fallisce (i file restano trattenuti). */
@@ -236,8 +246,8 @@ export function setupAutoSyncController(params: {
     const succeeded = await runAfterReady('filesChanged', { files })
     if (!current()) return succeeded
     // Gli eventi arrivati durante l'upload sono piu' recenti del gruppo fallito.
-    if (!succeeded) heldChangedFiles = mergeHeldFiles(files, heldChangedFiles)
-    else recordFirebaseJournalEvent({ kind: 'session', reason: 'sync-release', type: reason })
+    if (!succeeded) { heldChangedFiles = mergeHeldFiles(files, heldChangedFiles); releaseFailures += 1 }
+    else { releaseFailures = 0; recordFirebaseJournalEvent({ kind: 'session', reason: 'sync-release', type: reason }) }
     return succeeded
   }
 

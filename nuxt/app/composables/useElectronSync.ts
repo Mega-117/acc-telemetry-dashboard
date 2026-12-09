@@ -29,7 +29,7 @@ import {
 } from '~/services/sync/autoSyncController'
 import { createSyncScanService, type PendingSyncFile, type TelemetryFileDescriptor, type SyncScanResult } from '~/services/sync/syncScanService'
 import { createSyncQueueService } from '~/services/sync/syncQueueService'
-import { syncOutcomeCounts } from '~/services/sync/syncOutcome'
+import { syncFailureCode, syncOutcomeCounts } from '~/services/sync/syncOutcome'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import {
     createSyncMutationJournal,
@@ -720,7 +720,7 @@ export function useElectronSync() {
                 console.warn(`[SYNC] Partial mutation recovery failed for ${trigger}:`, recoveryError)
             }
             const result = [{ status: 'error' as const, fileName: trigger, error: error?.message || 'sync_trigger_failed' }]
-            noteFeatureUse({ event: 'sync.sessions', ...syncOutcomeCounts([], sessionFailureStreaks, isOffline()), cycleFailed: 1 })
+            noteFeatureUse({ event: 'sync.sessions', ...syncOutcomeCounts([], sessionFailureStreaks, isOffline()), cycleFailed: 1, failCode: syncFailureCode(error) })
             syncResults.value = result
             return result
         } finally {

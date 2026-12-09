@@ -16,6 +16,16 @@ it('retains failed and unprocessed files, retries without resending acknowledged
   expect((await queue.drain(done)).results).toEqual(['b', 'c'])
   expect(queue.size()).toBe(0)
 })
+// PIP-790 (ErPaglia 08/12): a failed item kept its old snapshot and every retry was refused.
+it('a newer scan of a queued file replaces it, without counting it twice', async () => {
+  const queue = createSyncQueueService()
+  queue.enqueue([{ fileName: 'a.json', sessionId: 'a', hash: 'old' } as unknown as PendingSyncFile])
+  await expect(queue.drain(async () => { throw new Error('LOCAL_SESSION_REGISTRY_CONTENT_MISMATCH') })).rejects.toThrow()
+  expect(queue.enqueue([{ fileName: 'a.json', sessionId: 'a', hash: 'new' } as unknown as PendingSyncFile])).toBe(0)
+  const seen: unknown[] = []
+  await queue.drain(async (item) => { seen.push((item as unknown as { hash: string }).hash); return done(item) })
+  expect(seen).toEqual(['new'])
+})
 it('logout during an upload prevents further old-owner work and preserves a new queue', async () => {
   const queue = createSyncQueueService()
   queue.enqueue(['old-a', 'old-b'].map(file))

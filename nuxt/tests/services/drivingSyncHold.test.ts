@@ -342,6 +342,33 @@ describe('autoSyncController: trattenuta in pista e rilascio per stint', () => {
     dispose()
   })
 
+  // PIP-790 (ErPaglia 08/12): a release that keeps failing was retried every 5 s without end.
+  it('a release that keeps failing waits longer each time, then goes back to the poll after a success', async () => {
+    const { holdRetryDelayMs, HOLD_RETRY_MAX_MS } = await import('~/services/sync/autoSyncController')
+    expect([0, 1, 2, 3, 4].map(f => holdRetryDelayMs(5_000, f))).toEqual([5_000, 5_000, 10_000, 20_000, 40_000])
+    expect(holdRetryDelayMs(5_000, 40)).toBe(HOLD_RETRY_MAX_MS)
+    const run = scenario()
+    const { handleTrigger, files, dispose } = setup(run.live)
+    await vi.advanceTimersByTimeAsync(0)
+    files(['a.json'])
+    await vi.advanceTimersByTimeAsync(0)
+    handleTrigger.mockRejectedValue(new Error('offline'))
+    run.set('menu')
+    await vi.advanceTimersByTimeAsync(POLL_MS)          // first failure, retried at the next poll
+    await vi.advanceTimersByTimeAsync(POLL_MS)          // second failure
+    const afterTwo = filesChangedCalls(handleTrigger).length
+    await vi.advanceTimersByTimeAsync(POLL_MS)          // now waiting 2 polls: no call yet
+    expect(filesChangedCalls(handleTrigger)).toHaveLength(afterTwo)
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(filesChangedCalls(handleTrigger)).toHaveLength(afterTwo + 1)
+    handleTrigger.mockResolvedValue(undefined)
+    await vi.advanceTimersByTimeAsync(8 * POLL_MS)
+    const settled = filesChangedCalls(handleTrigger).length
+    await vi.advanceTimersByTimeAsync(10 * POLL_MS)
+    expect(filesChangedCalls(handleTrigger)).toHaveLength(settled)  // released: nothing held, no more calls
+    dispose()
+  })
+
   it('dispose ferma il controllo periodico', async () => {
     const { handleTrigger, files, dispose } = setup(async (now) => state({}, loggerTimestamp(now)))
     await vi.advanceTimersByTimeAsync(0)
