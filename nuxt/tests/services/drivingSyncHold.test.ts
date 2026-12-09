@@ -361,6 +361,11 @@ describe('autoSyncController: trattenuta in pista e rilascio per stint', () => {
     expect(filesChangedCalls(handleTrigger)).toHaveLength(afterTwo)
     await vi.advanceTimersByTimeAsync(POLL_MS)
     expect(filesChangedCalls(handleTrigger)).toHaveLength(afterTwo + 1)
+    // A file event during the wait joins the group and waits too.
+    const beforeEvent = filesChangedCalls(handleTrigger).length
+    files(['b.json'])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(filesChangedCalls(handleTrigger)).toHaveLength(beforeEvent)
     handleTrigger.mockResolvedValue(undefined)
     await vi.advanceTimersByTimeAsync(8 * POLL_MS)
     const settled = filesChangedCalls(handleTrigger).length

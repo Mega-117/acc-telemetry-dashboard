@@ -275,6 +275,9 @@ export function setupAutoSyncController(params: {
     if (heldChangedFiles.length === 0) recordFirebaseJournalEvent({ kind: 'session', reason: 'sync-hold' })
     // Accoda prima dell'I/O: risposte IPC fuori ordine non devono perdere revisioni.
     heldChangedFiles = mergeHeldFiles(heldChangedFiles, changedFiles)
+    // PIP-790: while a failed group waits its back-off, a new file event joins the group and waits too
+    // (events every 5 s used to retry it every 5 s).
+    if (releaseFailures > 0 && holdTimer !== null) return
     await releaseOrKeepHolding()
   }
 

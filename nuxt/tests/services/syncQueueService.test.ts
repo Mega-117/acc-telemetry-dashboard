@@ -26,6 +26,14 @@ it('a newer scan of a queued file replaces it, without counting it twice', async
   await queue.drain(async (item) => { seen.push((item as unknown as { hash: string }).hash); return done(item) })
   expect(seen).toEqual(['new'])
 })
+it('a queued file the scan covered and no longer finds pending leaves the queue', async () => {
+  const queue = createSyncQueueService()
+  queue.enqueue(['a', 'b', 'c'].map(file))
+  await expect(queue.drain(async () => { throw new Error('LOCAL_SESSION_REGISTRY_CONTENT_MISMATCH') })).rejects.toThrow()
+  expect(queue.forgetNotPending(new Set(['c.json']), new Set(['a.json', 'c.json']))).toBe(1)   // a gone; b not scanned
+  expect(queue.forgetNotPending(new Set(['c.json']), null)).toBe(1)                           // full scan: b gone too
+  expect((await queue.drain(done)).results).toEqual(['c'])
+})
 it('logout during an upload prevents further old-owner work and preserves a new queue', async () => {
   const queue = createSyncQueueService()
   queue.enqueue(['old-a', 'old-b'].map(file))

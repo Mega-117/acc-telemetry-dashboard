@@ -67,6 +67,21 @@ export function createSyncQueueService(params?: {
     return added
   }
 
+  /**
+   * PIP-790: after a scan, a queued file that the scan covered and no longer finds pending (uploaded,
+   * unchanged, skipped or deleted) leaves the queue: a stale entry at the front kept failing and blocked
+   * the files behind it. `scope` = the file names the scan looked at; null = the whole folder.
+   */
+  function forgetNotPending(pendingKeys: Set<string>, scope: Set<string> | null): number {
+    if (draining) return 0
+    let removed = 0
+    for (const key of Array.from(queue.keys())) {
+      if ((scope === null || scope.has(key)) && !pendingKeys.has(key)) { queue.delete(key); removed++ }
+    }
+    if (queue.size === 0 && removed > 0) setStatus('idle')
+    return removed
+  }
+
   async function drain<ResultType>(
     processor: (item: PendingSyncFile) => Promise<SyncQueueProcessOutcome<ResultType>>
   ): Promise<SyncQueueDrainResult<ResultType>> {
@@ -123,7 +138,7 @@ export function createSyncQueueService(params?: {
   return {
     getStatus,
     setStatus,
-    enqueue,
+    enqueue, forgetNotPending,
     size,
     clear,
     drain

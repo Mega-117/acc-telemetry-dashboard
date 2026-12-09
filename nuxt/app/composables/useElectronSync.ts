@@ -400,6 +400,11 @@ export function useElectronSync() {
             ...rescanned.skippedFiles.map(mapSkippedScanResult)
         ]
 
+        // PIP-790: what the scan covered and no longer finds pending leaves the queue first.
+        queueService.forgetNotPending(
+            new Set(rescanned.pendingFiles.map((file) => file.fileName || file.sessionId).filter(Boolean) as string[]),
+            requestedFileNames?.length ? new Set(requestedFileNames) : null
+        )
         queueService.enqueue(rescanned.pendingFiles)
         const totalToUpload = Math.max(1, queueService.size())
         let processed = 0
