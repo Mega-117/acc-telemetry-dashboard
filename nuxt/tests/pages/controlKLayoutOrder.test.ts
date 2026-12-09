@@ -196,10 +196,14 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(acc).toContain('.quick-panel-notifications__body :is([hidden], [data-ck-offpage]) { display: none !important; }')
     expect(source).toContain("element.toggleAttribute('data-ck-offpage', usesAccLayout.value && index !== notificationPage.value)")
   })
-  it('Guida keeps Pitwall, Correggi pressioni and the alerts; Riferimenti, Target and the bell only when useful', () => {
+  // PIP-784 (owner 08/12, choice b): while driving the voice switches sit behind one Avvisi cell.
+  it('Guida keeps Pitwall, Correggi pressioni, Avvisi and the bell; the switches open from Avvisi', () => {
     const drive = acc.slice(acc.indexOf('.launcher-tools.ck.ck--drive {'))
     expect(drive.length).toBeLessThan(acc.length)
-    expect(drive).toMatch(/:is\(\.pressure-test__button, \.fuel-open, \.quick-reference, \.ck-voice-alerts, \.ck-view-close,\s*\.quick-panel-timer, \.quick-panel-dev\) \{ display: none; \}/)
+    expect(drive).toMatch(/:is\(\.pressure-test__button, \.fuel-open, \.quick-reference, \.ck-view-close,\s*\.quick-panel-timer, \.quick-panel-dev\) \{ display: none; \}/)
+    expect(drive).toContain('.quick-panel-voice-button { display: none; }')
+    expect(drive).toMatch(/\.ck-voice-alerts \{ order: 3; width: \$ck-drive-cell; height: \$ck-drive-cell;/)
+    expect(drive).toMatch(/&\.ck--voice-view \{[\s\S]{0,200}?\.quick-panel-voice-button \{ display: flex; \}/)
     // The Racer Core mark stays while driving.
     expect(drive).toContain('.quick-panel-logo { order: 0; width: 40px; height: 20px;')
     expect(drive).toContain("&.ck--no-track-references [data-overlay-wheel-action='references']")
