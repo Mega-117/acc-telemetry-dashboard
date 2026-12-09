@@ -60,7 +60,10 @@ const adaptiveCoachMode = ref<AdaptiveCoachMode>('focus')
 const loaded = ref(false)
 const targetLapVoiceEnabled = ref(true)
 const pressureWarningsEnabled = ref(true)
-const pressureWarningSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
+// PIP-784 (owner 08/12): the "pressure correction" voice is off in races by default; whoever wants it
+// switches it on. A choice already saved is kept.
+const DEFAULT_PRESSURE_WARNING_SESSION_MODES: SpotterSessionMode[] = ['practice', 'qualify']
+const pressureWarningSessionModes = ref<SpotterSessionMode[]>([...DEFAULT_PRESSURE_WARNING_SESSION_MODES])
 const targetLapSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
 // PIP-774: the race/qualifying spotter (pressure loss included) is one beta switch, on the Spotter
 // page and in Ctrl+K (user 25/11: no long list of alerts). Off is the mute: the logger still decides
@@ -101,9 +104,8 @@ function readSettings() {
   const pressureRaw = window.localStorage.getItem(STORAGE_KEYS.pressureWarningsEnabled)
   pressureWarningsEnabled.value = pressureRaw === null ? true : pressureRaw === '1'
   const pressureModesRaw = window.localStorage.getItem(STORAGE_KEYS.pressureWarningSessionModes)
-  // Existing installations announced pressures in every supported session.
   pressureWarningSessionModes.value = pressureModesRaw === null
-    ? [...SPOTTER_SESSION_MODES]
+    ? [...DEFAULT_PRESSURE_WARNING_SESSION_MODES]
     : normalizeSpotterSessionModes(pressureModesRaw)
   spotterRadioEnabled.value = window.localStorage.getItem(STORAGE_KEYS.spotterRadioEnabled) === '1'
   const referencesRaw = window.localStorage.getItem(STORAGE_KEYS.referencesEnabled)

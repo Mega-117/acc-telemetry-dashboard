@@ -41,11 +41,12 @@ describe('useSpotterVoiceSettings session modes', () => {
     expect(window.dispatchEvent).toHaveBeenCalled()
   })
 
-  it('defaults pressure warnings to enabled in all sessions without changing other defaults', () => {
+  // PIP-784 (owner 08/12): off in races by default; a saved choice is kept.
+  it('defaults pressure warnings to practice and qualifying only, without changing other defaults', () => {
     const settings = useSpotterVoiceSettings()
     settings.load()
     expect(settings.pressureWarningsEnabled.value).toBe(true)
-    expect(settings.pressureWarningSessionModes.value).toEqual(['practice', 'qualify', 'race'])
+    expect(settings.pressureWarningSessionModes.value).toEqual(['practice', 'qualify'])
     expect(settings.lapTimeSessionModes.value).toEqual(['practice'])
   })
 
