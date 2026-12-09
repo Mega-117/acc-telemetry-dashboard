@@ -72,6 +72,11 @@ const BUNDLE_RULES: Record<string, Rule> = {
     level: 'warn', title: "L'app si è bloccata per qualche secondo",
     detail: 'Il processo principale è rimasto fermo: HUD e comandi possono aver tardato.',
   },
+  // PIP-783: the same stall measured on track by the main-loop counter (03/12: 15.9 s in a race, no bundle).
+  'perf.main_stall': {
+    level: 'warn', title: "L'app si è bloccata per qualche secondo in pista",
+    detail: 'Il processo principale è rimasto fermo mentre il pilota guidava: HUD e comandi possono aver tardato.',
+  },
   'ctrlk.failed': {
     level: 'warn', title: 'Un comando Ctrl+K non è riuscito',
     detail: "Un'automazione richiesta dal pilota non è andata a buon fine.",

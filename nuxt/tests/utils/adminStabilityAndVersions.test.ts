@@ -48,13 +48,14 @@ describe('summarizeByVersion', () => {
       bundles: [
         { kind: 'anomaly', trigger: 'app.unclean-exit', version: '0.5.1', channel: 'main' },
         { kind: 'anomaly', trigger: 'incident.main-stall', version: '0.5.2-dev.1', channel: 'develop' },
+        { kind: 'anomaly', trigger: 'perf.main_stall', version: '0.5.2-dev.1', channel: 'develop' }, // PIP-783
         { kind: 'anomaly', trigger: 'incident.hud-ipc-error', version: '0.5.2-dev.1', channel: 'develop' },
         { kind: 'daily', trigger: null, version: '0.5.1', channel: 'main' },
       ],
       errors: [{ version: '0.5.1', channel: 'main' }, { version: null, channel: null }],
     })
     expect(rows.map(r => [r.channel, r.version, r.installations, r.crashes, r.stalls, r.otherAnomalies, r.errors])).toEqual([
-      ['develop', '0.5.2-dev.1', 1, 0, 1, 1, 0],
+      ['develop', '0.5.2-dev.1', 1, 0, 2, 1, 0],
       ['main', '0.5.1', 2, 1, 0, 0, 1],
       ['versioni vecchie', 'non dichiarata', 0, 0, 0, 0, 1],
     ])

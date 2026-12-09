@@ -54,7 +54,7 @@ export function summarizeByVersion(input: VersionInput): VersionRow[] {
     if (b.kind !== 'anomaly') continue
     const r = row(b.version, b.channel)
     if (b.trigger === 'app.unclean-exit') r.crashes += 1
-    else if (b.trigger === 'incident.main-stall') r.stalls += 1
+    else if (b.trigger === 'incident.main-stall' || b.trigger === 'perf.main_stall') r.stalls += 1
     else r.otherAnomalies += 1
   }
   for (const e of input.errors) row(e.version, e.channel).errors += 1

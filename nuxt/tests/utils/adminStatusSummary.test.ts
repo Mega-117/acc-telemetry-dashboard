@@ -45,6 +45,14 @@ describe('admin status summary (PIP-540)', () => {
     expect(summary.issues[0]!.bundle?.installationId).toBe('inst-a')
   })
 
+  // PIP-783: the 15.9 s race stall of 03/12 now makes a bundle from the on-track counter (perf.main_stall).
+  it('a stall measured on track reads as a stall, not as an unknown anomaly', () => {
+    const summary = run({ bundles: [bundle('inst-a', { trigger: 'perf.main_stall', uploadedAt: hoursAgo(1) })] as any })
+    expect(summary.issues.map((issue) => [issue.level, issue.title])).toEqual([
+      ['warn', "L'app si è bloccata per qualche secondo in pista"],
+    ])
+  })
+
   it('groups repeats per installation, keeps the latest bundle and counts them', () => {
     const summary = run({
       bundles: [
