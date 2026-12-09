@@ -36,3 +36,23 @@ it('with the interface in English the grid and the proposed stop read in English
   const quiet = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
   expect(quiet.text()).toBe('BoxNo stop needed for now: right compound and enough fuel.')
 })
+
+it('Codex 09/12: in English the "set the fuel by hand" outcome stays as a warning, never green', async () => {
+  setLocale('en')
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 3 }, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+    engineerApplyGrid: vi.fn(async () => ({ ok: false, pressures: { ok: true } })),
+  }
+  const grid = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, stops: null, timeline: null }
+  const w = mount(Panel, { props: { engineer: { grid, rulesFromGame: true } as never, api: api as never } })
+  await flushPromises()
+  await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(w.find('.box__veil--warn').text()).toContain('by hand')
+  expect(w.find('[data-overlay-wheel-action="engineer-grid-apply"]').text()).toBe('Set')
+  w.unmount()
+  vi.useRealTimers()
+})
