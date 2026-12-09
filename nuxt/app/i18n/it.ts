@@ -19,6 +19,7 @@ import coach from './it/coach'
 import pitwall from './it/pitwall'
 import pitwallConcept from './it/pitwallConcept'
 import controlK from './it/controlK'
+import box from './it/box'
 import quickPanel from './it/quickPanel'
 import hud from './it/hud'
 import hudSetup from './it/hudSetup'
@@ -46,6 +47,7 @@ export default {
   ...pitwall,
   ...pitwallConcept,
   ...controlK,
+  ...box,
   ...quickPanel,
   ...hud,
   ...hudSetup,

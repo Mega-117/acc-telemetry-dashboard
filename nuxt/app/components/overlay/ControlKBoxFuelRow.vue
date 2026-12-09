@@ -7,8 +7,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { lastFuelChoice, rememberFuelChoice, type BoxFuelChoice, type BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
+import { useI18n } from '~/i18n'
 
 const props = defineProps<{ preview?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined> }>()
+const { t } = useI18n()
 const emit = defineEmits<{ choice: [BoxFuelChoice | null], note: [string | null] }>()
 
 const remembered = lastFuelChoice()
@@ -68,8 +70,8 @@ const sessionOff = computed(() => shown.value?.sessionUsable === false)
 // the reason goes to the panel's message slot (PIP-786): nothing under this row
 const note = computed(() => {
   const r = shown.value
-  if (r && !r.ok) return r.reason || 'Benzina non calcolabile.'
-  return r?.capped ? `Pieno: basta per ${r.tankMin ?? '–'} min.` : null
+  if (r && !r.ok) return r.reason || t('box.fuelNotComputable')
+  return r?.capped ? t('box.fuelTankLimit', { min: r.tankMin ?? '–' }) : null
 })
 watch(note, n => emit('note', n), { immediate: true })
 </script>
@@ -77,15 +79,15 @@ watch(note, n => emit('note', n), { immediate: true })
 <template>
   <!-- PIP-786 (owner 06/12, Fable): one line - the same switch as the ducts; its right half IS the minutes stepper, a
        click on it (value or arrow) chooses Minuti; no "basta" text - the tank speaks only when it is not enough -->
-  <div class="fuel" role="group" aria-label="Benzina">
+  <div class="fuel" :aria-label="t('box.fuel')" role="group">
     <button type="button" class="fuel__option" :class="{ on: mode === 'auto' }" :aria-pressed="mode === 'auto'" :disabled="sessionOff"
-            data-overlay-wheel-action="engineer-fuel-session" @click="mode = 'auto'">Intera sessione</button>
+            data-overlay-wheel-action="engineer-fuel-session" @click="mode = 'auto'">{{ t('box.fuelWholeSession') }}</button>
     <span class="fuel__option fuel__minutes" :class="{ on: mode === 'minutes' }">
-      <button type="button" class="fuel__step" aria-label="Un minuto in meno" data-overlay-wheel-action="engineer-fuel-less"
+      <button type="button" class="fuel__step" :aria-label="t('box.minuteLess')" data-overlay-wheel-action="engineer-fuel-less"
               @click="clickStep(-1)" @pointerdown="startHold(-1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronLeft :size="16" aria-hidden="true" /></button>
       <button type="button" class="fuel__value" :aria-pressed="mode === 'minutes'" data-overlay-wheel-action="engineer-fuel-minutes"
               data-test="fuel-minutes" @click="mode = 'minutes'">{{ minutes }} min</button>
-      <button type="button" class="fuel__step" aria-label="Un minuto in più" data-overlay-wheel-action="engineer-fuel-more"
+      <button type="button" class="fuel__step" :aria-label="t('box.minuteMore')" data-overlay-wheel-action="engineer-fuel-more"
               @click="clickStep(1)" @pointerdown="startHold(1)" @pointerup="stopHold" @pointerleave="leaveHold" @pointercancel="leaveHold"><ChevronRight :size="16" aria-hidden="true" /></button>
     </span>
   </div>

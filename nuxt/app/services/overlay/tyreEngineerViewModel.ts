@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '~/i18n'
 // PIP-777: the logger's tyre engineer block (fast_state.tyre_engineer) for the Ctrl+K "Proposta" view.
 // The logger decides; this only checks the shape and formats. Anything malformed becomes null.
 
@@ -123,10 +124,9 @@ export interface TyreEngineerViewModel {
 /** 28/11: what the empty Proposta says. In a running race it is "nothing to do now", not "start ACC". */
 export function engineerEmptyText(engineer: TyreEngineerViewModel | null | undefined): string {
   // Review 01/12 late: the game is there but has not said the grip yet - not "start ACC".
-  if (!engineer?.raceStarted && engineer?.gridWaiting) return 'In attesa del grip della pista dal gioco.'
-  return engineer?.raceStarted
-    ? 'Nessuna sosta necessaria per ora: mescola giusta e benzina sufficiente.'
-    : 'Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.'
+  const { t } = useI18n()
+  if (!engineer?.raceStarted && engineer?.gridWaiting) return t('box.waitingGrip')
+  return engineer?.raceStarted ? t('box.noStopNeeded') : t('box.noProposal')
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -260,23 +260,24 @@ export interface GridApplyResult {
  */
 export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<EngineerGridProposal, 'compound' | 'fuelStartL'> & { fuelNotRace?: boolean }):
   { text: string, tone: 'ok' | 'error' } {
+  const { t } = useI18n()
   const parts: string[] = []
-  if (r?.compound?.to) parts.push(`gomme ${r.compound.to === 'WET' ? 'da bagnato' : 'da asciutto'}`)
-  if (r?.ducts?.ok && r.ducts.after) parts.push(`condotti ${r.ducts.after.front ?? '—'} davanti e ${r.ducts.after.rear ?? '—'} dietro`)
-  parts.push('pressioni')
-  const setup = `Impostati e riletti: ${parts.join(', ')}.`
-  if (r?.ok && r.fuel?.skipped) return { text: `${setup} Benzina non toccata.`, tone: 'ok' }
+  if (r?.compound?.to) parts.push(r.compound.to === 'WET' ? t('box.gridTyresWet') : t('box.gridTyresDry'))
+  if (r?.ducts?.ok && r.ducts.after) parts.push(t('box.gridDucts', { front: r.ducts.after.front ?? '—', rear: r.ducts.after.rear ?? '—' }))
+  parts.push(t('box.gridPressures'))
+  const setup = t('box.gridSetup', { parts: parts.join(', ') })
+  if (r?.ok && r.fuel?.skipped) return { text: `${setup} ${t('box.fuelUntouched')}`, tone: 'ok' }
   // Fable 06/12 (decision 13): the outcome always shows the change, "Benzina 30 → 42 L" (pieno when capped).
-  if (r?.ok && r.fuel?.reason) return { text: `${setup} ${r.fuel.reason}${r.fuel.capped ? ' Pieno: il serbatoio non basta per tutto.' : ''}`, tone: 'ok' }
-  if (r?.ok) return { text: `${setup} Benzina impostata.`, tone: 'ok' }
+  if (r?.ok && r.fuel?.reason) return { text: `${setup} ${r.fuel.reason}${r.fuel.capped ? t('box.fuelCapped') : ''}`, tone: 'ok' }
+  if (r?.ok) return { text: `${setup} ${t('box.fuelSet')}`, tone: 'ok' }
   // (Fable 06/12: practice/qualifying with a refused choice says the real reason, below)
   if (r?.pressures?.ok && g.fuelStartL === null && !g.fuelNotRace) {
-    return { text: `${setup} Benzina non calcolabile in questa sessione: impostala a mano.`, tone: 'ok' }
+    return { text: `${setup} ${t('box.fuelManual')}`, tone: 'ok' }
   }
-  if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} Benzina: ${r.fuel.reason ?? 'non impostata.'}`, tone: 'error' }
+  if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} ${t('box.fuelError', { reason: r.fuel.reason ?? t('box.fuelNotSet') })}`, tone: 'error' }
   // Opus/Astra 06/12 (decision 13): the fuel already written stays said when a later step fails
   const fuelDone = r?.fuel?.ok === true && !r.fuel.skipped && r.fuel.reason ? ` ${r.fuel.reason}` : ''
-  return { text: `${r?.reason || r?.pressures?.reason || 'Setup non impostato.'}${fuelDone}`, tone: 'error' }
+  return { text: `${r?.reason || r?.pressures?.reason || t('box.setupNotSet')}${fuelDone}`, tone: 'error' }
 }
 
 /** PIP-777: one axle of the brake-duct simulation (desktop-app/runtime/pressure_model/duct_advisor.py). */
@@ -335,6 +336,13 @@ export function ductText(change: number): string {
   if (change < 0) return `chiudi ${-change}`
   if (change > 0) return `apri ${change}`
   return 'invariati'
+}
+
+/** PIP-784 (owner 09/12): why Box proposes the stop, in the interface language; an unknown reason is shown as it is. */
+export function stopReasonText(reason: string): string {
+  const keys: Record<string, TranslationKey> = { compound: 'box.reason.compound', mandatory: 'box.reason.mandatory', fuel: 'box.reason.fuel',
+    tyres: 'box.reason.tyres', planned: 'box.reason.planned', repair: 'box.reason.repair' }
+  return Object.hasOwn(keys, reason) ? useI18n().t(keys[reason]!) : reason
 }
 
 export const STOP_REASON_TEXT: Record<string, string> = {

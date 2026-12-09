@@ -19,6 +19,7 @@ import coach from './en/coach'
 import pitwall from './en/pitwall'
 import pitwallConcept from './en/pitwallConcept'
 import controlK from './en/controlK'
+import box from './en/box'
 import quickPanel from './en/quickPanel'
 import hud from './en/hud'
 import hudSetup from './en/hudSetup'
@@ -46,6 +47,7 @@ const en: PartialDictionary = {
   ...pitwall,
   ...pitwallConcept,
   ...controlK,
+  ...box,
   ...quickPanel,
   ...hud,
   ...hudSetup,
