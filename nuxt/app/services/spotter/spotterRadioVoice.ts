@@ -39,6 +39,8 @@ export function spotterIsEnglish(voice: string): boolean {
 const SEEN_KEY = 'acc.spotter.radio.seen'
 const SEEN_KEEP = 64
 const DEFAULT_TTL_S = 8
+/** Owner 09/12: the session recap's clips overlap by this much (the next starts before the last ends). */
+export const RECAP_CLIP_OVERLAP_S = 0.1
 
 interface SeenStorage { getItem: (key: string) => string | null, setItem: (key: string, value: string) => void }
 
@@ -141,12 +143,15 @@ export function decideSpotterEpisodes(
     else if (!spotterStillTimely(episode, context.nowSec)) outcome = firstLook ? 'stale' : 'expired'
     else if (!context.enabled) outcome = 'muted'
     else outcome = 'announce'
+    // Owner 09/12: only the session recap runs its clips together (each one starts 0.1 s before the last ends).
+    const recap = String(episode.kind || '').startsWith('recap_')
     const cues = outcome !== 'announce' ? [] : episode.parts.map((clip, index): VoiceCue => ({
       id: `${episode.id}:${index}`,
       path: spotterClipPath(clip, voice),
       source: 'spotter',
       correlationId: episode.id,
       scenarioId: clip,
+      ...(recap ? { earlyEndS: RECAP_CLIP_OVERLAP_S } : {}),
     }))
     decisions.push({ episode, outcome, cues, voice })
   }

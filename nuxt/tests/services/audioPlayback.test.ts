@@ -8,6 +8,7 @@ import {
 
 class FakeAudio implements PlayableAudio {
   duration = Number.NaN
+  currentTime = 0
   onended: (() => void) | null = null
   onerror: (() => void) | null = null
   ondurationchange: (() => void) | null = null
@@ -27,6 +28,45 @@ class FakeAudio implements PlayableAudio {
     this.ondurationchange?.()
   }
 }
+
+// Owner 09/12 (session recap only): the queue moves on 0.1 s before the clip ends; the clip keeps playing.
+describe('playAudioWithWatchdog early end (recap)', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+  it('resolves earlyEndS before the end without pausing the clip; without it waits for the end', async () => {
+    const el = new FakeAudio()
+    el.duration = 2
+    let result: string | null = null
+    void playAudioWithWatchdog(el, { earlyEndS: 0.1 }).then((r) => { result = r })
+    await vi.advanceTimersByTimeAsync(1850)
+    expect(result).toBeNull()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(result).toBe('ended')
+    expect(el.paused).toBe(false)
+    const plain = new FakeAudio()
+    plain.duration = 2
+    let plainResult: string | null = null
+    void playAudioWithWatchdog(plain).then((r) => { plainResult = r })
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(plainResult).toBeNull()
+    plain.onended?.()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(plainResult).toBe('ended')
+  })
+  it('waits for the duration when it is not known at start', async () => {
+    const el = new FakeAudio()
+    let result: string | null = null
+    void playAudioWithWatchdog(el, { earlyEndS: 0.1 }).then((r) => { result = r })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(result).toBeNull()
+    el.currentTime = 0.5
+    el.setDuration(1.5)
+    await vi.advanceTimersByTimeAsync(899)
+    expect(result).toBeNull()
+    await vi.advanceTimersByTimeAsync(2)
+    expect(result).toBe('ended')
+  })
+})
 
 describe('playAudioWithWatchdog (PIP-254)', () => {
   it('notifies actual start and ignores an observer failure', async () => {

@@ -22,6 +22,7 @@ export interface PlayableAudio {
   play: () => Promise<void>
   pause: () => void
   readonly duration: number
+  readonly currentTime?: number
   // Firme larghe (any) per compatibilita' strutturale con i gestori eventi
   // di HTMLMediaElement, che ricevono l'evento come argomento.
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,6 +40,11 @@ export interface PlayAudioOptions {
   warn?: (message: string) => void
   /** Observability only: a failing observer must never alter playback. */
   onStarted?: () => void
+  /**
+   * Owner 09/12 (session recap only): resolve this many seconds before the clip ends, so the next clip starts
+   * while this one finishes its last fraction (it keeps playing; only the queue moves on).
+   */
+  earlyEndS?: number
 }
 
 /**
@@ -83,12 +89,23 @@ export function playAudioWithWatchdog(
       }, waitS * 1000)
     }
 
-    el.onended = () => settle('ended')
-    el.onerror = () => settle('error')
-    el.ondurationchange = () => armWatchdog()
+    const early = typeof options.earlyEndS === 'number' && options.earlyEndS > 0 ? options.earlyEndS : 0
+    let started = false
+    let earlyTimer: ReturnType<typeof setTimeout> | null = null
+    const armEarlyEnd = () => {
+      if (!early || !started || settled || earlyTimer) return
+      if (!Number.isFinite(el.duration) || el.duration <= 0) return
+      const left = el.duration - (el.currentTime ?? 0) - early
+      earlyTimer = setTimeout(() => settle('ended'), Math.max(0, left) * 1000)
+    }
+    el.onended = () => { if (earlyTimer) clearTimeout(earlyTimer); settle('ended') }
+    el.onerror = () => { if (earlyTimer) clearTimeout(earlyTimer); settle('error') }
+    el.ondurationchange = () => { armWatchdog(); armEarlyEnd() }
     armWatchdog()
     void el.play().then(() => {
+      started = true
       if (!settled) { try { options.onStarted?.() } catch { /* observer only */ } }
+      armEarlyEnd()
     }).catch(() => settle('error'))
   })
 }

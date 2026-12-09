@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
+  RECAP_CLIP_OVERLAP_S,
   createSpotterVoiceState,
   decideSpotterEpisodes,
   spotterClipPath,
@@ -49,6 +50,16 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(spotterIsEnglish('af_heart') && spotterIsEnglish('am_michael') && !spotterIsEnglish('im_nicola')).toBe(true)
     const en = (spotterRadio as { clipsEn: Record<string, string> }).clipsEn
     expect(Object.keys(en).sort()).toEqual(Object.keys(spotterRadio.clips).sort())
+  })
+
+  // Owner 09/12: only the session recap runs its clips together.
+  it('recap clips carry the 0.1 s overlap, other calls do not', () => {
+    const [recap] = decideSpotterEpisodes(createSpotterVoiceState(null),
+      episodes(wire({ session: 'qualify', kind: 'recap_temps', parts: ['spAria18', 'spAsfalto15'] })), context)
+    expect(recap?.cues.map(c => c.earlyEndS)).toEqual([RECAP_CLIP_OVERLAP_S, RECAP_CLIP_OVERLAP_S])
+    expect(RECAP_CLIP_OVERLAP_S).toBe(0.1)
+    const [other] = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(wire({ session: 'qualify', parts: ['spAutoLente'] })), context)
+    expect(other?.cues[0]?.earlyEndS).toBeUndefined()
   })
 
   it('the Spotter beta switch off is the mute: recorded, nothing queued, not replayed when switched on', () => {

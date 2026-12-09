@@ -21,6 +21,8 @@ export interface VoiceCue {
    * or its pieces one by one when they could not be joined). `path` names the cue in the diary.
    */
   resolvePaths?: () => Promise<string[]>
+  /** Owner 09/12 (session recap only): the next cue starts this many seconds before this one ends. */
+  earlyEndS?: number
 }
 
 /** Longest wait to make a composed clip (a few small local files): beyond it the cue is dropped. */
@@ -56,7 +58,7 @@ interface StoppableAudio extends PlayableAudio {
 
 export interface VoicePlaybackQueueOptions {
   createAudio: (path: string) => StoppableAudio
-  play?: (audio: PlayableAudio, label: string) => Promise<AudioPlaybackOutcome>
+  play?: (audio: PlayableAudio, label: string, cue?: VoiceCue) => Promise<AudioPlaybackOutcome>
   onEvent?: (event: VoicePlaybackQueueEvent) => void
   maxRememberedCueIds?: number
 }
@@ -74,11 +76,12 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
     correlationId: cue.correlationId ? String(cue.correlationId).slice(0, 120) : undefined,
     scenarioId: cue.scenarioId ? String(cue.scenarioId).slice(0, 120) : undefined,
     fallbackPath: cue.fallbackPath ? String(cue.fallbackPath).trim() : undefined,
+    earlyEndS: typeof cue.earlyEndS === 'number' && cue.earlyEndS > 0 && cue.earlyEndS < 1 ? cue.earlyEndS : undefined,
   }
 }
 
 export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): VoicePlaybackQueue {
-  const play = options.play ?? ((audio, label) => playAudioWithWatchdog(audio, { label }))
+  const play = options.play ?? ((audio, label, cue?: VoiceCue) => playAudioWithWatchdog(audio, { label, earlyEndS: cue?.earlyEndS }))
   const publish = options.onEvent ?? (() => {})
   const maxRememberedCueIds = Math.max(16, options.maxRememberedCueIds ?? 256)
   const rememberedCueIds = new Set<string>()
@@ -131,7 +134,7 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     emit('playback_started', cue, pathRole)
     // PIP-697: a failure says which one, so the diary can tell a refused play() from a broken file.
     let failure: string | undefined
-    const outcome = await play(audio, path).catch((error: unknown) => {
+    const outcome = await play(audio, path, cue).catch((error: unknown) => {
       failure = `play_rejected_${(error as { name?: string })?.name || 'Error'}`
       return 'error' as const
     })
