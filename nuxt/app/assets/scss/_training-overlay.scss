@@ -3046,10 +3046,11 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-voice-alerts { order: 3; width: $ck-drive-cell; height: $ck-drive-cell; min-height: $ck-drive-cell; padding-top: 7px; }
     // The Racer Core mark stays while driving, smaller, first in the row.
     .quick-panel-logo { order: 0; width: 40px; height: 20px; margin-right: 3px; }
-    :is(.launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-voice-button, .quick-panel-notifications-button) {
+    // PIP-784 (owner 08/12): Box is one of the compact cells too (it was ~7 px larger than the others).
+    :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-voice-button, .quick-panel-notifications-button) {
       width: $ck-drive-cell; height: $ck-drive-cell; min-height: $ck-drive-cell;
     }
-    :is(.launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-notifications-button) { padding-top: 7px; }
+    :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-notifications-button) { padding-top: 7px; }
     [data-overlay-wheel-action='pitwall'] { order: 1; }
     .launcher-tool-button--pressure { order: 2; }
     [data-overlay-wheel-action='coach'] { order: 3; }
@@ -3066,8 +3067,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-status span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 14px; }
     .ck-status--empty { display: none; }
     &.ck--view {
-      :is(.launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-voice-button,
-        .quick-panel-notifications-button, .ck-voice-alerts) { display: none; }
+      :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'],
+        .quick-panel-voice-button, .quick-panel-notifications-button, .ck-voice-alerts) { display: none; }
       .quick-panel-notifications { order: 0; flex: 0 0 360px; max-height: 180px; overflow: hidden auto; }
     }
     // The Avvisi view while driving: the same ← and the switches as compact cells, nothing else.

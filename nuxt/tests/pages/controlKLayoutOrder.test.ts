@@ -202,6 +202,9 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(drive.length).toBeLessThan(acc.length)
     expect(drive).toMatch(/:is\(\.pressure-test__button, \.fuel-open, \.quick-reference, \.ck-view-close,\s*\.quick-panel-timer, \.quick-panel-dev\) \{ display: none; \}/)
     expect(drive).toContain('.quick-panel-voice-button { display: none; }')
+    // Live check 09/12: Box was ~7 px larger than the other cells and stayed visible inside the Avvisi view.
+    expect(drive).toMatch(/:is\(\[data-overlay-wheel-action='engineer'\], \.launcher-tool-button--pressure, \[data-overlay-wheel-action='pitwall'\], \.quick-panel-voice-button, \.quick-panel-notifications-button\) \{\s*width: \$ck-drive-cell;/)
+    expect(drive).toMatch(/&\.ck--view \{\s*:is\(\[data-overlay-wheel-action='engineer'\],/)
     expect(drive).toMatch(/\.ck-voice-alerts \{ order: 3; width: \$ck-drive-cell; height: \$ck-drive-cell;/)
     expect(drive).toMatch(/&\.ck--voice-view \{[\s\S]{0,200}?\.quick-panel-voice-button \{ display: flex; \}/)
     // The Racer Core mark stays while driving.
