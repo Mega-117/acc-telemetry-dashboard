@@ -38,7 +38,7 @@ import {
   resolveAutoAdvanceSeconds,
   type OverlayOriginCorner, type OverlayOriginMode,
 } from '~/composables/useOverlaySettings'
-import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, X, Volume2, Wrench } from '@lucide/vue'
+import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
@@ -297,6 +297,7 @@ function showNotificationPage(step: 1 | -1) {
 }
 function openNotifications() {
   isVoiceViewOpen.value = false
+  isToolsViewOpen.value = false
   notificationPage.value = 0
   isNotificationsOpen.value = true
   countNotifications()
@@ -313,6 +314,7 @@ function closeNotifications() {
 const isVoiceViewOpen = ref(false)
 function openVoiceView() {
   isNotificationsOpen.value = false
+  isToolsViewOpen.value = false
   isVoiceViewOpen.value = true
   void nextTick(() => actionSelection.select('coach'))
 }
@@ -320,6 +322,24 @@ function closeVoiceView() {
   if (!isVoiceViewOpen.value) return
   isVoiceViewOpen.value = false
   void nextTick(() => actionSelection.select('voice-alerts'))
+}
+// PIP-784 (owner 09/12): in Pausa target lap, target sectors and the timer live behind one "Strumenti" button,
+// like the voice alerts behind "Avvisi"; the second row is Box, Strumenti, Avvisi, Notifiche.
+const isToolsViewOpen = ref(false)
+function openToolsView() {
+  isNotificationsOpen.value = false
+  isVoiceViewOpen.value = false
+  isToolsViewOpen.value = true
+  void nextTick(() => actionSelection.select('target'))
+}
+function closeToolsView() {
+  if (!isToolsViewOpen.value) return
+  isToolsViewOpen.value = false
+  void nextTick(() => actionSelection.select('tools'))
+}
+function closeOpenView() {
+  if (isToolsViewOpen.value) closeToolsView()
+  else closeVoiceView()
 }
 watch(notificationsBody, (body) => {
   notificationObserver?.disconnect()
@@ -627,6 +647,8 @@ watch(fastState, updateControlKContext, { immediate: true })
 const controlKContextSettle = usePresentationInterval(updateControlKContext, 500)
 onMounted(() => controlKContextSettle.start())
 const effectiveControlKContext = computed<ControlKContext>(() => isFullQuickPanelPreview.value ? 'pause' : controlKContext.value)
+// PIP-784: Strumenti exists only in Pausa; driving away leaves its view (the compact row has no tools).
+watch(effectiveControlKContext, (context) => { if (context === 'drive') isToolsViewOpen.value = false })
 watch(effectiveControlKContext, (next) => { if (next === 'drive') closeVoiceView() })
 const pressureTestStatus = ref<ControlKStatusMessage | null>(null)
 // Progress stays while it lasts; the outcome of a run started now is a timed
@@ -664,8 +686,9 @@ const controlKStatus = computed<ControlKStatusMessage | null>(() => pickControlK
 const accLayoutClasses = computed(() => usesAccLayout.value ? [
   'ck', `ck--${effectiveControlKContext.value}`,
   {
-    'ck--view': isNotificationsOpen.value || isVoiceViewOpen.value,
+    'ck--view': isNotificationsOpen.value || isVoiceViewOpen.value || isToolsViewOpen.value,
     'ck--voice-view': isVoiceViewOpen.value,
+    'ck--tools-view': isToolsViewOpen.value,
     'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false,
     'ck--no-target': !isFullQuickPanelPreview.value && !infoTargetActive.value,
     'ck--no-notifications': notificationCount.value === 0,
@@ -1215,6 +1238,7 @@ async function prepareOverlayReopen(revision?: number) {
   if (resetsOverlayMenuOnHide(phase.value)) {
     isFuelSetupOpen.value = false
     isVoiceViewOpen.value = false
+    isToolsViewOpen.value = false
     cancelInfoTargetSetup()
     closeSectorReferenceSetup()
     isTrainingPickerOpen.value = false
@@ -1269,6 +1293,8 @@ function runBackAction() {
   if (isFuelSetupOpen.value) { closeFuelSetup(); return }
   if (isSectorReferenceSetupOpen.value) { closeSectorReferenceSetup(); return }
   if (isTargetSetupOpen.value) { cancelInfoTargetSetup(); return }
+  // PIP-784: the Strumenti view after its editors (an editor opened from it goes back to it first)
+  if (isToolsViewOpen.value) { closeToolsView(); return }
   if (isShortcutStopConfirmOpen.value) { closeShortcutStopConfirm(); return }
   if (phase.value === 'launcher') { closeOverlay(); return }
   if (phase.value === 'select') {
@@ -1563,7 +1589,7 @@ watch(isShortcutStopConfirmOpen, (open) => {
 watch(
   [() => fastState.value.commonLive?.gameId, phase, placementActive, selectedTrainingId, selectedModeId, soundEnabled, originMode, originCorner,
     spotterEnabled, trackVoiceReferencesEnabled, isTrainingPickerOpen, isSettingsOpen, isTargetSetupOpen, isSectorReferenceSetupOpen, isFuelSetupOpen, isQuickTimerOpen, isNotificationsOpen, notificationCount, quickTimer.status, liveHudResizeKey,
-    isVoiceViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
+    isVoiceViewOpen, isToolsViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
   () => { scheduleOverlaySizeSync(); actionSelection.refresh() },
   { flush: 'post' }
 )
@@ -1693,14 +1719,20 @@ onBeforeUnmount(() => {
                     <p v-if="waitingForSimulator" class="quick-panel-waiting quick-panel-waiting--header" role="status">{{ simulatorPresence.choiceRequired.value ? t('controlK.chooseGame') : t('controlK.waiting') }}</p>
                     <div class="quick-panel-header-actions" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                     <!-- PIP-556: ACC Pausa keeps the four voice alerts behind one button (own view). -->
-                    <button v-if="usesAccLayout && !isVoiceViewOpen" type="button" class="launcher-tool-button ck-voice-alerts" :title="t('controlK.voiceAlerts')"
+                    <!-- PIP-784 (owner 09/12): Strumenti = target lap, target sectors and timer (own view, toolbox icon). -->
+                    <button v-if="usesAccLayout && !isVoiceViewOpen && !isToolsViewOpen" type="button" class="launcher-tool-button ck-tools" :title="t('controlK.tools')"
+                      :aria-label="t('controlK.tools')" data-overlay-wheel-action="tools" @click="openToolsView">
+                      <Toolbox :size="20" aria-hidden="true" /><span>{{ t('controlK.tools') }}</span>
+                    </button>
+                    <h2 v-if="usesAccLayout && isToolsViewOpen" class="ck-tools-title">{{ t('controlK.tools') }}</h2>
+                    <button v-if="usesAccLayout && !isVoiceViewOpen && !isToolsViewOpen" type="button" class="launcher-tool-button ck-voice-alerts" :title="t('controlK.voiceAlerts')"
                       :aria-label="t('controlK.voiceAlerts')" data-overlay-wheel-action="voice-alerts" @click="openVoiceView">
                       <Volume2 :size="20" aria-hidden="true" /><span>{{ t('controlK.alerts') }}</span>
                       <small class="quick-action-badge" aria-hidden="true">{{ [coachVoiceOn, referencesVoiceOn, pressureVoiceOn, targetVoiceOn, spotterRadioEnabled].filter(Boolean).length }}/5</small>
                     </button>
                     <!-- PIP-556: the same ← as every other view. -->
-                    <button v-if="usesAccLayout && isVoiceViewOpen" type="button" class="launcher-tool-button ck-view-close" :title="t('controlK.back')"
-                      :aria-label="t('controlK.back')" data-overlay-wheel-action="voice-close" @click="closeVoiceView">
+                    <button v-if="usesAccLayout && (isVoiceViewOpen || isToolsViewOpen)" type="button" class="launcher-tool-button ck-view-close" :title="t('controlK.back')"
+                      :aria-label="t('controlK.back')" :data-overlay-wheel-action="isToolsViewOpen ? 'tools-close' : 'voice-close'" @click="closeOpenView">
                       <ArrowLeft :size="16" aria-hidden="true" />
                     </button>
                     <!-- PIP-526: reachable from the wheel, last in the cycle (data-overlay-wheel-last). -->

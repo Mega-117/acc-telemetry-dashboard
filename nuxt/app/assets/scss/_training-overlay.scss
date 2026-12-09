@@ -2882,10 +2882,10 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
 
     // One square language for every command.
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button) {
+      .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button) {
       position: relative; box-sizing: border-box; width: $ck-cell; height: $ck-cell; min-height: $ck-cell; margin: 0;
     }
-    :is(.ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
+    :is(.ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
       padding: 6px 2px; font-size: 10px; font-weight: 500; line-height: 1.1; letter-spacing: 0; text-transform: none;
       span { font: inherit; letter-spacing: 0; text-transform: none; }
@@ -2894,7 +2894,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     // two-line box below it, so neighbouring texts line up (Correggi used a 16 px
     // icon and centred differently). Voice switches keep their ON/OFF line.
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference > .launcher-tool-button, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
+      .quick-reference > .launcher-tool-button, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
       padding: 8px 2px 0; font-size: 11px; font-weight: 500; line-height: 12px; text-align: center;
       > svg:not(.quick-reference-check) { width: 20px; height: 20px; flex: none; }
@@ -2927,13 +2927,12 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   .launcher-tools.ck--pause {
     display: grid;
     grid-template-columns: 56px repeat(5, $ck-cell);
-    grid-template-rows: minmax($ck-cell, auto) minmax($ck-cell, auto) auto auto;
-    // PIP-777 (28/11): the engineer's Proposta has its own place. Auto-placed, it fell into an
-    // implicit row below the status line and was cut off by the panel's measured height.
+    grid-template-rows: minmax($ck-cell, auto) minmax($ck-cell, auto) auto;
+    // PIP-784 (owner 09/12): second row Box, Strumenti, Avvisi, Notifiche; the free cell on the right stays free.
+    // Target lap, target sectors and the timer live in the Strumenti view (below).
     grid-template-areas:
       'logo est cor fmin fses pit'
-      'logo tgt sec voice timer bell'
-      '. eng . . . .'
+      'logo eng tools voice bell .'
       'status status status status status status';
     .quick-panel-logo { grid-area: logo; }
     .pressure-test__button { grid-area: est; }
@@ -2942,13 +2941,11 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='fuel-session'] { grid-area: fses; }
     [data-overlay-wheel-action='pitwall'] { grid-area: pit; }
     [data-overlay-wheel-action='engineer'] { grid-area: eng; }
-    .quick-reference:has([data-overlay-wheel-action='target']) { grid-area: tgt; }
-    .quick-reference:has([data-overlay-wheel-action='sector-references']) { grid-area: sec; }
+    .ck-tools { grid-area: tools; }
     .ck-voice-alerts { grid-area: voice; }
-    .quick-panel-timer { grid-area: timer; }
     .quick-panel-notifications-button { grid-area: bell; }
     .ck-status { grid-area: status; }
-    .quick-panel-voice-button, .ck-view-close { display: none; }
+    .quick-panel-voice-button, .ck-view-close, .quick-reference, .quick-panel-timer { display: none; }
   }
 
   // Views replace the ten commands inside the same two rows.
@@ -2956,7 +2953,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     // The mark stays where the grid puts it, whatever the height of the view.
     .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
-      .quick-reference, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
+      .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
     .quick-panel-notifications {
       grid-area: 1 / 2 / 3 / -1; align-content: start; gap: 10px; min-height: 2 * $ck-cell + $ck-gap; min-width: 0;
     }
@@ -2997,7 +2994,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   // hover and pressed styles are untouched once it has played.
   .launcher-tools.ck {
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button,
+      .quick-reference, .ck-tools, .ck-tools-title, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button,
       .ck-view-close, .quick-panel-notifications, .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading,
       .fuel-status, .pressure-plan, .control-k-request, .quick-panel-pressure-status, .pressure-test__result, .pressure-test__error) {
       animation: ck-view-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -3033,12 +3030,28 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .quick-panel-voice-button { display: flex; }
     .ck-status { grid-area: 3 / 1 / 4 / -1; }
   }
+  // PIP-784 (owner 09/12): the Strumenti view - the same ← and title row as Avvisi, then target lap, target sectors
+  // and the timer in the cells below (the editors they open come back here).
+  .launcher-tools.ck--pause.ck--tools-view {
+    grid-template-areas: none;
+    grid-template-rows: 32px $ck-cell auto;
+    .quick-panel-logo { grid-area: 1 / 1 / 3 / 2; }
+    .ck-view-close { display: grid; place-items: center; grid-area: 1 / 2 / 2 / 3; width: 32px; height: 32px; min-height: 32px; padding: 0; }
+    .ck-tools-title {
+      display: block; grid-area: 1 / 2 / 2 / -1; align-self: center; margin: 0; padding-left: 40px; text-align: left; pointer-events: none;
+      color: #fff; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none;
+    }
+    .quick-reference:has([data-overlay-wheel-action='target']) { display: flex; grid-area: 2 / 2 / 3 / 3; }
+    .quick-reference:has([data-overlay-wheel-action='sector-references']) { display: flex; grid-area: 2 / 3 / 3 / 4; }
+    .quick-panel-timer { display: flex; grid-area: 2 / 4 / 3 / 5; }
+    .ck-status { grid-area: 3 / 1 / 4 / -1; }
+  }
 
   // Guida: one compact row with only what helps while driving.
   // `.ck.ck--drive`: must outweigh the shared button anatomy, which sets display.
   .launcher-tools.ck.ck--drive {
     display: flex; flex-wrap: wrap; align-items: center; gap: 5px; width: max-content;
-    :is(.pressure-test__button, .fuel-open, .quick-reference, .ck-view-close,
+    :is(.pressure-test__button, .fuel-open, .quick-reference, .ck-view-close, .ck-tools, .ck-tools-title,
       .quick-panel-timer, .quick-panel-dev) { display: none; }
     // PIP-784 (owner 08/12, choice b): while driving the voice switches live behind one "Avvisi" cell,
     // like in Pausa; the compact row keeps Box, pressures, Avvisi and notifications.

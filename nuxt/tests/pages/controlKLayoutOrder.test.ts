@@ -189,7 +189,9 @@ describe('ACC Control K single layout (PIP-556)', () => {
   const acc = styles.slice(styles.indexOf('// ─── PIP-556: ACC Control K'))
   it('Pausa is a fixed two-row grid with every command in a fixed place, plus one status line', () => {
     expect(acc).toContain("'logo est cor fmin fses pit'")
-    expect(acc).toContain("'logo tgt sec voice timer bell'")
+    // PIP-784 (owner 09/12): second row Box, Strumenti, Avvisi, Notifiche; the right cell stays free
+    expect(acc).toContain("'logo eng tools voice bell .'")
+    expect(acc).not.toContain("'. eng . . . .'")
     expect(acc).toContain("'status status status status status status'")
     expect(acc).toMatch(/\.ck-status \{[\s\S]{0,200}?height: 20px;[\s\S]{0,120}?white-space: nowrap;/)
     // Notifications: one whole card at a time, the height follows the card.
@@ -200,7 +202,7 @@ describe('ACC Control K single layout (PIP-556)', () => {
   it('Guida keeps Pitwall, Correggi pressioni, Avvisi and the bell; the switches open from Avvisi', () => {
     const drive = acc.slice(acc.indexOf('.launcher-tools.ck.ck--drive {'))
     expect(drive.length).toBeLessThan(acc.length)
-    expect(drive).toMatch(/:is\(\.pressure-test__button, \.fuel-open, \.quick-reference, \.ck-view-close,\s*\.quick-panel-timer, \.quick-panel-dev\) \{ display: none; \}/)
+    expect(drive).toMatch(/:is\(\.pressure-test__button, \.fuel-open, \.quick-reference, \.ck-view-close, \.ck-tools, \.ck-tools-title,\s*\.quick-panel-timer, \.quick-panel-dev\) \{ display: none; \}/)
     expect(drive).toContain('.quick-panel-voice-button { display: none; }')
     // Live check 09/12: Box was ~7 px larger than the other cells and stayed visible inside the Avvisi view.
     expect(drive).toMatch(/:is\(\[data-overlay-wheel-action='engineer'\], \.launcher-tool-button--pressure, \[data-overlay-wheel-action='pitwall'\], \.quick-panel-voice-button, \.quick-panel-notifications-button\) \{\s*width: \$ck-drive-cell;/)
@@ -232,7 +234,7 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(acc).toMatch(/\.quick-panel-notifications \{\s*grid-area: 1 \/ 2 \/ 3 \/ -1;[\s\S]{0,80}?height: 2 \* \$ck-cell \+ \$ck-gap;/)
     expect(acc).toContain('&.overlay-content--target { width: $ck-width; }')
     expect(source).toContain('data-overlay-wheel-action="voice-alerts" @click="openVoiceView"')
-    expect(source).toContain('data-overlay-wheel-action="voice-close" @click="closeVoiceView"')
+    expect(source).toContain(`:data-overlay-wheel-action="isToolsViewOpen ? 'tools-close' : 'voice-close'" @click="closeOpenView"`)
   })
   it('the context comes from the shared resolver and the status from one priority list', () => {
     // Through the settling tracker: weak force-feedback evidence cannot flicker the layout.
@@ -242,5 +244,34 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(source).toContain(':status-line="usesAccLayout" @status="onPressureTestStatus" @outcome="onPressureTestOutcome"')
     // The applied or blocked correction leaves Notifiche.
     expect(source).toContain("&& !['completed', 'blocked'].includes(quickPanelPressureState.value.state)")
+  })
+})
+
+// PIP-784 (owner 09/12): target lap, target sectors and the timer behind one "Strumenti" button in Pausa.
+describe('ACC Control K Strumenti (PIP-784)', () => {
+  const acc = styles.slice(styles.indexOf('// ─── PIP-556: ACC Control K'))
+  it('Strumenti opens its own view with target lap, target sectors and timer; Back returns to it', () => {
+    expect(source).toContain('data-overlay-wheel-action="tools" @click="openToolsView"')
+    expect(source).toContain('<Toolbox :size="20" aria-hidden="true" />')
+    // the toolbox icon is new: no other Control K command uses it
+    expect(source.match(/<Toolbox /g)).toHaveLength(1)
+    expect(translate('it', 'controlK.tools')).toBe('Strumenti')
+    expect(translate('en', 'controlK.tools')).toBe('Tools')
+    const view = acc.slice(acc.indexOf('.launcher-tools.ck--pause.ck--tools-view {'))
+    expect(view).toMatch(/\.quick-reference:has\(\[data-overlay-wheel-action='target'\]\) \{ display: flex; grid-area: 2 \/ 2/)
+    expect(view).toMatch(/\.quick-reference:has\(\[data-overlay-wheel-action='sector-references'\]\) \{ display: flex; grid-area: 2 \/ 3/)
+    expect(view).toMatch(/\.quick-panel-timer \{ display: flex; grid-area: 2 \/ 4/)
+    // Back: an editor opened from Strumenti closes first, then the view, then the panel
+    expect(source).toMatch(/if \(isTargetSetupOpen\.value\) \{ cancelInfoTargetSetup\(\); return \}[\s\S]{0,200}?if \(isToolsViewOpen\.value\) \{ closeToolsView\(\); return \}[\s\S]{0,200}?if \(phase\.value === 'launcher'\) \{ closeOverlay\(\); return \}/)
+    // only one view at a time, reset when the panel is hidden, never while driving
+    expect(source).toMatch(/function openVoiceView\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
+    expect(source).toMatch(/function openNotifications\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
+    expect(source).toContain("watch(effectiveControlKContext, (context) => { if (context === 'drive') isToolsViewOpen.value = false })")
+    expect(source).toMatch(/isVoiceViewOpen\.value = false\s*isToolsViewOpen\.value = false\s*cancelInfoTargetSetup\(\)/)
+  })
+  it('in Pausa the tools are hidden outside the Strumenti view', () => {
+    const pause = acc.slice(acc.indexOf('.launcher-tools.ck--pause {'), acc.indexOf('.launcher-tools.ck--pause.ck--view {'))
+    expect(pause).toContain('.quick-panel-voice-button, .ck-view-close, .quick-reference, .quick-panel-timer { display: none; }')
+    expect(pause).toContain('.ck-tools { grid-area: tools; }')
   })
 })

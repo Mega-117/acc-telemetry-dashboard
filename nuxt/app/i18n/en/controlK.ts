@@ -7,6 +7,7 @@ export default {
     toolsAria: 'Live overlay tools',
     voiceAlerts: 'Voice alerts',
     alerts: 'Alerts',
+    tools: 'Tools',
     back: 'Back',
     timer: 'Timer',
     notifications: 'Notifications',
