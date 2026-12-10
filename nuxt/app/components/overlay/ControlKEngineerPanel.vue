@@ -660,10 +660,11 @@ async function declineStop() {
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer" :inert="stopVeil ? true : undefined">
         <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
-        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo || stopUnavailable" :aria-busy="applyPending ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
+        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-disabled="stopUnavailable ? 'true' : undefined" :aria-busy="applyPending ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })">
           <!-- owner 05/12: while the pressures are calculated the button itself says so, big (the small line was missed) -->
           <!-- (07/12: pressed while calculating - it says it will write as soon as it can) -->
+          <!-- (Codex r2: selectable, a no-op - disabling it moved the wheel selection onto Rifiuta or a part) -->
           <template v-if="stopUnavailable"><X :size="15" aria-hidden="true" />{{ t('box.stopNoPressures') }}</template>
           <template v-else-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />{{ applyPending ? t('box.applying') : t('box.calculating') }}</template>
           <template v-else><Check :size="15" aria-hidden="true" />{{ popup ? t('box.apply') : t('box.set') }}</template>

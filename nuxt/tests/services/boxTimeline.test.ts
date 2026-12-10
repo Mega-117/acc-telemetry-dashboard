@@ -52,8 +52,10 @@ describe('box timeline', () => {
 
 it('review 01/12 late (Codex): a stop corrected by the stint (simulation+gara) keeps its pressures on the panel', async () => {
   const { normalizeBoxPressures } = await import('~/services/overlay/tyreEngineerViewModel')
-  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'simulation+gara' })).toMatchObject({ source: 'simulation' })
-  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'memory+gara' })).toMatchObject({ source: 'memory' })
+  // PIP-789 (owner 10/12): the formula's only - learned ("+gara") or remembered ("memory") numbers are never shown
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'simulation' })).toMatchObject({ source: 'simulation' })
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'simulation+gara' })).toBeNull()
+  expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'memory' })).toBeNull()
   expect(normalizeBoxPressures({ cold: [25, 26, 25, 26], source: 'other' })).toBeNull()
 })
 

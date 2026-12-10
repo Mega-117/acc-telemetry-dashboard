@@ -299,15 +299,16 @@ function axleAdvice(raw: unknown): DuctAxleAdvice | null {
  * Box (user 29/11): the pressures Box writes, from the app (engineerSetupApply.boxPressures): slicks from the
  * simulation with the ducts on the car, otherwise the logger's proposal. The panel shows these, not its own.
  */
-export interface BoxPressures { cold: [number, number, number, number], expectedHot: [number, number, number, number] | null, source: 'simulation' | 'memory' }
+export interface BoxPressures { cold: [number, number, number, number], expectedHot: [number, number, number, number] | null, source: 'simulation' }
 export function normalizeBoxPressures(raw: unknown): BoxPressures | null {
   const p = obj(raw)
   const cold = four(p?.cold)
   // Review 01/12 late (Codex): a stop corrected by the stint just driven comes as "simulation+gara" / "memory+gara";
   // dropping it made the panel send other pressures and the apply refuse "pressures changed" at every try.
-  const base = typeof p?.source === 'string' ? p.source.split('+')[0] : null
-  if (!p || !cold || (base !== 'simulation' && base !== 'memory')) return null
-  return { cold, expectedHot: four(p.expectedHot), source: base }
+  // PIP-789 (owner 10/12, Codex r2): only the formula's pressures - an older desktop's "memory" or "+gara" (learned)
+  // numbers are never shown as the formula's.
+  if (!p || !cold || p.source !== 'simulation') return null
+  return { cold, expectedHot: four(p.expectedHot), source: 'simulation' }
 }
 
 export function normalizeDuctAdvice(raw: unknown): DuctAdvice | null {

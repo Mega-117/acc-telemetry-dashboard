@@ -328,7 +328,10 @@ it('PIP-789 (Codex/Opus 10/12): the formula answered with no stop pressures - th
   answer({ ok: false, reason: 'x', box: { grid: null, stop: null } })
   await flushPromises()
   expect(apply().text()).toContain('Pressioni non disponibili')
-  expect(apply().attributes('disabled')).toBeDefined()
+  expect(apply().attributes('disabled')).toBeUndefined()          // stays selected for the wheel (Codex r2)
+  expect(apply().attributes('aria-disabled')).toBe('true')
+  await apply().trigger('click')                                  // a no-op until the formula answers
+  await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
   // the tyres left out: the fuel-only stop goes in
   await w.find('[data-overlay-wheel-action="engineer-part-tyres"]').trigger('click')

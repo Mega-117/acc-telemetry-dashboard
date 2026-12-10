@@ -45,7 +45,7 @@ it('Codex 29/11: an older answer never overwrites the newer one; the apply sends
   await flushPromises()
   await wrapper.setProps({ engineer: { grid: { ...grid, id: 'wet', pressures: { cold: [28, 28, 28, 28], expectedHot: null } } } as never })
   await flushPromises()
-  answers[1]!({ ok: true, box: { grid: { cold: [29, 29, 29, 29], expectedHot: null, source: 'memory' } } })    // newer: wet
+  answers[1]!({ ok: true, box: { grid: { cold: [29, 29, 29, 29], expectedHot: null, source: 'simulation' } } })    // newer: wet
   await flushPromises()
   answers[0]!({ ok: true, box: { grid: { cold: [25.4, 25.4, 25.4, 25.4], expectedHot: null, source: 'simulation' } } })   // late dry
   await flushPromises()
@@ -294,7 +294,7 @@ it('review 01/12 late: no system target (weather unknown) - Consigliati shows wh
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 0, rear: 0 }, ductsSource: 'memoria', pads: null })),
     engineerDucts: vi.fn(async () => ({ ok: false, reason: 'Condizioni della pista non ancora lette: condotti non calcolati.',
-      box: { grid: { cold: [26, 26, 26, 26], source: 'memory' }, gridKeep: { cold: [26, 26, 26, 26], source: 'memory' } } })),
+      box: { grid: { cold: [26, 26, 26, 26], source: 'simulation' }, gridKeep: { cold: [26, 26, 26, 26], source: 'simulation' } } })),
     engineerApplyGrid: vi.fn(async () => ({ ok: true })),
   }
   const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
@@ -417,7 +417,7 @@ it('Codex round 2: a slow advice is not cancelled by the next refresh; Imposta s
     const api = {
       engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
       engineerDucts: vi.fn(() => { calls++; return new Promise(resolve => setTimeout(() => resolve({ ok: true, advice,
-        box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [26, 26, 26, 26], source: 'memory' } } }), 6_000)) }),
+        box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [26, 26, 26, 26], source: 'simulation' } } }), 6_000)) }),
       engineerApplyGrid: vi.fn(async () => ({ ok: true })),
     }
     const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 40, stops: 0 }
@@ -456,7 +456,7 @@ it('live 01/12 + review: Imposta stays selectable (busy, never disabled) until B
   await flushPromises()
   expect(confirm().attributes('aria-busy')).toBe('true')
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
-  answer({ ok: false, box: { stop: { cold: [27.8, 28.2, 27.3, 27.6], source: 'memory+gara' } } })
+  answer({ ok: false, box: { stop: { cold: [27.8, 28.2, 27.3, 27.6], source: 'simulation' } } })
   await flushPromises()
   expect(confirm().attributes('aria-busy')).toBeUndefined()
   expect(w.text()).toContain('Pressioni 27,8 · 28,2 · 27,3 · 27,6')
@@ -469,7 +469,7 @@ it('live 01/12 + review: Imposta stays selectable (busy, never disabled) until B
 it('review: pressures held by the MFD minimum are said', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [21.4, 20.4, 20.4, 20.4], source: 'memory' } } })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [21.4, 20.4, 20.4, 20.4], source: 'simulation' } } })),
   }
   const stop = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: false,
     fuelMandatory: false, repairAvailable: false, pressures: null, fuelAddL: 27, repair: false, rientra: true, optionalTyreExtraS: null }
@@ -490,7 +490,7 @@ it('weather sweep 01/12: a mandatory stop with nothing to change says the driver
 it('end-of-day review 01/12: a tyre-only stop with unknown litres sends no fuel; a stop_only stop can be set (clears the MFD)', async () => {
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [28, 28, 28, 28], source: 'memory' } } })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [28, 28, 28, 28], source: 'simulation' } } })),
     engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
   }
   const wet = { id: 's1', status: 'ready', reason: 'compound', compound: 'WET', tyres: true, tyresRequired: true, tyresMandatory: false,
