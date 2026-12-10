@@ -341,3 +341,23 @@ it('PIP-789 (Codex/Opus 10/12): the formula answered with no stop pressures - th
   expect(api.engineerApplyStop).toHaveBeenCalledOnce()
   expect(api.engineerApplyStop.mock.calls[0]![0]).toMatchObject({ parts: { tyres: false } })
 })
+
+it('Codex 10/12 (P1): an early Applica is cancelled when an item becomes mandatory meanwhile - never fuel the driver left out', async () => {
+  let cold: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((r) => { cold = r })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const base = { status: 'ready', reason: 'mandatory', tyresRequired: false, tyresMandatory: false, fuelMandatory: false, tyres: true,
+    pressures: null, repair: false, rientra: false, optionalTyreExtraS: null, compound: 'DRY', fuelAddL: 5 }
+  const w = mount(Panel, { props: { engineer: { stop: { ...base, id: 's1' } } as never, api: api as never, popup: true } })
+  await flushPromises()
+  await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  await w.setProps({ engineer: { stop: { ...base, id: 's2', fuelMandatory: true } } as never })
+  await flushPromises()
+  cold({ ok: true, box: { stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  await flushPromises()
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()
+})
