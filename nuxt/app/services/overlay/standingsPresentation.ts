@@ -1,3 +1,4 @@
+import { useI18n } from '~/i18n'
 import { usesLegacyHudInput } from '~/services/sim/hudSourceAdapter'
 import { formatInfoStintDuration } from '~/utils/infoPresentation'
 import { EMPTY_STANDINGS_LAYOUT, normalizeStandingsLayout, type StandingsLayout } from './standingsLayout'
@@ -660,8 +661,10 @@ export function buildStandingsPresentation(
   const realtimeComplete = snapshot?.cars.length
     ? snapshot.cars.every(car => car.has_realtime === true && isFreshCar(car, clockMs, snapshot.freshness.ttl_ms))
     : false
-  const message = personal ? 'Solo dati personali · Classifica avversari non disponibile' : !snapshot || !hasLocal || !localClass || !rosterComplete || !realtimeComplete
-    ? 'Classifica in aggiornamento…'
+  // (owner 09/12: the HUD speaks the interface language)
+  const { t } = useI18n()
+  const message = personal ? t('hudLive.standingsPersonal') : !snapshot || !hasLocal || !localClass || !rosterComplete || !realtimeComplete
+    ? t('hudLive.standingsUpdating')
     : null
   if (message && rows.length >= options.standingsLayout.rowCapacity) {
     const removable = [...rows].reverse().find(row => row.local !== true)

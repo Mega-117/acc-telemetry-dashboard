@@ -132,4 +132,15 @@ export default {
       infoBasic: 'Stint, fuel, grip, delta and personal times available.',
     },
   },
+  hudLive: {
+    standingsUpdating: 'Standings updating…',
+    standingsPersonal: 'Personal data only · Opponents standings not available',
+    sectorsDelta: 'Sector deltas',
+    sector: 'Sector {n}',
+    sectorWaiting: '{base} waiting for data',
+    sectorPending: '{base} not started yet',
+    sectorRunning: '{base} in progress',
+    sectorBest: ', best {time} seconds',
+    sectorDone: '{base} {time} seconds, delta {delta}{best}',
+  },
 } satisfies PartialDictionary

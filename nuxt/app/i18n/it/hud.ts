@@ -131,4 +131,15 @@ export default {
       infoBasic: 'Stint, carburante, grip, delta e tempi personali disponibili.',
     },
   },
+  hudLive: {
+    standingsUpdating: 'Classifica in aggiornamento…',
+    standingsPersonal: 'Solo dati personali · Classifica avversari non disponibile',
+    sectorsDelta: 'Delta settori',
+    sector: 'Settore {n}',
+    sectorWaiting: '{base} in attesa dati',
+    sectorPending: '{base} non ancora iniziato',
+    sectorRunning: '{base} in corso',
+    sectorBest: ', best {time} secondi',
+    sectorDone: '{base} {time} secondi, delta {delta}{best}',
+  },
 } as const

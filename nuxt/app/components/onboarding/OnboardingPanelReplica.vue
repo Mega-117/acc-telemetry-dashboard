@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // PIP-571: a faithful, inert copy of the real "pannello rapido" (Ctrl+K, ACC layout in Pausa):
-// real RC logo, 2×5 buttons with the same icons and names, status row. It behaves like the real
+// real RC logo, the same 5 + 4 buttons (owner 09/12 grid) with the same icons and names, status row. It behaves like the real
 // one: the mouse hovers to select and clicks to confirm; the wheel practice drives the same
 // selection from the parent. Like the real panel, "Avvisi" (n/4) can open the view with the four
 // voice alerts. Nothing here talks to the game.
-import { ArrowLeft, Bell, CircleCheck, Flag, Fuel, Gauge, Headset, Info, Route, Target, Timer, Volume2 } from '@lucide/vue'
+import { ArrowLeft, Bell, CircleCheck, Flag, Fuel, Gauge, Headset, Info, Route, Target, Toolbox, Volume2, Wrench } from '@lucide/vue'
 import { computed } from 'vue'
 import { usePublicPath } from '~/composables/usePublicPath'
 import { PRACTICE_TILES, VOICE_ALERTS, VOICE_TILE } from '~/services/onboarding/commandPractice'
@@ -22,7 +22,7 @@ const emit = defineEmits<{ select: [index: number]; confirm: [index: number]; ba
 const { getPublicPath } = usePublicPath()
 
 // Same icons as the real buttons (PressureTestPanel, SetupFuelPanel, PitwallOverlayButton, training-overlay).
-const ICONS = [Gauge, CircleCheck, Fuel, Fuel, Headset, Target, Flag, Volume2, Timer, Bell]
+const ICONS = [Gauge, CircleCheck, Fuel, Fuel, Headset, Wrench, Toolbox, Volume2, Bell]
 const VOICE_ICONS = [Flag, Route, Gauge, Target]
 const tiles = PRACTICE_TILES.map((label, i) => ({ label, icon: ICONS[i]! }))
 const voiceOn = computed(() => props.voice.filter(Boolean).length)

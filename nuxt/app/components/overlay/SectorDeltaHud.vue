@@ -159,12 +159,13 @@ function deltaText(sector: SectorHudEntry): string {
 }
 
 function ariaLabel(sector: SectorHudEntry): string {
-  const base = `Settore ${sector.index}`
-  if (!hasSectorData.value) return `${base} in attesa dati`
-  if (sector.state === 'pending') return `${base} non ancora iniziato`
-  if (sector.state === 'running') return `${base} in corso`
-  const best = props.showBest && sector.bestMs !== null ? `, best ${formatTime(sector.bestMs)} secondi` : ''
-  return `${base} ${formatTime(sector.currentMs)} secondi, delta ${formatDelta(sector.deltaMs)}${best}`
+  // (owner 09/12: the HUD speaks the interface language, screen readers included)
+  const base = t('hudLive.sector', { n: sector.index })
+  if (!hasSectorData.value) return t('hudLive.sectorWaiting', { base })
+  if (sector.state === 'pending') return t('hudLive.sectorPending', { base })
+  if (sector.state === 'running') return t('hudLive.sectorRunning', { base })
+  const best = props.showBest && sector.bestMs !== null ? t('hudLive.sectorBest', { time: formatTime(sector.bestMs) }) : ''
+  return t('hudLive.sectorDone', { base, time: formatTime(sector.currentMs), delta: formatDelta(sector.deltaMs), best })
 }
 const { t } = useI18n()
 </script>
@@ -177,7 +178,7 @@ const { t } = useI18n()
       'sector-delta-hud--idle': !hasSectorData,
       'sector-delta-hud--compact': variant === 'compact',
     }"
-    aria-label="Delta settori"
+    :aria-label="t('hudLive.sectorsDelta')"
   >
     <p v-if="visibleSectors.length === 0" role="status">{{ t('overlays.sectors.unavailable') }}</p>
     <template v-if="variant === 'compact'">

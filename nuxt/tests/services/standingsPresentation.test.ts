@@ -1,3 +1,4 @@
+import { setLocale } from '~/i18n'
 import { describe, expect, it } from 'vitest'
 import type { StandingsPublicPathResolver } from '../../app/services/overlay/standingsManufacturer'
 import { readCommonLive, type CommonLive } from '../../app/services/telemetry/commonLive'
@@ -254,6 +255,11 @@ describe('standingsPresentation', () => {
       expect(model.message).toBe('Classifica in aggiornamento…')
       expect(model.rows.filter(row => row.local).map(row => row.carIndex)).toEqual([localCarIndex])
     })
+    // owner 09/12: in English the HUD says it in English
+    setLocale('en')
+    try {
+      expect(buildStandingsPresentation(state(cars, 101, 101), options, NOW_MS).message).toBe('Standings updating…')
+    } finally { setLocale('it') }
   })
 
   it('non inventa la classe da altri campi e non nasconde per replay/unavailable UDP', () => {

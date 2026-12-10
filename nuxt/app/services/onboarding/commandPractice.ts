@@ -4,9 +4,10 @@
 import type { WheelControlAction } from '~/services/controls/wheelBindingModel'
 import { useI18n } from '~/i18n'
 
+// Owner 09/12: the real Ctrl+K "Pausa" grid - second row Box, Strumenti (target lap, sectors, timer), Avvisi, Notifiche.
 export const PRACTICE_TILES = [
   'Stima pressioni', 'Correggi pressioni', 'A minuti', 'Sessione', 'Pitwall',
-  'Giro obiettivo', 'Settori obiettivo', 'Avvisi', 'Timer', 'Notifiche',
+  'Box', 'Strumenti', 'Avvisi', 'Notifiche',
 ] as const
 /** "Avvisi" opens the four voice alerts, as in the real ACC panel (QuickPanelVoiceControls). */
 export const VOICE_TILE = PRACTICE_TILES.indexOf('Avvisi')
