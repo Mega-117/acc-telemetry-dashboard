@@ -2,6 +2,7 @@
 // proposes at most one message; the most important one wins, the rest waits
 // (errors stay readable in Notifiche). Same priority on screen and in tests.
 import { useI18n, type TranslationKey } from '~/i18n'
+import { runtimeText } from '~/services/i18n/runtimeReasons'
 
 export type ControlKStatusTone = 'error' | 'progress' | 'ok' | 'hint'
 
@@ -37,7 +38,7 @@ export function readableReason(reason: string | null | undefined): string {
   const text = String(reason ?? '').trim()
   for (const [pattern, readable] of KNOWN_REASONS) if (pattern.test(text)) return t(readable)
   const plain = text.replace(/\[[a-z]+:[^\]]*\]\s*/gi, '').replace(/^[^:]{0,40}…:\s*/, '').trim()
-  return plain || t('quickPanel.status.failed')
+  return runtimeText(plain) || t('quickPanel.status.failed')
 }
 
 // ─── Notifications ──────────────────────────────────────────────────────────

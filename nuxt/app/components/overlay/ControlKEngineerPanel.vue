@@ -10,6 +10,7 @@ import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
 import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
+import { runtimeText } from '~/services/i18n/runtimeReasons'
 import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
 
@@ -47,7 +48,7 @@ async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: bool
   const rules = { refuelRequired: ruleValue('refuelRequired'), tyreChangeRequired: ruleValue('tyreChangeRequired'), [key]: value }
   answered.value = rules
   const r = await props.api?.engineerSetRules?.(rules)
-  outcome.value = r?.ok ? null : { text: r?.reason || t('box.rulesNotSaved'), tone: 'error' }
+  outcome.value = r?.ok ? null : { text: runtimeText(r?.reason) || t('box.rulesNotSaved'), tone: 'error' }
 }
 
 // Brake ducts simulated by the app for slicks (game brake and tyre physics); wets keep the logger's rule.
@@ -155,7 +156,7 @@ async function readDucts() {
   outcome.value = null
   try {
     const r = await props.api?.engineerReadDucts?.()
-    outcome.value = r?.ok ? null : { text: r?.reason || t('box.ductsNotReadFull'), tone: 'error' }
+    outcome.value = r?.ok ? null : { text: runtimeText(r?.reason) || t('box.ductsNotReadFull'), tone: 'error' }
     await loadKnown()
   } finally {
     busy.value = false
@@ -447,7 +448,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: stop.value.fuelAddL }
     const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null, seen })
     const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
-    outcome.value = { text: ok ? t('box.stopSetInMfd') : (r?.reason || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }
+    outcome.value = { text: ok ? t('box.stopSetInMfd') : (runtimeText(r?.reason) || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }
     if (r?.code === 'pressures-changed') void loadDucts(false)
     // Pop-up (user 01/12 evening): once the stop is set up, back to the screen that was open, after the outcome is read.
     if (ok && props.popup) setTimeout(() => emit('done'), DONE_AFTER_MS)
@@ -467,7 +468,7 @@ async function declineStop() {
   let r: { ok?: boolean, reason?: string } | undefined
   busy.value = true
   try { r = await props.api?.engineerDeclineStop?.({ proposalId: stop.value.id }) } catch { r = { ok: false } } finally { busy.value = false }
-  if (!r?.ok) { outcome.value = { text: r?.reason || t('box.declineNotSaved'), tone: 'error' }; return }
+  if (!r?.ok) { outcome.value = { text: runtimeText(r?.reason) || t('box.declineNotSaved'), tone: 'error' }; return }
   // On the Box screen the driver opened (user 01/12: Rifiuta there too) the screen stays, with the outcome said.
   if (props.popup) emit('done')
   else outcome.value = { text: t('box.declined'), tone: 'ok' }

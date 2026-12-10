@@ -5,6 +5,7 @@ import ControlKNumberField from '~/components/overlay/ControlKNumberField.vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import { fieldWheelCommand, singleField } from '~/utils/controlKNumberField'
 import { useI18n } from '~/i18n'
+import { runtimeText } from '~/services/i18n/runtimeReasons'
 const props = defineProps<{ api: any; separateView?: boolean; editorOnly?: boolean; showHeading?: boolean; statusTarget?: string; previewExpanded?: boolean; bodyTarget?: string
   /** PIP-556: unavailable commands stay pressable and explain why through `notice`. */
   reportUnavailable?: boolean
@@ -46,7 +47,7 @@ void pollSession()
 const statusMessage = computed(() => pending.value ? t('hudSetup.fuel.preparing')
   : error.value || state.value?.conflict || state.value?.unavailableReason
   || (plan.value && !plan.value.ok ? plan.value.reason : '')
-  || state.value?.result?.reason || (state.value?.available ? t('hudSetup.fuel.ready') : t('hudSetup.fuel.checking')))
+  || runtimeText(state.value?.result?.reason) || (state.value?.available ? t('hudSetup.fuel.ready') : t('hudSetup.fuel.checking')))
 // The minutes editor shows actionable problems, never successful sequence diagnostics.
 const minutesProblem = computed(() => {
   if (pending.value) return ''
@@ -114,7 +115,7 @@ async function beginApplication() {
 async function applyPlan(mode: 'auto' | 'minutes', expected: any) {
   const result = await props.api.trainingOverlayApplySetupFuel({ mode, minutes: Number(minutes.value), contextKey: expected.contextKey, totalLitres: expected.totalLitres })
   applicationSucceeded.value = result?.ok === true
-  error.value = result?.reason || t('hudSetup.fuel.noOutcome')
+  error.value = runtimeText(result?.reason) || t('hudSetup.fuel.noOutcome')
   emit('notice', applicationSucceeded.value ? (expected?.totalLitres ? t('hudSetup.fuel.setLitres', { litres: expected.totalLitres }) : t('hudSetup.fuel.set')) : t('hudSetup.fuel.failure', { reason: error.value }),
     applicationSucceeded.value ? 'ok' : 'error')
   // PIP-522: a success message leaves after 5 s; a failure stays until the next action.

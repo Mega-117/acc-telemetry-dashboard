@@ -1,4 +1,5 @@
 import { useI18n, type TranslationKey } from '~/i18n'
+import { runtimeText } from '~/services/i18n/runtimeReasons'
 // PIP-777: the logger's tyre engineer block (fast_state.tyre_engineer) for the Ctrl+K "Proposta" view.
 // The logger decides; this only checks the shape and formats. Anything malformed becomes null.
 
@@ -270,17 +271,17 @@ export function gridApplyOutcome(r: GridApplyResult | undefined, g: Pick<Enginee
   const setup = t('box.gridSetup', { parts: parts.join(', ') })
   if (r?.ok && r.fuel?.skipped) return { text: `${setup} ${t('box.fuelUntouched')}`, tone: 'ok' }
   // Fable 06/12 (decision 13): the outcome always shows the change, "Benzina 30 → 42 L" (pieno when capped).
-  if (r?.ok && r.fuel?.reason) return { text: `${setup} ${r.fuel.reason}${r.fuel.capped ? t('box.fuelCapped') : ''}`, tone: 'ok' }
+  if (r?.ok && r.fuel?.reason) return { text: `${setup} ${runtimeText(r.fuel.reason)}${r.fuel.capped ? t('box.fuelCapped') : ''}`, tone: 'ok' }
   if (r?.ok) return { text: `${setup} ${t('box.fuelSet')}`, tone: 'ok' }
   // (Fable 06/12: practice/qualifying with a refused choice says the real reason, below)
   if (r?.pressures?.ok && g.fuelStartL === null && !g.fuelNotRace) {
     // (Codex 09/12: a flag, not the words - the panel used to look for "a mano" in the text, lost in English)
     return { text: `${setup} ${t('box.fuelManual')}`, tone: 'ok', manual: true }
   }
-  if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} ${t('box.fuelError', { reason: r.fuel.reason ?? t('box.fuelNotSet') })}`, tone: 'error' }
+  if (r?.pressures?.ok && r?.fuel?.ok === false) return { text: `${setup} ${t('box.fuelError', { reason: r.fuel.reason ? runtimeText(r.fuel.reason) : t('box.fuelNotSet') })}`, tone: 'error' }
   // Opus/Astra 06/12 (decision 13): the fuel already written stays said when a later step fails
-  const fuelDone = r?.fuel?.ok === true && !r.fuel.skipped && r.fuel.reason ? ` ${r.fuel.reason}` : ''
-  return { text: `${r?.reason || r?.pressures?.reason || t('box.setupNotSet')}${fuelDone}`, tone: 'error' }
+  const fuelDone = r?.fuel?.ok === true && !r.fuel.skipped && r.fuel.reason ? ` ${runtimeText(r.fuel.reason)}` : ''
+  return { text: `${runtimeText(r?.reason || r?.pressures?.reason) || t('box.setupNotSet')}${fuelDone}`, tone: 'error' }
 }
 
 /** PIP-777: one axle of the brake-duct simulation (desktop-app/runtime/pressure_model/duct_advisor.py). */
