@@ -18,7 +18,7 @@ interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
     seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerFuelChoice?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
@@ -326,8 +326,8 @@ async function applyGrid() {
   outcome.value = null
   try {
     const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[],
-      ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice } = {
-      proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value }
+      ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean } = {
+      proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value, seenCompound: grid.value.compound, seenNotRace: grid.value.fuelNotRace === true }
     // Codex round 2: the target on screen goes with the click - Box writes no other ducts.
     if (!usingOwnDucts.value) request.ductsTarget = recommendedDucts.value ? { ...recommendedDucts.value } : null
     if (startFuelShown.value !== null && startFuelShown.value !== grid.value.fuelStartL) request.startFuelL = startFuelShown.value

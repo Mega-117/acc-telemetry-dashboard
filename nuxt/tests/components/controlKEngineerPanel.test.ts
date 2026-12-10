@@ -54,7 +54,7 @@ it('Codex 29/11: an older answer never overwrites the newer one; the apply sends
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
   // (no ducts known and no system target: the ducts stay - "I tuoi" - with the pressures shown)
-  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29], keepDucts: true })
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29], keepDucts: true, seenCompound: 'WET', seenNotRace: false })
 })
 
 it('refreshes the ducts on the car after the grid apply', async () => {
@@ -109,7 +109,7 @@ it('user 29/11: "Condotti: miei" shows and sends the pressures for the driver\'s
   expect(wrapper.text()).toContain('25,9')
   await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
   await flushPromises()
-  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'g1', cold: [25.9, 26.7, 25.3, 25.9], keepDucts: true })
+  expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'g1', cold: [25.9, 26.7, 25.3, 25.9], keepDucts: true, seenCompound: 'DRY', seenNotRace: false })
   localStorage.removeItem('acc.box.keepDucts')
 })
 it('user 29/11: required parts say "obbligatorio" and look different; no driver item in Box', async () => {
