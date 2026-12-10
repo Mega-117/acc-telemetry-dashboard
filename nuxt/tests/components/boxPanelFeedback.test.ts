@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import Panel from '~/components/overlay/ControlKEngineerPanel.vue'
 
-const ducts = vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } }))
+const ducts = vi.fn(async () => ({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } }))
 
 it('once Applica is pressed the stop cannot change - parts and Rifiuta are locked while Box writes', async () => {
   let release: (v: unknown) => void = () => {}
@@ -203,7 +203,7 @@ it('live 07/12: Applica pressed while it says "Calcolo…" writes the stop as so
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
   expect(apply().text()).toContain('Applico')
-  cold({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })
+  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).toHaveBeenCalledOnce()
   expect(api.engineerStopShown).not.toHaveBeenCalled()          // no "conferma se va bene" for a stop already confirmed
@@ -228,7 +228,7 @@ it('Astra 07/12: an early Applica keeps the pop-up open, survives new litres, an
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toContain('Applico')
   await w.setProps({ engineer: { stop: { ...base, id: 's3', compound: 'WET', fuelAddL: 4 } } as never })   // other tyres
   await flushPromises()
-  cold({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })
+  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
 })
@@ -268,7 +268,7 @@ it('live 07/12: Rifiuta after an early Applica cancels it - nothing is written w
   await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
   await w.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
   await flushPromises()
-  cold({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'memory' } } })
+  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
 })

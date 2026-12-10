@@ -118,8 +118,9 @@ onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) { void loa
 onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
 // The pressures Box will write for the choice on screen (main gridPressures: the same rule as the apply).
 // (no target from the system: the ducts stay either way, and the two choices have the same pressures)
+// PIP-789 (owner 10/12): only the formula's pressures - never the logger's remembered ones while it computes.
 const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold : boxGrid.value?.cold)
-  ?? (!recommendedDucts.value ? boxGrid.value?.cold : null) ?? grid.value?.pressures?.cold ?? null)
+  ?? (!recommendedDucts.value ? boxGrid.value?.cold : null) ?? null)
 // The numbers on screen moved since the panel showed them (weather, setup): said until the next click.
 const changed = ref(false)
 // (Box's own answers only: the first answer replacing the logger's figure is not a change the driver saw). Compared
@@ -130,8 +131,8 @@ watch(() => JSON.stringify([boxGrid.value?.cold ?? null, boxGridKeep.value?.cold
   if (lastShown !== null && now !== lastShown && !busy.value) changed.value = true
   lastShown = now
 })
-const gridHot = computed(() => boxGrid.value?.expectedHot ?? grid.value?.pressures?.expectedHot ?? null)
-const stopCold = computed(() => boxStop.value?.cold ?? stop.value?.pressures?.cold ?? null)
+const gridHot = computed(() => boxGrid.value?.expectedHot ?? null)
+const stopCold = computed(() => boxStop.value?.cold ?? null)
 
 // PIP-777 (user 27/11): the ducts and pads on the car, without opening the Setup: pads from the telemetry,
 // ducts remembered from every read of the app, or read now by the app (read-only) with one press.
