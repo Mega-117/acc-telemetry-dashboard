@@ -73,6 +73,16 @@ describe('formatting', () => {
     expect(psiText(29.3)).toBe('29,3')
     expect(psiText(null)).toBe('—')
   })
+  it('psi with the decimal point in English (owner live test 10/12: "25,5" in the English Box)', async () => {
+    const { setLocale } = await import('~/i18n')
+    setLocale('en')
+    try {
+      expect(psiText(25.5)).toBe('25.5')
+    } finally {
+      setLocale('it')
+    }
+    expect(psiText(25.5)).toBe('25,5')
+  })
   it('ducts', () => {
     expect(ductText(-2)).toBe('chiudi 2')
     expect(ductText(1)).toBe('apri 1')

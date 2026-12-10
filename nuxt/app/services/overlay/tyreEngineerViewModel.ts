@@ -228,9 +228,11 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
   }
 }
 
-/** 29.3 -> "29,3" (Italian decimal comma, one decimal as ACC shows it). */
+/** 29.3 -> "29,3" in Italian, "29.3" in English (owner live test 10/12), one decimal as ACC shows it. */
 export function psiText(v: number | null | undefined): string {
-  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1).replace('.', ',') : '—'
+  if (typeof v !== 'number' || !Number.isFinite(v)) return '—'
+  const text = v.toFixed(1)
+  return useI18n().locale.value === 'en' ? text : text.replace('.', ',')
 }
 
 /**
