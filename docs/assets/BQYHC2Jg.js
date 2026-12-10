@@ -1,0 +1,1 @@
+import{aA as o,dG as s,bY as t,c0 as r,ar as n,ao as c,Y as _}from"./CqDXPdz8.js";import"./DL8Xm35o.js";const p={class:"redirect-screen"},d=o({__name:"[...slug]",setup(i){const a=s();return t(()=>{a.replace("/panoramica")}),(u,e)=>(r(),n("div",p,[...e[0]||(e[0]=[c("p",null,"Reindirizzamento...",-1)])]))}}),f=_(d,[["__scopeId","data-v-5c5ada89"]]);export{f as default};

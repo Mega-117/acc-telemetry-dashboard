@@ -1,0 +1,1 @@
+import{aB as c,dp as l,aP as m,bJ as s}from"./CqDXPdz8.js";import"./DL8Xm35o.js";const f=c(async()=>{let e,a;const{isAuthenticated:o,userRole:r,isLoading:n}=l();let t=0;for(;n.value&&t<100;)[e,a]=m(()=>new Promise(u=>setTimeout(u,50))),await e,a(),t++;if(!o.value)return s("/");const i=r.value;if(i!=="coach"&&i!=="admin")return s("/panoramica")});export{f as default};
