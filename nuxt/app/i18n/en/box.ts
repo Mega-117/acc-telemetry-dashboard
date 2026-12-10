@@ -38,6 +38,7 @@ const box: PartialDictionary = {
     skipIt: "Not included",
     applying: "Applying…",
     calculating: "Calculating…",
+    stopNoPressures: "Pressures unavailable",
     apply: "Apply",
     decline: "Decline",
     done: "Done",

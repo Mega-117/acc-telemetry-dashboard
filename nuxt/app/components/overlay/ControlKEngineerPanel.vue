@@ -68,6 +68,8 @@ function chooseDucts(mine: boolean) {
 }
 const usingOwnDucts = computed(() => keepDucts.value ?? !(recommendedDucts.value && (!known.value.ducts || known.value.guessed)))
 const calculating = ref(false)
+// PIP-789 (Codex 10/12): the formula answered for this stop (with or without pressures) - "Calcolo…" ends either way.
+const stopAnswered = ref(false)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
 let generation = 0
@@ -88,6 +90,7 @@ async function loadDucts(fresh = true) {
     boxGrid.value = null
     boxStop.value = null
     boxGridKeep.value = null
+    stopAnswered.value = false
   }
   if ((!grid.value && !stop.value) || !props.api?.engineerDucts) {
     calculating.value = false                 // Codex 29/11: never left "calculating" when the proposal is gone
@@ -102,9 +105,10 @@ async function loadDucts(fresh = true) {
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
     boxStop.value = normalizeBoxPressures(r?.box?.stop)
+    stopAnswered.value = true
     ductNote.value = ductAdvice.value ? null : (r?.reason || t('box.ductsNotCalculated'))
   } catch {
-    if (mine === generation) ductNote.value = t('box.ductsNotCalculated')
+    if (mine === generation) { ductNote.value = t('box.ductsNotCalculated'); stopAnswered.value = true }
   } finally {
     if (mine === generation) { calculating.value = false; inFlight = false }
   }
@@ -388,6 +392,11 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
 const applyPending = ref(false)            // Applica pressed while "Calcolo…" (07/12, see applyStop)
+// PIP-789 (owner 10/12, Codex): only the formula writes tyres - with no formula pressures for this stop the button says
+// so instead of "Calcolo…" forever; the driver can still take fuel/repair only by leaving the tyres out.
+const stopUnavailable = computed(() => !busy.value && !nothingToDo.value && keep.value.tyres && stopAnswered.value
+  && !calculating.value && !boxStop.value?.cold)
+watch(stopUnavailable, (none) => { if (none) applyPending.value = false })
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
 // Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
@@ -431,6 +440,8 @@ watch(applyPending, (on, was) => { if (!on && was && !busy.value) emit('pending'
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
   if (!stop.value || busy.value) return
+  // (the wheel's OK too: nothing to queue when the formula has no pressures for the tyres asked)
+  if (stopUnavailable.value && (parts ? parts.tyres : true)) return
   if (!stopReady.value) {
     if (!nothingToDo.value && !applyPending.value) {
       pendingSeen = stopContent(stop.value)
@@ -649,11 +660,12 @@ async function declineStop() {
            selected button (main.js leaves the OK to the panel while Ctrl+K is open). -->
       <div class="box__answer" :inert="stopVeil ? true : undefined">
         <!-- (no dead button: a required refuel with unknown litres - Box cannot write the stop, gomme included: only Rifiuta) -->
-        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo" :aria-busy="applyPending ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
+        <button v-if="!fuelUnknownMandatory" type="button" class="box__primary" :disabled="busy || nothingToDo || stopUnavailable" :aria-busy="applyPending ? 'true' : undefined" data-overlay-wheel-action="engineer-stop-confirm"
                 @click="applyStop(null, { ...keep })">
           <!-- owner 05/12: while the pressures are calculated the button itself says so, big (the small line was missed) -->
           <!-- (07/12: pressed while calculating - it says it will write as soon as it can) -->
-          <template v-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />{{ applyPending ? t('box.applying') : t('box.calculating') }}</template>
+          <template v-if="stopUnavailable"><X :size="15" aria-hidden="true" />{{ t('box.stopNoPressures') }}</template>
+          <template v-else-if="!stopReady && !busy && !nothingToDo"><LoaderCircle :size="15" class="box__spin" aria-hidden="true" />{{ applyPending ? t('box.applying') : t('box.calculating') }}</template>
           <template v-else><Check :size="15" aria-hidden="true" />{{ popup ? t('box.apply') : t('box.set') }}</template>
         </button>
         <button type="button" class="box__secondary" :disabled="busy" data-overlay-wheel-action="engineer-stop-decline"

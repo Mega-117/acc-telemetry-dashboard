@@ -310,3 +310,31 @@ it('Rifiuta is locked while the refusal is recorded', async () => {
   await flushPromises()
   expect(api.engineerDeclineStop).toHaveBeenCalledOnce()
 })
+
+it('PIP-789 (Codex/Opus 10/12): the formula answered with no stop pressures - the button says so, an early press is dropped', async () => {
+  let answer: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((r) => { answer = r })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'WET', tyres: true, tyresRequired: false, tyresMandatory: false,
+    pressures: { cold: [22, 22, 22, 22], expectedHot: null }, fuelAddL: 5, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const apply = () => w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
+  await apply().trigger('click')                     // pressed while "Calcolo…"
+  await flushPromises()
+  answer({ ok: false, reason: 'x', box: { grid: null, stop: null } })
+  await flushPromises()
+  expect(apply().text()).toContain('Pressioni non disponibili')
+  expect(apply().attributes('disabled')).toBeDefined()
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()
+  // the tyres left out: the fuel-only stop goes in
+  await w.find('[data-overlay-wheel-action="engineer-part-tyres"]').trigger('click')
+  await flushPromises()
+  await apply().trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledOnce()
+  expect(api.engineerApplyStop.mock.calls[0]![0]).toMatchObject({ parts: { tyres: false } })
+})

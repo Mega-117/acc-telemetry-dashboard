@@ -37,6 +37,7 @@ export default {
     skipIt: "Non si fa",
     applying: "Applico…",
     calculating: "Calcolo…",
+    stopNoPressures: "Pressioni non disponibili",
     apply: "Applica",
     decline: "Rifiuta",
     done: "Fatto",
