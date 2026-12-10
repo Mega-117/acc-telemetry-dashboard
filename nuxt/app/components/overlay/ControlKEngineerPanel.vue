@@ -68,8 +68,7 @@ function chooseDucts(mine: boolean) {
 }
 const usingOwnDucts = computed(() => keepDucts.value ?? !(recommendedDucts.value && (!known.value.ducts || known.value.guessed)))
 const calculating = ref(false)
-// PIP-789 (Codex 10/12): the formula answered for this stop (with or without pressures) - "Calcolo…" ends either way.
-const stopAnswered = ref(false)
+const stopAnswered = ref(false)            // PIP-789: the formula answered (with or without pressures)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
 // values follow the weather: refreshed every REFRESH_MS without blanking what is on screen.
 let generation = 0
@@ -104,8 +103,7 @@ async function loadDucts(fresh = true) {
     ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
-    boxStop.value = normalizeBoxPressures(r?.box?.stop)
-    stopAnswered.value = true
+    boxStop.value = normalizeBoxPressures(r?.box?.stop); stopAnswered.value = true
     ductNote.value = ductAdvice.value ? null : (r?.reason || t('box.ductsNotCalculated'))
   } catch {
     if (mine === generation) { ductNote.value = t('box.ductsNotCalculated'); stopAnswered.value = true }
@@ -392,11 +390,8 @@ const nothingToDo = computed(() => !stop.value?.stopOnly && !(['tyres', 'fuel', 
 // on the tyres tile where OK would have turned the tyres off). Pressing it before they are there does nothing.
 const stopReady = computed(() => !busy.value && !nothingToDo.value && (!keep.value.tyres || !!boxStop.value?.cold))
 const applyPending = ref(false)            // Applica pressed while "Calcolo…" (07/12, see applyStop)
-// PIP-789 (owner 10/12, Codex): only the formula writes tyres - with no formula pressures for this stop the button says
-// so instead of "Calcolo…" forever; the driver can still take fuel/repair only by leaving the tyres out.
-const stopUnavailable = computed(() => !busy.value && !nothingToDo.value && keep.value.tyres && stopAnswered.value
-  && !calculating.value && !boxStop.value?.cold)
-watch(stopUnavailable, (none) => { if (none) applyPending.value = false })
+// PIP-789: no formula pressures for the tyres asked - the button says so (fuel/repair go with the tyres left out)
+const stopUnavailable = computed(() => !busy.value && !nothingToDo.value && keep.value.tyres && stopAnswered.value && !calculating.value && !boxStop.value?.cold)
 // The four pressures written, said when ACC's MFD minimum holds them (the target is then out of reach).
 const MFD_MIN_PSI = 20.4
 // Codex 02/12: a refuel the rules require with the consumption not measured yet - Box cannot set it, the driver can.
@@ -433,15 +428,13 @@ watch(stopReady, (ready) => {
   if (stop.value && stopContent(stop.value) === pendingSeen) void applyStop(null, { ...keep.value })
 })
 watch(() => stop.value?.id ?? null, (id) => { if (!id) applyPending.value = false })
-watch(nothingToDo, (none) => { if (none) applyPending.value = false })
+watch(() => nothingToDo.value || stopUnavailable.value, (none) => { if (none) applyPending.value = false })
 watch(() => stopContent(stop.value), (now) => { if (applyPending.value && now !== pendingSeen) applyPending.value = false })
 // (Opus 07/12: a press cancelled - not written - lets the pop-up expire again; a written one ends with 'done')
 watch(applyPending, (on, was) => { if (!on && was && !busy.value) emit('pending', false) })
 async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fuel: boolean, repair: boolean } | null = null) {
   if (parts) parts = { tyres: parts.tyres || locked.value.tyres, fuel: parts.fuel || locked.value.fuel, repair: parts.repair }
-  if (!stop.value || busy.value) return
-  // (the wheel's OK too: nothing to queue when the formula has no pressures for the tyres asked)
-  if (stopUnavailable.value && (parts ? parts.tyres : true)) return
+  if (!stop.value || busy.value || (stopUnavailable.value && (parts ? parts.tyres : true))) return
   if (!stopReady.value) {
     if (!nothingToDo.value && !applyPending.value) {
       pendingSeen = stopContent(stop.value)
