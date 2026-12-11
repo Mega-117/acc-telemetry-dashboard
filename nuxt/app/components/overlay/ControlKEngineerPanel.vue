@@ -175,7 +175,7 @@ const recommendedReady = computed(() => !!recommendedDucts.value)
 // Why Imposta cannot run now, said next to it (review 01/12 late: it was disabled with no reason).
 const blockedReason = computed(() => {
   if (busy.value || calculating.value) return null
-  if (!gridCold.value) return t('box.pressuresNotYet')
+  if (!gridCold.value) return ductNote.value || t('box.pressuresNotYet')
   return null
 })
 const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')

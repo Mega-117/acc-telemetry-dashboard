@@ -57,6 +57,28 @@ it('Codex 29/11: an older answer never overwrites the newer one; the apply sends
   expect(api.engineerApplyGrid).toHaveBeenCalledWith({ proposalId: 'wet', cold: [29, 29, 29, 29], keepDucts: true, seenCompound: 'WET', seenNotRace: false, seenStartL: null })
 })
 
+it('explains an unavailable automatic opening and still offers the fitted ducts', async () => {
+  const reason = 'Nessuna apertura consigliabile entro 810 °C.'
+  const axle = { duct: 3, reason: 'peak-target', brake_mean: 500, core: 60 }
+  const pressures = { cold: [26, 26, 26, 26], source: 'simulation' }
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 3 } })),
+    engineerDucts: vi.fn().mockResolvedValueOnce({ ok: true, advice: { front: axle, rear: axle }, box: { grid: pressures, gridKeep: pressures } })
+      .mockResolvedValue({ ok: false, reason, box: { grid: null, gridKeep: pressures } }),
+  }
+  const wrapper = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await flushPromises()
+  await wrapper.get('[data-overlay-wheel-action="engineer-ducts-box"]').trigger('click')
+  await wrapper.setProps({ engineer: { grid: { ...grid, id: 'g2' } } as never })
+  await flushPromises()
+  expect(wrapper.get('[data-overlay-wheel-action="engineer-ducts-box"]').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('[data-overlay-wheel-action="engineer-grid-apply"]').attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain(reason)
+  await wrapper.get('[data-overlay-wheel-action="engineer-ducts-mine"]').trigger('click')
+  expect(wrapper.text()).toContain('26,0')
+  wrapper.unmount()
+})
+
 it('refreshes the ducts on the car after the grid apply', async () => {
   let onCar = { front: 4, rear: 4 }
   const api = {
