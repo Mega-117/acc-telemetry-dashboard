@@ -75,9 +75,11 @@
 
 /* A choice: the chosen one has a white border and a red bar; the others a thin grey border. */
 /* the ducts row continues the list above (the block's gap would split it off) */
-.box__ducts { margin-top: calc(-1 * var(--s3)); }
+.box__ducts { margin-top: calc(-1 * var(--s3)); grid-template-columns: max-content minmax(0, 1fr); }
 /* The ducts switch: two halves of one control (no gap), the chosen half lit with the red bar under it. */
-.box__switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff30; }
+/* Owner 11/12: "Recommended · 3/3" (137 px) did not fit half of the switch (~122 px): each option takes its text's width
+   and the rest is shared; the short "Ducts" label gives the switch the row's spare width. */
+.box__switch { display: grid; grid-template-columns: auto auto; border: 1px solid #ffffff30; }
 .box__switch .box__option { min-height: 30px; border: 0; white-space: nowrap; }
 .box__switch .box__option + .box__option { border-left: 1px solid #ffffff30; }
 .box__switch .box__option.on { border: 0; }
