@@ -104,7 +104,8 @@ async function loadDucts(fresh = true) {
     boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
     boxStop.value = normalizeBoxPressures(r?.box?.stop); stopAnswered.value = true
-    ductNote.value = ductAdvice.value ? null : (r?.reason || t('box.ductsNotCalculated'))
+    const thermalNote = r?.advice && typeof r.advice === 'object' && 'thermal_note' in r.advice ? r.advice.thermal_note : null
+    ductNote.value = ductAdvice.value ? (typeof thermalNote === 'string' ? thermalNote : null) : (r?.reason || t('box.ductsNotCalculated'))
   } catch {
     if (mine === generation) { ductNote.value = t('box.ductsNotCalculated'); stopAnswered.value = true }
   } finally {
@@ -308,7 +309,7 @@ const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note',
   // the first note only: one line, never cut in the middle of what to do (Fable 06/12)
   const notes = [
     fuelNote.value,
-    ductChoice.value && !recommendedDucts.value && ductNote.value ? `${t('box.ductsBox')}: ${ductNote.value}` : null,
+    ductChoice.value && ductNote.value ? `${t('box.ductsBox')}: ${ductNote.value}` : null,
     props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? t('box.weatherSource', { source: props.engineer.weatherSource }) : null,
   ].filter(Boolean)
   if (notes.length) return { text: notes[0]!, tone: 'note' }
