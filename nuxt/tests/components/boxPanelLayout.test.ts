@@ -28,7 +28,7 @@ it('every qualifying state has the same elements in the same order, the message 
   const ids = ['quali-ready', 'quali-full', 'quali-not-ready', 'calculating', 'applying', 'done-ok', 'done-error']
   const first = await skeleton(ids[0]!)
   expect(first.hasMessage).toBe(true)
-  expect(first.rows).toEqual(['Gomme', 'Benzina', 'Condotti'])
+  expect(first.rows).toEqual(['Gomme', 'Benzina'])
   for (const id of ids.slice(1)) {
     const s = await skeleton(id)
     expect({ id, shape: s.shape, rows: s.rows }).toEqual({ id, shape: first.shape, rows: first.rows })

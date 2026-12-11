@@ -57,6 +57,8 @@ export default {
     stopNotSet: "Sosta non impostata.",
     declineNotSaved: "Rifiuto non registrato: riprova.",
     declined: "Sosta rifiutata: Sara non ne parla più.",
+    readingGame: "Box sta leggendo il gioco…",
+    busyReadingSetup: "Box sta leggendo il setup…",
     waitingGrip: "In attesa del grip della pista dal gioco.",
     noStopNeeded: "Nessuna sosta necessaria per ora: mescola giusta e benzina sufficiente.",
     noProposal: "Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.",

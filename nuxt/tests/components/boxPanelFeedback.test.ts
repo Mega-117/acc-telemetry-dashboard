@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import Panel from '~/components/overlay/ControlKEngineerPanel.vue'
 
-const ducts = vi.fn(async () => ({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } }))
+const ducts = vi.fn(async () => ({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } }))
 
 it('once Applica is pressed the stop cannot change - parts and Rifiuta are locked while Box writes', async () => {
   let release: (v: unknown) => void = () => {}
@@ -120,7 +120,7 @@ it('an error stays in the veil with Torna indietro, nothing under it can be reac
   await flushPromises()
   await vi.advanceTimersByTimeAsync(5000)
   expect(w.find('.box__veil--error').exists()).toBe(true)
-  for (const sel of ['.box__facts', '.box__soste', '.box__ducts', '.box__message']) expect(w.find(sel).attributes('inert'), sel).toBeDefined()
+  for (const sel of ['.box__facts', '.box__soste', '.box__message']) expect(w.find(sel).attributes('inert'), sel).toBeDefined()
   expect(imposta().attributes('inert')).toBeDefined()
   await w.find('[data-overlay-wheel-action="engineer-outcome-back"]').trigger('click')
   expect(w.find('.box__veil').exists()).toBe(false)
@@ -203,7 +203,7 @@ it('live 07/12: Applica pressed while it says "Calcolo…" writes the stop as so
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
   expect(apply().text()).toContain('Applico')
-  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  cold({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).toHaveBeenCalledOnce()
   expect(api.engineerStopShown).not.toHaveBeenCalled()          // no "conferma se va bene" for a stop already confirmed
@@ -228,7 +228,7 @@ it('Astra 07/12: an early Applica keeps the pop-up open, survives new litres, an
   expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toContain('Applico')
   await w.setProps({ engineer: { stop: { ...base, id: 's3', compound: 'WET', fuelAddL: 4 } } as never })   // other tyres
   await flushPromises()
-  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  cold({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
 })
@@ -268,7 +268,7 @@ it('live 07/12: Rifiuta after an early Applica cancels it - nothing is written w
   await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
   await w.find('[data-overlay-wheel-action="engineer-stop-decline"]').trigger('click')
   await flushPromises()
-  cold({ ok: false, box: { grid: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  cold({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
 })
@@ -325,7 +325,7 @@ it('PIP-789 (Codex/Opus 10/12): the formula answered with no stop pressures - th
   const apply = () => w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
   await apply().trigger('click')                     // pressed while "Calcolo…"
   await flushPromises()
-  answer({ ok: false, reason: 'x', box: { grid: null, stop: null } })
+  answer({ ok: false, reason: 'x', box: { gridKeep: null, stop: null } })
   await flushPromises()
   expect(apply().text()).toContain('Pressioni non disponibili')
   expect(apply().attributes('disabled')).toBeUndefined()          // stays selected for the wheel (Codex r2)

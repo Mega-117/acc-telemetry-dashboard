@@ -8,9 +8,14 @@ const grid = { id: 'g1', compound: 'WET', grip: 5, pressures: { cold: [27.9, 28.
   ducts: { front: 0, rear: 0 }, fuel: { start_l: null, laps_left: null }, stops: [], stopsKnown: false }
 
 it('in a running race with no stop needed it says so, not "start ACC"', async () => {
+  vi.useFakeTimers()
   const wrapper = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
   expect(wrapper.text()).toContain('Nessuna sosta necessaria per ora')
   const before = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: false } as never, api: {} } })
+  // owner 11/12: the first 3 s after opening are loading (the Suite may not have the live data yet)
+  expect(before.find('.box__quiet .box__spin').exists()).toBe(true)
+  await vi.advanceTimersByTimeAsync(3_000)
+  vi.useRealTimers()
   expect(before.text()).toContain('serve ACC in pista')
   expect(before.find('.box__spin').exists()).toBe(false)
   await before.setProps({ engineer: { grid: null, stop: null, raceStarted: false, gridWaiting: true } as never })
@@ -726,4 +731,250 @@ it('owner 08/12: in "Sosta impostata" a row is green only for what the written s
   expect(tyresOnly[0]).toMatch(/Bagnato\|true$/)
   expect(tyresOnly[1]).toMatch(/No\|false$/)
   expect(tyresOnly[2]).toMatch(/\|false$/)
+})
+
+// Owner 11/12 (live, Monza grid): "Nessuna proposta: serve ACC in pista" for 1.4 s with ACC already on the grid, and
+// "Condotti non letti." before the setup answer - a waiting text without a spinner must never show.
+it('owner 11/12: ACC in a session and no proposal yet - a spinner and "leggendo il gioco", not "start ACC"', async () => {
+  const live = mount(Panel, { props: { engineer: null, api: {}, gameLive: true } })
+  expect(live.find('.box__quiet .box__spin').exists()).toBe(true)
+  expect(live.text()).toContain('Box sta leggendo il gioco')
+  expect(live.text()).not.toContain('serve ACC in pista')
+  live.unmount()
+  const race = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true, stopWaiting: 'grip-unknown' } as never, api: {} } })
+  expect(race.find('.box__quiet .box__spin').exists()).toBe(true)
+  expect(race.text()).not.toContain('Nessuna sosta necessaria')
+  race.unmount()
+})
+
+it('owner 11/12: pressures back before the setup answer - spinner, no "Condotti non letti."', async () => {
+  let known: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(() => new Promise((resolve) => { known = resolve })),
+    engineerDucts: vi.fn(async () => ({ ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+  }
+  const wrapper = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.find('.box__veil .box__spin').exists()).toBe(true)
+  expect(wrapper.text()).toContain('Box sta leggendo il setup')
+  expect(wrapper.text()).not.toContain('Condotti non letti')
+  known({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })
+  await flushPromises()
+  await new Promise(r => setTimeout(r, 300))
+  expect(wrapper.find('.box__veil--busy').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('owner 11/12: "conditions not read yet" on entering a session - spinner and a retry every second, the reason only after 15 s', async () => {
+  vi.useFakeTimers()
+  let calls = 0
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(async () => (++calls < 3
+      ? { ok: false, reason: 'Condizioni della pista non ancora lette: condotti non calcolati.' }
+      : { ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+  }
+  const wrapper = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await flushPromises()
+  expect(wrapper.find('.box__veil .box__spin').exists()).toBe(true)
+  expect(wrapper.text()).not.toContain('non ancora lette')
+  await vi.advanceTimersByTimeAsync(1000); await flushPromises()
+  expect(wrapper.text()).not.toContain('non ancora lette')
+  await vi.advanceTimersByTimeAsync(1000); await flushPromises()
+  expect(calls).toBe(3)
+  expect(wrapper.text()).toContain('25,4')
+  wrapper.unmount()
+  // never answered: after 15 s the reason is shown, without a spinner
+  const never = { ...api, engineerDucts: vi.fn(async () => ({ ok: false, reason: 'Condizioni della pista non ancora lette: condotti non calcolati.' })) }
+  const late = mount(Panel, { props: { engineer: { grid } as never, api: never as never } })
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(16_000); await flushPromises()
+  expect(late.text()).toContain('non ancora lette')
+  expect(late.find('.box__veil--busy').exists()).toBe(false)
+  late.unmount()
+  vi.useRealTimers()
+})
+
+// Codex review 11/12 of the spinner change: four ways it could still lie or keep working.
+it('Codex 11/12: new proposal ids while waiting keep the same 15 s - the reason still shows', async () => {
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, reason: 'Condizioni della pista non ancora lette: condotti non calcolati.' })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: { ...grid, id: 'a' } } as never, api: api as never } })
+  for (let i = 0; i < 4; i += 1) {
+    await vi.advanceTimersByTimeAsync(4_500)
+    await w.setProps({ engineer: { grid: { ...grid, id: `id${i}` } } as never })
+  }
+  await vi.advanceTimersByTimeAsync(1_500); await flushPromises()
+  expect(w.text()).toContain('non ancora lette')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex 11/12: an answer arriving after the panel closed asks nothing more', async () => {
+  vi.useFakeTimers()
+  let answer: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((resolve) => { answer = resolve })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await flushPromises()
+  w.unmount()
+  answer({ ok: false, reason: 'x' })
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(api.engineerDucts).toHaveBeenCalledTimes(1)
+  vi.useRealTimers()
+})
+
+it('Codex 11/12: the setup read of the empty screen does not count for the grid that arrives after', async () => {
+  let second: (v: unknown) => void = () => {}
+  let calls = 0
+  const api = {
+    engineerSetupKnown: vi.fn(() => (++calls === 1 ? Promise.resolve({ ok: true, ducts: null, pads: null }) : new Promise((r) => { second = r }))),
+    engineerDucts: vi.fn(async () => ({ ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: null, stop: null } as never, api: api as never } })
+  await flushPromises()
+  await w.setProps({ engineer: { grid } as never })
+  await flushPromises()
+  expect(w.text()).not.toContain('Condotti non letti')
+  expect(w.find('.box__veil .box__spin').exists()).toBe(true)
+  second({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })
+  await flushPromises()
+  w.unmount()
+})
+
+it('Codex 11/12: on track in practice Box has answered "nothing" - after the first 3 s no spinner', async () => {
+  vi.useFakeTimers()
+  const w = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: false } as never, api: {}, gameLive: true } })
+  expect(w.find('.box__quiet .box__spin').exists()).toBe(true)
+  await vi.advanceTimersByTimeAsync(3_000)
+  expect(w.find('.box__quiet .box__spin').exists()).toBe(false)
+  expect(w.text()).toContain('serve ACC in pista')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 2: ids changing faster than the formula answers - the reason still shows at 15 s', async () => {
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    // every answer takes 3 s: a new id each second supersedes it before it lands
+    engineerDucts: vi.fn(() => new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'Acqua in pista non letta.' }), 3_000))),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: { ...grid, id: 'a' } } as never, api: api as never } })
+  for (let i = 0; i < 16; i += 1) {
+    await vi.advanceTimersByTimeAsync(1_000)
+    await w.setProps({ engineer: { grid: { ...grid, id: `n${i}` } } as never })
+  }
+  await flushPromises()
+  expect(w.text()).toContain('Acqua in pista non letta')
+  expect(w.find('.box__veil--busy').exists()).toBe(false)
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 2: a tracker that never answers - "leggendo il gioco" stops after 15 s', async () => {
+  vi.useFakeTimers()
+  const w = mount(Panel, { props: { engineer: null, api: {}, gameLive: true } })
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(w.find('.box__quiet .box__spin').exists()).toBe(true)
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(w.find('.box__quiet .box__spin').exists()).toBe(false)
+  expect(w.text()).toContain('serve ACC in pista')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 3: setup reads slower than the 5 s refresh still lift the veil once pressures are there', async () => {
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(() => new Promise((resolve) => setTimeout(() => resolve({ ok: true, ducts: { front: 3, rear: 2 }, pads: null }), 6_000))),
+    engineerDucts: vi.fn(async () => ({ ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await vi.advanceTimersByTimeAsync(13_000); await flushPromises()
+  expect(w.find('.box__veil--busy').exists()).toBe(false)
+  expect(w.text()).toContain('25,4')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 3: after the deadline a reply of the old proposal never shows under the new one', async () => {
+  vi.useFakeTimers()
+  const replies: Array<(v: unknown) => void> = []
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((resolve) => { replies.push(resolve) })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: { ...grid, id: 'a' } } as never, api: api as never } })
+  await vi.advanceTimersByTimeAsync(16_000)                          // deadline: the reason shows
+  await vi.advanceTimersByTimeAsync(5_000)                           // a background read for A starts
+  const forA = replies.length - 1
+  await w.setProps({ engineer: { grid: { ...grid, id: 'b' } } as never })
+  await flushPromises()
+  replies[forA]!({ ok: true, box: { gridKeep: { cold: [20.1, 20.1, 20.1, 20.1], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
+  await flushPromises()
+  expect(w.text()).not.toContain('20,1')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 4: a new id while a background refresh runs - the old reply never shows under it', async () => {
+  vi.useFakeTimers()
+  const replies: Array<(v: unknown) => void> = []
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((resolve) => { replies.push(resolve) })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: { ...grid, id: 'a' } } as never, api: api as never } })
+  await flushPromises()
+  replies[0]!({ ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
+  await flushPromises()
+  await vi.advanceTimersByTimeAsync(5_000)                           // background refresh for A in flight
+  const forA = replies.length - 1
+  await w.setProps({ engineer: { grid: { ...grid, id: 'b' } } as never })
+  await flushPromises()
+  replies[forA]!({ ok: true, box: { gridKeep: { cold: [20.1, 20.1, 20.1, 20.1], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
+  await flushPromises()
+  expect(w.text()).not.toContain('20,1')
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 4: ids faster than the setup reads - the "reading setup" veil lifts after 15 s', async () => {
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(() => new Promise((resolve) => setTimeout(() => resolve({ ok: true, ducts: { front: 3, rear: 2 }, pads: null }), 3_000))),
+    engineerDucts: vi.fn(async () => ({ ok: true, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: { ...grid, id: 'a' } } as never, api: api as never } })
+  // the ids keep changing every second for the whole check: no read ever belongs to the current id
+  for (let i = 0; i < 10; i += 1) { await vi.advanceTimersByTimeAsync(1_000); await w.setProps({ engineer: { grid: { ...grid, id: `k${i}` } } as never }) }
+  expect(w.find('.box__veil--busy').exists()).toBe(true)
+  for (let i = 10; i < 17; i += 1) { await vi.advanceTimersByTimeAsync(1_000); await w.setProps({ engineer: { grid: { ...grid, id: `k${i}` } } as never }) }
+  await flushPromises()
+  expect(w.find('.box__veil--busy').exists()).toBe(false)
+  w.unmount()
+  vi.useRealTimers()
+})
+
+it('Codex round 5: opened with no proposal, a stop arriving later still gets its own spinner and limit', async () => {
+  vi.useFakeTimers()
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, reason: 'Acqua in pista non letta.' })),
+  }
+  const w = mount(Panel, { props: { engineer: { grid: null, stop: null } as never, api: api as never } })
+  await vi.advanceTimersByTimeAsync(20_000)
+  await w.setProps({ engineer: { grid } as never })
+  await flushPromises()
+  expect(w.find('.box__veil .box__spin').exists()).toBe(true)          // a fresh wait, not the expired one
+  await vi.advanceTimersByTimeAsync(16_000); await flushPromises()
+  expect(w.text()).toContain('Acqua in pista non letta')
+  w.unmount()
+  vi.useRealTimers()
 })

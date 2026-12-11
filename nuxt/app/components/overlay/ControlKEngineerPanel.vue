@@ -11,8 +11,9 @@ import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTime
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
 import { runtimeText } from '~/services/i18n/runtimeReasons'
-import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
+import { engineerEmptyText, engineerEmptyWaiting, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
+import { useBoxLoadingGame } from '~/composables/useBoxLoadingGame'
 
 interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
@@ -29,7 +30,8 @@ interface EngineerApi {
 }
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
-const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean }>()
+// gameLive (owner 11/12): ACC is in a session - an empty screen is still loading, not "start ACC".
+const props = defineProps<{ engineer: TyreEngineerViewModel | null | undefined, api: EngineerApi | null | undefined, popup?: boolean, gameLive?: boolean }>()
 const emit = defineEmits<{ (e: 'cancel'): void, (e: 'done'): void, (e: 'pending', on: boolean): void }>()
 const { t } = useI18n()
 
@@ -38,6 +40,7 @@ const busy = ref(false)
 const working = ref<string | null>(null)
 const outcome = ref<{ text: string, tone: 'ok' | 'error', manual?: true } | null>(null)
 const grid = computed(() => props.engineer?.grid ?? null)
+const loadingGame = useBoxLoadingGame(() => props)       // owner 11/12: spinner while the first live data arrive
 const stop = computed(() => props.engineer?.stop ?? null)
 const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
 
@@ -66,44 +69,71 @@ let generation = 0
 // panel had shown 30 s old numbers. Every 5 s now (the main process caches by conditions: cheap when unchanged),
 // and a change is said on the panel before the click (`changed`).
 const REFRESH_MS = 5_000
-let inFlight = false
-async function loadDucts(fresh = true) {
+// Owner 11/12 (live): entering a session, "track conditions not read yet" showed as a plain sentence for seconds. With no
+// pressures yet the spinner stays and Box asks every second; the reason only at INPUTS_WAIT_MS - a timer of its own with
+// the last reason heard (Codex round 2: new ids faster than the replies discarded every one before the check).
+const INPUTS_WAIT_MS = 15_000, INPUTS_RETRY_MS = 1_000
+let waitingSince: number | null = null, lastReason: string | null = null, inFlight = false
+let retryTimer: ReturnType<typeof setTimeout> | null = null, deadlineTimer: typeof retryTimer = null, knownTimer: typeof retryTimer = null
+function inputsDeadline() {
+  deadlineTimer = null; if (boxGridKeep.value || boxStop.value || !calculating.value) return
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
+  generation++; inFlight = false; calculating.value = false; stopAnswered.value = true; ductNote.value = lastReason || t('box.pressuresNotYet')
+}
+async function loadDucts(freshAsked = true, newId = false) {
+  // (past the 15 s with no pressures: new ids keep the reason and ask in the background, no spinner until numbers come)
+  const fresh = freshAsked && !(waitingSince !== null && Date.now() - waitingSince >= INPUTS_WAIT_MS)
   // Codex round 2: a refresh waits for the one still running (each 5 s call used to cancel the previous slow one,
   // so none ever landed and "Calcolo…" stayed); a new proposal (fresh) still takes over.
-  if (!fresh && inFlight) return
+  if (!freshAsked && !newId && inFlight) return     // (Codex rounds 3-4: a new id always supersedes the old one's reply)
   inFlight = true
   const mine = ++generation
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
   if (fresh) {
     ductNote.value = null
     boxStop.value = null
     boxGridKeep.value = null
     stopAnswered.value = false
+    // (Codex 11/12: a new id while waiting keeps the same 15 s)
+    if (waitingSince === null) { waitingSince = Date.now(); lastReason = null; deadlineTimer = setTimeout(inputsDeadline, INPUTS_WAIT_MS) }
   }
   if ((!grid.value && !stop.value) || !props.api?.engineerDucts) {
     calculating.value = false                 // Codex 29/11: never left "calculating" when the proposal is gone
-    inFlight = false
+    // (Codex round 5: no proposal, no waiting - the next one gets its own 15 s)
+    inFlight = false; waitingSince = null; if (deadlineTimer) { clearTimeout(deadlineTimer); deadlineTimer = null }
     return
   }
   if (fresh) calculating.value = true
+  let retry = false
   try {
     const r = await props.api.engineerDucts()
+    if (typeof r?.reason === 'string' && r.reason) lastReason = r.reason
     if (mine !== generation) return
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
-    boxStop.value = normalizeBoxPressures(r?.box?.stop); stopAnswered.value = true
-    ductNote.value = !boxGridKeep.value && !boxStop.value ? (r?.reason || t('box.pressuresNotYet')) : null
+    boxStop.value = normalizeBoxPressures(r?.box?.stop)
+    const none = !boxGridKeep.value && !boxStop.value
+    // (the grid only: a stop asked while driving says at once that it has no pressures)
+    retry = none && !!grid.value && !stop.value && waitingSince !== null && Date.now() - waitingSince < INPUTS_WAIT_MS
+    if (!none) { waitingSince = null; if (deadlineTimer) { clearTimeout(deadlineTimer); deadlineTimer = null } }
+    if (!retry) stopAnswered.value = true
+    ductNote.value = none ? (r?.reason || t('box.pressuresNotYet')) : null
   } catch {
     if (mine === generation) { ductNote.value = t('box.ductsNotCalculated'); stopAnswered.value = true }
   } finally {
-    if (mine === generation) { calculating.value = false; inFlight = false }
+    if (mine === generation) {
+      inFlight = false; calculating.value = retry
+      if (retry) retryTimer = setTimeout(() => { retryTimer = null; void loadDucts(false) }, INPUTS_RETRY_MS)
+    }
   }
 }
 // User 01/12: a new proposal id (fuel, weather) refreshes the numbers in place - the "Calcolo…" spinner and the blank
 // values only the first time, when there is nothing to show yet.
-watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(!boxGridKeep.value && !boxStop.value), { immediate: true })
+watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(!boxGridKeep.value && !boxStop.value, true), { immediate: true })
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 // User 01/12 evening: a setup loaded with the panel open - "Ora sull'auto" follows it too (loadKnown).
 onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) { void loadDucts(false); void loadKnown() } }, REFRESH_MS) })
-onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
+// (Codex 11/12: an answer arriving after the panel closed must not schedule more requests)
+onBeforeUnmount(() => { generation++; [retryTimer, deadlineTimer, knownTimer].forEach(x => x && clearTimeout(x)); if (refreshTimer) clearInterval(refreshTimer) })
 // The pressures Box will write for the choice on screen (main gridPressures: the same rule as the apply).
 // (no target from the system: the ducts stay either way, and the two choices have the same pressures)
 // PIP-789 (owner 10/12): only the formula's pressures - never the logger's remembered ones while it computes.
@@ -125,18 +155,24 @@ const stopCold = computed(() => boxStop.value?.cold ?? null)
 // ducts remembered from every read of the app, or read now by the app (read-only) with one press.
 const known = ref<{ ducts: { front: number, rear: number } | null, guessed: boolean, pads: { front: number, rear: number } | null }>({ ducts: null, guessed: false, pads: null })
 const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null)
+// Owner 11/12: until the app has said what is on the car, no "Condotti non letti." - a spinner instead.
+const knownAnswered = ref(false); let knownTicket = 0, appliedTicket = 0, knownEpoch = 0, knownExpired = false
 async function loadKnown() {
+  const ticket = ++knownTicket, epoch = knownEpoch
   try {
     const r = await props.api?.engineerSetupKnown?.()
+    if (ticket < appliedTicket) return; appliedTicket = ticket   // (Codex rounds 2-3: older replies never overwrite)
     const d = r?.ducts, p = r?.pads
     known.value = {
       ducts: int(d?.front) !== null && int(d?.rear) !== null ? { front: d!.front!, rear: d!.rear! } : null,
       guessed: r?.ductsSource === 'stimati',
       pads: int(p?.front) !== null && int(p?.rear) !== null ? { front: p!.front!, rear: p!.rear! } : null,
     }
-  } catch { /* shown as unknown */ }
+  } catch { /* shown as unknown */ } finally { if (epoch === knownEpoch && ticket >= appliedTicket) { knownAnswered.value = true; knownExpired = false; if (knownTimer) clearTimeout(knownTimer); knownTimer = null } }
 }
-watch(() => grid.value?.id ?? stop.value?.id, loadKnown, { immediate: true })
+// (Codex 11/12: its own setup read; round 4: never more than INPUTS_WAIT_MS, even with ids faster than the reads)
+watch(() => grid.value?.id ?? stop.value?.id, () => { knownEpoch++; knownAnswered.value = knownExpired
+  if (!knownTimer && !knownExpired) knownTimer = setTimeout(() => { knownTimer = null; knownExpired = knownAnswered.value = true }, INPUTS_WAIT_MS); void loadKnown() }, { immediate: true })
 async function readDucts() {
   if (busy.value) return
   busy.value = true
@@ -222,7 +258,8 @@ const startFuelShown = computed(() => {
 
 const fuelChoice = ref<BoxFuelChoice | null>(null)
 const fuelNote = ref<string | null>(null)
-const busyText = computed(() => working.value || (calculating.value ? t('box.busyCalculating') : null))
+const busyText = computed(() => working.value || (calculating.value ? t('box.busyCalculating') : null)
+  || (grid.value && !knownAnswered.value ? t('box.busyReadingSetup') : null))
 // PIP-786 (owner 06/12, Fable): the answer of Imposta/Applica in the same veil - "Impostato" goes away by itself after
 // 1.5 s, an error stays with "Torna indietro"; the rows under it never move
 const veilOutcome = ref<{ text: string, tone: string, manual?: true } | null>(null)
@@ -289,7 +326,7 @@ const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note',
     props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? t('box.weatherSource', { source: props.engineer.weatherSource }) : null,
   ].filter(Boolean)
   if (notes.length) return { text: notes[0]!, tone: 'note' }
-  if (!known.value.ducts || known.value.guessed) {
+  if (knownAnswered.value && (!known.value.ducts || known.value.guessed)) {
     return { text: known.value.ducts ? t('box.ductsGuessed') : t('box.ductsNotReadFull'), tone: 'note', read: true }
   }
   // (owner 06/12: as little text as possible - nothing to say, nothing written)
@@ -467,8 +504,8 @@ async function declineStop() {
 
 
     <p v-if="!grid && !stop" class="box__quiet" role="status">
-      <LoaderCircle v-if="engineer?.gridWaiting && !engineer.raceStarted" :size="20" class="box__spin" aria-hidden="true" />
-      {{ engineerEmptyText(engineer) }}
+      <LoaderCircle v-if="engineerEmptyWaiting(engineer, loadingGame)" :size="20" class="box__spin" aria-hidden="true" />
+      {{ engineerEmptyText(engineer, loadingGame) }}
     </p>
 
     <div v-if="grid && !popup" class="box__block">
@@ -557,7 +594,7 @@ async function declineStop() {
         <button v-if="message?.read" type="button" class="box__link" :disabled="busy" data-overlay-wheel-action="engineer-read-ducts"
                 @click="readDucts">{{ t('box.readDucts') }}</button>
       </p>
-      <button type="button" class="box__primary" :disabled="busy || calculating || !gridCold" :inert="veil ? true : undefined" data-overlay-wheel-action="engineer-grid-apply"
+      <button type="button" class="box__primary" :disabled="busy || calculating || !gridCold || (grid.fuelNotRace && !fuelChoice)" :inert="veil ? true : undefined" data-overlay-wheel-action="engineer-grid-apply"
               :class="{ 'box__primary--done': gridDone }" @click="applyGrid"><Check :size="15" aria-hidden="true" />{{ gridDone ? t('box.setDone') : t('box.set') }}</button>
     </div>
 

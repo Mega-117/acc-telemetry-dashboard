@@ -120,14 +120,26 @@ export interface TyreEngineerViewModel {
   weatherSource?: string | null
   /** The grid proposal is waiting for something the game has not given yet (grip unknown). */
   gridWaiting?: string | null
+  /** Codex 11/12: the race stop is waiting for the game too (grip unknown) - not "no stop needed". */
+  stopWaiting?: string | null
+}
+
+/** Owner 11/12: the empty Box screen is still loading (the game is in a session, Box has not answered yet): a
+ * spinner with these words, never a final sentence that later changes. */
+export function engineerEmptyWaiting(engineer: TyreEngineerViewModel | null | undefined, gameLive = false): boolean {
+  if (engineer?.raceStarted) return !!engineer.stopWaiting
+  return !!engineer?.gridWaiting || gameLive
 }
 
 /** 28/11: what the empty Proposta says. In a running race it is "nothing to do now", not "start ACC". */
-export function engineerEmptyText(engineer: TyreEngineerViewModel | null | undefined): string {
+export function engineerEmptyText(engineer: TyreEngineerViewModel | null | undefined, gameLive = false): string {
   // Review 01/12 late: the game is there but has not said the grip yet - not "start ACC".
   const { t } = useI18n()
-  if (!engineer?.raceStarted && engineer?.gridWaiting) return t('box.waitingGrip')
-  return engineer?.raceStarted ? t('box.noStopNeeded') : t('box.noProposal')
+  if (engineer?.raceStarted) return engineer.stopWaiting ? t('box.waitingGrip') : t('box.noStopNeeded')
+  if (engineer?.gridWaiting) return t('box.waitingGrip')
+  // Owner 11/12 (live: "Nessuna proposta: serve ACC in pista" for 1.4 s on the grid): the game is in a session and
+  // Box's first proposal is on its way
+  return gameLive ? t('box.readingGame') : t('box.noProposal')
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -226,6 +238,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     raceId: typeof e.race_id === 'string' ? e.race_id : null,
     weatherSource: typeof obj(e.conditions)?.weather_source === 'string' ? obj(e.conditions)!.weather_source as string : null,
     gridWaiting: obj(e.grid)?.status === 'waiting' ? String(obj(e.grid)?.reason ?? 'waiting') : null,
+    stopWaiting: obj(e.stop)?.status === 'waiting' ? String(obj(e.stop)?.reason ?? 'waiting') : null,
   }
 }
 

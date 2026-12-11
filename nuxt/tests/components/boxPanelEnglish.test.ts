@@ -13,7 +13,7 @@ it('with the interface in English the grid and the proposed stop read in English
   setLocale('en')
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 2 }, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
   }
   const grid = { id: 'g1', compound: 'DRY', grip: 0, pressures: { cold: [25.5, 26.4, 25.2, 25.8], expectedHot: null },
     ducts: { front: 3, rear: 2 }, fuel: { start_l: 40, laps_left: null }, stops: [], stopsKnown: false }
@@ -34,7 +34,7 @@ it('with the interface in English the grid and the proposed stop read in English
   expect(pop.text()).not.toMatch(ITALIAN)
 
   const quiet = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
-  expect(quiet.text()).toBe('BoxNo stop needed for now: right compound and enough fuel.')
+  expect(quiet.find('.box__quiet').text()).toBe('No stop needed for now: right compound and enough fuel.')
 })
 
 it('Codex 09/12: in English the "set the fuel by hand" outcome stays as a warning, never green', async () => {
@@ -42,7 +42,7 @@ it('Codex 09/12: in English the "set the fuel by hand" outcome stays as a warnin
   vi.useFakeTimers()
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: { front: 3, rear: 3 }, pads: null })),
-    engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
+    engineerDucts: vi.fn(async () => ({ ok: true, advice: null, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })),
     engineerApplyGrid: vi.fn(async () => ({ ok: false, pressures: { ok: true } })),
   }
   const grid = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: null, stops: null, timeline: null }

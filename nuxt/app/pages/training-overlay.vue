@@ -354,6 +354,8 @@ const fuelStintMinutes = ref(10)
 function closeFuelSetup() { isFuelSetupOpen.value = false; void nextTick(() => actionSelection.select('fuel')) }
 // PIP-777: the engineer's proposal view, opened like the fuel editor.
 const isEngineerOpen = ref(false)
+// Owner 11/12: ACC in a session (driving, pause, grid/pit menu, Setup) - the Box screen waits for its proposal with a spinner
+const boxGameLive = computed(() => fastState.value.isFresh && ['cockpit', 'paused', 'menu', 'setup-menu'].includes(fastState.value.cockpit ?? ''))
 function openEngineer() { isEngineerOpen.value = true; void nextTick(() => actionSelection.select('engineer-close')) }
 function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
 // User 01/12 evening: Sara's stop proposal shows the Box screen as a pop-up with priority over whatever is open
@@ -1995,7 +1997,7 @@ onBeforeUnmount(() => {
                   @confirm="confirmInfoTarget"
                   @cancel="cancelInfoTargetSetup"
                 />
-                <ControlKEngineerPanel v-else-if="isEngineerOpen" :engineer="fastState.tyreEngineer" :api="getOverlayApi()" @cancel="closeEngineer" />
+                <ControlKEngineerPanel v-else-if="isEngineerOpen" :engineer="fastState.tyreEngineer" :api="getOverlayApi()" :game-live="boxGameLive" @cancel="closeEngineer" />
                 <SetupFuelPanel v-else-if="isFuelSetupOpen && support.quickAutomations" ref="fuelEditor" v-model:minutes="fuelStintMinutes" :api="getOverlayApi()" editor-only @cancel="closeFuelSetup"
                   :number-field="usesAccLayout"
                   @notice="(text, tone) => usesAccLayout && showVoicePointNotice(text, tone)" />

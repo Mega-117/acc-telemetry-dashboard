@@ -46,7 +46,8 @@ async function refresh() {
 watch([mode, minutes], () => { emit('choice', null); void refresh() })      // nothing to send until the new answer is back
 let timer: ReturnType<typeof setInterval> | null = null
 onMounted(() => { void refresh(); timer = setInterval(() => { void refresh() }, 5000) })   // the session clock runs
-onBeforeUnmount(() => { if (timer) clearInterval(timer); stopHold() })
+// (Codex round 2, 11/12: a reply arriving after the panel closed is dropped - no new preview, no remembered choice)
+onBeforeUnmount(() => { asked++; if (timer) clearInterval(timer); stopHold() })
 
 function step(delta: number) { mode.value = 'minutes'; minutes.value = Math.min(180, Math.max(1, minutes.value + delta)) }
 // held with the mouse: ±1 every 150 ms after 400 ms, ±5 after a second; the click that ends a hold adds nothing

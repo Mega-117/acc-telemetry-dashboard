@@ -221,3 +221,12 @@ describe('owner 04/12: stop already set up', () => {
     expect(grid?.applied).toBeNull()
   })
 })
+
+
+describe('owner 11/12: a race stop waiting for the game is read as waiting', () => {
+  it('stop status waiting keeps its reason', () => {
+    const vm = normalizeTyreEngineer({ race_started: true, grid: null, stop: { status: 'waiting', reason: 'grip-unknown' } })
+    expect(vm?.stopWaiting).toBe('grip-unknown')
+    expect(normalizeTyreEngineer({ race_started: true, stop: null })?.stopWaiting).toBeNull()
+  })
+})
