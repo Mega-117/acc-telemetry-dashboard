@@ -5,13 +5,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleX, Fuel, LoaderCircle, RotateCcw, Wrench, X } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
-import type { BoxPressures, DuctAdvice, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
+import type { BoxPressures, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
 import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
 import { runtimeText } from '~/services/i18n/runtimeReasons'
-import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, normalizeDuctAdvice, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
+import { engineerEmptyText, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
 
 interface EngineerApi {
@@ -52,21 +52,11 @@ async function setRule(key: 'refuelRequired' | 'tyreChangeRequired', value: bool
 }
 
 // Brake ducts simulated by the app for slicks (game brake and tyre physics); wets keep the logger's rule.
-const ductAdvice = ref<DuctAdvice | null>(null)
 const ductNote = ref<string | null>(null)
 // Box (29/11): the pressures Box will write, grid and stop, computed by the app with the ducts.
-const boxGrid = ref<BoxPressures | null>(null)
 const boxStop = ref<BoxPressures | null>(null)
 // User 29/11: "Condotti: miei" - the driver starts with his own ducts; Box sets the rest, pressures for those ducts.
 const boxGridKeep = ref<BoxPressures | null>(null)
-// Review 01/12 late (Opus): the choice lives on this screen for this race - a choice remembered in the browser from
-// another race locked Imposta. Until the driver chooses: his ducts when they are known (not guessed), else Box's.
-const keepDucts = ref<boolean | null>(null)
-function chooseDucts(mine: boolean) {
-  if (keepDucts.value !== mine) gridDone.value = false
-  keepDucts.value = mine
-}
-const usingOwnDucts = computed(() => keepDucts.value ?? !(recommendedDucts.value && (!known.value.ducts || known.value.guessed)))
 const calculating = ref(false)
 const stopAnswered = ref(false)            // PIP-789: the formula answered (with or without pressures)
 // Codex 29/11: only the newest answer counts (a slow dry answer must not overwrite a newer wet one), and the
@@ -84,9 +74,7 @@ async function loadDucts(fresh = true) {
   inFlight = true
   const mine = ++generation
   if (fresh) {
-    ductAdvice.value = null
     ductNote.value = null
-    boxGrid.value = null
     boxStop.value = null
     boxGridKeep.value = null
     stopAnswered.value = false
@@ -100,12 +88,9 @@ async function loadDucts(fresh = true) {
   try {
     const r = await props.api.engineerDucts()
     if (mine !== generation) return
-    ductAdvice.value = r?.ok ? normalizeDuctAdvice(r.advice) : null
-    boxGrid.value = normalizeBoxPressures(r?.box?.grid)
     boxGridKeep.value = normalizeBoxPressures(r?.box?.gridKeep)
     boxStop.value = normalizeBoxPressures(r?.box?.stop); stopAnswered.value = true
-    const thermalNote = r?.advice && typeof r.advice === 'object' && 'thermal_note' in r.advice ? r.advice.thermal_note : null
-    ductNote.value = ductAdvice.value ? (typeof thermalNote === 'string' ? thermalNote : null) : (r?.reason || t('box.ductsNotCalculated'))
+    ductNote.value = !boxGridKeep.value && !boxStop.value ? (r?.reason || t('box.pressuresNotYet')) : null
   } catch {
     if (mine === generation) { ductNote.value = t('box.ductsNotCalculated'); stopAnswered.value = true }
   } finally {
@@ -114,7 +99,7 @@ async function loadDucts(fresh = true) {
 }
 // User 01/12: a new proposal id (fuel, weather) refreshes the numbers in place - the "Calcolo…" spinner and the blank
 // values only the first time, when there is nothing to show yet.
-watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(!boxGrid.value && !boxStop.value && !ductAdvice.value), { immediate: true })
+watch(() => `${grid.value?.id ?? ''}|${stop.value?.id ?? ''}`, () => loadDucts(!boxGridKeep.value && !boxStop.value), { immediate: true })
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 // User 01/12 evening: a setup loaded with the panel open - "Ora sull'auto" follows it too (loadKnown).
 onMounted(() => { refreshTimer = setInterval(() => { if (!busy.value) { void loadDucts(false); void loadKnown() } }, REFRESH_MS) })
@@ -122,19 +107,18 @@ onBeforeUnmount(() => { if (refreshTimer) clearInterval(refreshTimer) })
 // The pressures Box will write for the choice on screen (main gridPressures: the same rule as the apply).
 // (no target from the system: the ducts stay either way, and the two choices have the same pressures)
 // PIP-789 (owner 10/12): only the formula's pressures - never the logger's remembered ones while it computes.
-const gridCold = computed(() => (usingOwnDucts.value ? boxGridKeep.value?.cold : boxGrid.value?.cold)
-  ?? (!recommendedDucts.value ? boxGrid.value?.cold : null) ?? null)
+const gridCold = computed(() => boxGridKeep.value?.cold ?? null)
 // The numbers on screen moved since the panel showed them (weather, setup): said until the next click.
 const changed = ref(false)
 // (Box's own answers only: the first answer replacing the logger's figure is not a change the driver saw). Compared
 // with the last numbers shown, so a new proposal id (values blanked, then reloaded) still counts (Codex review).
 let lastShown: string | null = null
-watch(() => JSON.stringify([boxGrid.value?.cold ?? null, boxGridKeep.value?.cold ?? null, boxStop.value?.cold ?? null]), (now) => {
-  if (now === '[null,null,null]') return
+watch(() => JSON.stringify([boxGridKeep.value?.cold ?? null, boxStop.value?.cold ?? null]), (now) => {
+  if (now === '[null,null]') return
   if (lastShown !== null && now !== lastShown && !busy.value) changed.value = true
   lastShown = now
 })
-const gridHot = computed(() => boxGrid.value?.expectedHot ?? null)
+const gridHot = computed(() => boxGridKeep.value?.expectedHot ?? null)
 const stopCold = computed(() => boxStop.value?.cold ?? null)
 
 // PIP-777 (user 27/11): the ducts and pads on the car, without opening the Setup: pads from the telemetry,
@@ -167,19 +151,12 @@ async function readDucts() {
     working.value = null
   }
 }
-// User 01/12 late: always both - his ducts and the system's best (the advice no longer depends on his ducts, 01/12
-// late) - even when equal; "Consigliati" can be chosen only when the system computed a target (Box writes only a
-// target the panel showed).
-const recommendedDucts = computed(() => (ductAdvice.value ? { front: ductAdvice.value.front.duct, rear: ductAdvice.value.rear.duct } : null))
-const ductChoice = computed(() => !!grid.value)
-const recommendedReady = computed(() => !!recommendedDucts.value)
 // Why Imposta cannot run now, said next to it (review 01/12 late: it was disabled with no reason).
 const blockedReason = computed(() => {
   if (busy.value || calculating.value) return null
   if (!gridCold.value) return ductNote.value || t('box.pressuresNotYet')
   return null
 })
-const ductPair = (d: { front: number, rear: number } | null) => (d ? `${d.front}/${d.rear}` : '–')
 
 // User 01/12 evening: the race as one line of minutes - grey line, green pit window, a tick per stop. The driver
 // moves each stop himself (1|2 picks it, arrows or mouse move it; rules in boxTimeline); the start litres follow the
@@ -309,7 +286,6 @@ const message = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note',
   // the first note only: one line, never cut in the middle of what to do (Fable 06/12)
   const notes = [
     fuelNote.value,
-    ductChoice.value && ductNote.value ? `${t('box.ductsBox')}: ${ductNote.value}` : null,
     props.engineer?.weatherSource && props.engineer.weatherSource !== 'gioco' ? t('box.weatherSource', { source: props.engineer.weatherSource }) : null,
   ].filter(Boolean)
   if (notes.length) return { text: notes[0]!, tone: 'note' }
@@ -328,9 +304,8 @@ async function applyGrid() {
   try {
     const request: { proposalId: string, cold: number[] | null, keepDucts: boolean, startFuelL?: number, planStopsMin?: number[],
       ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null } = {
-      proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: usingOwnDucts.value, seenCompound: grid.value.compound, seenNotRace: grid.value.fuelNotRace === true, seenStartL: grid.value.fuelStartL ?? null }
+      proposalId: grid.value.id, cold: gridCold.value ? [...gridCold.value] : null, keepDucts: true, seenCompound: grid.value.compound, seenNotRace: grid.value.fuelNotRace === true, seenStartL: grid.value.fuelStartL ?? null }
     // Codex round 2: the target on screen goes with the click - Box writes no other ducts.
-    if (!usingOwnDucts.value) request.ductsTarget = recommendedDucts.value ? { ...recommendedDucts.value } : null
     if (startFuelShown.value !== null && startFuelShown.value !== grid.value.fuelStartL) request.startFuelL = startFuelShown.value
     // owner 06/12 (decision 13): practice/qualifying - the fuel row's litres, exactly as shown
     if (grid.value.fuelNotRace && fuelChoice.value) request.fuelChoice = { ...fuelChoice.value }
@@ -559,19 +534,6 @@ async function declineStop() {
                     :data-overlay-wheel-action="`engineer-stop-later-${i + 1}`" @click="selectedStop = i; stepStop(1)"><ChevronRight :size="16" aria-hidden="true" /></button>
           </span>
         </div>
-      </div>
-
-      <!-- User 01/12: one two-way switch (I tuoi | Consigliati), one line, same height as the rows. Review 01/12 late:
-           always shown with a grid; "I tuoi" keeps the ducts on the car (pressures for them), "Consigliati" writes the
-           system's target and can be chosen only when there is one. -->
-      <div v-if="ductChoice" class="box__row box__ducts" role="group" :aria-label="t('box.ducts')" :inert="veil ? true : undefined">
-        <span class="box__label">{{ t('box.ducts') }}</span>
-        <span class="box__switch">
-          <button type="button" class="box__option" :class="{ on: usingOwnDucts }" :aria-pressed="usingOwnDucts" data-overlay-wheel-action="engineer-ducts-mine"
-                  @click="chooseDucts(true)">{{ t('box.ductsMine') }} · {{ known.ducts ? ductPair(known.ducts) : t('box.ductsNotRead') }}<template v-if="known.ducts && known.guessed"> {{ t('box.ductsGuessedTag') }}</template></button>
-          <button type="button" class="box__option" :class="{ on: !usingOwnDucts }" :aria-pressed="!usingOwnDucts" data-overlay-wheel-action="engineer-ducts-box"
-                  :disabled="!recommendedReady" @click="chooseDucts(false)">{{ t('box.ductsBox') }} · {{ recommendedReady ? ductPair(recommendedDucts) : (calculating ? t('box.calculatingShort') : '–') }}</button>
-        </span>
       </div>
 
       <div v-if="grid.stops && !engineer?.rulesFromGame" class="box__rules" :inert="veil ? true : undefined">
