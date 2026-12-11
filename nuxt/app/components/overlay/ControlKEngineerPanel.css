@@ -17,7 +17,9 @@
 .box__veil-back { width: 160px; margin-top: var(--s1); }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
-.box__quiet { margin: 0; color: var(--box-muted); }
+.box-feedback-leave-active.box__veil--busy { pointer-events: none; transition: opacity 240ms ease-in; }
+.box-feedback-leave-to.box__veil--busy { opacity: 0; }
+.box__quiet { display: flex; align-items: center; gap: var(--s1); margin: 0; color: var(--box-muted); }
 .box__set { display: flex; align-items: center; gap: 6px; margin: 0; font: italic 700 15px/1 'Racer Display', sans-serif;
   text-transform: uppercase; color: var(--box-ok); }
 .box__block { position: relative; display: grid; gap: var(--s3); }

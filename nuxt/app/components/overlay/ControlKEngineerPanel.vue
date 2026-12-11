@@ -466,20 +466,25 @@ async function declineStop() {
                         :subtitle="!grid && stop ? stopReasonText(stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')" />
 
 
-    <p v-if="!grid && !stop" class="box__quiet">{{ engineerEmptyText(engineer) }}</p>
+    <p v-if="!grid && !stop" class="box__quiet" role="status">
+      <LoaderCircle v-if="engineer?.gridWaiting && !engineer.raceStarted" :size="20" class="box__spin" aria-hidden="true" />
+      {{ engineerEmptyText(engineer) }}
+    </p>
 
     <div v-if="grid && !popup" class="box__block">
       <!-- PIP-786 (owner 06/12): while Box calculates or writes, a veil over the whole content with a big spinner and what
            it is doing - seen even by a distracted driver; nothing under it moves -->
-      <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
-        <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
-        <CircleCheck v-else-if="veil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
-        <CircleAlert v-else-if="veil.kind === 'warn'" :size="44" :stroke-width="1.75" aria-hidden="true" />
-        <CircleX v-else :size="44" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ veil.text }}</span>
-        <button v-if="veil.kind === 'error' || veil.kind === 'warn'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
-                @click="veilOutcome = null">{{ t('box.back') }}</button>
-      </div>
+      <Transition name="box-feedback">
+        <div v-if="veil" class="box__veil" :class="`box__veil--${veil.kind}`" role="status" aria-live="polite">
+          <LoaderCircle v-if="veil.kind === 'busy'" :size="40" class="box__spin" aria-hidden="true" />
+          <CircleCheck v-else-if="veil.kind === 'ok'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+          <CircleAlert v-else-if="veil.kind === 'warn'" :size="44" :stroke-width="1.75" aria-hidden="true" />
+          <CircleX v-else :size="44" :stroke-width="1.75" aria-hidden="true" />
+          <span>{{ veil.text }}</span>
+          <button v-if="veil.kind === 'error' || veil.kind === 'warn'" type="button" class="box__secondary box__veil-back" data-overlay-wheel-action="engineer-outcome-back"
+                  @click="veilOutcome = null">{{ t('box.back') }}</button>
+        </div>
+      </Transition>
       <!-- PIP-786 (owner 06/12): one row per thing Box writes - label left, value right, the same spacing everywhere;
            nothing in these rows grows or moves when Box calculates, writes or answers (that goes in the message slot). -->
       <dl class="box__facts" :inert="veil ? true : undefined">

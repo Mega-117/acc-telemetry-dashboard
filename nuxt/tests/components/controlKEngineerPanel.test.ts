@@ -12,6 +12,11 @@ it('in a running race with no stop needed it says so, not "start ACC"', async ()
   expect(wrapper.text()).toContain('Nessuna sosta necessaria per ora')
   const before = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: false } as never, api: {} } })
   expect(before.text()).toContain('serve ACC in pista')
+  expect(before.find('.box__spin').exists()).toBe(false)
+  await before.setProps({ engineer: { grid: null, stop: null, raceStarted: false, gridWaiting: true } as never })
+  expect(before.find('.box__quiet .box__spin').exists()).toBe(true)
+  before.unmount()
+  wrapper.unmount()
 })
 
 it('Box 29/11: shows the pressures Box will write and a loading line while it calculates', async () => {
@@ -24,6 +29,7 @@ it('Box 29/11: shows the pressures Box will write and a loading line while it ca
   const wrapper = mount(Panel, { props: { engineer: { grid: dry } as never, api: api as never } })
   await flushPromises()
   expect(wrapper.text()).toContain('calcolando')
+  expect(wrapper.find('.box__veil .box__spin').exists()).toBe(true)
   // PIP-789 (owner 10/12): only the formula's pressures - the logger's remembered 25,5 is never shown meanwhile
   expect(wrapper.text()).not.toContain('25,5')
   answer({ ok: true, advice: null, box: { gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], expectedHot: [27, 27, 27, 27], source: 'simulation' } } })
