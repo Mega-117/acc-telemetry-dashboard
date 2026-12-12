@@ -951,6 +951,12 @@ const boxForCar = computed(() => isFullQuickPanelPreview.value || isAccGt3Car(fa
 const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
   && simulatorPresence.gameId.value !== 'synthetic'
   && !quickPanelSupport.value.quickVoiceControls && !quickPanelSupport.value.quickAutomations)
+// Astra 12/12 (PIP-792): a proposal that arrives while Box is open takes the selection from Indietro to its Conferma.
+watch(() => (isEngineerOpen.value ? fastState.value.tyreEngineer?.stop?.id ?? null : null), async (id) => {
+  if (!id || selectedWheelActionId.value !== 'engineer-close') return
+  await nextTick()
+  if (overlayRoot.value?.querySelector('[data-overlay-wheel-action="engineer-stop-confirm"]:not([disabled])')) actionSelection.select('engineer-stop-confirm')
+})
 // Owner 12/12 (PIP-792): the game closed (or the car is no GT3) - Box closes and the waiting card is seen again.
 watch(() => waitingForSimulator.value || !boxForCar.value, (gone) => { if (gone && isEngineerOpen.value) closeEngineer() })
 const hideStintWhileDriving = computed(() => !showAllQuickPanelButtons.value

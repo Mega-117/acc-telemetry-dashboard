@@ -361,3 +361,26 @@ it('Codex 10/12 (P1): an early Applica is cancelled when an item becomes mandato
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
 })
+
+it('Astra 12/12 (PIP-792): the pop-up holds while the stop is written; a failure lets it go after the error is read', async () => {
+  vi.useFakeTimers()
+  try {
+    let release: (v: unknown) => void = () => {}
+    const api = {
+      engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+      engineerDucts: ducts,
+      engineerApplyStop: vi.fn(() => new Promise((r) => { release = r })),
+    }
+    const stop = { id: 's1', status: 'ready', reason: 'repair', compound: 'DRY', tyres: true, tyresRequired: false, tyresMandatory: false,
+      pressures: { cold: [25, 26, 25, 26], expectedHot: null }, fuelAddL: 12, repair: true, rientra: false, optionalTyreExtraS: null }
+    const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+    await flushPromises()
+    await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+    expect(w.emitted('pending')?.at(-1)).toEqual([true])
+    release({ status: 'failed', reason: 'MFD' })
+    await flushPromises()
+    expect(w.emitted('pending')?.at(-1)).toEqual([true])
+    vi.advanceTimersByTime(3100)
+    expect(w.emitted('pending')?.at(-1)).toEqual([false])
+  } finally { vi.useRealTimers() }
+})

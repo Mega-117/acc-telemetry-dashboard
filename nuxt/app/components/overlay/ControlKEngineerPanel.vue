@@ -457,15 +457,15 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     }
     return
   }
-  busy.value = true
+  busy.value = true; emit('pending', true)   // Astra 12/12: the pop-up never expires while the stop is written
   working.value = t('box.settingStop')
-  changed.value = false
+  changed.value = false; let wrote = false
   outcome.value = null
   try {
     // (what the driver saw: a stop whose litres moved a little meanwhile is still his - main currentStop)
     const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: stop.value.fuelAddL }
     const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null, seen })
-    const ok = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'
+    wrote = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'; const ok = wrote
     outcome.value = { text: ok ? t('box.stopSetInMfd') : (runtimeText(r?.reason) || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }
     if (r?.code === 'pressures-changed') void loadDucts(false)
     // Pop-up (user 01/12 evening): once the stop is set up, back to the screen that was open, after the outcome is read.
@@ -473,7 +473,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : t('box.stopNotSet'), tone: 'error' }
   } finally {
-    busy.value = false
+    busy.value = false; if (!wrote) setTimeout(() => emit('pending', false), DONE_AFTER_MS * 2)   // (a failure: read, then it may expire)
     working.value = null
   }
 }
