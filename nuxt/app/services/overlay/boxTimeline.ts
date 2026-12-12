@@ -19,11 +19,15 @@ export function stopBounds(t: EngineerTimeline, stops: number[], index: number):
   const tankMin = t.tankL ? t.tankL / t.fuelPerMinL - lap : Number.POSITIVE_INFINITY
   let lo = index > 0 ? stops[index - 1]! + lap : 1
   let hi = index < stops.length - 1 ? stops[index + 1]! - lap : t.raceMin - lap
-  // Owner 05/12: every mandatory stop (the first windowStops) inside the server's window, at most two laps before it
-  // closes - never before it opens, also when the window is shorter than two laps (review 05/12).
+  // Every mandatory stop (the first windowStops) inside the server's window, never before it opens. Owner 12/12 (trial,
+  // replaces the two laps of 05/12 for the driver's own moves): he may take it up to the last useful minute, one lap
+  // before the window closes - "box, box" comes in the lap of the minute, so the pit entry is still inside. Box's own
+  // proposal keeps two laps (strategy.py WINDOW_MARGIN_LAPS). Two or more mandatory stops keep two laps (Codex 12/12:
+  // with one, the second could not fit the pit lane time before the close).
   if (t.windowMin && index < (t.windowStops ?? 1)) {
+    const margin = (t.windowStops ?? 1) > 1 ? 2 : 1
     lo = Math.max(lo, t.windowMin[0])
-    hi = Math.min(hi, Math.max(t.windowMin[0], t.windowMin[1] - 2 * lap))
+    hi = Math.min(hi, Math.max(t.windowMin[0], t.windowMin[1] - margin * lap))
   }
   if (index === 0) {
     if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL - lap)
