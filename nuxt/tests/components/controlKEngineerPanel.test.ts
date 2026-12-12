@@ -979,3 +979,29 @@ it('Codex round 5: opened with no proposal, a stop arriving later still gets its
   w.unmount()
   vi.useRealTimers()
 })
+
+it('PIP-791 (owner 12/12): in the race with no stop proposed, "Sosta ora" asks Box once and waits with a spinner', async () => {
+  let release: (v: { ok: boolean }) => void = () => {}
+  const api = { engineerStopNow: vi.fn(() => new Promise<{ ok: boolean }>((r) => { release = r })) }
+  const wrapper = mount(Panel, { props: { engineer: { raceStarted: true, stopWaiting: false } as never, api: api as never } })
+  await flushPromises()
+  const button = wrapper.find('[data-overlay-wheel-action="engineer-stop-now"]')
+  expect(button.text()).toContain('Sosta ora')
+  await button.trigger('click')
+  await button.trigger('click')
+  expect(api.engineerStopNow).toHaveBeenCalledTimes(1)
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-now"] .box__spin').exists()).toBe(true)
+  release({ ok: false })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Sosta ora non riuscita')
+  expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-now"]').attributes('disabled')).toBeUndefined()
+})
+
+it('PIP-791: no "Sosta ora" on the grid, while waiting for the grip, or with a stop already proposed', async () => {
+  const api = { engineerStopNow: vi.fn() }
+  for (const engineer of [{ gridWaiting: true }, { raceStarted: true, stopWaiting: true }, { raceStarted: true, raceFinished: true }]) {
+    const wrapper = mount(Panel, { props: { engineer: engineer as never, api: api as never } })
+    await flushPromises()
+    expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-now"]').exists()).toBe(false)
+  }
+})

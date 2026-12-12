@@ -108,6 +108,8 @@ export interface TyreEngineerViewModel {
   stintMinutes: number | null
   /** The race is under way: no grid card, and no stop proposal means no stop is needed now. */
   raceStarted: boolean
+  /** PIP-791 (Sol 12/12): our race is over - no "Sosta ora" */
+  raceFinished?: boolean
   /** User 01/12 evening: when the driver last said "No" to a stop (ms, box_applied declined record): the pop-up stays closed. */
   declinedAtMs?: number | null
   /** Owner 04/12: the stop proposed now is already written in the game (logger tracker stop_is_set). */
@@ -229,6 +231,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     driverSwapRequired: obj(obj(e.pit_live)?.rules)?.driver_swap_required === true,
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
+    raceFinished: e.race_finished === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
     stopSet: e.stop_set === true,
     applied: obj(e.box_applied)?.kind === 'stop'

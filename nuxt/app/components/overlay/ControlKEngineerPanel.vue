@@ -9,7 +9,7 @@ import type { BoxPressures, TyreEngineerViewModel } from '~/services/overlay/tyr
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
 import { moveStop, nearestStop, tickPositions, windowLateZone } from '~/services/overlay/boxTimeline'
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
-import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
+import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'; import ControlKBoxStopNow from '~/components/overlay/ControlKBoxStopNow.vue'
 import { runtimeText } from '~/services/i18n/runtimeReasons'
 import { engineerEmptyText, engineerEmptyWaiting, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
@@ -19,7 +19,7 @@ interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
     seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerStopNow?: () => Promise<{ ok: boolean } | undefined>; engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerFuelChoice?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
@@ -506,7 +506,7 @@ async function declineStop() {
     <p v-if="!grid && !stop" class="box__quiet" role="status">
       <LoaderCircle v-if="engineerEmptyWaiting(engineer, loadingGame)" :size="20" class="box__spin" aria-hidden="true" />
       {{ engineerEmptyText(engineer, loadingGame) }}
-    </p>
+    </p><ControlKBoxStopNow v-if="!grid && !stop && engineer?.raceStarted && !engineer?.stopWaiting && !engineer?.raceFinished" :request="api?.engineerStopNow" />
 
     <div v-if="grid && !popup" class="box__block">
       <!-- PIP-786 (owner 06/12): while Box calculates or writes, a veil over the whole content with a big spinner and what
