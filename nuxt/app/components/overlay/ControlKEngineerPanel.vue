@@ -19,7 +19,7 @@ interface EngineerApi {
   engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
   engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
     seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerStopNow?: () => Promise<{ ok: boolean } | undefined>; engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
+  engineerStopNow?: () => Promise<{ ok: boolean } | undefined>; engineerAutomationBusy?: () => Promise<{ busy: boolean } | undefined>; engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
   engineerFuelChoice?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined>
   engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
   engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
@@ -285,7 +285,7 @@ watch(outcome, (o) => {
   veilOutcome.value = o
   if (o && o.tone === 'ok' && !needsHand(o)) veilTimer = setTimeout(() => { veilOutcome.value = null }, 1500)
 })
-onBeforeUnmount(() => { if (veilTimer) clearTimeout(veilTimer); if (doneTimer) clearTimeout(doneTimer) })
+onBeforeUnmount(() => { unmounted = true; if (veilTimer) clearTimeout(veilTimer); if (doneTimer) clearTimeout(doneTimer) })
 const veil = computed<{ kind: 'busy' | 'ok' | 'warn' | 'error', text: string } | null>(() => {
   // writing first; then the answer of the last write (Astra night 07/12: an error must not hide behind a calculation
   // still running, or "Torna indietro" goes and a second OK writes again); the calculation last
@@ -477,7 +477,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     working.value = null
   }
 }
-const DONE_AFTER_MS = 1500; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); doneTimer = setTimeout(() => { doneTimer = null; emit('cancel') }, DONE_AFTER_MS) }
+const DONE_AFTER_MS = 1500; let unmounted = false; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); const t0 = Date.now(); const tick = async () => { const busy = await props.api?.engineerAutomationBusy?.().then(r => r?.busy === true).catch(() => false); if (unmounted || outcome.value?.tone !== 'ok') { doneTimer = null; return } if ((busy || veilOutcome.value) && Date.now() - t0 < 30000) { doneTimer = setTimeout(tick, 300); return } doneTimer = null; emit('cancel') }; doneTimer = setTimeout(tick, DONE_AFTER_MS) }   // owner 12/12 (PIP-792): compact after the green check and every click of the automation (30 s at most)
 // "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
 async function declineStop() {
   if (busy.value || !stop.value) return

@@ -1013,7 +1013,9 @@ it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctr
       engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
       engineerDucts: vi.fn(async () => ({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' } } })),
       engineerApplyGrid: vi.fn(async () => ({ ok: true, pressures: { ok: true }, fuel: { ok: true, litres: 50 } })),
+      engineerAutomationBusy: vi.fn(async () => ({ busy: automationBusy })),
     }
+    let automationBusy = true
     const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 50, stops: 1,
       timeline: { raceMin: 60, windowMin: [20, 50], stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120 } }
     const wrapper = mount(Panel, { props: { engineer: { grid: g, rulesFromGame: true } as never, api: api as never } })
@@ -1022,7 +1024,10 @@ it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctr
     await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
     await flushPromises()
     expect(wrapper.emitted('cancel')).toBeUndefined()
-    vi.advanceTimersByTime(1600)
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(wrapper.emitted('cancel')).toBeUndefined()            // the automation is still clicking (owner 12/12)
+    automationBusy = false
+    await vi.advanceTimersByTimeAsync(400)
     expect(wrapper.emitted('cancel')).toHaveLength(1)
   } finally { vi.useRealTimers() }
 })
