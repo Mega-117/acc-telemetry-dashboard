@@ -1026,6 +1026,7 @@ it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctr
     expect(wrapper.emitted('cancel')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1600)
     expect(wrapper.emitted('cancel')).toBeUndefined()            // the automation is still clicking (owner 12/12)
+    expect(wrapper.find('.box__veil--ok').exists()).toBe(true)  // the green check stays: never the panel under it
     automationBusy = false
     await vi.advanceTimersByTimeAsync(400)
     expect(wrapper.emitted('cancel')).toHaveLength(1)

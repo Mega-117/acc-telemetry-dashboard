@@ -283,7 +283,8 @@ let veilTimer: ReturnType<typeof setTimeout> | null = null
 watch(outcome, (o) => {
   if (veilTimer) clearTimeout(veilTimer)
   veilOutcome.value = o
-  if (o && o.tone === 'ok' && !needsHand(o)) veilTimer = setTimeout(() => { veilOutcome.value = null }, 1500)
+  // (owner 12/12, PIP-792: going compact, the green check stays until the panel goes - never the panel under it)
+  if (o && o.tone === 'ok' && !needsHand(o)) veilTimer = setTimeout(() => { if (!doneTimer) veilOutcome.value = null }, 1500)
 })
 onBeforeUnmount(() => { unmounted = true; if (veilTimer) clearTimeout(veilTimer); if (doneTimer) clearTimeout(doneTimer) })
 const veil = computed<{ kind: 'busy' | 'ok' | 'warn' | 'error', text: string } | null>(() => {
@@ -477,7 +478,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     working.value = null
   }
 }
-const DONE_AFTER_MS = 1500; let unmounted = false; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); const t0 = Date.now(); const tick = async () => { const busy = await props.api?.engineerAutomationBusy?.().then(r => r?.busy === true).catch(() => false); if (unmounted || outcome.value?.tone !== 'ok') { doneTimer = null; return } if ((busy || veilOutcome.value) && Date.now() - t0 < 30000) { doneTimer = setTimeout(tick, 300); return } doneTimer = null; emit('cancel') }; doneTimer = setTimeout(tick, DONE_AFTER_MS) }   // owner 12/12 (PIP-792): compact after the green check and every click of the automation (30 s at most)
+const DONE_AFTER_MS = 1500; let unmounted = false; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); const t0 = Date.now(); const tick = async () => { const busy = await props.api?.engineerAutomationBusy?.().then(r => r?.busy === true).catch(() => false); if (unmounted || outcome.value?.tone !== 'ok') { doneTimer = null; return } if (busy && Date.now() - t0 < 30000) { doneTimer = setTimeout(tick, 300); return } doneTimer = null; emit('cancel') }; doneTimer = setTimeout(tick, DONE_AFTER_MS) }   // owner 12/12 (PIP-792): compact after the green check and every click of the automation (30 s at most)
 // "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
 async function declineStop() {
   if (busy.value || !stop.value) return
