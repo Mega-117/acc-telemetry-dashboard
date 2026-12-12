@@ -7,7 +7,7 @@ import { Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleX, Fu
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import type { BoxPressures, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
-import { moveStop, nearestStop, tickPositions } from '~/services/overlay/boxTimeline'
+import { moveStop, nearestStop, tickPositions, windowLateZone } from '~/services/overlay/boxTimeline'
 import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'
 import { runtimeText } from '~/services/i18n/runtimeReasons'
@@ -219,7 +219,7 @@ const stopMarks = computed(() => movedStops.value ?? plannedStops.value)
 const sameStops = (a: number[], b: number[]) => a.length === b.length && a.every((m, i) => m === b[i])
 const atBoxPlan = computed(() => sameStops(stopMarks.value, boxStops.value))
 const ticks = computed(() => tickPositions(stopMarks.value, timeline.value?.raceMin ?? 1, 0))
-const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`
+const pct = (m: number) => `${Math.max(0, Math.min(100, (m / (timeline.value?.raceMin || 1)) * 100))}%`; const lateZone = computed(() => (timeline.value ? windowLateZone(timeline.value) : null))
 function setDraft(next: number[]) { movedStops.value = sameStops(next, plannedStops.value) ? null : next }
 function moveSelected(to: number) {
   if (!canMove.value || busy.value || !timeline.value) return
@@ -558,7 +558,7 @@ async function declineStop() {
         <div class="box__track" :class="{ 'box__track--move': canMove }" role="img" :aria-label="t('box.stopsAt', { list: stopMarks.join(', ') })"
              @pointerdown="onTrack($event, true)" @pointermove="onTrack($event)" @pointerup="endDrag" @pointercancel="endDrag">
           <i class="box__line" />
-          <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" />
+          <i v-if="timeline.windowMin" class="box__window" :style="{ left: pct(timeline.windowMin[0]), width: `calc(${pct(timeline.windowMin[1])} - ${pct(timeline.windowMin[0])})` }" /><i v-if="lateZone" class="box__window box__window--late" :style="{ left: pct(lateZone[0]), width: `calc(${pct(lateZone[1])} - ${pct(lateZone[0])})` }" />
           <i v-for="(m, i) in stopMarks" :key="`t${i}`" class="box__tick"
              :class="{ 'box__tick--moved': movedStops !== null && m !== plannedStops[i], 'box__tick--picked': stopMarks.length > 1 && i === selectedStop }"
              :style="{ left: `${ticks[i]}%` }" />

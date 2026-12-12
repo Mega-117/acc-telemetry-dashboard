@@ -1,6 +1,6 @@
 // User 01/12 evening: each planned stop is moved by the driver; ticks never get closer than a few pixels.
 import { describe, expect, it } from 'vitest'
-import { labelLayout, moveStop, nearestStop, stopBounds, tickPositions } from '~/services/overlay/boxTimeline'
+import { labelLayout, moveStop, nearestStop, stopBounds, tickPositions, windowLateZone } from '~/services/overlay/boxTimeline'
 import type { EngineerTimeline } from '~/services/overlay/tyreEngineerViewModel'
 
 const t: EngineerTimeline = { raceMin: 90, windowMin: [30, 60], stopMin: [36, 63], fuelPerMinL: 1.5, formationL: 2, tankL: 120, lapMin: 1.6 }
@@ -10,6 +10,9 @@ describe('box timeline', () => {
     expect(stopBounds(t, [36, 63], 0)).toEqual([30, 58])                         // 60 - 1.6, whole minutes (05/12: 56)
     expect(moveStop(t, [36, 63], 0, 70)).toEqual([58, 63])
     expect(stopBounds({ ...t, windowStops: 2 }, [36, 63], 0)).toEqual([30, 56])   // two mandatory stops: still two laps (Codex 12/12)
+    expect(windowLateZone(t)).toEqual([58, 60])                                   // owner 12/12: dashed where no stop may go
+    expect(windowLateZone({ ...t, windowStops: 2 })).toEqual([56, 60])
+    expect(windowLateZone({ ...t, windowMin: null })).toBeNull()
     expect(moveStop(t, [36, 63], 0, 10)).toEqual([30, 63])
     // Codex review 02/12: a lap less than the tank allows - the start litres carry the lap of margin
     expect(stopBounds({ ...t, tankL: 60 }, [36, 63], 0)[1]).toBe(37)       // (60 - 2) / 1.5 - 1.6 = 37.1

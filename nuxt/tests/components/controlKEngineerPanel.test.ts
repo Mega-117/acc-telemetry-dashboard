@@ -258,6 +258,7 @@ it('user 01/12 evening: the race line - stops, window, minutes; moving the first
   expect(wrapper.text()).toContain('60 min')
   expect(wrapper.text()).toContain('Pit 1')
   expect(wrapper.find('.box__window').attributes('style')).toContain('left: 33.3')
+  expect(wrapper.find('.box__window--late').attributes('style')).toContain('left: 80%')   // owner 12/12: 48-50 dashed
   expect(wrapper.text()).toContain('50 L')
   await wrapper.find('[data-overlay-wheel-action="engineer-stop-later-1"]').trigger('click')
   expect(wrapper.text()).toContain('31 min')

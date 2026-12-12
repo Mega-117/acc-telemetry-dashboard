@@ -7,6 +7,22 @@ const DEFAULT_LAP_MIN = 2
 
 export const lapMinutes = (t: EngineerTimeline) => (t.lapMin && t.lapMin > 0 ? t.lapMin : DEFAULT_LAP_MIN)
 
+/** The last minute a mandatory stop may take: one lap before the window closes, two with two or more mandatory stops. */
+function lastStopMin(t: EngineerTimeline): number {
+  const w = t.windowMin!
+  return Math.max(w[0], w[1] - ((t.windowStops ?? 1) > 1 ? 2 : 1) * lapMinutes(t))
+}
+
+/**
+ * Owner 12/12: the end of the window where no stop may go (its pit entry would come after the close), drawn dashed
+ * green on the line - [from, to] in minutes, or null without a window or when nothing is left out.
+ */
+export function windowLateZone(t: EngineerTimeline): [number, number] | null {
+  if (!t.windowMin) return null
+  const from = Math.floor(lastStopMin(t))
+  return from < t.windowMin[1] ? [from, t.windowMin[1]] : null
+}
+
 /**
  * The minutes stop `index` may take, given the others: one lap after the previous stop and before the next one,
  * inside the race (a lap before the flag), the first one inside the server's window (a lap before it closes) and
@@ -25,9 +41,8 @@ export function stopBounds(t: EngineerTimeline, stops: number[], index: number):
   // proposal keeps two laps (strategy.py WINDOW_MARGIN_LAPS). Two or more mandatory stops keep two laps (Codex 12/12:
   // with one, the second could not fit the pit lane time before the close).
   if (t.windowMin && index < (t.windowStops ?? 1)) {
-    const margin = (t.windowStops ?? 1) > 1 ? 2 : 1
     lo = Math.max(lo, t.windowMin[0])
-    hi = Math.min(hi, Math.max(t.windowMin[0], t.windowMin[1] - margin * lap))
+    hi = Math.min(hi, lastStopMin(t))
   }
   if (index === 0) {
     if (t.tankL) hi = Math.min(hi, (t.tankL - t.formationL) / t.fuelPerMinL - lap)

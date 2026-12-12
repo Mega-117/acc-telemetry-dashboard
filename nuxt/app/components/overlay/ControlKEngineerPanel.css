@@ -71,6 +71,8 @@
 .box__track i { position: absolute; display: block; }
 .box__line { left: 0; right: 0; top: 9px; height: 8px; background: #4a4a52; }
 .box__window { top: 9px; height: 8px; background: var(--box-ok); }
+/* owner 12/12: the window's last lap, where no stop may go - same green, dashed */
+.box__window--late { background: repeating-linear-gradient(90deg, var(--box-ok) 0 4px, #2a2a2a 4px 7px); }
 .box__tick { top: 0; width: 8px; height: 26px; margin-left: -4px; background: #fff; }
 .box__tick--moved { background: #ffd400; }
 .box__tick--picked { z-index: 1; box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
