@@ -2,6 +2,7 @@ import type { PartialDictionary } from '../types'
 
 export default {
   controlK: {
+    gt3Only: 'Box and Estimate pressures: GT3 cars only.',
     waiting: 'Waiting for the simulator',
     chooseGame: 'Choose the game in the web app',
     toolsAria: 'Live overlay tools',

@@ -2,6 +2,7 @@
 // training runner and the status-line notices. Dev-only tools stay untranslated in the page.
 export default {
   controlK: {
+    gt3Only: "Box e Stima pressioni: solo con un'auto GT3.",
     waiting: 'In attesa del simulatore',
     chooseGame: 'Scegli il gioco nella webapp',
     toolsAria: 'Strumenti live overlay',

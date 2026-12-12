@@ -200,6 +200,8 @@ const hoveredQuickPanelAction = ref<string | null>(null)
 const quickPanelHint = computed(() => {
   const actionId = hoveredQuickPanelAction.value ?? selectedWheelActionId.value
   if (actionId === 'pressure' && quickPanelPressureState.value.state !== 'ready') return t('controlK.pressureHint', { guidance: dryPressurePresentation.value.guidance })
+  // Owner 12/12 (PIP-792): with a car that is no GT3 the two stay in their place, off
+  if ((actionId === 'engineer' || actionId === 'pressure-test') && !boxForCar.value) return t('controlK.gt3Only')
   return quickPanelActionHint(actionId)
 })
 function updateQuickPanelHint(event: Event) {
@@ -700,8 +702,6 @@ const accLayoutClasses = computed(() => usesAccLayout.value ? [
     'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false,
     'ck--no-target': !isFullQuickPanelPreview.value && !infoTargetActive.value,
     'ck--no-notifications': notificationCount.value === 0,
-    // Owner 12/12 (PIP-792): no Box and no Stima pressioni without a GT3 - the grid closes up to four columns
-    'ck--no-box': !boxForCar.value,
   },
 ] : [])
 // PIP-510: the game is known from the menus on (not only when driving) and the
@@ -948,7 +948,7 @@ const isCarStoppedWithEngineOff = computed(() => !fastState.value.isEngineRunnin
 const showAllQuickPanelButtons = computed(() => isCarStoppedWithEngineOff.value
   || (showQuickPanelDevTools && previewAllQuickPanelButtons.value))
 // PIP-509: no supported simulator detected -> waiting placeholder (dev synthetic source excluded).
-// Owner 12/12 (PIP-792): Box and Stima pressioni only for a GT3 car (the preview shows every button).
+// Owner 12/12 (PIP-792): Box and Stima pressioni work only with a GT3 car - otherwise off in their place (the preview shows them on).
 const boxForCar = computed(() => isFullQuickPanelPreview.value || isAccGt3Car(fastState.value.context?.car))
 const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
   && simulatorPresence.gameId.value !== 'synthetic'
@@ -1815,7 +1815,7 @@ onBeforeUnmount(() => {
                       @focus="selectedWheelActionId = 'pitwall'"
                     />
                     <!-- PIP-777: the tyre engineer's grid and stop proposals; named "Box" by the user 29/11. -->
-                    <button v-if="boxForCar" type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer"
+                    <button type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer" :disabled="!boxForCar" :data-unavailable="boxForCar ? undefined : ''"
                       :class="{ 'is-ready': !!(fastState.tyreEngineer?.grid || fastState.tyreEngineer?.stop) }"
                       title="Box: gomme, pressioni, condotti, benzina e riparazioni" @click="openEngineer">
                       <Wrench :size="22" aria-hidden="true" /><span>Box</span>
@@ -1823,7 +1823,7 @@ onBeforeUnmount(() => {
 
                     </div>
                     <div class="quick-panel-pressure-pair" :aria-label="t('controlK.tyrePressuresAria')">
-                    <PressureTestPanel v-if="boxForCar" :api="getOverlayApi()" :disabled="isFullQuickPanelPreview" :horizontal="isHorizontalQuickPanel"
+                    <PressureTestPanel :api="getOverlayApi()" :disabled="isFullQuickPanelPreview || !boxForCar" :data-unavailable="boxForCar ? undefined : ''" :horizontal="isHorizontalQuickPanel"
                       :feedback-target="usesAccLayout ? '#quick-panel-notification-estimate' : '#quick-panel-pressure-test-feedback'"
                       :status-line="usesAccLayout" @status="onPressureTestStatus" @outcome="onPressureTestOutcome" />
                     <button
