@@ -700,6 +700,8 @@ const accLayoutClasses = computed(() => usesAccLayout.value ? [
     'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false,
     'ck--no-target': !isFullQuickPanelPreview.value && !infoTargetActive.value,
     'ck--no-notifications': notificationCount.value === 0,
+    // Owner 12/12 (PIP-792): no Box and no Stima pressioni without a GT3 - the grid closes up to four columns
+    'ck--no-box': !boxForCar.value,
   },
 ] : [])
 // PIP-510: the game is known from the menus on (not only when driving) and the

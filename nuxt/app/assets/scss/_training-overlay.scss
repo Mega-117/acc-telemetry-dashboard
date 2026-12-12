@@ -2947,6 +2947,14 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-status { grid-area: status; }
     .quick-panel-voice-button, .ck-view-close { display: none; }
   }
+  // Owner 12/12 (PIP-792): a car that is no GT3 has no Box and no Stima pressioni - four columns, no empty cells.
+  .launcher-tools.ck--pause.ck--no-box {
+    grid-template-columns: 56px repeat(4, $ck-cell);
+    grid-template-areas:
+      'logo cor fmin fses pit'
+      'logo tools voice bell .'
+      'status status status status status';
+  }
   // PIP-784 (Codex 09/12): outside the Strumenti view the tools are hidden - stronger than the shared button anatomy
   // (`.launcher-tools.ck :is(.quick-reference > .launcher-tool-button, ...)`), which would keep the timer in a cell.
   .launcher-tools.ck.ck--pause:not(.ck--tools-view) {
