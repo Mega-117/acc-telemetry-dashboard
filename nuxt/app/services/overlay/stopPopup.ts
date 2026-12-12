@@ -8,7 +8,8 @@ import type { SpotterEpisode } from '~/types/liveTelemetry'
 // pop-up stays until the driver answers, the question is withdrawn (its stop changed, or the car is in the pit lane)
 // or "sosta pronta" is said. Codex 05/12 evening: not beyond the logger's own check of the question (~126 s) - an
 // unanswered question is asked again a lap later (a new episode keeps the pop-up open).
-export const STOP_POPUP_MAX_AGE_S = 120
+// Owner 12/12 (PIP-792): one minute on screen, then it goes; the proposal stays in Box with Conferma selected.
+export const STOP_POPUP_MAX_AGE_S = 60
 
 /** The id of Sara's stop question the Box pop-up should show now, or null. */
 export function stopPopupAsk(

@@ -352,7 +352,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     const a = api()
     const w = mount(Panel, { props: { engineer: { grid: g(), rulesFromGame: true, raceId: 'r1' } as never, api: a as never } })
     await flushPromises()
-    await w.find('[data-overlay-wheel-action="engineer-stop-pick-2"]').trigger('click')     // P2 (PIP-786: its box)
+    await w.find('[data-stop-pick="2"]').trigger('click')     // P2 (PIP-786: its box)
     await w.find('[data-overlay-wheel-action="engineer-stop-later-2"]').trigger('click')
     expect(w.text()).toContain('61 min')
     expect(w.text()).toContain('50 L')
@@ -647,7 +647,7 @@ it('owner 06/12: stops a lap apart - tick, minute and "PIT n" in one column, nev
   expect(ticks[2]).toBeCloseTo(25 / 30 * 100, 5)                  // the third stop at 25' - inside the window (5'-27')
   expect(ticks[2]!).toBeLessThan(27 / 30 * 100)
   expect(w.findAll('.box__chip').map(c => c.text())).toEqual(['Pit 1 · 22 min', 'Pit 2 · 23 min', 'Pit 3 · 25 min'])
-  await w.find('[data-overlay-wheel-action="engineer-stop-pick-3"]').trigger('click')
+  await w.find('[data-stop-pick="3"]').trigger('click')
   expect(w.findAll('.box__chip')[2]!.classes()).toContain('on')
   expect(w.findAll('.box__tick')[2]!.classes()).toContain('box__tick--picked')
   vi.unstubAllGlobals()
@@ -1004,4 +1004,25 @@ it('PIP-791: no "Sosta ora" on the grid, while waiting for the grip, or with a s
     await flushPromises()
     expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-now"]').exists()).toBe(false)
   }
+})
+
+it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctrl+K; the pit chip is no wheel stop', async () => {
+  vi.useFakeTimers()
+  try {
+    const api = {
+      engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+      engineerDucts: vi.fn(async () => ({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' } } })),
+      engineerApplyGrid: vi.fn(async () => ({ ok: true, pressures: { ok: true }, fuel: { ok: true, litres: 50 } })),
+    }
+    const g = { id: 'g1', status: 'ready', compound: 'DRY', pressures: { cold: [26, 26, 26, 26], expectedHot: null }, fuelStartL: 50, stops: 1,
+      timeline: { raceMin: 60, windowMin: [20, 50], stopMin: [30], fuelPerMinL: 1.5, formationL: 2, tankL: 120 } }
+    const wrapper = mount(Panel, { props: { engineer: { grid: g, rulesFromGame: true } as never, api: api as never } })
+    await flushPromises()
+    expect(wrapper.find('[data-stop-pick="1"]').attributes('data-overlay-wheel-action')).toBeUndefined()
+    await wrapper.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+    vi.advanceTimersByTime(1600)
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  } finally { vi.useRealTimers() }
 })

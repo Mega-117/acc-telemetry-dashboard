@@ -285,7 +285,7 @@ watch(outcome, (o) => {
   veilOutcome.value = o
   if (o && o.tone === 'ok' && !needsHand(o)) veilTimer = setTimeout(() => { veilOutcome.value = null }, 1500)
 })
-onBeforeUnmount(() => { if (veilTimer) clearTimeout(veilTimer) })
+onBeforeUnmount(() => { if (veilTimer) clearTimeout(veilTimer); if (doneTimer) clearTimeout(doneTimer) })
 const veil = computed<{ kind: 'busy' | 'ok' | 'warn' | 'error', text: string } | null>(() => {
   // writing first; then the answer of the last write (Astra night 07/12: an error must not hide behind a calculation
   // still running, or "Torna indietro" goes and a second OK writes again); the calculation last
@@ -351,7 +351,7 @@ async function applyGrid() {
     if (stopMarks.value.length && !atBoxPlan.value) request.planStopsMin = [...stopMarks.value]
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
-    if (r?.code === 'pressures-changed') void loadDucts(false)
+    if (r?.code === 'pressures-changed') void loadDucts(false); if (outcome.value?.tone === 'ok' && !needsHand(outcome.value)) backAfterDone()   // owner 12/12 (PIP-792): compact once read
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : t('box.setupNotSet'), tone: 'error' }
   } finally {
@@ -469,7 +469,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     outcome.value = { text: ok ? t('box.stopSetInMfd') : (runtimeText(r?.reason) || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }
     if (r?.code === 'pressures-changed') void loadDucts(false)
     // Pop-up (user 01/12 evening): once the stop is set up, back to the screen that was open, after the outcome is read.
-    if (ok && props.popup) setTimeout(() => emit('done'), DONE_AFTER_MS)
+    if (ok) { if (props.popup) setTimeout(() => emit('done'), DONE_AFTER_MS); else backAfterDone() }   // PIP-792: compact too
   } catch (error: unknown) {
     outcome.value = { text: error instanceof Error && error.message ? error.message : t('box.stopNotSet'), tone: 'error' }
   } finally {
@@ -477,7 +477,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
     working.value = null
   }
 }
-const DONE_AFTER_MS = 1500
+const DONE_AFTER_MS = 1500; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); doneTimer = setTimeout(() => { doneTimer = null; emit('cancel') }, DONE_AFTER_MS) }
 // "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
 async function declineStop() {
   if (busy.value || !stop.value) return
@@ -570,7 +570,7 @@ async function declineStop() {
           <span v-for="(m, i) in stopMarks" :key="`c${i}`" class="box__chip" :class="{ on: i === selectedStop }">
             <button v-if="canMove" type="button" class="box__chip-step" :aria-label="t('box.pitEarlier', { n: i + 1 })"
                     :data-overlay-wheel-action="`engineer-stop-earlier-${i + 1}`" @click="selectedStop = i; stepStop(-1)"><ChevronLeft :size="16" aria-hidden="true" /></button>
-            <button type="button" class="box__chip-name" :aria-pressed="i === selectedStop" :data-overlay-wheel-action="`engineer-stop-pick-${i + 1}`"
+            <button type="button" class="box__chip-name" :aria-pressed="i === selectedStop" :data-stop-pick="i + 1"
                     @click="selectedStop = i"><span class="box__chip-pit">Pit</span> {{ i + 1 }} · {{ m }} min</button>
             <button v-if="canMove" type="button" class="box__chip-step" :aria-label="t('box.pitLater', { n: i + 1 })"
                     :data-overlay-wheel-action="`engineer-stop-later-${i + 1}`" @click="selectedStop = i; stepStop(1)"><ChevronRight :size="16" aria-hidden="true" /></button>

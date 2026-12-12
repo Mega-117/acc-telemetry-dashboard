@@ -33,3 +33,6 @@ async function press() {
     <p v-if="failed" class="box__message" role="status">{{ t('box.stopNowFailed') }}</p>
   </div>
 </template>
+
+<!-- (owner 12/12: the panel's styles are scoped - the button takes them from the same sheet) -->
+<style scoped src="./ControlKEngineerPanel.css"></style>

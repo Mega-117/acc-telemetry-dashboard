@@ -25,9 +25,10 @@ describe('Box pop-up for Sara\'s stop question (user 01/12 evening)', () => {
 })
 
 describe('Owner 05/12 evening (race 17:17: the pop-up vanished while he was about to confirm)', () => {
-  it('stays two minutes after the question while it is not answered nor withdrawn', () => {
-    expect(stopPopupAsk([ep('a', 'box_ask', 880)], [], true, new Set(), 1000)).toBe('a')
-    expect(STOP_POPUP_MAX_AGE_S).toBeGreaterThanOrEqual(120)
+  it('owner 12/12 (PIP-792): one minute after the question, then it goes', () => {
+    expect(stopPopupAsk([ep('a', 'box_ask', 945)], [], true, new Set(), 1000)).toBe('a')
+    expect(stopPopupAsk([ep('a', 'box_ask', 935)], [], true, new Set(), 1000)).toBeNull()
+    expect(STOP_POPUP_MAX_AGE_S).toBe(60)                  // owner 12/12: one minute
   })
 })
 

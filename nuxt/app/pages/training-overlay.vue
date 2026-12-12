@@ -42,6 +42,7 @@ import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, T
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
+import { isAccGt3Car } from '~/services/overlay/accGt3Cars'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
 import { useQuickCountdown } from '~/composables/useQuickCountdown'
 import QuickPanelVoiceControls from '~/components/overlay/QuickPanelVoiceControls.vue'
@@ -356,7 +357,12 @@ function closeFuelSetup() { isFuelSetupOpen.value = false; void nextTick(() => a
 const isEngineerOpen = ref(false)
 // Owner 11/12: ACC in a session (driving, pause, grid/pit menu, Setup) - the Box screen waits for its proposal with a spinner
 const boxGameLive = computed(() => fastState.value.isFresh && ['cockpit', 'paused', 'menu', 'setup-menu'].includes(fastState.value.cockpit ?? ''))
-function openEngineer() { isEngineerOpen.value = true; void nextTick(() => actionSelection.select('engineer-close')) }
+// Owner 12/12 (PIP-792): a stop proposed by Box opens with its Conferma selected - one press confirms it.
+function openEngineer() {
+  isEngineerOpen.value = true
+  void nextTick(() => actionSelection.select(overlayRoot.value?.querySelector('[data-overlay-wheel-action="engineer-stop-confirm"]:not([disabled])')
+    ? 'engineer-stop-confirm' : 'engineer-close'))
+}
 function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
 // User 01/12 evening: Sara's stop proposal shows the Box screen as a pop-up with priority over whatever is open
 // (a hidden Ctrl+K stays hidden: the pop-up is there when it opens). Conferma / No / Chiudi = back to the screen and
@@ -940,9 +946,13 @@ const isCarStoppedWithEngineOff = computed(() => !fastState.value.isEngineRunnin
 const showAllQuickPanelButtons = computed(() => isCarStoppedWithEngineOff.value
   || (showQuickPanelDevTools && previewAllQuickPanelButtons.value))
 // PIP-509: no supported simulator detected -> waiting placeholder (dev synthetic source excluded).
+// Owner 12/12 (PIP-792): Box and Stima pressioni only for a GT3 car (the preview shows every button).
+const boxForCar = computed(() => isFullQuickPanelPreview.value || isAccGt3Car(fastState.value.context?.car))
 const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
   && simulatorPresence.gameId.value !== 'synthetic'
   && !quickPanelSupport.value.quickVoiceControls && !quickPanelSupport.value.quickAutomations)
+// Owner 12/12 (PIP-792): the game closed (or the car is no GT3) - Box closes and the waiting card is seen again.
+watch(() => waitingForSimulator.value || !boxForCar.value, (gone) => { if (gone && isEngineerOpen.value) closeEngineer() })
 const hideStintWhileDriving = computed(() => !showAllQuickPanelButtons.value
   && (fastState.value.isEngineRunning
     || (fastState.value.speedKmh !== null && Math.abs(fastState.value.speedKmh) > 0.5)))
@@ -1797,7 +1807,7 @@ onBeforeUnmount(() => {
                       @focus="selectedWheelActionId = 'pitwall'"
                     />
                     <!-- PIP-777: the tyre engineer's grid and stop proposals; named "Box" by the user 29/11. -->
-                    <button type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer"
+                    <button v-if="boxForCar" type="button" class="launcher-tool-button" data-overlay-wheel-action="engineer"
                       :class="{ 'is-ready': !!(fastState.tyreEngineer?.grid || fastState.tyreEngineer?.stop) }"
                       title="Box: gomme, pressioni, condotti, benzina e riparazioni" @click="openEngineer">
                       <Wrench :size="22" aria-hidden="true" /><span>Box</span>
@@ -1805,7 +1815,7 @@ onBeforeUnmount(() => {
 
                     </div>
                     <div class="quick-panel-pressure-pair" :aria-label="t('controlK.tyrePressuresAria')">
-                    <PressureTestPanel :api="getOverlayApi()" :disabled="isFullQuickPanelPreview" :horizontal="isHorizontalQuickPanel"
+                    <PressureTestPanel v-if="boxForCar" :api="getOverlayApi()" :disabled="isFullQuickPanelPreview" :horizontal="isHorizontalQuickPanel"
                       :feedback-target="usesAccLayout ? '#quick-panel-notification-estimate' : '#quick-panel-pressure-test-feedback'"
                       :status-line="usesAccLayout" @status="onPressureTestStatus" @outcome="onPressureTestOutcome" />
                     <button
