@@ -59,3 +59,31 @@ describe('iRacing Sessione tab (PIP-793)', () => {
     expect(formatSectorTime(null)).toBe('–')
   })
 })
+
+describe('Le Mans Ultimate on the same Sessione tab (PIP-795, Astra 13/12)', () => {
+  const lmu = {
+    sessionId: 'lmu_20261213_200000', sessionToken: '20261213_200000', fileName: null, meta: {},
+    summary: { best_qualy_ms: 92000, best_race_ms: null },
+    laps: [
+      { lap_number: 1, lap_time_ms: 95000, validity: 'unknown', pit: false, file: null, sector_times_ms: null },
+      { lap_number: 2, lap_time_ms: 90000, validity: 'invalid', pit: false, file: 't/L2', sector_times_ms: [29000, 30000, 31000] },
+      { lap_number: 3, lap_time_ms: 92000, validity: 'valid', pit: false, file: 't/L3', sector_times_ms: [30000, 31000, 31000] },
+    ],
+  } as never
+
+  it('an invalid lap never makes a best; Q/R bests from the session (laps have no kind)', () => {
+    const v = iracingOverview(lmu)!
+    expect([v.bestMs, v.bestQualifyMs, v.bestRaceMs]).toEqual([92000, 92000, null])
+    expect(v.rows.map(r => r.best)).toEqual([false, false, true])
+    expect(v.rows[1]!.bestSector).toEqual([false, false, false])
+  })
+
+  it('a lap with its time only does not open the Telemetria', async () => {
+    const view = mount(IracingSessionOverview, { props: { session: lmu, notes: 'sessionDetail.lmu' } })
+    await view.findAll('tbody tr')[0]!.trigger('click')
+    expect(view.emitted('openLap')).toBeUndefined()
+    await view.findAll('tbody tr')[2]!.trigger('click')
+    expect(view.emitted('openLap')).toEqual([[3]])
+    expect(view.text()).toContain('Le Mans Ultimate')
+  })
+})

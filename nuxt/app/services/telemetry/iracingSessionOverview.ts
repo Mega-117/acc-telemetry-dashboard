@@ -10,6 +10,8 @@ export interface IracingLapRow {
   deltaMs: number | null
   best: boolean
   pit: boolean
+  /** The lap has its telemetry on this PC (it opens in the Telemetria). */
+  opens: boolean
   /** Official sector times (ms), null when the file has no sectors or the lap missed one. */
   sectorsMs: number[] | null
   /** For each sector: the session's best among laps without stops. */
@@ -48,10 +50,14 @@ export function iracingOverview(session: IracingSession | null): IracingOverview
   if (!session) return null
   const laps = (session.laps ?? []) as unknown as Array<Record<string, unknown>>
   const summary = (session.summary ?? {}) as Record<string, unknown>
-  const clean = laps.filter(l => !l.pit && num(l.lap_time_ms) !== null)
+  // PIP-795 (Astra 13/12): a lap the game marked invalid (LMU) never makes a best; iRacing's laps are all "unknown".
+  const clean = laps.filter(l => !l.pit && l.validity !== 'invalid' && num(l.lap_time_ms) !== null)
   const cleanTimes = clean.map(l => l.lap_time_ms as number)
   const bestMs = cleanTimes.length ? Math.min(...cleanTimes) : null
+  // Laps with their own kind (iRacing: decided per lap by the import); otherwise the session's bests (LMU: its kind).
+  const perLap = laps.some(l => typeof l.kind === 'string')
   const bestOf = (kind: 'qualify' | 'race') => {
+    if (!perLap) return num(kind === 'qualify' ? summary.best_qualy_ms : summary.best_race_ms)
     const times = clean.filter(l => l.kind === kind).map(l => l.lap_time_ms as number)
     return times.length ? Math.min(...times) : null
   }
@@ -63,15 +69,18 @@ export function iracingOverview(session: IracingSession | null): IracingOverview
   const rows: IracingLapRow[] = laps.map(l => {
     const time = num(l.lap_time_ms) ?? 0
     const pit = !!l.pit
+    const counts = !pit && l.validity !== 'invalid'  // an invalid lap holds no best, not even a shared sector
     const sectorsMs = sectorList(l.sector_times_ms)
     return {
       lapNumber: num(l.lap_number) ?? 0,
       lapTimeMs: time,
       deltaMs: !pit && bestMs !== null ? time - bestMs : null,
-      best: !pit && bestMs !== null && time === bestMs,
+      best: counts && bestMs !== null && time === bestMs,
       pit,
+      // Only a lap with its telemetry on this PC opens in the Telemetria (a time-only lap never opens another one).
+      opens: typeof l.file === 'string',
       sectorsMs,
-      bestSector: bestSectorMs.map((b, i) => !pit && b !== null && sectorsMs?.[i] === b),
+      bestSector: bestSectorMs.map((b, i) => counts && b !== null && sectorsMs?.[i] === b),
     }
   })
   return {

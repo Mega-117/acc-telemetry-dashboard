@@ -98,8 +98,8 @@ const chartOptions = {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="r in view.rows" :key="r.lapNumber" :class="{ 'is-pit': r.pit }" tabindex="0"
-          :title="t('sessionDetail.iracing.overview.openLap')" @click="emit('openLap', r.lapNumber)" @keydown.enter="emit('openLap', r.lapNumber)">
+        <tr v-for="r in view.rows" :key="r.lapNumber" :class="{ 'is-pit': r.pit, 'is-static': !r.opens }" :tabindex="r.opens ? 0 : undefined"
+          :title="r.opens ? t('sessionDetail.iracing.overview.openLap') : undefined" @click="r.opens && emit('openLap', r.lapNumber)" @keydown.enter="r.opens && emit('openLap', r.lapNumber)">
           <td>L{{ r.lapNumber }}<span v-if="r.pit" class="ir-pit">{{ t('sessionDetail.iracing.overview.pit') }}</span></td>
           <td class="num" :class="{ 'is-best': r.best }">{{ time(r.lapTimeMs) }}</td>
           <td class="num muted">{{ delta(r.deltaMs) }}</td>
@@ -128,6 +128,8 @@ const chartOptions = {
 .ir-laps td { padding: 9px 10px; border-bottom: 1px solid #ffffff12; }
 .ir-laps tbody tr { cursor: pointer; }
 .ir-laps tbody tr:hover, .ir-laps tbody tr:focus-visible { background: #ffffff0d; outline: none; }
+.ir-laps tbody tr.is-static { cursor: default; }
+.ir-laps tbody tr.is-static:hover { background: none; }
 .ir-laps tr.is-pit td { color: #8a8a90; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: #8a8a90; }
