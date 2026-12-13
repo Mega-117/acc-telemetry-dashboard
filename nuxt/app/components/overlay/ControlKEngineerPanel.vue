@@ -74,8 +74,7 @@ const REFRESH_MS = 5_000
 // the last reason heard (Codex round 2: new ids faster than the replies discarded every one before the check).
 const INPUTS_WAIT_MS = 15_000, INPUTS_RETRY_MS = 1_000
 let waitingSince: number | null = null, lastReason: string | null = null, inFlight = false
-type Timer = ReturnType<typeof setTimeout> | null  // spelled out: `typeof retryTimer` read as `null` (vue-tsc, 13/12)
-let retryTimer: Timer = null, deadlineTimer: Timer = null, knownTimer: Timer = null
+let retryTimer: ReturnType<typeof setTimeout> | null = null, deadlineTimer: ReturnType<typeof setTimeout> | null = null, knownTimer: ReturnType<typeof setTimeout> | null = null
 function inputsDeadline() {
   deadlineTimer = null; if (boxGridKeep.value || boxStop.value || !calculating.value) return
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
