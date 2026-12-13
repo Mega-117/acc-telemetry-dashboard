@@ -51,3 +51,33 @@ describe('shared overview projection', () => {
     expect(result.activity7d.reduce((sum, day) => sum + (day.other || 0), 0)).toBe(4)
   })
 })
+
+describe('Panoramica of every game but ACC (PIP-797, owner 13/12)', () => {
+  it('counts sessions per day by kind and shows best lap, qualifying and race with their track+car record', () => {
+    const q = session('q', { meta: { ...session('x').meta, sessionKind: 'qualify', date_start: '2026-10-04T09:00:00' } })
+    const r = session('r', { meta: { ...session('x').meta, sessionKind: 'race', date_start: '2026-10-04T11:00:00' },
+      summary: { ...session('x').summary, bestLap: 116000, best_qualy_ms: null, schema: 'racercore.timing-summary', version: 1 } as never })
+    const p = session('p', { meta: { ...session('x').meta, date_start: '2026-10-03T10:00:00' }, summary: { ...session('x').summary, bestLap: 113500 } })
+    const result = build([q, r, p], 'evo', now)
+    const today = result.activitySessions7d!.find(d => d.date === '2026-10-04')!
+    const yesterday = result.activitySessions7d!.find(d => d.date === '2026-10-03')!
+    expect([today.practice, today.qualify, today.race, yesterday.practice]).toEqual([0, 1, 1, 1])
+    expect(result.performanceColumns?.map(c => c.label)).toEqual(['Giro migliore', 'Qualifica', 'Gara'])
+    expect(result.performanceColumns?.[0]).toMatchObject({ best: '1:53.500', session: '1:56.000' }) // record vs the last session (the race)
+  })
+
+  it('builds a local game overview from its sessions on this PC (numbers kinds become names)', async () => {
+    const { localGameOverview } = await import('~/services/projections/localGameOverview')
+    const { iracingModule } = await import('~/simulators/iracing/module')
+    const item = (id: string, type: number, start: string, best: number) => ({ sessionId: id, sessionToken: id, fileName: '', laps: [],
+      meta: { gameId: 'iracing', track: 'Lime Rock', trackVariant: 'GP', car: 'mx5', date_start: start, session_type: type },
+      summary: { bestLap: best, lapsValid: 0, best_qualy_ms: type === 1 ? best : null, best_race_ms: type === 2 ? best : null } })
+    const bridge = { localGameListSessions: async () => [item('a', 1, '2026-10-04T09:00:00', 60500), item('b', 2, '2026-10-04T10:00:00', 61000)] }
+    const result = await localGameOverview(iracingModule, bridge, now)
+    expect(result.lastSession?.id).toBe('b')
+    const today = result.activitySessions7d!.find(d => d.date === '2026-10-04')!
+    expect([today.qualify, today.race]).toEqual([1, 1])
+    expect(result.performanceColumns?.map(c => [c.best, c.session])).toEqual([['1:00.500', '1:01.000'], ['1:00.500', '--:--.---'], ['1:01.000', '1:01.000']])
+    expect((await localGameOverview(iracingModule, null, now)).lastSession).toBeNull() // browser: empty, no error
+  })
+})

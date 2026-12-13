@@ -11,7 +11,7 @@ export default {
     historyCategory: '{category} history',
     historyCar: 'Car history',
     latest: 'Latest',
-    columns: { qualify: 'Qualifying', race: 'Race', avgRace: 'Race average' },
+    columns: { qualify: 'Qualifying', race: 'Race', avgRace: 'Race average', bestLap: 'Best lap' },
     trackDetail: 'Track detail',
     lastSession: 'Last session',
     training: 'Training',

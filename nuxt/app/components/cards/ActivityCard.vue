@@ -29,6 +29,8 @@ const props = defineProps<{
   otherTotal?: { minutes: number; sessions: number }
   // PIP-633: la card e' l'ingresso alle Statistiche (link in testa, clic sul grafico).
   statsLink?: boolean
+  // PIP-797 (owner 13/12): games other than ACC count sessions per day, not hours.
+  countSessions?: boolean
 }>()
 const emit = defineEmits<{ 'open-stats': [] }>()
 const { t, locale, intlLocale } = useI18n()
@@ -66,7 +68,8 @@ const chartData = computed(() => props.data || [
 // Max value for Y axis
 const maxValue = computed(() => {
   const totals = chartData.value.map(dayTotal)
-  return Math.max(...totals, 60)
+  // Counts: an even top, so the middle line is a whole number of sessions.
+  return props.countSessions ? Math.ceil(Math.max(...totals, 2) / 2) * 2 : Math.max(...totals, 60)
 })
 
 // Y-axis labels
@@ -97,6 +100,7 @@ const formatDuration = (minutes: number): { value: string; unit: string } => {
 
 // Format Y-axis label: "0", "30", "1h", "1h30", "2h" etc.
 const formatYLabel = (minutes: number): string => {
+  if (props.countSessions) return String(minutes)
   if (minutes === 0) return '0'
   if (minutes >= 60) {
     const hours = Math.floor(minutes / 60)
@@ -187,8 +191,11 @@ const formatYLabel = (minutes: number): string => {
           <span class="legend-dot"></span>
           <div class="legend-text">
             <span class="legend-label">{{ t('overview.activity.practice') }}</span>
+            <span v-if="countSessions" class="legend-value">{{ practiceSummary.sessions }}<small>{{ formatSession(practiceSummary.sessions) }}</small></span>
+            <template v-else>
             <span class="legend-value">{{ formatDuration(practiceSummary.minutes).value }}<small>{{ formatDuration(practiceSummary.minutes).unit }}</small></span>
             <span class="legend-sessions">{{ practiceSummary.sessions }} {{ formatSession(practiceSummary.sessions) }}</span>
+            </template>
           </div>
         </div>
         
@@ -196,8 +203,11 @@ const formatYLabel = (minutes: number): string => {
           <span class="legend-dot"></span>
           <div class="legend-text">
             <span class="legend-label">{{ t('overview.activity.qualify') }}</span>
+            <span v-if="countSessions" class="legend-value">{{ qualifySummary.sessions }}<small>{{ formatSession(qualifySummary.sessions) }}</small></span>
+            <template v-else>
             <span class="legend-value">{{ formatDuration(qualifySummary.minutes).value }}<small>{{ formatDuration(qualifySummary.minutes).unit }}</small></span>
             <span class="legend-sessions">{{ qualifySummary.sessions }} {{ formatSession(qualifySummary.sessions) }}</span>
+            </template>
           </div>
         </div>
         
@@ -205,14 +215,17 @@ const formatYLabel = (minutes: number): string => {
           <span class="legend-dot"></span>
           <div class="legend-text">
             <span class="legend-label">{{ t('overview.activity.race') }}</span>
+            <span v-if="countSessions" class="legend-value">{{ raceSummary.sessions }}<small>{{ formatSession(raceSummary.sessions) }}</small></span>
+            <template v-else>
             <span class="legend-value">{{ formatDuration(raceSummary.minutes).value }}<small>{{ formatDuration(raceSummary.minutes).unit }}</small></span>
             <span class="legend-sessions">{{ raceSummary.sessions }} {{ formatSession(raceSummary.sessions) }}</span>
+            </template>
           </div>
         </div>
       </div>
     </div>
 
-    <p v-if="otherTotal?.sessions" class="other-activity"><span></span>{{ t('overview.activity.other') }} · {{ formatYLabel(otherTotal.minutes) }} · {{ otherTotal.sessions }} {{ t('overview.activity.sessionsShort') }}</p>
+    <p v-if="otherTotal?.sessions" class="other-activity"><span></span>{{ t('overview.activity.other') }}<template v-if="!countSessions"> · {{ formatYLabel(otherTotal.minutes) }}</template> · {{ otherTotal.sessions }} {{ t('overview.activity.sessionsShort') }}</p>
 
     <!-- Accent glow -->
     <div class="accent-glow"></div>

@@ -23,6 +23,8 @@ import type { OverviewProjection } from '~/types/overviewProjections'
 import type { RaceCalendarEvent } from '~/repositories/raceCalendarRepository'
 import { useI18n, type TranslationKey } from '~/i18n'
 import { parseTelemetryDate } from '~/utils/telemetryFormat'
+import { simulatorById } from '~/simulators/registry'
+import { localGameOverview } from '~/services/projections/localGameOverview'
 
 // PIP-555: `pending` = prepared before the cloud with nothing to show; the page stays
 // "in caricamento" and loads at the cloud-ready event.
@@ -38,6 +40,9 @@ const telemetryGateway = useTelemetryGateway('acc')
 const entry = inject(overviewEntryKey, null)
 const preparedForThisOwner = consultedGame.value === 'acc' && props.prepared?.uid === targetUserId.value
 const overview = useOverviewProjection(uid => {
+  // PIP-797: a game whose sessions live on this PC builds its overview from them (same shape as EVO's).
+  const game = simulatorById(consultedGame.value)
+  if (game?.sessionSource === 'local') return localGameOverview(game)
   if (consultedGame.value !== 'acc') return telemetryGateway.getCommonOverviewProjection(uid, consultedGame.value)
   return entry?.value?.takeProjection(uid) || telemetryGateway.getOverviewProjection(uid)
 }, preparedForThisOwner && !props.prepared?.pending ? props.prepared : undefined)
@@ -114,7 +119,11 @@ onBeforeUnmount(() => {
   window.removeEventListener('acc:telemetry-cache-invalidated', handleCacheInvalidated)
 })
 
-const activityData = computed(() => overviewProjection.value?.activity7d || [])
+// PIP-797 (owner 13/12): ACC shows hours; every other game the number of sessions per day.
+const countSessions = computed(() => consultedGame.value !== 'acc')
+const activityData = computed(() => (countSessions.value ? overviewProjection.value?.activitySessions7d : null) ?? overviewProjection.value?.activity7d ?? [])
+// The "Dettaglio pista" button only for a game that has the Piste pages (not iRacing).
+const hasTrackPages = computed(() => simulatorById(consultedGame.value)?.sections.includes('piste') ?? true)
 const activityTotals = computed(() => overviewProjection.value?.activityTotals || emptyActivityTotals)
 
 const lastCarImage = computed(() => getOverviewCarImage(overviewProjection.value?.lastCar.rawName, consultedGame.value))
@@ -138,7 +147,7 @@ const lastTrack = computed(() => overviewProjection.value?.lastTrack || null)
 const lastTrackName = computed(() => lastTrack.value?.name || t('overview.nextTrack'))
 const lastSession = computed(() => overviewProjection.value?.lastSession || null)
 // Column labels are stored in Italian in the cached projection: shown through their key.
-const COLUMN_KEYS: Record<string, TranslationKey> = { Qualifica: 'overview.columns.qualify', Gara: 'overview.columns.race', 'Media gara': 'overview.columns.avgRace' }
+const COLUMN_KEYS: Record<string, TranslationKey> = { Qualifica: 'overview.columns.qualify', Gara: 'overview.columns.race', 'Media gara': 'overview.columns.avgRace', 'Giro migliore': 'overview.columns.bestLap' }
 const columnLabel = (label: string) => COLUMN_KEYS[label] ? t(COLUMN_KEYS[label]) : label
 const performanceColumns = computed(() => overviewProjection.value?.performanceColumns ?? [
   { label: 'Qualifica', best: lastTrack.value?.bestQualy, grip: lastTrack.value?.bestQualyGrip, session: lastSession.value?.bestQualy },
@@ -237,7 +246,7 @@ function goToStats() {
             </tbody>
           </table>
           <div class="last-drive__actions">
-            <button class="rc-btn" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></button>
+            <button v-if="hasTrackPages" class="rc-btn" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></button>
             <button class="rc-btn rc-btn--primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t('overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></button>
           </div>
         </div>
@@ -246,7 +255,7 @@ function goToStats() {
 
       <aside class="racing-overview__side">
         <OverviewUpcomingRacesCard :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
-        <CardsActivityCard class="overview-activity" :data="activityData" :practice-total="activityTotals.practice" :qualify-total="activityTotals.qualify" :race-total="activityTotals.race" :other-total="overviewProjection?.otherActivity" racing :aria-busy="isOverviewPlaceholder" :stats-link="consultedGame === 'acc'" @open-stats="goToStats" />
+        <CardsActivityCard class="overview-activity" :data="activityData" :practice-total="activityTotals.practice" :qualify-total="activityTotals.qualify" :race-total="activityTotals.race" :other-total="overviewProjection?.otherActivity" racing :aria-busy="isOverviewPlaceholder" :stats-link="consultedGame === 'acc'" :count-sessions="countSessions" @open-stats="goToStats" />
       </aside>
     </div>
     </GameContextTransition>

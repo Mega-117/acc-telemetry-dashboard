@@ -2,10 +2,14 @@ import type { SessionDocument } from '~/types/telemetry'
 import type { OverviewProjection } from '~/types/overviewProjections'
 import { normalizedSessionKind, sessionGame } from '../telemetry/gameIdentity'
 import { buildActivityProjectionFromEntries, getTelemetryActivityDateKey } from '../telemetry/activityProjectionService'
-import { historyBest, historyTrackId } from './vehicleHistory'
+import { historyTrackId } from './vehicleHistory'
+import { summaryTiming } from '../telemetry/fuelHistorySummary'
+import { simulatorById } from '~/simulators/registry'
 import { formatLapTime, formatDate } from '~/utils/telemetryFormat'
 
-/** Shared presentation; historical values come from the canonical fuel summary. */
+/** Shared presentation of every game but ACC (ACC keeps its own projection).
+ * PIP-797 (owner 13/12): the same left column for all: best lap, qualifying and race of the last session, each with
+ * its track+car record; the 7 days count sessions (practice, qualifying, race), not hours. */
 export function buildCommonOverviewProjection(input: SessionDocument[], gameId: string, now = new Date()): OverviewProjection {
   const sessions = [...new Map(input.filter(s => sessionGame(s) === gameId).map(s => [s.sessionId, s])).values()]
   const last = sessions.filter(s => Number.isFinite(Date.parse(s.meta.date_start)))
@@ -18,8 +22,21 @@ export function buildCommonOverviewProjection(input: SessionDocument[], gameId: 
     entries: sessions.map(s => ({ dateStart: s.meta.date_start,
       sessionType: kindIds[normalizedSessionKind(gameId, s.meta.sessionKind, s.meta.session_type)] ?? -1,
       totalTimeMs: positive(s.summary.totalTime) ? s.summary.totalTime : 0 })) })
-  const historical = historyBest(comparable)
-  const latest = last ? historyBest([last]) : {}
+  const bestOf = (list: SessionDocument[], pick: (s: SessionDocument) => number | null | undefined) =>
+    list.map(pick).filter(positive).reduce<number | null>((a, b) => a === null || b < a ? b : a, null)
+  // As in the session list: a best lap only with valid laps, unless the game records no validity (its module says so).
+  const withoutValid = simulatorById(gameId)?.presentation.bestWithoutValidLaps ?? false
+  const lap = (s: SessionDocument) => (withoutValid || (s.summary?.lapsValid ?? 0) > 0 ? s.summary?.bestLap : null)
+  const qualy = (s: SessionDocument) => summaryTiming(s.summary, gameId).qualyMs
+  const race = (s: SessionDocument) => summaryTiming(s.summary, gameId).raceMs
+  const activitySessions7d = activity.data.map(day => ({ ...day, practice: 0, qualify: 0, race: 0, other: 0 }))
+  for (const s of sessions) {
+    const day = activitySessions7d.find(d => d.date === getTelemetryActivityDateKey(s.meta.date_start))
+    if (!day) continue
+    const kind = normalizedSessionKind(gameId, s.meta.sessionKind, s.meta.session_type)
+    if (kind === 'practice' || kind === 'qualify' || kind === 'race') day[kind]++
+    else day.other++
+  }
   const otherActivity = { minutes: 0, sessions: 0 }
   const activity7d = activity.data.map(day => ({ ...day, other: 0 }))
   for (const s of sessions) {
@@ -40,11 +57,12 @@ export function buildCommonOverviewProjection(input: SessionDocument[], gameId: 
     previousTrack: null,
     lastSession: last ? { id: last.sessionId, car: last.meta.car, track: last.meta.track, date: last.meta.date_start,
       bestQualy: '', bestRace: '', bestAvgRace: '' } : null,
+    // An empty field (no data from that game) shows as the dash time.
     performanceColumns: [
-      { label: 'Qualifica', best: formatLapTime(historical.bestQualy), session: formatLapTime(latest.bestQualy) },
-      { label: 'Gara', best: formatLapTime(historical.bestRace), session: formatLapTime(latest.bestRace) },
-      { label: 'Media gara', best: formatLapTime(historical.bestAvgRace), session: formatLapTime(latest.bestAvgRace) },
+      { label: 'Giro migliore', best: formatLapTime(bestOf(comparable, lap)), session: last ? formatLapTime(bestOf([last], lap)) : '' },
+      { label: 'Qualifica', best: formatLapTime(bestOf(comparable, qualy)), session: last ? formatLapTime(bestOf([last], qualy)) : '' },
+      { label: 'Gara', best: formatLapTime(bestOf(comparable, race)), session: last ? formatLapTime(bestOf([last], race)) : '' },
     ],
-    activity7d, activityTotals: activity.totals, otherActivity,
+    activity7d, activitySessions7d, activityTotals: activity.totals, otherActivity,
   }
 }

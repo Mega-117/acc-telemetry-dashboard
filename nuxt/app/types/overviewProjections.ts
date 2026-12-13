@@ -37,6 +37,8 @@ export interface OverviewProjection {
   lastTrack: OverviewTrackProjection | null
   previousTrack: OverviewTrackProjection | null
   activity7d: OverviewActivityDataPoint[]
+  /** PIP-797 (owner 13/12): games other than ACC count sessions per day, not hours. */
+  activitySessions7d?: OverviewActivityDataPoint[]
   activityTotals: {
     practice: { minutes: number; sessions: number }
     qualify: { minutes: number; sessions: number }

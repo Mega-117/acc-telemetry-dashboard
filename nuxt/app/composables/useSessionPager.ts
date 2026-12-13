@@ -778,7 +778,10 @@ export function iracingSessionDocuments(items: IracingSession[], filters: Sessio
         if (filters.car && meta.car !== filters.car) return []
         return [{
             sessionId: item.sessionId, fileHash: '', fileName: item.fileName, uploadedAt: null,
-            meta: { ...meta, gameId } as unknown as SessionDocument['meta'],
+            // The local index says the kind as a number (0 practice, 1 qualifying, 2 race): the common name too,
+            // so the shared projections (Panoramica's 7 days) count it in its column (PIP-797).
+            meta: { ...meta, gameId, sessionKind: typeof meta.sessionKind === 'string' ? meta.sessionKind
+                : ({ 0: 'practice', 1: 'qualify', 2: 'race' } as Record<number, string>)[Number(meta.session_type)] } as unknown as SessionDocument['meta'],
             summary: item.summary as unknown as SessionDocument['summary'],
             rawChunkCount: 0, rawSizeBytes: 0, source: 'local' as const, syncState: 'local_only' as const,
         }]

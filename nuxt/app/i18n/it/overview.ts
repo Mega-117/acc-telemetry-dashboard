@@ -10,7 +10,7 @@ export default {
     historyCategory: 'Storico {category}',
     historyCar: 'Storico vettura',
     latest: 'Ultima',
-    columns: { qualify: 'Qualifica', race: 'Gara', avgRace: 'Media gara' },
+    columns: { qualify: 'Qualifica', race: 'Gara', avgRace: 'Media gara', bestLap: 'Giro migliore' },
     trackDetail: 'Dettaglio pista',
     lastSession: 'Ultima sessione',
     training: 'Allenamenti',

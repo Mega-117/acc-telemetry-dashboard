@@ -167,3 +167,25 @@ it('PIP-737 spy: after the fast entry the reload notes changed and never older; 
   delete (window as unknown as { electronAPI?: unknown }).electronAPI
   vi.unstubAllGlobals()
 })
+
+it('PIP-797: iRacing builds its overview from this PC, counts sessions, has no track detail; ACC keeps hours and the button', async () => {
+  const item = { sessionId: 'iracing_1', sessionToken: '1', fileName: '', laps: [],
+    meta: { gameId: 'iracing', track: 'Lime Rock', trackVariant: 'GP', car: 'mx5', date_start: new Date().toISOString(), session_type: 2 },
+    summary: { bestLap: 61000, best_race_ms: 61000 } }
+  ;(window as unknown as { electronAPI: unknown }).electronAPI = { localGameListSessions: async () => [item] }
+  mocks.acc.mockResolvedValue(projection('ACC'))
+  const wrapper = mount(Page, { global: { stubs } })
+  await flushPromises()
+  expect(wrapper.find('.last-drive__actions .rc-btn:not(.rc-btn--primary)').exists()).toBe(true) // ACC: Dettaglio pista
+  expect(wrapper.findComponent({ name: 'CardsActivityCard' }).attributes('count-sessions')).toBe('false')
+  game.value = 'iracing'
+  await flushPromises()
+  expect(mocks.evo).not.toHaveBeenCalled()
+  expect(wrapper.get('.last-drive__identity').text()).toContain('Lime Rock · GP')
+  expect(wrapper.find('.last-drive__actions .rc-btn:not(.rc-btn--primary)').exists()).toBe(false) // no Dettaglio pista
+  expect(wrapper.text()).toContain('Giro migliore')
+  const card = wrapper.findComponent({ name: 'CardsActivityCard' })
+  expect(card.attributes('count-sessions')).toBe('true')
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI
+  wrapper.unmount()
+})
