@@ -1,27 +1,70 @@
 <script setup lang="ts">
-// PIP-793 (owner 13/12, Codex agreed): the Sessione tab of an iRacing session. Summary, pace, lap table; a lap
-// opens in the Telemetria. Validity is unknown in the .ibt: nothing here calls a lap valid.
+// PIP-793 (owner 13/12): the Sessione tab of an iRacing session. Summary with the session's conditions in iRacing's
+// words, the pace as a real chart (Chart.js, as ACC's), and the essential lap table: lap, time, gap, official sectors.
+// A lap opens in the Telemetria. Validity is unknown in the .ibt: nothing here calls a lap valid.
 import { computed } from 'vue'
+import { Line } from 'vue-chartjs'
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, type TooltipItem } from 'chart.js'
 import type { IracingSession } from '~/services/telemetry/lapSources'
-import { formatIracingLapTime, iracingOverview, pacePoints } from '~/services/telemetry/iracingSessionOverview'
+import { formatIracingLapTime, formatSectorTime, iracingOverview } from '~/services/telemetry/iracingSessionOverview'
 import { useI18n } from '~/i18n'
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
 const props = defineProps<{ session: IracingSession }>()
 const emit = defineEmits<{ openLap: [lapNumber: number] }>()
-const { t, intlLocale } = useI18n()
+const { t } = useI18n()
 
 const view = computed(() => iracingOverview(props.session))
-const points = computed(() => pacePoints(view.value?.rows ?? []))
-const W = 600
-const H = 120
-const PAD = 10
-const px = (x: number) => PAD + x * (W - 2 * PAD)
-const py = (y: number) => PAD + y * (H - 2 * PAD)
-const line = computed(() => points.value.filter(p => !p.pit).map(p => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(' '))
 const time = (ms: number | null) => formatIracingLapTime(ms)
-const delta = (ms: number | null) => ms === null ? '' : ms === 0 ? '' : `+${(ms / 1000).toFixed(3)}`
-const n1 = (v: number | null, digits = 1) => v === null ? '–' : v.toLocaleString(intlLocale.value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const delta = (ms: number | null) => ms === null || ms === 0 ? '' : `+${(ms / 1000).toFixed(3)}`
 const deg = (v: number | null) => v === null ? '–' : `${Math.round(v)}°`
+const trackState = computed(() => {
+  const v = view.value
+  if (!v) return ''
+  const wet = v.wetness !== null && v.wetness > 1 ? t(`sessionDetail.iracing.overview.wetness.${v.wetness}` as never) : ''
+  const rubber = v.rubber ? t(`sessionDetail.iracing.overview.rubber.${v.rubber}` as never) : ''
+  const dry = v.wetness === 1 ? t('sessionDetail.iracing.overview.wetness.1' as never) : ''
+  return [wet || dry, rubber].filter(Boolean).join(', ') || '–'
+})
+
+// Pit laps (out-laps, in-laps) are left out of the line: their time would squash the scale of the laps driven.
+const BLUE = '#3b82f6'
+const BEST = '#c084fc'
+const chartData = computed(() => {
+  const rows = view.value?.rows ?? []
+  return {
+    labels: rows.map(r => `L${r.lapNumber}`),
+    datasets: [{
+      label: t('sessionDetail.iracing.overview.time'),
+      data: rows.map(r => r.pit ? null : r.lapTimeMs / 1000),
+      borderColor: BLUE,
+      backgroundColor: 'rgba(59,130,246,0.1)',
+      pointBackgroundColor: rows.map(r => r.best ? BEST : BLUE),
+      pointBorderColor: rows.map(r => r.best ? BEST : BLUE),
+      pointRadius: rows.map(r => r.best ? 6 : 4),
+      pointBorderWidth: 2,
+      tension: 0,
+      spanGaps: true,
+    }],
+  }
+})
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: 'rgba(15,15,25,0.95)',
+      callbacks: { label: (ctx: TooltipItem<'line'>) => typeof ctx.raw === 'number' ? formatIracingLapTime(ctx.raw * 1000) : '' },
+    },
+  },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: 'rgba(255,255,255,0.6)', font: { size: 11 } } },
+    y: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: 'rgba(255,255,255,0.6)', font: { size: 11 },
+      callback: (v: string | number) => typeof v === 'number' ? formatIracingLapTime(v * 1000) : v } },
+  },
+}
 </script>
 
 <template>
@@ -33,14 +76,15 @@ const deg = (v: number | null) => v === null ? '–' : `${Math.round(v)}°`
       <div class="ir-stat"><span>{{ t('sessionDetail.iracing.overview.bestQualify') }}</span><strong>{{ time(view.bestQualifyMs) }}</strong></div>
       <div class="ir-stat"><span>{{ t('sessionDetail.iracing.overview.bestRace') }}</span><strong>{{ time(view.bestRaceMs) }}</strong></div>
     </div>
+    <p class="ir-conditions" data-testid="iracing-conditions">
+      <span>{{ t('sessionDetail.iracing.overview.air') }} <strong>{{ deg(view.airC) }}</strong></span>
+      <span>{{ t('sessionDetail.iracing.overview.track') }} <strong>{{ deg(view.roadC) }}</strong></span>
+      <span>{{ t('sessionDetail.iracing.overview.trackState') }} <strong>{{ trackState }}</strong></span>
+    </p>
 
     <section class="ir-pace" :aria-label="t('sessionDetail.iracing.overview.paceAria')">
       <h2>{{ t('sessionDetail.iracing.overview.pace') }}</h2>
-      <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" role="img">
-        <polyline v-if="line" :points="line" class="ir-pace__line" />
-        <circle v-for="p in points" :key="p.lapNumber" :cx="px(p.x)" :cy="py(p.y)" r="4"
-          :class="{ 'is-best': p.best, 'is-pit': p.pit }"><title>L{{ p.lapNumber }}</title></circle>
-      </svg>
+      <div class="ir-pace__chart"><Line :data="chartData" :options="chartOptions" /></div>
     </section>
 
     <table class="ir-laps">
@@ -49,12 +93,7 @@ const deg = (v: number | null) => v === null ? '–' : `${Math.round(v)}°`
           <th>{{ t('sessionDetail.iracing.overview.lap') }}</th>
           <th>{{ t('sessionDetail.iracing.overview.time') }}</th>
           <th>{{ t('sessionDetail.iracing.overview.gap') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.kind') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.fuel') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.used') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.air') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.track') }}</th>
-          <th>{{ t('sessionDetail.iracing.overview.grip') }}</th>
+          <th v-for="i in view.sectors" :key="i">S{{ i }}</th>
         </tr>
       </thead>
       <tbody>
@@ -63,12 +102,7 @@ const deg = (v: number | null) => v === null ? '–' : `${Math.round(v)}°`
           <td>L{{ r.lapNumber }}<span v-if="r.pit" class="ir-pit">{{ t('sessionDetail.iracing.overview.pit') }}</span></td>
           <td class="num" :class="{ 'is-best': r.best }">{{ time(r.lapTimeMs) }}</td>
           <td class="num muted">{{ delta(r.deltaMs) }}</td>
-          <td>{{ r.kind ? t(`sessionDetail.iracing.overview.kinds.${r.kind}`) : '–' }}</td>
-          <td class="num">{{ r.fuelL === null ? '–' : `${n1(r.fuelL)} L` }}</td>
-          <td class="num">{{ r.fuelUsedL === null ? '–' : `${n1(r.fuelUsedL, 2)} L` }}</td>
-          <td class="num">{{ deg(r.airC) }}</td>
-          <td class="num">{{ deg(r.roadC) }}</td>
-          <td>{{ r.grip ? t(`data.grip.${r.grip}`) : '–' }}</td>
+          <td v-for="(_, i) in view.sectors" :key="i" class="num" :class="{ 'is-best': r.bestSector[i] }">{{ formatSectorTime(r.sectorsMs?.[i]) }}</td>
         </tr>
       </tbody>
     </table>
@@ -77,19 +111,17 @@ const deg = (v: number | null) => v === null ? '–' : `${Math.round(v)}°`
 </template>
 
 <style scoped>
-.ir-overview { display: flex; flex-direction: column; gap: 20px; }
+.ir-overview { display: flex; flex-direction: column; gap: 16px; }
 .ir-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .ir-stat { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid #ffffff1f; background: #0d0d12cc; }
 .ir-stat span { font: 600 11px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8a8a90; }
 .ir-stat strong { font: italic 700 22px 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
 .is-best { color: #c084fc !important; }
+.ir-conditions { margin: 0; display: flex; gap: 24px; flex-wrap: wrap; font: 500 13px 'Inter', sans-serif; color: #8a8a90; }
+.ir-conditions strong { color: #e6e6ea; font-weight: 600; margin-left: 4px; }
 .ir-pace { border: 1px solid #ffffff1f; background: #0d0d12cc; padding: 12px 16px; }
 .ir-pace h2 { margin: 0 0 8px; font: italic 800 13px 'Racer Display', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-.ir-pace svg { width: 100%; height: 120px; display: block; }
-.ir-pace__line { fill: none; stroke: #38bdf8; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.ir-pace circle { fill: #38bdf8; }
-.ir-pace circle.is-best { fill: #c084fc; }
-.ir-pace circle.is-pit { fill: #8a8a90; }
+.ir-pace__chart { height: 240px; }
 .ir-laps { width: 100%; border-collapse: collapse; font: 500 13px 'Inter', sans-serif; }
 .ir-laps th { text-align: left; padding: 8px 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a8a90; border-bottom: 1px solid #ffffff1f; }
 .ir-laps td { padding: 9px 10px; border-bottom: 1px solid #ffffff12; }

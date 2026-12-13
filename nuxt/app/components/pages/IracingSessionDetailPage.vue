@@ -39,7 +39,9 @@ onMounted(async () => {
 
 const lapSource = computed(() => { const b = bridge(); return b ? iracingLapSource(b, session.value) : null })
 const meta = computed(() => (session.value?.meta ?? {}) as Record<string, string | number | null>)
-const laps = computed(() => (session.value?.laps ?? []).map(lap => ({ lap_number: lap.lap_number, lap_time_ms: lap.lap_time_ms, is_valid: null, has_pit_stop: lap.pit ?? null })))
+// The official sector times go to the Telemetria too: its sector strip and table use them, as for ACC.
+const laps = computed(() => (session.value?.laps ?? []).map(lap => ({ lap_number: lap.lap_number, lap_time_ms: lap.lap_time_ms, is_valid: null,
+  has_pit_stop: lap.pit ?? null, sector_times_ms: Array.isArray(lap.sector_times_ms) ? lap.sector_times_ms : undefined })))
 const when = computed(() => {
   const start = String(meta.value.date_start || '')
   const d = new Date(start)

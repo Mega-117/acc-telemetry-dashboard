@@ -85,7 +85,7 @@ export function pilotLapSource(pilotUid: string, deps: LapsArchiveDeps, shared: 
 }
 
 /** PIP-793: the iRacing sessions imported on this PC from the game's .ibt files (local only, never synced). */
-export interface IracingSessionLap { lap_number: number, lap_time_ms: number, validity?: string, pit?: boolean, file: string }
+export interface IracingSessionLap { lap_number: number, lap_time_ms: number, validity?: string, pit?: boolean, file: string, sector_times_ms?: number[] | null }
 export interface IracingSession { sessionId: string, sessionToken: string, fileName: string, meta: Record<string, unknown>, summary: Record<string, unknown>, laps: IracingSessionLap[] }
 export interface IracingBridge {
   iracingListSessions?: () => Promise<IracingSession[] | null>
