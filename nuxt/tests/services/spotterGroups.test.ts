@@ -31,6 +31,6 @@ describe('muted kinds for the logger (Astra 13/12)', () => {
     const { mutedSpotterKinds } = await import('~/services/spotter/spotterGroups')
     expect(mutedSpotterKinds(defaultSpotterGroups(), true)).toEqual(['side_by_side'])
     const groups = { ...defaultSpotterGroups(), side: true, pitwindow: false }
-    expect(mutedSpotterKinds(groups, false)).toEqual(['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing', 'pit_before_window', 'box_ask', 'box_ready'])
+    expect(mutedSpotterKinds(groups, false)).toEqual(['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing', 'box_ask', 'box_ready'])
   })
 })

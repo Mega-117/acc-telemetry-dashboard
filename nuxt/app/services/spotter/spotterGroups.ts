@@ -1,6 +1,7 @@
 // PIP-800 (owner 13/12): what Sara says, chosen by group in Ctrl+K → Avvisi vocali → Spotter ⚙ ("Imposta spotter").
 // A group switched off mutes its sentences in the audio window. The stop calls that keep a race safe ("box, box", the
-// countdown, "ultima occasione", the stop not counted) are never in a group: they cannot be switched off.
+// countdown, "ultima occasione", the stop not counted, a stop before the window, a repair missing) are never in a group:
+// they cannot be switched off (the same list as the logger's NEVER_MUTED, logger_core/spotter/settings.py).
 // "Proposte di Box" is apart: off, Sara does not ask "preparo la sosta?" and the stop pop-up does not open by itself
 // (Box still calculates; its proposal stays in the Box screen).
 
@@ -16,8 +17,8 @@ export interface SpotterGroup {
 
 export const SPOTTER_GROUPS: readonly SpotterGroup[] = [
   { id: 'side', kinds: ['side_by_side'], defaultOn: false },
-  { id: 'damage', kinds: ['damage_grave', 'damage_light', 'pressure_loss', 'repair_advice', 'repair_cost', 'repair_missing', 'pace_after_damage'], defaultOn: true },
-  { id: 'pitwindow', kinds: ['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing', 'pit_before_window'], defaultOn: true },
+  { id: 'damage', kinds: ['damage_grave', 'damage_light', 'pressure_loss', 'repair_advice', 'repair_cost', 'pace_after_damage'], defaultOn: true },
+  { id: 'pitwindow', kinds: ['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing'], defaultOn: true },
   { id: 'weather', kinds: ['weather_forecast', 'weather_grip'], defaultOn: true },
   { id: 'pitexit', kinds: ['pit_exit'], defaultOn: true },
 ]
