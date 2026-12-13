@@ -1,12 +1,16 @@
 <script setup lang="ts">
-// PIP-793: an iRacing session imported from the game's .ibt file on this PC. Owner 13/12: only the Telemetria
-// (the same panel as ACC: traces, map with the track edges and the line coloured by brake and throttle); the
-// Sessione view stays empty for iRacing.
-import { computed, onMounted, ref } from 'vue'
+// PIP-793: an iRacing session imported from the game's .ibt file on this PC. Telemetria (the same panel as ACC:
+// traces, map with the track edges) and, owner 13/12, a small Sessione tab: summary, pace, laps (no theoretical
+// times nor history comparisons).
+import { computed, nextTick, onMounted, ref } from 'vue'
 import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAnalysisPanel.vue'
+import IracingSessionOverview from '~/components/session-detail/IracingSessionOverview.vue'
 import { iracingLapSource, type IracingBridge, type IracingSession } from '~/services/telemetry/lapSources'
-import { formatLapTime } from '~/utils/telemetryFormat'
+import { formatIracingLapTime, iracingOverview } from '~/services/telemetry/iracingSessionOverview'
 import { useI18n } from '~/i18n'
+import { gameLogo } from '~/services/telemetry/gameCatalog'
+
+const logo = gameLogo('iracing') ?? ''
 
 const { t, intlLocale } = useI18n()
 
@@ -15,6 +19,10 @@ const emit = defineEmits<{ back: [] }>()
 
 type Tab = 'sessione' | 'telemetria'
 const tab = ref<Tab>('telemetria')
+// A lap picked in the Sessione table opens in the Telemetria (the panel follows `initialLap`).
+const pickedLap = ref<number | null>(null)
+// Cleared first: the same lap asked again (after choosing another in the panel) must reach the panel's watcher (Sol 13/12).
+async function openLap(lapNumber: number) { pickedLap.value = null; await nextTick(); pickedLap.value = lapNumber; tab.value = 'telemetria' }
 const session = ref<IracingSession | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'desktop-only'>('loading')
 
@@ -37,7 +45,8 @@ const when = computed(() => {
   const d = new Date(start)
   return Number.isNaN(d.getTime()) ? start : d.toLocaleString(intlLocale.value, { dateStyle: 'medium', timeStyle: 'short' })
 })
-const best = computed(() => { const b = Number(session.value?.summary?.bestLap); return b > 0 ? formatLapTime(b) : null })
+// The same best as the Sessione tab: laps without stops only (Sol 13/12: the import's bestLap falls back to pit laps).
+const best = computed(() => { const b = iracingOverview(session.value)?.bestMs ?? null; return b !== null ? formatIracingLapTime(b) : null })
 const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } as Record<number, string>)[Number(meta.value.session_type)] ?? null)
 </script>
 
@@ -58,7 +67,7 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
         <div class="id">
           <h1>{{ String(meta.track || '').toUpperCase() }}<span v-if="meta.trackVariant" class="variant">{{ meta.trackVariant }}</span></h1>
           <p class="sub">
-            <img src="/images/games/iracing.svg" alt="iRacing" class="game">
+            <img :src="logo" alt="iRacing" class="game">
             {{ meta.car }} <span class="sep">•</span> {{ when }}
             <template v-if="meta.sessionKinds"><span class="sep">•</span> {{ meta.sessionKinds }}</template>
             <template v-if="best"><span class="sep">•</span> {{ t('sessionDetail.iracing.bestLap', { time: best }) }}</template>
@@ -69,11 +78,9 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
           <button type="button" role="tab" :aria-selected="tab === 'telemetria'" :class="{ active: tab === 'telemetria' }" @click="tab = 'telemetria'">{{ t('sessionDetail.iracing.tabTelemetry') }}</button>
         </div>
       </header>
-      <section v-show="tab === 'sessione'" class="iracing-empty" data-testid="iracing-session-empty">
-        {{ t('sessionDetail.iracing.sessionEmpty') }}
-      </section>
+      <IracingSessionOverview v-show="tab === 'sessione'" :session="session" @open-lap="openLap" />
       <SessionAnalysisPanel v-show="tab === 'telemetria'" :active="tab === 'telemetria'" :session-token="session.sessionToken"
-        :laps="laps" :session-type="sessionType" :lap-source="lapSource" />
+        :laps="laps" :session-type="sessionType" :lap-source="lapSource" :initial-lap="pickedLap" />
       <p v-show="tab === 'telemetria'" class="iracing-note">
         {{ t('sessionDetail.iracing.edgesNote') }}
       </p>
@@ -92,6 +99,5 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
 .sub { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; opacity: 0.8; font-size: 13px; }
 .game { height: 14px; width: auto; }
 .sep { opacity: 0.5; }
-.iracing-empty { padding: 64px 0; text-align: center; opacity: 0.7; }
 .iracing-note { margin-top: 12px; font-size: 12px; opacity: 0.6; }
 </style>
