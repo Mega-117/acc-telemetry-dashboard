@@ -20,8 +20,10 @@ export function stopPopupAsk(
   nowSec: number,
   /** When the driver last said "No" (ms): Back on the wheel after the question closes the pop-up too (Codex review). */
   declinedAtMs: number | null = null,
+  /** PIP-800 (owner 13/12): the spotter on and Box's proposals on - otherwise it never opens by itself. */
+  proposalsOn = true,
 ): string | null {
-  if (!stopReady || !episodes?.length) return null
+  if (!proposalsOn || !stopReady || !episodes?.length) return null
   let ask: SpotterEpisode | null = null
   for (let i = episodes.length - 1; i >= 0; i--) {
     const e = episodes[i]!

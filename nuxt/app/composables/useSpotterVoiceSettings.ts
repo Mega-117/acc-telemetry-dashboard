@@ -12,6 +12,7 @@ import { DEFAULT_VOICE_ID, isVoiceId, voiceEntry, voiceForLanguage, voicesForLan
 import { useI18n } from '~/i18n'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import { voiceSettingsNote } from '~/services/usage/voiceSettingsNote'
+import { defaultSpotterGroups, parseSpotterGroups, type SpotterGroupId, type SpotterGroupSettings } from '~/services/spotter/spotterGroups'
 
 export type SpotterVoiceId = VoiceId
 
@@ -28,6 +29,8 @@ const STORAGE_KEYS = {
   pressureWarningSessionModes: 'acc.spotter.pressureWarnings.sessionModes',
   pressureLossVoiceEnabled: 'acc.spotter.pressureLoss.enabled',
   spotterRadioEnabled: 'acc.spotter.radio.enabled',
+  spotterGroups: 'acc.spotter.groups',            // PIP-800: Imposta spotter
+  boxProposals: 'acc.spotter.boxProposals',       // PIP-800: Proposte di Box
   referencesEnabled: 'acc.trackVoiceReferences.enabled',
   coachEnabled: 'acc.spotter.trainingCoach.enabled',
   referenceSessionModes: 'acc.trackVoiceReferences.sessionModes',
@@ -71,6 +74,8 @@ const targetLapSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODE
 // page and in Ctrl+K (user 25/11: no long list of alerts). Off is the mute: the logger still decides
 // and records every call in the diary. Off by default while it is a beta.
 const spotterRadioEnabled = ref(false)
+const spotterGroups = ref<SpotterGroupSettings>(defaultSpotterGroups())
+const boxProposalsEnabled = ref(true)
 
 // PIP-533: the global on/off is gone from the webapp. An alert switched off
 // becomes "no session" once, so every alert is decided by its sessions only.
@@ -110,6 +115,8 @@ function readSettings() {
     ? [...DEFAULT_PRESSURE_WARNING_SESSION_MODES]
     : normalizeSpotterSessionModes(pressureModesRaw)
   spotterRadioEnabled.value = window.localStorage.getItem(STORAGE_KEYS.spotterRadioEnabled) === '1'
+  spotterGroups.value = parseSpotterGroups(window.localStorage.getItem(STORAGE_KEYS.spotterGroups))
+  boxProposalsEnabled.value = window.localStorage.getItem(STORAGE_KEYS.boxProposals) !== '0'
   const referencesRaw = window.localStorage.getItem(STORAGE_KEYS.referencesEnabled)
   const coachRaw = window.localStorage.getItem(STORAGE_KEYS.coachEnabled)
   referencesEnabled.value = referencesRaw === null ? true : referencesRaw === '1'
@@ -231,6 +238,17 @@ function setSpotterRadioEnabled(enabled: boolean) {
   writeSetting(STORAGE_KEYS.spotterRadioEnabled, enabled ? '1' : '0')
 }
 
+// PIP-800: Imposta spotter (one group on/off) and Proposte di Box.
+function setSpotterGroup(id: SpotterGroupId, enabled: boolean) {
+  spotterGroups.value = { ...spotterGroups.value, [id]: enabled }
+  writeSetting(STORAGE_KEYS.spotterGroups, JSON.stringify(spotterGroups.value))
+}
+
+function setBoxProposalsEnabled(enabled: boolean) {
+  boxProposalsEnabled.value = enabled
+  writeSetting(STORAGE_KEYS.boxProposals, enabled ? '1' : '0')
+}
+
 function setTargetLapSessionModes(modes: SpotterSessionMode[]) {
   targetLapSessionModes.value = normalizeSpotterSessionModes(modes)
   writeSetting(STORAGE_KEYS.targetLapSessionModes, serializeSpotterSessionModes(targetLapSessionModes.value))
@@ -274,6 +292,10 @@ export function useSpotterVoiceSettings() {
     setPressureWarningSessionModes,
     spotterRadioEnabled,
     setSpotterRadioEnabled,
+    spotterGroups,
+    setSpotterGroup,
+    boxProposalsEnabled,
+    setBoxProposalsEnabled,
     loaded,
     selectedVoice,
     voiceLabel,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { spotterKindEnabled } from '~/services/spotter/spotterGroups'
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
 import { engineerStopVoiceCue, pitStrategyAppliedCue, setupAutomationCompletedCue } from '~/services/spotter/pitStrategyVoice'
@@ -69,7 +70,7 @@ const {
   targetLapSessionModes,
   pressureWarningsEnabled,
   pressureWarningSessionModes,
-  spotterRadioEnabled,
+  spotterRadioEnabled, spotterGroups, boxProposalsEnabled,
   referencesEnabled,
   coachEnabled: lapTimeAnnouncementsEnabled,
   referenceSessionModes,
@@ -453,7 +454,8 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
   // 08/12: a call the logger decided to say and this window cannot (see refusedSpotterEpisodes) leaves its line.
   for (const refused of frame.spotterRefused ?? []) recordSpotterDrop(refused.id, refused.kind, 'malformed')
   const decisions = decideSpotterEpisodes(spotterVoiceState, frame.spotterEpisodes, {
-    enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000, voice: selectedVoice.value })
+    enabled: spotterRadioEnabled.value, canRun: canRunSpotterAudio.value, nowSec: Date.now() / 1000, voice: selectedVoice.value,
+    kindEnabled: kind => spotterKindEnabled(kind, spotterGroups.value, boxProposalsEnabled.value) })
   for (const decision of decisions) {
     const { episode } = decision
     voiceRuntimeDiagnostics.record({ kind: 'spotter_decision', correlationId: episode.id, source: 'spotter',

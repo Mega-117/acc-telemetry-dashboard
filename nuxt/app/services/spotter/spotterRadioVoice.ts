@@ -128,7 +128,7 @@ export function spotterCutsIn(episode: SpotterEpisode): boolean {
 export function decideSpotterEpisodes(
   state: SpotterVoiceState,
   episodes: SpotterEpisode[] | undefined,
-  context: { enabled: boolean, canRun: boolean, nowSec: number, voice?: string },
+  context: { enabled: boolean, canRun: boolean, nowSec: number, voice?: string, kindEnabled?: (kind: string) => boolean },
 ): SpotterDecision[] {
   const voice = spotterVoiceFor(context.voice)
   const decisions: SpotterDecision[] = []
@@ -142,6 +142,8 @@ export function decideSpotterEpisodes(
     else if (!context.canRun) outcome = 'off'
     else if (!spotterStillTimely(episode, context.nowSec)) outcome = firstLook ? 'stale' : 'expired'
     else if (!context.enabled) outcome = 'muted'
+    // PIP-800: a group switched off in Imposta spotter (or Box's proposals) is muted like the whole spotter.
+    else if (context.kindEnabled && !context.kindEnabled(String(episode.kind || ''))) outcome = 'muted'
     else outcome = 'announce'
     // Owner 09/12: only the session recap runs its clips together (each one starts 0.1 s before the last ends).
     const recap = String(episode.kind || '').startsWith('recap_')

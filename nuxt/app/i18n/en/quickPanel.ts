@@ -33,6 +33,12 @@ export default {
       friendReject: 'Friends: decline the request.',
       none: 'Select a command for details.',
     },
+    spotterSettings: {
+      title: 'Spotter settings',
+      boxProposals: 'Box proposals (stop, tyres)',
+      always: '"Box, box", the laps to the stop and "last chance" are always on.',
+      groups: { side: 'Car left / right', damage: 'Damage and tyre pressures', pitwindow: 'Pit window (opening and closing)', weather: 'Weather and grip', pitexit: 'Pit exit' },
+    },
     voice: {
       laps: 'Laps',
       references: 'References',

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref } from 'vue'
 import SpotterAudio from '~/pages/spotter-audio-runtime.vue'
 import { commonFastPresentation } from '~/services/telemetry/commonFastPresentation'
+import { defaultSpotterGroups } from '~/services/spotter/spotterGroups'
 
 const mocks = vi.hoisted(() => ({ fast: {} as any, live: {} as any, settings: {} as any, played: [] as string[] }))
 vi.mock('~/composables/useFastStatePoller', () => ({ useFastStatePoller: () => ({ fastState: mocks.fast, startFastStatePolling() {}, stopFastStatePolling() {} }) }))
@@ -47,7 +48,7 @@ beforeEach(() => {
   mocks.fast = ref({ isFresh: false, tyreSetup: { pressureRecommendation: null } })
   mocks.live = ref({ lapsCompleted: null, track: null }) // live poller never reports crossings
   mocks.played = []
-  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), spotterRadioEnabled: ref(true),
+  mocks.settings = { targetLapVoiceEnabled: ref(true), selectedVoice: ref('if_sara'), coachEnabled: ref(true), pressureWarningsEnabled: ref(true), spotterRadioEnabled: ref(true), spotterGroups: ref(defaultSpotterGroups()), boxProposalsEnabled: ref(true),
     referencesEnabled: ref(false), adaptiveCoachEnabled: ref(false), adaptiveCoachMode: ref('all'),
     lapTimeSessionModes: ref(['practice']), pressureWarningSessionModes: ref(['practice']),
     referenceSessionModes: ref(['practice']), adaptiveCoachSessionModes: ref(['practice']),

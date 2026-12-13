@@ -39,3 +39,12 @@ describe('Codex review 01/12 evening', () => {
     expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(), now, 980_000)).toBe('a')   // an older "No"
   })
 })
+
+describe('PIP-800: Proposte di Box', () => {
+  it('with the spotter or Box proposals off the pop-up never opens by itself', () => {
+    const now = 1000
+    const ask = [{ id: 'a', kind: 'box_ask', decision: 'announce', at: 990 }] as never
+    expect(stopPopupAsk(ask, [], true, new Set(), now, null, true)).toBe('a')
+    expect(stopPopupAsk(ask, [], true, new Set(), now, null, false)).toBeNull()
+  })
+})

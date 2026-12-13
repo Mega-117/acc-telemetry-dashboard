@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { Flag, Route, Gauge, Target, Radio } from '@lucide/vue'
+import { Flag, Route, Gauge, Target, Radio, Settings } from '@lucide/vue'
+import { ref } from 'vue'
+import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
 import { useI18n } from '~/i18n'
 
 const { t } = useI18n()
+// PIP-800: the gear on the Spotter button opens Imposta spotter in place of the buttons.
+const spotterSettingsOpen = ref(false)
 
 withDefaults(defineProps<{
   coach: boolean
@@ -27,8 +31,9 @@ const emit = defineEmits<{
 
 <template>
   <section class="quick-panel-section" data-quick-panel-section="voice" :aria-label="t('controlK.voiceAlerts')">
-    <h2 class="quick-panel-heading">{{ t('controlK.voiceAlerts') }}<template v-if="sessionLabel"> · {{ sessionLabel }}</template></h2>
-    <div class="quick-panel-voice-grid">
+    <SpotterSettingsPanel v-if="spotterSettingsOpen && spotter !== null" @back="spotterSettingsOpen = false" />
+    <h2 v-if="!spotterSettingsOpen || spotter === null" class="quick-panel-heading">{{ t('controlK.voiceAlerts') }}<template v-if="sessionLabel"> · {{ sessionLabel }}</template></h2>
+    <div v-if="!spotterSettingsOpen || spotter === null" class="quick-panel-voice-grid">
       <button type="button" role="switch" class="quick-panel-voice-button" :class="{ 'is-on': coach }"
         :aria-checked="coach" :aria-label="t('quickPanel.voice.lapsAria')" :disabled="disabled"
         data-overlay-wheel-action="coach" @click="emit('toggle-coach')">
@@ -53,17 +58,29 @@ const emit = defineEmits<{
         <Target :size="20" aria-hidden="true" /><span>{{ t('quickPanel.voice.target') }}</span>
         <small aria-hidden="true">{{ target ? 'ON' : 'OFF' }}</small>
       </button>
-      <button v-if="spotter !== null" type="button" role="switch" class="quick-panel-voice-button" :class="{ 'is-on': spotter }"
-        :aria-checked="spotter" :aria-label="t('quickPanel.voice.spotterAria')"
-        data-overlay-wheel-action="spotter-radio" @click="emit('toggle-spotter')">
-        <Radio :size="20" aria-hidden="true" /><span>{{ t('quickPanel.voice.spotter') }}</span>
-        <small aria-hidden="true">{{ spotter ? 'ON' : 'OFF' }}</small>
-      </button>
+      <div v-if="spotter !== null" class="quick-panel-voice-spotter">
+        <button type="button" role="switch" class="quick-panel-voice-button" :class="{ 'is-on': spotter }"
+          :aria-checked="spotter" :aria-label="t('quickPanel.voice.spotterAria')"
+          data-overlay-wheel-action="spotter-radio" @click="emit('toggle-spotter')">
+          <Radio :size="20" aria-hidden="true" /><span>{{ t('quickPanel.voice.spotter') }}</span>
+          <small aria-hidden="true">{{ spotter ? 'ON' : 'OFF' }}</small>
+        </button>
+        <!-- PIP-800: the gear in the corner, as the small button on Settori obiettivo -->
+        <button type="button" class="quick-panel-voice-gear" :title="t('quickPanel.spotterSettings.title')"
+          :aria-label="t('quickPanel.spotterSettings.title')" data-overlay-wheel-action="spotter-settings" @click="spotterSettingsOpen = true">
+          <Settings :size="12" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.quick-panel-voice-spotter { position: relative; }
+.quick-panel-voice-gear {
+  position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; display: grid; place-items: center;
+  border: 1px solid #626262; border-radius: 50%; background: #1b1b1b; color: #d0d0d0; padding: 0; cursor: pointer;
+}
 .quick-panel-voice-button {
   width: 64px;
   height: 64px;
