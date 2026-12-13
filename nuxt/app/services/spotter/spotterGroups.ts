@@ -42,6 +42,12 @@ export function parseSpotterGroups(raw: string | null): SpotterGroupSettings {
   return out
 }
 
+/** The call kinds switched off with these choices: mirrored to the logger, which never queues them (Astra 13/12). */
+export function mutedSpotterKinds(groups: SpotterGroupSettings, boxProposals: boolean): string[] {
+  const kinds = SPOTTER_GROUPS.filter(g => !groups[g.id]).flatMap(g => [...g.kinds])
+  return boxProposals ? kinds : [...kinds, ...BOX_PROPOSAL_KINDS]
+}
+
 /** Whether a call of this kind may be said with these choices. A kind in no group is always allowed. */
 export function spotterKindEnabled(kind: string, groups: SpotterGroupSettings, boxProposals: boolean): boolean {
   if (BOX_PROPOSAL_KINDS.includes(kind)) return boxProposals

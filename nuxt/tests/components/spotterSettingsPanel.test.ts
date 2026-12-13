@@ -26,3 +26,14 @@ it('no gear without the spotter switch (other games)', () => {
   const w = mount(QuickPanelVoiceControls, { props: { coach: false, references: false, pressure: false, target: false, disabled: false, spotter: null } })
   expect(w.find('[data-overlay-wheel-action="spotter-settings"]').exists()).toBe(false)
 })
+
+it('every change is mirrored to the logger through the desktop app', async () => {
+  window.localStorage.clear()
+  const calls: string[][] = []
+  ;(window as unknown as { electronAPI: unknown }).electronAPI = { spotterSetMutedKinds: async (k: string[]) => { calls.push(k) } }
+  const w = mount(QuickPanelVoiceControls, { props: { coach: false, references: false, pressure: false, target: false, disabled: false, spotter: true } })
+  await w.get('[data-overlay-wheel-action="spotter-settings"]').trigger('click')
+  await w.get('[data-overlay-wheel-action="spotter-group-weather"]').trigger('click')
+  expect(calls.at(-1)).toEqual(expect.arrayContaining(['weather_forecast', 'weather_grip']))
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI
+})

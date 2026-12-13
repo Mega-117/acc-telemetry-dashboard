@@ -12,7 +12,7 @@ import { DEFAULT_VOICE_ID, isVoiceId, voiceEntry, voiceForLanguage, voicesForLan
 import { useI18n } from '~/i18n'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import { voiceSettingsNote } from '~/services/usage/voiceSettingsNote'
-import { defaultSpotterGroups, parseSpotterGroups, type SpotterGroupId, type SpotterGroupSettings } from '~/services/spotter/spotterGroups'
+import { defaultSpotterGroups, mutedSpotterKinds, parseSpotterGroups, type SpotterGroupId, type SpotterGroupSettings } from '~/services/spotter/spotterGroups'
 
 export type SpotterVoiceId = VoiceId
 
@@ -117,6 +117,7 @@ function readSettings() {
   spotterRadioEnabled.value = window.localStorage.getItem(STORAGE_KEYS.spotterRadioEnabled) === '1'
   spotterGroups.value = parseSpotterGroups(window.localStorage.getItem(STORAGE_KEYS.spotterGroups))
   boxProposalsEnabled.value = window.localStorage.getItem(STORAGE_KEYS.boxProposals) !== '0'
+  mirrorSpotterSettings()
   const referencesRaw = window.localStorage.getItem(STORAGE_KEYS.referencesEnabled)
   const coachRaw = window.localStorage.getItem(STORAGE_KEYS.coachEnabled)
   referencesEnabled.value = referencesRaw === null ? true : referencesRaw === '1'
@@ -238,15 +239,24 @@ function setSpotterRadioEnabled(enabled: boolean) {
   writeSetting(STORAGE_KEYS.spotterRadioEnabled, enabled ? '1' : '0')
 }
 
+// PIP-800: the muted call kinds go to the logger too (desktop app): it never queues them, so a call switched off never
+// holds the radio before "box, box" (Astra 13/12). No desktop app (browser): only the audio window mutes.
+function mirrorSpotterSettings() {
+  const bridge = (window as Window & { electronAPI?: { spotterSetMutedKinds?: (kinds: string[]) => Promise<unknown> } }).electronAPI
+  void bridge?.spotterSetMutedKinds?.(mutedSpotterKinds(spotterGroups.value, boxProposalsEnabled.value))?.catch?.(() => {})
+}
+
 // PIP-800: Imposta spotter (one group on/off) and Proposte di Box.
 function setSpotterGroup(id: SpotterGroupId, enabled: boolean) {
   spotterGroups.value = { ...spotterGroups.value, [id]: enabled }
   writeSetting(STORAGE_KEYS.spotterGroups, JSON.stringify(spotterGroups.value))
+  mirrorSpotterSettings()
 }
 
 function setBoxProposalsEnabled(enabled: boolean) {
   boxProposalsEnabled.value = enabled
   writeSetting(STORAGE_KEYS.boxProposals, enabled ? '1' : '0')
+  mirrorSpotterSettings()
 }
 
 function setTargetLapSessionModes(modes: SpotterSessionMode[]) {
