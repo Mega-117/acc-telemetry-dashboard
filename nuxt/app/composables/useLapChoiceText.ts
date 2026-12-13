@@ -48,6 +48,7 @@ export function useLapChoiceText() {
     if (!c) return ''
     return [
       c.fuelL !== null ? t('telemetry.choice.cond.fuel', { n: decimal(Math.round(c.fuelL * 10) / 10) }) : '',
+      typeof c.fuelUsedL === 'number' ? t('telemetry.choice.cond.fuelUsed', { n: decimal(Math.round(c.fuelUsedL * 100) / 100) }) : '',
       c.tyre ? t(`telemetry.choice.cond.${c.tyre}`) : '',
       c.airC !== null ? t('telemetry.choice.cond.air', { n: Math.round(c.airC) }) : '',
       c.roadC !== null ? t('telemetry.choice.cond.road', { n: Math.round(c.roadC) }) : '',

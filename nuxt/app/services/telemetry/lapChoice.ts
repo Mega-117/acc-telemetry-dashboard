@@ -39,7 +39,7 @@ export interface LapEntryLike {
 
 /** 01/11: what the lap was driven with: fuel at the start, tyres, air and track, grip. No weather: the grip already
  *  says what the track was like (wet, damp), and in the dry a sun beside OPT said the same thing twice. */
-export interface LapRunConditions { fuelL: number | null, tyre: 'dry' | 'wet' | null, airC: number | null, roadC: number | null, grip: LapGrip | null }
+export interface LapRunConditions { fuelL: number | null, tyre: 'dry' | 'wet' | null, airC: number | null, roadC: number | null, grip: LapGrip | null, fuelUsedL?: number | null }
 export type LapGrip = 'green' | 'fast' | 'optimum' | 'greasy' | 'damp' | 'wet' | 'flooded'
 const GRIPS: readonly LapGrip[] = ['green', 'fast', 'optimum', 'greasy', 'damp', 'wet', 'flooded']
 export function gripOf(value: unknown): LapGrip | null {
@@ -52,13 +52,14 @@ export function gripOf(value: unknown): LapGrip | null {
 export interface LapSessionRow { air_temp?: number | null, road_temp?: number | null, track_grip_status?: string | null, stint_fuel?: number | null, stint?: number | null }
 
 /** The conditions of a lap trace (and its session row), or null when nothing is known. */
-export function runConditions(trace: { fuelL: number | null, tyreCompound?: 'dry' | 'wet' | null, conditions: { airC: number | null, roadC: number | null, grip?: string | null } | null } | null | undefined,
+export function runConditions(trace: { fuelL: number | null, fuelUsedL?: number | null, tyreCompound?: 'dry' | 'wet' | null, conditions: { airC: number | null, roadC: number | null, grip?: string | null } | null } | null | undefined,
   row?: LapSessionRow | null): LapRunConditions | null {
   if (!trace) return null
   const temp = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null
   const out = { fuelL: trace.fuelL, tyre: trace.tyreCompound ?? null, airC: trace.conditions?.airC ?? temp(row?.air_temp), roadC: trace.conditions?.roadC ?? temp(row?.road_temp),
     grip: gripOf(trace.conditions?.grip) ?? gripOf(row?.track_grip_status) }
-  return Object.values(out).every(v => v === null) ? null : out
+  if (Object.values(out).every(v => v === null)) return null
+  return typeof trace.fuelUsedL === 'number' ? { ...out, fuelUsedL: trace.fuelUsedL } : out
 }
 
 export interface LapChoice {
@@ -270,14 +271,16 @@ export interface LapClass { kind: LapKind | null, band: FuelBand | null, wet: bo
  * dev.10 (Codex 05/11): the kind comes from the stint's departure fuel (a race stint's 12th lap with 12 L
  * left is still a race lap); the lap's own fuel only when that is all a lap carries. A replay knows none.
  */
-export function traceClass(trace: { stintFuelL?: number | null, fuelL: number | null, fuelUncertain?: boolean, tyreCompound?: 'dry' | 'wet' | null,
+export function traceClass(trace: { stintFuelL?: number | null, fuelL: number | null, fuelUncertain?: boolean, tyreCompound?: 'dry' | 'wet' | null, lapKind?: LapKind | null,
   conditions: { grip?: string | null } | null } | null | undefined, row?: LapSessionRow | null): LapClass {
   if (!trace) return { kind: null, band: null, wet: null }
   const departure = typeof trace.stintFuelL === 'number' ? trace.stintFuelL : typeof row?.stint_fuel === 'number' ? row.stint_fuel : trace.fuelUncertain ? null : trace.fuelL
   const band = fuelBand(departure)
   const grip = trace.conditions?.grip ?? row?.track_grip_status ?? null
   const wet = trace.tyreCompound === 'wet' || isWetGrip(grip) ? true : grip || trace.tyreCompound === 'dry' ? false : null
-  return { kind: band === null ? null : band === 'qualify' ? 'qualify' : 'race', band, wet }
+  // PIP-793: a source that decided the kind itself (iRacing) is believed; ACC's laps keep the fuel rule.
+  const kind = trace.lapKind ?? (band === null ? null : band === 'qualify' ? 'qualify' : 'race')
+  return { kind, band, wet }
 }
 /** The same for a library entry (the Worker's slot when it gave one, else its fuel and grip). */
 export function libraryClass(e: LibraryLapLike & { wet?: boolean | null }): LapClass {

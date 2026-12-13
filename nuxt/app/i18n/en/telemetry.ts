@@ -184,7 +184,7 @@ export default {
       infoAria: 'Lap details',
       removeRefShort: 'Remove the reference',
       removeRef: 'Remove the reference: only your lap stays',
-      cond: { fuelShort: '{n} L', dryShort: 'DRY', wetShort: 'WET', airShort: 'AIR {n}°', roadShort: 'TRK {n}°', fuel: 'Fuel {n} L', dry: 'Dry tyres', wet: 'Wet tyres', air: 'Air {n}°', road: 'Track {n}°', grip: 'Grip {g}', gripShort: { green: 'GRN', fast: 'FST', optimum: 'OPT', greasy: 'GRS', damp: 'DMP', wet: 'WET', flooded: 'FLD' } },
+      cond: { fuelShort: '{n} L', dryShort: 'DRY', wetShort: 'WET', airShort: 'AIR {n}°', roadShort: 'TRK {n}°', fuel: 'Fuel {n} L', fuelUsed: 'used {n} L', dry: 'Dry tyres', wet: 'Wet tyres', air: 'Air {n}°', road: 'Track {n}°', grip: 'Grip {g}', gripShort: { green: 'GRN', fast: 'FST', optimum: 'OPT', greasy: 'GRS', damp: 'DMP', wet: 'WET', flooded: 'FLD' } },
       tagYou: 'YOU',
       change: 'Change',
       changeYouAria: 'Change your lap',

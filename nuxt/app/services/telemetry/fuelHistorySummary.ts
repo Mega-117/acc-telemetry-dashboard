@@ -20,6 +20,11 @@ export function sessionTiming(session: SessionDocument) {
 
 /** Session Q/G from a summary alone (e.g. the overview's last session), same rules as the lists. */
 export function summaryTiming(sessionSummary: SessionSummary | null | undefined, game: string | null) {
+  // PIP-793: iRacing's import already decided each lap's kind (the session, else the stint's share of the tank).
+  if (sessionSummary && game === 'iracing') {
+    const s = sessionSummary as SessionSummary & { best_qualy_ms?: number | null, best_race_ms?: number | null }
+    return { qualyMs: s.best_qualy_ms || null, raceMs: s.best_race_ms || null }
+  }
   if (!sessionSummary || (game !== 'acc' && game !== 'evo')) return { qualyMs: null, raceMs: null }
   const summary = { ...sessionSummary, ...readFuelHistory(sessionSummary, game) }
   return {

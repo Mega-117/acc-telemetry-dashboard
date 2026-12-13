@@ -49,7 +49,7 @@ function change(gameId: string) {
   const update = async () => {
     if (revision !== selectionRevision) return
     if (gameId !== consultedGame.value) {
-      const destination = gameSwitchDestination(router.currentRoute.value.path)
+      const destination = gameSwitchDestination(router.currentRoute.value.path, gameId)
       selectGame(gameId, canAccessDevTools.value)
       if (destination) await router.replace(destination)
       if (revision !== selectionRevision) return

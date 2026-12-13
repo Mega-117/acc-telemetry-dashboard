@@ -9,6 +9,8 @@ import { usePitwallStore } from '~/composables/usePitwallStore'
 import { usePitwallConceptMode } from '~/composables/usePitwallConceptMode'
 import { markHudRoutePhase, startHudRouteTiming } from '~/utils/hudRoutePerformance'
 import { useI18n, type TranslationKey } from '~/i18n'
+import { useGameContext } from '~/composables/useGameContext'
+import { tabsForGame } from '~/services/ui/gameSwitchDestination'
 
 defineProps<{
   backLabel?: string
@@ -33,8 +35,11 @@ const baseTabs = [
   { id: 'spotter', label: 'nav.spotter', to: '/spotter' }
 ]
 
+const { consultedGame } = useGameContext()
 const tabs = computed(() => {
-  return [...baseTabs, ...(canAccessHud.value ? [{ id: 'hud', label: 'nav.hud', to: '/hud' }] : []), { id: 'dati', label: 'nav.data', to: '/dati' }]
+  const all = [...baseTabs, ...(canAccessHud.value ? [{ id: 'hud', label: 'nav.hud', to: '/hud' }] : []), { id: 'dati', label: 'nav.data', to: '/dati' }]
+  // PIP-793 (owner 13/12): with iRacing chosen only Panoramica and Sessioni (no Piste, Pitwall, Spotter, HUD, Dati).
+  return tabsForGame(all, consultedGame.value)
 })
 
 // Check if tab is active based on current route

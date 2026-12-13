@@ -184,7 +184,7 @@ export default {
       infoAria: 'Dettagli del giro',
       removeRefShort: 'Togli il riferimento',
       removeRef: 'Togli il riferimento: resta solo il tuo giro',
-      cond: { fuelShort: '{n} L', dryShort: 'DRY', wetShort: 'WET', airShort: 'AIR {n}°', roadShort: 'TRK {n}°', fuel: 'Benzina {n} L', dry: 'Gomme da asciutto', wet: 'Gomme da pioggia', air: 'Aria {n}°', road: 'Asfalto {n}°', grip: 'Grip {g}', gripShort: { green: 'GRN', fast: 'FST', optimum: 'OPT', greasy: 'GRS', damp: 'DMP', wet: 'WET', flooded: 'FLD' } },
+      cond: { fuelShort: '{n} L', dryShort: 'DRY', wetShort: 'WET', airShort: 'AIR {n}°', roadShort: 'TRK {n}°', fuel: 'Benzina {n} L', fuelUsed: 'consumo {n} L', dry: 'Gomme da asciutto', wet: 'Gomme da pioggia', air: 'Aria {n}°', road: 'Asfalto {n}°', grip: 'Grip {g}', gripShort: { green: 'GRN', fast: 'FST', optimum: 'OPT', greasy: 'GRS', damp: 'DMP', wet: 'WET', flooded: 'FLD' } },
       tagYou: 'TU',
       change: 'Cambia',
       changeYouAria: 'Cambia il tuo giro',

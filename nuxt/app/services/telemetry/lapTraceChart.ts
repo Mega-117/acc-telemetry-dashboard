@@ -27,6 +27,10 @@ export interface LapTraceView {
   stintFuelL?: number | null
   /** dev.10: the source has no fuel at all (replays, MoTeC): a lap of unknown kind, said so. */
   fuelUncertain?: boolean
+  /** PIP-793: the lap's kind when its source decided it (iRacing: the session, else the stint's share of the tank). */
+  lapKind?: 'qualify' | 'race' | null
+  /** PIP-793: fuel burnt in the lap (`meta.extra.fuel_used_l`), when the source records it. */
+  fuelUsedL?: number | null
   /** dev.10: a coach lap from a replay: the coach's nickname (`meta.extra.coach`). */
   coach?: string | null
   /** 01/11: dry or wet tyres of the lap (`meta.tyre_compound`), null when unknown. */
@@ -119,6 +123,8 @@ export function normalizeLapTrace(raw: unknown): LapTraceView | null {
     fuelL: typeof meta.fuel_l === 'number' && Number.isFinite(meta.fuel_l) ? meta.fuel_l : null,
     stintFuelL: typeof meta.extra?.stint_fuel_l === 'number' && Number.isFinite(meta.extra.stint_fuel_l) && meta.extra.stint_fuel_l >= 0 ? meta.extra.stint_fuel_l : null,
     fuelUncertain: meta.fuel_uncertain === true && meta.fuel_l == null,
+    lapKind: meta.extra?.lap_kind === 'qualify' || meta.extra?.lap_kind === 'race' ? meta.extra.lap_kind : null,
+    fuelUsedL: typeof meta.extra?.fuel_used_l === 'number' && Number.isFinite(meta.extra.fuel_used_l) && meta.extra.fuel_used_l > 0 ? meta.extra.fuel_used_l : null,
     coach: typeof meta.extra?.coach === 'string' && /^[\w .'-]{1,40}$/.test(meta.extra.coach) ? meta.extra.coach : null,
     tyreCompound: typeof meta.tyre_compound === 'string' ? (/wet/i.test(meta.tyre_compound) ? 'wet' : /dry/i.test(meta.tyre_compound) ? 'dry' : null) : null,
     // dev.10: a coach lap from a replay knows the air and track at the start of the replay.
