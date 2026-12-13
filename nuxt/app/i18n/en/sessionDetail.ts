@@ -21,6 +21,12 @@ export default {
       },
       edgesNote: 'Indicative track edges: taken from the official iRacing map and aligned to your laps; the width is the drawing\'s, not the measured asphalt.',
     },
+    lmu: {
+      desktopOnly: 'Le Mans Ultimate sessions are read by the desktop program: they stay on this PC.',
+      missing: 'Session not found: it may have been deleted from this PC.',
+      validityNote: 'Le Mans Ultimate\'s official laps and sectors. Sessions taken from the game\'s results have times only: validity unknown, no telemetry.',
+      edgesNote: 'Track edges measured from the game (every car\'s distance from the centre and the edge): a few laps on track with other cars are needed.',
+    },
     back: 'Back to sessions',
     loading: 'Loading session...',
     youName: 'You',

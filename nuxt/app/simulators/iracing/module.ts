@@ -16,6 +16,7 @@ export const iracingModule: SimulatorModule = {
   visibility: 'withLocalData',
   sections: ['panoramica', 'sessioni'],
   sessionSource: 'local',
+  detailTexts: 'sessionDetail.iracing',
   localSessionPrefix: 'iracing_',
   local: { list, readLap: async (b, file) => readLap(b, file) },
   presentation: {

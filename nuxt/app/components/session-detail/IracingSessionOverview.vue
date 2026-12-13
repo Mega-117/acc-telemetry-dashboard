@@ -11,7 +11,8 @@ import { useI18n } from '~/i18n'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
-const props = defineProps<{ session: IracingSession }>()
+// `notes`: the game's own words for the footnote (PIP-795: LMU), iRacing's by default.
+const props = defineProps<{ session: IracingSession, notes?: string }>()
 const emit = defineEmits<{ openLap: [lapNumber: number] }>()
 const { t } = useI18n()
 
@@ -106,7 +107,7 @@ const chartOptions = {
         </tr>
       </tbody>
     </table>
-    <p class="ir-foot">{{ t('sessionDetail.iracing.overview.validityNote') }}</p>
+    <p class="ir-foot">{{ t(`${notes ?? 'sessionDetail.iracing.overview'}.validityNote` as never) }}</p>
   </div>
 </template>
 

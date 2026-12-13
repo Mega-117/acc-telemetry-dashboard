@@ -20,6 +20,13 @@ export default {
       },
       edgesNote: 'Bordi della pista indicativi: presi dalla mappa ufficiale di iRacing e allineati ai tuoi giri; la larghezza è quella del disegno, non dell\'asfalto misurato.',
     },
+    // PIP-795: Le Mans Ultimate's words where its sessions differ from iRacing's.
+    lmu: {
+      desktopOnly: 'Le sessioni di Le Mans Ultimate si leggono dal programma desktop: restano su questo PC.',
+      missing: 'Sessione non trovata: potrebbe essere stata cancellata da questo PC.',
+      validityNote: 'Giri e settori ufficiali di Le Mans Ultimate. Le sessioni prese dai risultati del gioco hanno solo i tempi: validità sconosciuta, niente telemetria.',
+      edgesNote: 'Bordi della pista misurati dal gioco (distanza dal centro e dal bordo di ogni auto): servono alcuni giri in pista con altre auto.',
+    },
     back: 'Torna alle sessioni',
     loading: 'Caricamento sessione...',
     youName: 'Tu',

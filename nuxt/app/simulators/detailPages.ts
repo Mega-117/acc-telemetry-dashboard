@@ -4,4 +4,5 @@ import type { Component } from 'vue'
 
 export const LOCAL_DETAIL_PAGES: Readonly<Record<string, () => Promise<Component | { default: Component }>>> = {
   iracing: () => import('~/components/pages/IracingSessionDetailPage.vue'),
+  lmu: () => import('~/components/pages/IracingSessionDetailPage.vue'),
 }

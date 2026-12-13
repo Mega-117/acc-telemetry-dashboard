@@ -3,8 +3,9 @@ import type { SimulatorModule } from './contracts'
 import { accModule } from './acc/module'
 import { evoModule } from './evo/module'
 import { iracingModule } from './iracing/module'
+import { lmuModule } from './lmu/module'
 
-export const SIMULATORS: readonly SimulatorModule[] = [accModule, evoModule, iracingModule]
+export const SIMULATORS: readonly SimulatorModule[] = [accModule, evoModule, iracingModule, lmuModule]
 
 /** The module of a game, or null: an unknown game is never taken for ACC. */
 export function simulatorById(id: string | null | undefined, list: readonly SimulatorModule[] = SIMULATORS): SimulatorModule | null {

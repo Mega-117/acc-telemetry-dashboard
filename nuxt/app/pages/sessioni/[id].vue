@@ -18,10 +18,11 @@ const localDetail = computed(() => {
   const loader = game ? LOCAL_DETAIL_PAGES[game.id] : undefined
   return loader ? defineAsyncComponent(loader) : null
 })
+const localGameId = computed(() => localSimulatorForSession(sessionId.value)?.id)
 </script>
 
 <template>
-  <component :is="localDetail" v-if="localDetail" :session-id="sessionId" @back="navigateTo('/sessioni')" />
+  <component :is="localDetail" v-if="localDetail" :session-id="sessionId" :game-id="localGameId" @back="navigateTo('/sessioni')" />
   <PagesSessionDetailPage
     v-else
     :session-id="sessionId"

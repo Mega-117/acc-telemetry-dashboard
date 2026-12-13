@@ -7,15 +7,20 @@ import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAn
 import IracingSessionOverview from '~/components/session-detail/IracingSessionOverview.vue'
 import { localLapSource, type IracingSession, type LocalGameBridge } from '~/services/telemetry/lapSources'
 import { iracingModule } from '~/simulators/iracing/module'
+import { simulatorById } from '~/simulators/registry'
 import { formatIracingLapTime, iracingOverview } from '~/services/telemetry/iracingSessionOverview'
 import { useI18n } from '~/i18n'
 import { gameLogo } from '~/services/telemetry/gameCatalog'
 
-const logo = gameLogo('iracing') ?? ''
-
 const { t, intlLocale } = useI18n()
 
-const props = defineProps<{ sessionId: string }>()
+// PIP-795: the same page for every local game (iRacing, LMU): the game comes from the route, its access, logo and
+// own words from its module.
+const props = defineProps<{ sessionId: string, gameId?: string }>()
+const game = simulatorById(props.gameId ?? 'iracing') ?? iracingModule
+const logo = gameLogo(game.id) ?? ''
+const texts = game.detailTexts ?? 'sessionDetail.iracing'
+const own = (key: string) => t(`${texts}.${key}` as never)
 const emit = defineEmits<{ back: [] }>()
 
 type Tab = 'sessione' | 'telemetria'
@@ -29,7 +34,7 @@ const state = ref<'loading' | 'ready' | 'missing' | 'desktop-only'>('loading')
 
 const bridge = (): LocalGameBridge | null =>
   typeof window === 'undefined' ? null : ((window as Window & { electronAPI?: LocalGameBridge }).electronAPI ?? null)
-const access = iracingModule.local!
+const access = game.local!
 
 onMounted(async () => {
   const b = bridge()
@@ -39,7 +44,7 @@ onMounted(async () => {
   state.value = session.value ? 'ready' : 'missing'
 })
 
-const lapSource = computed(() => { const b = bridge(); return b ? localLapSource('iracing', access, b, session.value) : null })
+const lapSource = computed(() => { const b = bridge(); return b ? localLapSource(game.id, access, b, session.value) : null })
 const meta = computed(() => (session.value?.meta ?? {}) as Record<string, string | number | null>)
 // The official sector times go to the Telemetria too: its sector strip and table use them, as for ACC.
 const laps = computed(() => (session.value?.laps ?? []).map(lap => ({ lap_number: lap.lap_number, lap_time_ms: lap.lap_time_ms, is_valid: null,
@@ -58,11 +63,11 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
   <div class="iracing-detail">
     <div v-if="state === 'loading'" class="iracing-state">{{ t('sessionDetail.iracing.loading') }}</div>
     <div v-else-if="state === 'desktop-only'" class="iracing-state">
-      {{ t('sessionDetail.iracing.desktopOnly') }}
+      {{ own('desktopOnly') }}
       <button type="button" class="nav-btn" @click="emit('back')">{{ t('sessionDetail.back') }}</button>
     </div>
     <div v-else-if="state === 'missing'" class="iracing-state">
-      {{ t('sessionDetail.iracing.missing') }}
+      {{ own('missing') }}
       <button type="button" class="nav-btn" @click="emit('back')">{{ t('sessionDetail.back') }}</button>
     </div>
     <template v-else-if="session">
@@ -71,7 +76,7 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
         <div class="id">
           <h1>{{ String(meta.track || '').toUpperCase() }}<span v-if="meta.trackVariant" class="variant">{{ meta.trackVariant }}</span></h1>
           <p class="sub">
-            <img :src="logo" alt="iRacing" class="game">
+            <img :src="logo" :alt="game.label" class="game">
             {{ meta.car }} <span class="sep">•</span> {{ when }}
             <template v-if="meta.sessionKinds"><span class="sep">•</span> {{ meta.sessionKinds }}</template>
             <template v-if="best"><span class="sep">•</span> {{ t('sessionDetail.iracing.bestLap', { time: best }) }}</template>
@@ -82,11 +87,11 @@ const sessionType = computed(() => ({ 0: 'practice', 1: 'qualify', 2: 'race' } a
           <button type="button" role="tab" :aria-selected="tab === 'telemetria'" :class="{ active: tab === 'telemetria' }" @click="tab = 'telemetria'">{{ t('sessionDetail.iracing.tabTelemetry') }}</button>
         </div>
       </header>
-      <IracingSessionOverview v-show="tab === 'sessione'" :session="session" @open-lap="openLap" />
+      <IracingSessionOverview v-show="tab === 'sessione'" :session="session" :notes="game.detailTexts === 'sessionDetail.iracing' ? undefined : texts" @open-lap="openLap" />
       <SessionAnalysisPanel v-show="tab === 'telemetria'" :active="tab === 'telemetria'" :session-token="session.sessionToken"
         :laps="laps" :session-type="sessionType" :lap-source="lapSource" :initial-lap="pickedLap" />
       <p v-show="tab === 'telemetria'" class="iracing-note">
-        {{ t('sessionDetail.iracing.edgesNote') }}
+        {{ own('edgesNote') }}
       </p>
     </template>
   </div>

@@ -89,7 +89,7 @@ export function pilotLapSource(pilotUid: string, deps: LapsArchiveDeps, shared: 
 }
 
 /** PIP-793: the iRacing sessions imported on this PC from the game's .ibt files (local only, never synced). */
-export interface IracingSessionLap { lap_number: number, lap_time_ms: number, validity?: string, pit?: boolean, file: string, sector_times_ms?: number[] | null }
+export interface IracingSessionLap { lap_number: number, lap_time_ms: number, validity?: string, pit?: boolean, file: string | null, sector_times_ms?: number[] | null }
 export interface IracingSession { sessionId: string, sessionToken: string, fileName: string, meta: Record<string, unknown>, summary: Record<string, unknown>, laps: IracingSessionLap[] }
 export interface IracingBridge {
   iracingListSessions?: () => Promise<IracingSession[] | null>
@@ -99,11 +99,14 @@ export interface IracingBridge {
 export interface LocalGameBridge extends IracingBridge {
   localGameListSessions?: (gameId: string) => Promise<IracingSession[] | null>
   localGameReadLap?: (gameId: string, file: string) => Promise<unknown>
+  localGameInstalled?: (gameId: string) => Promise<boolean>
 }
 /** How a local game's sessions and laps are read (declared by the game's module). */
 export interface LocalGameAccess {
   list(bridge: LocalGameBridge): Promise<IracingSession[]>
   readLap(bridge: LocalGameBridge, file: string): Promise<unknown>
+  /** The game is installed on this PC (PIP-795: LMU's logo before its first session). */
+  installed?(bridge: LocalGameBridge): Promise<boolean>
 }
 
 /**
@@ -116,7 +119,8 @@ export function localLapSource(gameId: string, access: LocalGameAccess, bridge: 
     async list(sessionToken) {
       const sessions = snapshot ? [snapshot] : await access.list(bridge)
       const session = sessions.find(s => s.sessionToken === sessionToken)
-      return (session?.laps ?? []).map(lap => ({
+      // A lap with its time only (LMU's results files) has no trace to open.
+      return (session?.laps ?? []).filter(lap => typeof lap.file === 'string').map(lap => ({
         id: `${prefix}${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,
         // A lap's validity as the game's logger recorded it (EVO); iRacing's files have none: unknown, never "valid" by default.
         valid: lap.validity === 'valid' ? true : lap.validity === 'invalid' ? false : null, sessionToken, ownerUid: null, origin: 'local' as const,

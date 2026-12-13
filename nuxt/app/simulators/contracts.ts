@@ -37,4 +37,6 @@ export interface SimulatorModule {
   }
   /** Qualifying and race bests of the list from the session's summary; null: the game has no own rule. */
   timing?(summary: SummaryView): { qualyMs: number | null, raceMs: number | null }
+  /** PIP-795: where a local game's detail page finds its own words (desktopOnly, missing, validityNote, edgesNote). */
+  detailTexts?: string
 }

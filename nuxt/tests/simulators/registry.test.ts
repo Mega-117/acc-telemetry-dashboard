@@ -60,7 +60,7 @@ describe('Simulator registry (PIP-794)', () => {
     expect(simulatorById('acc', list)).toBe(accModule) // ACC's module is the same object, untouched
     expect(localSimulatorForSession('fakesim_1', list)).toBe(fake)
     expect(localSimulatorForSession('20261207_190146', list)).toBeNull()
-    expect(SIMULATORS.map(s => s.id)).toEqual(['acc', 'evo', 'iracing']) // the real registry is unchanged
+    expect(SIMULATORS.map(s => s.id)).toEqual(['acc', 'evo', 'iracing', 'lmu']) // the real registry: the fake is not in it (PIP-795 added LMU)
   })
 
   it('keeps every game in its own sections', () => {
@@ -117,5 +117,30 @@ describe('EVO lap rows (PIP-797, Astra 13/12)', () => {
     expect([1, 2, 3].map(n => lapOpensTelemetry({ hidden: false, evo: true, traceLaps }, n))).toEqual([false, true, true])
     expect(lapOpensTelemetry({ hidden: true, evo: true, traceLaps }, 2)).toBe(false)
     expect(lapOpensTelemetry({ hidden: false, evo: false, traceLaps: new Set() }, 1)).toBe(true) // ACC: every lap, as before
+  })
+})
+
+describe('Le Mans Ultimate (PIP-795, owner 13/12)', () => {
+  it('is a local game with its own sessions, logo, two sections and its own words', async () => {
+    const { simulatorById, localSimulatorForSession } = await import('~/simulators/registry')
+    const lmu = simulatorById('lmu')!
+    expect(lmu).toMatchObject({ sessionSource: 'local', localSessionPrefix: 'lmu_', logo: '/images/games/lmu.svg', detailTexts: 'sessionDetail.lmu' })
+    expect(lmu.sections).toEqual(['panoramica', 'sessioni'])
+    expect(localSimulatorForSession('lmu_20261206_121252')?.id).toBe('lmu')
+    expect(localSimulatorForSession('iracing_20261206_121252')?.id).toBe('iracing')
+    const bridge = { localGameListSessions: vi.fn(async () => []), localGameInstalled: vi.fn(async () => true) }
+    expect(await lmu.local!.installed!(bridge)).toBe(true)
+    expect(bridge.localGameInstalled).toHaveBeenCalledWith('lmu')
+    expect(await lmu.local!.installed!({})).toBe(false) // an older program
+    expect(lmu.timing!({ best_qualy_ms: 94200, best_race_ms: null } as never)).toEqual({ qualyMs: 94200, raceMs: null })
+  })
+
+  it('a lap with its time only (results files) is in the table but never offered as telemetry', async () => {
+    const { localLapSource } = await import('~/services/telemetry/lapSources')
+    const { lmuModule } = await import('~/simulators/lmu/module')
+    const session = { sessionId: 'lmu_1', sessionToken: 't', fileName: 'a.xml', meta: {}, summary: {},
+      laps: [{ lap_number: 2, lap_time_ms: 94500, validity: 'unknown', file: null }, { lap_number: 3, lap_time_ms: 94000, validity: 'valid', file: 't/lmu_lap_t_L003_94000ms.json.gz' }] }
+    const laps = await localLapSource('lmu', lmuModule.local!, {}, session as never).list('t')
+    expect(laps.map(l => l.id)).toEqual(['lmu:t/lmu_lap_t_L003_94000ms.json.gz'])
   })
 })

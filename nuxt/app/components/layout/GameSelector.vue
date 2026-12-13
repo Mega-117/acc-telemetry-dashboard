@@ -37,9 +37,11 @@ function refreshLocalGames() {
   if (!bridge) return
   for (const game of SIMULATORS) {
     if (game.visibility !== 'withLocalData' || !game.local) continue
-    void game.local.list(bridge).then((list) => {
+    // With its sessions, or (PIP-795, owner 13/12) as soon as the game is installed.
+    const installed = game.local.installed ? game.local.installed(bridge).catch(() => false) : Promise.resolve(false)
+    void Promise.all([game.local.list(bridge), installed]).then(([list, isInstalled]) => {
       const next = new Set(localWithData.value)
-      if (Array.isArray(list) && list.length > 0) next.add(game.id); else next.delete(game.id)
+      if ((Array.isArray(list) && list.length > 0) || isInstalled) next.add(game.id); else next.delete(game.id)
       localWithData.value = next
     }).catch(() => {})
   }
