@@ -2,6 +2,8 @@
 // data is read and shown; shared pages ask the registry, never `=== 'game'`. A game the registry does not know is
 // never taken for ACC. Plan: docs/wiki/research/2026-12-13-lmu-e-compartimenti-stagni.md (root repo).
 
+import type { LocalGameAccess } from '~/services/telemetry/lapSources'
+
 /** The sections (top tabs) of the app. */
 export type SectionId = 'panoramica' | 'sessioni' | 'piste' | 'pitwall' | 'spotter' | 'hud' | 'dati'
 export const ALL_SECTIONS: readonly SectionId[] = ['panoramica', 'sessioni', 'piste', 'pitwall', 'spotter', 'hud', 'dati']
@@ -25,6 +27,8 @@ export interface SimulatorModule {
   sessionSource: 'cloud' | 'local'
   /** Local games: the prefix of their session ids (e.g. `iracing_`), which routes a detail to their own page. */
   localSessionPrefix?: string
+  /** Local games: how their sessions and laps are read from this PC (PIP-796). */
+  local?: LocalGameAccess
   presentation: {
     track(meta: SessionMetaView): string
     car(meta: SessionMetaView): string

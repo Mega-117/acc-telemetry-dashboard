@@ -1,6 +1,11 @@
 // PIP-793/794: iRacing, read from this PC (sessions imported from the .ibt files); Develop and dev Suite only, the
 // Electron side answers nothing elsewhere. Names as the game writes them; bests decided by the import.
 import type { SimulatorModule } from '../contracts'
+import type { LocalGameBridge } from '~/services/telemetry/lapSources'
+
+// PIP-796: the shared local-game calls; a program from before them still has the iRacing ones.
+const list = async (b: LocalGameBridge) => (await (b.localGameListSessions ? b.localGameListSessions('iracing') : b.iracingListSessions?.())) ?? []
+const readLap = (b: LocalGameBridge, file: string) => b.localGameReadLap ? b.localGameReadLap('iracing', file) : b.iracingReadLap?.(file)
 
 export const iracingModule: SimulatorModule = {
   id: 'iracing',
@@ -12,6 +17,7 @@ export const iracingModule: SimulatorModule = {
   sections: ['panoramica', 'sessioni'],
   sessionSource: 'local',
   localSessionPrefix: 'iracing_',
+  local: { list, readLap: async (b, file) => readLap(b, file) },
   presentation: {
     track: meta => [meta.track, meta.trackVariant].filter(Boolean).join(' · '),
     car: meta => meta.car ?? '',

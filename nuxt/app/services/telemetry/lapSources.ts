@@ -94,22 +94,33 @@ export interface IracingBridge {
   iracingListSessions?: () => Promise<IracingSession[] | null>
   iracingReadLap?: (file: string) => Promise<unknown>
 }
+/** PIP-796: the program's calls for every local game (its private folder on this PC). */
+export interface LocalGameBridge extends IracingBridge {
+  localGameListSessions?: (gameId: string) => Promise<IracingSession[] | null>
+  localGameReadLap?: (gameId: string, file: string) => Promise<unknown>
+}
+/** How a local game's sessions and laps are read (declared by the game's module). */
+export interface LocalGameAccess {
+  list(bridge: LocalGameBridge): Promise<IracingSession[]>
+  readLap(bridge: LocalGameBridge, file: string): Promise<unknown>
+}
 
 /**
- * Laps of one imported iRacing session, read through Electron from the private iracing folder. `snapshot`: the
+ * Laps of one session of a local game, read through Electron from the game's private folder. `snapshot`: the
  * session the page already shows, so the laps come from the same import as its header (Astra 13/12).
  */
-export function iracingLapSource(bridge: IracingBridge, snapshot: IracingSession | null = null): LapSource {
+export function localLapSource(gameId: string, access: LocalGameAccess, bridge: LocalGameBridge, snapshot: IracingSession | null = null): LapSource {
+  const prefix = `${gameId}:`
   return {
     async list(sessionToken) {
-      const sessions = snapshot ? [snapshot] : (await bridge.iracingListSessions?.()) ?? []
+      const sessions = snapshot ? [snapshot] : await access.list(bridge)
       const session = sessions.find(s => s.sessionToken === sessionToken)
       return (session?.laps ?? []).map(lap => ({
-        id: `iracing:${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,
-        // The .ibt has no lap validity: unknown, never "valid" by default.
+        id: `${prefix}${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,
+        // Local games' files carry no lap validity: unknown, never "valid" by default.
         valid: null, sessionToken, ownerUid: null, origin: 'local' as const,
       }))
     },
-    async read(descriptor) { return bridge.iracingReadLap!(descriptor.id.replace(/^iracing:/, '')) },
+    async read(descriptor) { return access.readLap(bridge, descriptor.id.slice(prefix.length)) },
   }
 }

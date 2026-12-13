@@ -1,5 +1,6 @@
 import { simulatorById } from '~/simulators/registry'
-import type { IracingBridge, IracingSession } from '~/services/telemetry/lapSources'
+import type { IracingSession, LocalGameBridge } from '~/services/telemetry/lapSources'
+import type { SimulatorModule } from '~/simulators/contracts'
 import { computed, ref } from 'vue'
 import { sessionGame, sessionFilterType, sessionCarCategory } from '~/services/telemetry/gameIdentity'
 import {
@@ -784,18 +785,19 @@ export function iracingSessionDocuments(items: IracingSession[], filters: Sessio
     })
 }
 
-async function loadIracingPage(targetUserId: string, filters: SessionPagerFilters, page: number, pageSize: number,
+/** PIP-796: one page of a local game's sessions, read from this PC through the game's module. */
+async function loadLocalGamePage(game: SimulatorModule, targetUserId: string, filters: SessionPagerFilters, page: number, pageSize: number,
     isCurrent: () => boolean, ownList: boolean): Promise<SessionDocument[]> {
-    const bridge = (typeof window === 'undefined' ? null : (window as Window & { electronAPI?: IracingBridge }).electronAPI) ?? null
+    const bridge = (typeof window === 'undefined' ? null : (window as Window & { electronAPI?: LocalGameBridge }).electronAPI) ?? null
     globalFilters.value = { ...filters }
     globalTargetUser.value = targetUserId
     globalState.value.loading = true
     try {
-        const items = ownList && typeof bridge?.iracingListSessions === 'function' ? (await bridge.iracingListSessions()) ?? [] : []
+        const items = ownList && bridge && game.local ? await game.local.list(bridge) : []
         if (!isCurrent()) return globalSessions.value
         const values = (key: 'track' | 'car') => [...new Set(items.map(i => String(i.meta?.[key] ?? '')).filter(Boolean))].sort()
         iracingFacets.value = { tracks: values('track'), cars: values('car') }
-        const all = iracingSessionDocuments(items, filters)
+        const all = iracingSessionDocuments(items, filters, game.id)
         const pages = Math.max(1, Math.ceil(all.length / pageSize))
         const current = Math.min(page, pages)
         globalSessions.value = all.slice((current - 1) * pageSize, current * pageSize)
@@ -830,7 +832,8 @@ export function useSessionPager() {
         // PIP-793: iRacing sessions live only on this PC (imported from the .ibt files): no cloud, no sync.
         // PIP-793 (Astra 13/12): the iRacing sessions are this PC's, so only your own list shows them, never a pilot's.
         // PIP-794: a local game (its module says so) is read from this PC, never from the app's session store.
-        if (simulatorById(filters.gameId)?.sessionSource === 'local') return loadIracingPage(targetUserId, filters, requestedPage, pageSize, isCurrent, targetUserId === currentUser.value?.uid)
+        const localGame = simulatorById(filters.gameId)
+        if (localGame?.sessionSource === 'local') return loadLocalGamePage(localGame, targetUserId, filters, requestedPage, pageSize, isCurrent, targetUserId === currentUser.value?.uid)
         const resetNeeded = !!options.reset
             || globalTargetUser.value !== targetUserId
             || globalState.value.pageSize !== pageSize

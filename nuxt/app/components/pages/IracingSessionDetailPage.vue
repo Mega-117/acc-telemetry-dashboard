@@ -5,7 +5,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAnalysisPanel.vue'
 import IracingSessionOverview from '~/components/session-detail/IracingSessionOverview.vue'
-import { iracingLapSource, type IracingBridge, type IracingSession } from '~/services/telemetry/lapSources'
+import { localLapSource, type IracingSession, type LocalGameBridge } from '~/services/telemetry/lapSources'
+import { iracingModule } from '~/simulators/iracing/module'
 import { formatIracingLapTime, iracingOverview } from '~/services/telemetry/iracingSessionOverview'
 import { useI18n } from '~/i18n'
 import { gameLogo } from '~/services/telemetry/gameCatalog'
@@ -26,18 +27,19 @@ async function openLap(lapNumber: number) { pickedLap.value = null; await nextTi
 const session = ref<IracingSession | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'desktop-only'>('loading')
 
-const bridge = (): IracingBridge | null =>
-  typeof window === 'undefined' ? null : ((window as Window & { electronAPI?: IracingBridge }).electronAPI ?? null)
+const bridge = (): LocalGameBridge | null =>
+  typeof window === 'undefined' ? null : ((window as Window & { electronAPI?: LocalGameBridge }).electronAPI ?? null)
+const access = iracingModule.local!
 
 onMounted(async () => {
   const b = bridge()
-  if (typeof b?.iracingListSessions !== 'function' || typeof b.iracingReadLap !== 'function') { state.value = 'desktop-only'; return }
-  const all = (await b.iracingListSessions()) ?? []
+  if (!b || !(b.localGameListSessions || b.iracingListSessions)) { state.value = 'desktop-only'; return }
+  const all = await access.list(b)
   session.value = all.find(s => s.sessionId === props.sessionId) ?? null
   state.value = session.value ? 'ready' : 'missing'
 })
 
-const lapSource = computed(() => { const b = bridge(); return b ? iracingLapSource(b, session.value) : null })
+const lapSource = computed(() => { const b = bridge(); return b ? localLapSource('iracing', access, b, session.value) : null })
 const meta = computed(() => (session.value?.meta ?? {}) as Record<string, string | number | null>)
 // The official sector times go to the Telemetria too: its sector strip and table use them, as for ACC.
 const laps = computed(() => (session.value?.laps ?? []).map(lap => ({ lap_number: lap.lap_number, lap_time_ms: lap.lap_time_ms, is_valid: null,

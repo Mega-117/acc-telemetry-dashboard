@@ -11,7 +11,8 @@ vi.mock('~/composables/useTrackEdges', () => ({ useTrackEdges: () => ref(null) }
 vi.mock('~/repositories/publicProfileRepository', () => ({ loadPublicNickname: vi.fn(async () => 'Marco') }))
 
 import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAnalysisPanel.vue'
-import { iracingLapSource } from '~/services/telemetry/lapSources'
+import { localLapSource } from '~/services/telemetry/lapSources'
+import { iracingModule } from '~/simulators/iracing/module'
 
 const TOKEN = '20261208_132700'
 function rawLap(lapTime: number) {
@@ -43,7 +44,7 @@ describe('iRacing Telemetria stays on this PC (PIP-793)', () => {
       iracingReadLap: async (file: string) => rawLap(file.includes('L001') ? 84.137 : 91.569),
     }
     const view = mount(SessionAnalysisPanel, {
-      props: { sessionToken: TOKEN, laps: [{ lap_number: 1, lap_time_ms: 84137, is_valid: null }, { lap_number: 2, lap_time_ms: 91569, is_valid: null }], lapSource: iracingLapSource(bridge) },
+      props: { sessionToken: TOKEN, laps: [{ lap_number: 1, lap_time_ms: 84137, is_valid: null }, { lap_number: 2, lap_time_ms: 91569, is_valid: null }], lapSource: localLapSource('iracing', iracingModule.local!, bridge) },
       global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true, teleport: true } },
     })
     await flushPromises()

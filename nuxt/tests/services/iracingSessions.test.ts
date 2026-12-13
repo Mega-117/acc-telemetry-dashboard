@@ -1,6 +1,8 @@
 // PIP-793: iRacing sessions imported on the PC from the .ibt files: list, laps, game choice.
 import { describe, expect, it, vi } from 'vitest'
-import { iracingLapSource, type IracingSession } from '~/services/telemetry/lapSources'
+import { localLapSource, type IracingSession } from '~/services/telemetry/lapSources'
+import { iracingModule } from '~/simulators/iracing/module'
+const iracingLapSource = (bridge: Parameters<typeof localLapSource>[2], snapshot: IracingSession | null = null) => localLapSource('iracing', iracingModule.local!, bridge, snapshot)
 import { iracingSessionDocuments } from '~/composables/useSessionPager'
 import { GAME_OPTIONS, gameLogo } from '~/services/telemetry/gameCatalog'
 import { useGameContext } from '~/composables/useGameContext'
@@ -30,6 +32,18 @@ describe('iRacing sessions (PIP-793)', () => {
     const pinned = iracingLapSource({ iracingListSessions: newer, iracingReadLap: read }, session('20261207_190000'))
     expect((await pinned.list('20261207_190000')).map(l => l.lapTimeMs)).toEqual([85000, 84137])
     expect(newer).not.toHaveBeenCalled()
+  })
+
+  it('PIP-796: reads through the shared local-game calls when the program has them', async () => {
+    const list = vi.fn(async (game: string) => game === 'iracing' ? [session('20261207_190000')] : [])
+    const readLap = vi.fn(async (game: string, file: string) => ({ game, file }))
+    const legacy = vi.fn(async () => [])
+    const source = iracingLapSource({ localGameListSessions: list, localGameReadLap: readLap, iracingListSessions: legacy })
+    const laps = await source.list('20261207_190000')
+    expect(laps).toHaveLength(2)
+    expect(await source.read(laps[0]!)).toEqual({ game: 'iracing', file: '20261207_190000/iracing_lap_20261207_190000_L001_85000ms.json.gz' })
+    expect(list).toHaveBeenCalledWith('iracing')
+    expect(legacy).not.toHaveBeenCalled()
   })
 
   it('turns imported sessions into local-only session documents and applies the filters', () => {
