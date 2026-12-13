@@ -43,6 +43,8 @@ $legacyPatterns = @(
 $gatewayExempt = @(
     'PilotAreaPage.vue',  # solo useFirebaseAuth per copy/visibilita per ruolo; nessuna telemetria (PIP-131)
     'GaraPage.vue',      # PIP-469: piano manuale e copia esplicita dal poller live; nessuna query allo storico.
+    'IracingSessionDetailPage.vue',  # PIP-793/795: sessioni dei giochi locali (iRacing, LMU) lette dal PC tramite il
+                                     # modulo del gioco (Electron, local-game:*), mai lo storico cloud; confini in registry.test.ts.
     'PitwallPage.vue'     # schermata front-end con dati mockati: nessuna fonte reale letta.
                           # RIMUOVERE questa riga quando la pitwall verra' agganciata ai dati veri
                           # (mfd_pressures / mfd_fuel / mfdTyreSet / isInPitLane).
