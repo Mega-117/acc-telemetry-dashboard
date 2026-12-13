@@ -1,16 +1,12 @@
 import { useI18n } from '~/i18n'
+import { SIMULATORS, simulatorById } from '~/simulators/registry'
 
-export const GAME_OPTIONS = [
-  { id: 'acc', label: 'ACC', name: 'Assetto Corsa Competizione', available: true, experimental: false, onlyWithLocalData: false },
-  { id: 'evo', label: 'Assetto Corsa EVO', name: 'Assetto Corsa EVO', available: true, experimental: true, onlyWithLocalData: false },
-  // PIP-793: sessions imported from the .ibt files on this PC; only the session list and the session's Telemetria.
-  // Kept to the owner for now (12/12: "teniamo per noi"): offered only on a PC with imported iRacing sessions.
-  { id: 'iracing', label: 'iRacing', name: 'iRacing', available: true, experimental: true, onlyWithLocalData: true },
-] as const
+// PIP-794: the games come from the simulator registry (one module per game); this list keeps its old shape.
+export const GAME_OPTIONS = SIMULATORS.map(s => ({ id: s.id, label: s.label, name: s.name, available: true,
+  experimental: s.experimental, onlyWithLocalData: s.visibility === 'withLocalData' }))
 
 export function gameLogo(gameId: string): string | null {
-  if (gameId === 'iracing') return '/images/games/iracing.svg'
-  return gameId === 'acc' || gameId === 'evo' ? `/images/games/${gameId}.png` : null
+  return simulatorById(gameId)?.logo ?? null
 }
 
 export function gameLabel(gameId: string | null | undefined): string {

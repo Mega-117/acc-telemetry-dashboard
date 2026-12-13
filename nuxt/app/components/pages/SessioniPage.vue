@@ -15,8 +15,6 @@ import { sessionTiming } from '~/services/telemetry/fuelHistorySummary'
 import { ref, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue'
 import { 
   formatLapTime, 
-  formatCarName, 
-  formatTrackName,
   formatTime,
   getSessionTypeLabel,
   CAR_CATEGORIES,
@@ -25,6 +23,8 @@ import {
 import { usePilotContext } from '~/composables/usePilotContext'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
 import { iracingFacets, type SessionPagerFilters } from '~/composables/useSessionPager'
+import { simulatorById } from '~/simulators/registry'
+import { accModule } from '~/simulators/acc/module'
 import { ACC_CAR_OPTIONS, ACC_TRACK_OPTIONS } from '~/constants/accCatalog'
 
 // Emit to parent for navigation
@@ -188,6 +188,10 @@ watch(
   }
 )
 
+// PIP-794: each game writes its track and car its own way (its module); a session of an unknown game keeps the
+// names as they always were shown (the ACC catalog formatting, display only).
+const presentationOf = (s: Parameters<typeof sessionGame>[0]) => (simulatorById(sessionGame(s)) ?? accModule).presentation
+
 // Transform Firebase sessions to display format
 const sessions = computed<DisplaySession[]>(() => {
   return rawSessions.value.filter(s => sessionGame(s) === filterGame.value).map(s => {
@@ -202,10 +206,9 @@ const sessions = computed<DisplaySession[]>(() => {
       date: dateStr,
       time: formatTime(s.meta.date_start),
       type: sessionType,
-      // PIP-793: iRacing names are shown as the game writes them (the ACC name catalog does not apply), with the layout.
-      track: sessionGame(s) === 'iracing' ? [s.meta.track, s.meta.trackVariant].filter(Boolean).join(' · ') : formatTrackName(s.meta.track),
+      track: presentationOf(s).track(s.meta),
       trackRaw: s.meta.track || '',
-      car: sessionGame(s) === 'iracing' ? s.meta.car : formatCarName(s.meta.car),
+      car: presentationOf(s).car(s.meta),
       carRaw: s.meta.car || '',
       carCategory: sessionCarCategory(s),
       laps: s.summary.laps || 0,
@@ -219,7 +222,7 @@ const sessions = computed<DisplaySession[]>(() => {
         ? formatLapTime(timing.raceMs)
         : undefined,
       // PIP-793: iRacing has no lap validity: its fastest lap is shown as it is.
-      bestLap: (s.summary.lapsValid > 0 || sessionGame(s) === 'iracing') && s.summary.bestLap != null && s.summary.bestLap > 0 ? formatLapTime(s.summary.bestLap) : undefined,
+      bestLap: (s.summary.lapsValid > 0 || presentationOf(s).bestWithoutValidLaps) && s.summary.bestLap != null && s.summary.bestLap > 0 ? formatLapTime(s.summary.bestLap) : undefined,
       source: s.source as 'cloud' | 'local' | undefined,
       syncState: s.syncState as 'synced' | 'pending_sync' | 'local_only' | 'sync_failed' | undefined
     }
@@ -255,9 +258,9 @@ watch(filterCarCategory, () => {
 
 watch(filterGame, () => { filterTrack.value = 'all'; filterCar.value = 'all'; filterCarCategory.value = 'all'; filterType.value = 'all' })
 const trackOptions = computed(() => filterGame.value === 'acc' ? ACC_TRACK_OPTIONS
-  : (filterGame.value === 'iracing' ? iracingFacets.value.tracks : [...new Set(rawSessions.value.map(s => s.meta.track))]).map(id => ({ id, name: id })))
+  : (simulatorById(filterGame.value)?.sessionSource === 'local' ? iracingFacets.value.tracks : [...new Set(rawSessions.value.map(s => s.meta.track))]).map(id => ({ id, name: id })))
 const carOptions = computed(() => {
-  if (filterGame.value === 'iracing') return iracingFacets.value.cars.map(id => ({ id, name: id }))
+  if (simulatorById(filterGame.value)?.sessionSource === 'local') return iracingFacets.value.cars.map(id => ({ id, name: id }))
   if (filterGame.value !== 'acc') return [...new Set(rawSessions.value.map(s => s.meta.car))].map(id => ({ id, name: id }))
   return ACC_CAR_OPTIONS
     .filter(car => filterCarCategory.value === 'all' || normalizeCatalogCategory(car.category) === filterCarCategory.value)

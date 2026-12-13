@@ -150,4 +150,20 @@ export default [
       'vue/one-component-per-file': 'off',
     },
   },
+
+  // ── PIP-794: simulators in watertight compartments ─────────────────────────────
+  // A shared page never asks "is this iRacing / LMU?": each game declares what it has in its own module
+  // (app/simulators/<game>/module.ts) and the pages ask the registry.
+  {
+    files: ['app/**/*.ts', 'app/**/*.vue'],
+    ignores: ['app/simulators/**'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: "BinaryExpression[operator=/^[!=]==?$/] > Literal[value=/^(iracing|lmu)$/]",
+          message: 'PIP-794: no game check in shared code; declare it in the game module (app/simulators/<game>/module.ts).' },
+        { selector: "CallExpression[callee.property.name='startsWith'] > Literal[value=/^(iracing|lmu)_/]",
+          message: 'PIP-794: local sessions are routed by the registry (localSimulatorForSession).' },
+      ],
+    },
+  },
 ]

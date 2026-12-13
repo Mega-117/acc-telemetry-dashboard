@@ -1,0 +1,70 @@
+// PIP-794 (owner 13/12): simulators in watertight compartments. ACC keeps exactly what it had before the registry; an
+// unknown game is never taken for ACC; adding a game (here a fake one) changes nothing for ACC.
+import { describe, expect, it } from 'vitest'
+import { SIMULATORS, localSimulatorForSession, simulatorById } from '~/simulators/registry'
+import { ALL_SECTIONS, type SimulatorModule } from '~/simulators/contracts'
+import { accModule } from '~/simulators/acc/module'
+import { GAME_OPTIONS, gameLogo } from '~/services/telemetry/gameCatalog'
+import { gameSwitchDestination, tabsForGame } from '~/services/ui/gameSwitchDestination'
+import { summaryTiming } from '~/services/telemetry/fuelHistorySummary'
+import { formatCarName, formatTrackName } from '~/utils/telemetryFormat'
+
+const TABS = ALL_SECTIONS.map(id => ({ id }))
+
+describe('Simulator registry (PIP-794)', () => {
+  it('keeps the game list, names and logos exactly as before for ACC and EVO', () => {
+    expect(GAME_OPTIONS.slice(0, 2)).toEqual([
+      { id: 'acc', label: 'ACC', name: 'Assetto Corsa Competizione', available: true, experimental: false, onlyWithLocalData: false },
+      { id: 'evo', label: 'Assetto Corsa EVO', name: 'Assetto Corsa EVO', available: true, experimental: true, onlyWithLocalData: false },
+    ])
+    expect([gameLogo('acc'), gameLogo('evo'), gameLogo('iracing')]).toEqual(['/images/games/acc.png', '/images/games/evo.png', '/images/games/iracing.svg'])
+  })
+
+  it('gives ACC every tab and never moves it on a switch', () => {
+    expect(tabsForGame(TABS, 'acc')).toEqual(TABS)
+    expect(tabsForGame(TABS, 'evo')).toEqual(TABS)
+    for (const path of ['/hud', '/dati', '/pitwall', '/spotter', '/piste', '/panoramica', '/sessioni']) expect(gameSwitchDestination(path, 'acc')).toBeNull()
+    expect(gameSwitchDestination('/sessioni/abc', 'acc')).toBe('/sessioni')
+    // Pages that are not tabs (home, profile, dev tools) never move ACC either.
+    for (const path of ['/', '/profilo', '/training-overlay']) expect(gameSwitchDestination(path, 'acc')).toBeNull()
+    expect(gameSwitchDestination('/piste/spa', 'acc')).toBe('/piste')
+  })
+
+  it('writes ACC names with the ACC catalog and keeps its bests on the ACC rules', () => {
+    const meta = { track: 'spa', car: 'ferrari_296_gt3', trackVariant: null }
+    expect(accModule.presentation.track(meta)).toBe(formatTrackName('spa'))
+    expect(accModule.presentation.car(meta)).toBe(formatCarName('ferrari_296_gt3'))
+    expect(accModule.presentation.bestWithoutValidLaps).toBe(false)
+    expect(accModule.timing).toBeUndefined() // ACC keeps its own fuel-history path in summaryTiming
+    // ACC's own path (fuel history, then the summary's fields) as before the registry.
+    expect(summaryTiming({ best_qualy_ms: 1, best_session_race_ms: 3, best_race_ms: 2 } as never, 'acc')).toEqual({ qualyMs: 1, raceMs: 3 })
+  })
+
+  it('never takes an unknown game for ACC', () => {
+    expect(simulatorById('rf2')).toBeNull()
+    expect(simulatorById(null)).toBeNull()
+    expect(tabsForGame(TABS, 'rf2')).toEqual(TABS) // unknown: nothing hidden, nothing added
+    expect(localSimulatorForSession('20261207_190146')).toBeNull() // an ACC session id is no local game's
+    expect(localSimulatorForSession('iracing_20261207_190146')?.id).toBe('iracing')
+  })
+
+  it('adds a game without touching ACC (a fake simulator)', () => {
+    const fake: SimulatorModule = {
+      id: 'fakesim', label: 'Fake', name: 'Fake Sim', experimental: true, logo: null, visibility: 'withLocalData',
+      sections: ['sessioni'], sessionSource: 'local', localSessionPrefix: 'fakesim_',
+      presentation: { track: m => `F:${m.track}`, car: m => `F:${m.car}`, bestWithoutValidLaps: true },
+      timing: () => ({ qualyMs: 7, raceMs: 8 }),
+    }
+    const list = [...SIMULATORS, fake]
+    expect(simulatorById('fakesim', list)).toBe(fake)
+    expect(simulatorById('acc', list)).toBe(accModule) // ACC's module is the same object, untouched
+    expect(localSimulatorForSession('fakesim_1', list)).toBe(fake)
+    expect(localSimulatorForSession('20261207_190146', list)).toBeNull()
+    expect(SIMULATORS.map(s => s.id)).toEqual(['acc', 'evo', 'iracing']) // the real registry is unchanged
+  })
+
+  it('keeps every game in its own sections', () => {
+    for (const s of SIMULATORS) for (const section of s.sections) expect(ALL_SECTIONS).toContain(section)
+    expect(simulatorById('iracing')!.sections).toEqual(['panoramica', 'sessioni'])
+  })
+})

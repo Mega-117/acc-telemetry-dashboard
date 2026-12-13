@@ -1,3 +1,4 @@
+import { simulatorById } from '~/simulators/registry'
 import type { IracingBridge, IracingSession } from '~/services/telemetry/lapSources'
 import { computed, ref } from 'vue'
 import { sessionGame, sessionFilterType, sessionCarCategory } from '~/services/telemetry/gameIdentity'
@@ -761,8 +762,8 @@ async function buildMergedOnlineOwnerPage(
     }
 }
 
-/** PIP-793: the imported iRacing sessions as session documents, filtered and paged on the PC. */
-export function iracingSessionDocuments(items: IracingSession[], filters: SessionPagerFilters): SessionDocument[] {
+/** PIP-793: a local game's sessions (read from this PC) as session documents, filtered and paged on the PC. */
+export function iracingSessionDocuments(items: IracingSession[], filters: SessionPagerFilters, gameId = 'iracing'): SessionDocument[] {
     const from = filters.fromDateIso ? Date.parse(filters.fromDateIso) : null
     const to = filters.toDateIso ? Date.parse(filters.toDateIso) : null
     return items.flatMap((item) => {
@@ -776,7 +777,7 @@ export function iracingSessionDocuments(items: IracingSession[], filters: Sessio
         if (filters.car && meta.car !== filters.car) return []
         return [{
             sessionId: item.sessionId, fileHash: '', fileName: item.fileName, uploadedAt: null,
-            meta: { ...meta, gameId: 'iracing' } as unknown as SessionDocument['meta'],
+            meta: { ...meta, gameId } as unknown as SessionDocument['meta'],
             summary: item.summary as unknown as SessionDocument['summary'],
             rawChunkCount: 0, rawSizeBytes: 0, source: 'local' as const, syncState: 'local_only' as const,
         }]
@@ -828,7 +829,8 @@ export function useSessionPager() {
         const filters = options.filters || globalFilters.value || {}
         // PIP-793: iRacing sessions live only on this PC (imported from the .ibt files): no cloud, no sync.
         // PIP-793 (Astra 13/12): the iRacing sessions are this PC's, so only your own list shows them, never a pilot's.
-        if (filters.gameId === 'iracing') return loadIracingPage(targetUserId, filters, requestedPage, pageSize, isCurrent, targetUserId === currentUser.value?.uid)
+        // PIP-794: a local game (its module says so) is read from this PC, never from the app's session store.
+        if (simulatorById(filters.gameId)?.sessionSource === 'local') return loadIracingPage(targetUserId, filters, requestedPage, pageSize, isCurrent, targetUserId === currentUser.value?.uid)
         const resetNeeded = !!options.reset
             || globalTargetUser.value !== targetUserId
             || globalState.value.pageSize !== pageSize

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
+import { localSimulatorForSession } from '~/simulators/registry'
+import { LOCAL_DETAIL_PAGES } from '~/simulators/detailPages'
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -7,12 +11,17 @@ const route = useRoute()
 const sessionId = computed(() => route.params.id as string)
 // Get userId from query param for shared session viewing
 const externalUserId = computed(() => route.query.userId as string | undefined)
-// PIP-793: sessions imported from iRacing's .ibt files have their own detail (Telemetria only).
-const isIracing = computed(() => sessionId.value.startsWith('iracing_'))
+// PIP-793/794: a session of a local game (read from this PC) opens its game's own detail page, chosen by the simulator
+// registry; the app's cloud sessions (ACC, EVO) keep the standard page.
+const localDetail = computed(() => {
+  const game = localSimulatorForSession(sessionId.value)
+  const loader = game ? LOCAL_DETAIL_PAGES[game.id] : undefined
+  return loader ? defineAsyncComponent(loader) : null
+})
 </script>
 
 <template>
-  <PagesIracingSessionDetailPage v-if="isIracing" :session-id="sessionId" @back="navigateTo('/sessioni')" />
+  <component :is="localDetail" v-if="localDetail" :session-id="sessionId" @back="navigateTo('/sessioni')" />
   <PagesSessionDetailPage
     v-else
     :session-id="sessionId"
