@@ -74,6 +74,7 @@ describe('common game surfaces', () => {
     expect(view.findAll('.game-options button')[1]!.text()).toContain('Sperimentale')
     expect(view.findAll('.game-options img')).toHaveLength(2)
     expect(view.findAll('.game-options button')).toHaveLength(2)
+    expect(view.text()).not.toContain('iRacing') // PIP-793: no iRacing sessions on this PC, no iRacing
     await view.findAll('.game-options button')[1]!.trigger('click')
     fixture.live.value={commonLive:{connected:true,gameId:'acc'}}
     await flushPromises()
@@ -90,6 +91,29 @@ describe('common game surfaces', () => {
     await view.findAll('.game-options button')[2]!.trigger('click')
     expect(useGameContext().consultedGame.value).toBe('synthetic')
     view.unmount(); useGameContext().selectGame('acc')
+  })
+  it('offers iRacing only on a PC with imported iRacing sessions (PIP-793)', async () => {
+    useGameContext().selectGame('acc')
+    fixture.admin=ref(false); fixture.live=ref({commonLive:null})
+    const w = window as unknown as { electronAPI?: Record<string, unknown> }
+    const saved = w.electronAPI
+    w.electronAPI = { ...(saved ?? {}), iracingListSessions: async () => [{ sessionId: 'iracing_20261207_190146' }] }
+    const view=mount(GameSelector)
+    await flushPromises()
+    expect(view.findAll('.game-options button').map(b => b.text())).toEqual(expect.arrayContaining([expect.stringContaining('iRacing')]))
+    view.unmount()
+    w.electronAPI = { ...(saved ?? {}), iracingListSessions: async () => [] }
+    const empty=mount(GameSelector)
+    await flushPromises()
+    expect(empty.text()).not.toContain('iRacing')
+    // The first import ends while the app is open: the next opening of the menu shows iRacing (Sol 13/12).
+    w.electronAPI = { ...(saved ?? {}), iracingListSessions: async () => [{ sessionId: 'iracing_20261207_190146' }] }
+    const details = empty.get('details').element as HTMLDetailsElement
+    details.open = true
+    await empty.get('details').trigger('toggle')
+    await flushPromises()
+    expect(empty.text()).toContain('iRacing')
+    empty.unmount(); w.electronAPI = saved
   })
   it('loads experimental EVO history with its own game scope', async () => {
     fixture.gateway.mockClear(); fixture.gateway.mockResolvedValueOnce({sessions:[]}); useGameContext().selectGame('evo')

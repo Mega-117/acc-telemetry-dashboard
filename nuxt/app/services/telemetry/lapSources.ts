@@ -83,3 +83,27 @@ export function pilotLapSource(pilotUid: string, deps: LapsArchiveDeps, shared: 
     },
   }
 }
+
+/** PIP-793: the iRacing sessions imported on this PC from the game's .ibt files (local only, never synced). */
+export interface IracingSessionLap { lap_number: number, lap_time_ms: number, validity?: string, pit?: boolean, file: string }
+export interface IracingSession { sessionId: string, sessionToken: string, fileName: string, meta: Record<string, unknown>, summary: Record<string, unknown>, laps: IracingSessionLap[] }
+export interface IracingBridge {
+  iracingListSessions?: () => Promise<IracingSession[] | null>
+  iracingReadLap?: (file: string) => Promise<unknown>
+}
+
+/** Laps of one imported iRacing session, read through Electron from the private iracing folder. */
+export function iracingLapSource(bridge: IracingBridge): LapSource {
+  return {
+    async list(sessionToken) {
+      const sessions = (await bridge.iracingListSessions?.()) ?? []
+      const session = sessions.find(s => s.sessionToken === sessionToken)
+      return (session?.laps ?? []).map(lap => ({
+        id: `iracing:${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,
+        // The .ibt has no lap validity: unknown, never "valid" by default.
+        valid: null, sessionToken, ownerUid: null, origin: 'local' as const,
+      }))
+    },
+    async read(descriptor) { return bridge.iracingReadLap!(descriptor.id.replace(/^iracing:/, '')) },
+  }
+}

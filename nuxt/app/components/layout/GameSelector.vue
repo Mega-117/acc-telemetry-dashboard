@@ -5,6 +5,7 @@ import { useFastStatePoller } from '~/composables/useFastStatePoller'
 import { useGameContext } from '~/composables/useGameContext'
 import { useDevToolsAccess } from '~/composables/useDevToolsAccess'
 import { GAME_OPTIONS, gameLabel, simulatorConnection } from '~/services/telemetry/gameCatalog'
+import type { IracingBridge } from '~/services/telemetry/lapSources'
 import SourceChoice from './SourceChoice.vue'
 import { gameSwitchDestination } from '~/services/ui/gameSwitchDestination'
 import { useI18n } from '~/i18n'
@@ -12,6 +13,8 @@ const { t } = useI18n()
 const router = useRouter()
 const { consultedGame, selectGame } = useGameContext()
 const { canAccessDevTools } = useDevToolsAccess()
+// PIP-793: iRacing only on a PC that has imported iRacing sessions (owner 12/12: "teniamo per noi").
+const hasIracing = ref(false)
 const live = useFastStatePoller(() => typeof window === 'undefined' ? null : (window as Window & { electronAPI?: unknown }).electronAPI)
 // PIP-510: "ACC avviato" from the menus on, "Collegato: ACC" once data flows.
 const connection = computed(() => simulatorConnection(live.fastState.value.commonLive))
@@ -23,7 +26,15 @@ let activeTransition: { skipTransition: () => void } | undefined
 function dismiss(event: PointerEvent) {
   if (menu.value && !menu.value.contains(event.target as Node)) menu.value.open = false
 }
-onMounted(() => { void live.startFastStatePolling(); document.addEventListener('pointerdown', dismiss) })
+onMounted(() => {
+  void live.startFastStatePolling(); document.addEventListener('pointerdown', dismiss)
+  refreshIracing()
+})
+// Asked again at every opening of the menu (Sol 13/12): the first import finishes while the app is open.
+function refreshIracing() {
+  const bridge = (window as Window & { electronAPI?: IracingBridge }).electronAPI
+  void bridge?.iracingListSessions?.().then(list => { hasIracing.value = Array.isArray(list) && list.length > 0 }).catch(() => {})
+}
 onBeforeUnmount(() => {
   selectionRevision++
   activeTransition?.skipTransition()
@@ -67,7 +78,7 @@ function change(gameId: string) {
 
 <template>
   <div class="game-selector">
-    <details ref="menu" @keydown.esc.prevent="menu && (menu.open = false)">
+    <details ref="menu" @keydown.esc.prevent="menu && (menu.open = false)" @toggle="menu?.open && refreshIracing()">
       <summary :aria-label="t('game.selectorAria', { game: gameLabel(consultedGame) })">
         <GameLogo :game-id="consultedGame" />
         <svg class="arrow-icon" width="18" height="18" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -75,7 +86,7 @@ function change(gameId: string) {
         </svg>
       </summary>
       <div class="game-options" :aria-label="t('game.choose')">
-        <button v-for="game in GAME_OPTIONS" :key="game.id" type="button" :aria-pressed="consultedGame === game.id" @click="change(game.id)">
+        <button v-for="game in GAME_OPTIONS.filter(g => !g.onlyWithLocalData || hasIracing)" :key="game.id" type="button" :aria-pressed="consultedGame === game.id" @click="change(game.id)">
           <GameLogo :game-id="game.id" /><span>{{ game.name }}<small v-if="game.experimental">{{ t('game.experimental') }}</small></span><span v-if="consultedGame === game.id" aria-hidden="true">✓</span>
         </button>
         <button v-if="canAccessDevTools" type="button" @click="change('synthetic')">{{ t('game.syntheticDev') }}</button>

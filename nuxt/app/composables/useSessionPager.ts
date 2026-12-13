@@ -1,3 +1,4 @@
+import type { IracingBridge, IracingSession } from '~/services/telemetry/lapSources'
 import { computed, ref } from 'vue'
 import { sessionGame, sessionFilterType, sessionCarCategory } from '~/services/telemetry/gameIdentity'
 import {
@@ -81,6 +82,8 @@ type PagerState = {
 
 let pageRequestRevision = 0
 const globalSessions = ref<SessionDocument[]>([])
+/** PIP-793 (Sol 13/12): every track and car of the imported iRacing sessions, for the filters (not only the page's). */
+export const iracingFacets = ref<{ tracks: string[], cars: string[] }>({ tracks: [], cars: [] })
 const globalState = ref<PagerState>({
     currentPage: 1,
     pageSize: DEFAULT_PAGE_SIZE,
@@ -758,6 +761,51 @@ async function buildMergedOnlineOwnerPage(
     }
 }
 
+/** PIP-793: the imported iRacing sessions as session documents, filtered and paged on the PC. */
+export function iracingSessionDocuments(items: IracingSession[], filters: SessionPagerFilters): SessionDocument[] {
+    const from = filters.fromDateIso ? Date.parse(filters.fromDateIso) : null
+    const to = filters.toDateIso ? Date.parse(filters.toDateIso) : null
+    return items.flatMap((item) => {
+        const meta = item.meta as Record<string, unknown>
+        const start = String(meta.date_start || '')
+        const at = Date.parse(start)
+        if (from !== null && !(at >= from)) return []
+        if (to !== null && !(at <= to)) return []
+        if (filters.sessionTypes?.length && !filters.sessionTypes.includes(Number(meta.session_type))) return []
+        if (filters.track && meta.track !== filters.track) return []
+        if (filters.car && meta.car !== filters.car) return []
+        return [{
+            sessionId: item.sessionId, fileHash: '', fileName: item.fileName, uploadedAt: null,
+            meta: { ...meta, gameId: 'iracing' } as unknown as SessionDocument['meta'],
+            summary: item.summary as unknown as SessionDocument['summary'],
+            rawChunkCount: 0, rawSizeBytes: 0, source: 'local' as const, syncState: 'local_only' as const,
+        }]
+    })
+}
+
+async function loadIracingPage(targetUserId: string, filters: SessionPagerFilters, page: number, pageSize: number,
+    isCurrent: () => boolean, ownList: boolean): Promise<SessionDocument[]> {
+    const bridge = (typeof window === 'undefined' ? null : (window as Window & { electronAPI?: IracingBridge }).electronAPI) ?? null
+    globalFilters.value = { ...filters }
+    globalTargetUser.value = targetUserId
+    globalState.value.loading = true
+    try {
+        const items = ownList && typeof bridge?.iracingListSessions === 'function' ? (await bridge.iracingListSessions()) ?? [] : []
+        if (!isCurrent()) return globalSessions.value
+        const values = (key: 'track' | 'car') => [...new Set(items.map(i => String(i.meta?.[key] ?? '')).filter(Boolean))].sort()
+        iracingFacets.value = { tracks: values('track'), cars: values('car') }
+        const all = iracingSessionDocuments(items, filters)
+        const pages = Math.max(1, Math.ceil(all.length / pageSize))
+        const current = Math.min(page, pages)
+        globalSessions.value = all.slice((current - 1) * pageSize, current * pageSize)
+        globalState.value = { ...globalState.value, currentPage: current, pageSize, hasNext: current < pages, hasPrev: current > 1,
+            totalItems: all.length, diagnostics: { ...globalState.value.diagnostics, source: 'local_offline', localCount: all.length, cloudCount: 0 } }
+        return globalSessions.value
+    } finally {
+        if (isCurrent()) globalState.value.loading = false
+    }
+}
+
 export function useSessionPager() {
     const { profileUser: currentUser, cloudSessionReady } = useFirebaseAuth()
     const canReadCloud = computed(() => globalOnline.value && cloudSessionReady.value)
@@ -778,6 +826,9 @@ export function useSessionPager() {
         const pageSize = options.pageSize || globalState.value.pageSize || DEFAULT_PAGE_SIZE
         const requestedPage = Math.max(1, Number(options.page || globalState.value.currentPage || 1))
         const filters = options.filters || globalFilters.value || {}
+        // PIP-793: iRacing sessions live only on this PC (imported from the .ibt files): no cloud, no sync.
+        // PIP-793 (Astra 13/12): the iRacing sessions are this PC's, so only your own list shows them, never a pilot's.
+        if (filters.gameId === 'iracing') return loadIracingPage(targetUserId, filters, requestedPage, pageSize, isCurrent, targetUserId === currentUser.value?.uid)
         const resetNeeded = !!options.reset
             || globalTargetUser.value !== targetUserId
             || globalState.value.pageSize !== pageSize

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { useSessionPager, clearSessionPagerCache } from '~/composables/useSessionPager'
+import { useSessionPager, clearSessionPagerCache, iracingFacets } from '~/composables/useSessionPager'
 
 const fake = vi.hoisted(() => ({ queries: [] as any[], rows: [] as any[] }))
 vi.mock('~/config/firebase', () => ({ db: {} }))
@@ -57,5 +57,22 @@ describe('session kind filtering without projections', () => {
     const rows = await pager.loadPage('qa', { reset: true, filters: { gameId: 'acc', sessionTypes: [1] } })
     expect(rows.map(row => row.sessionId)).toEqual(['acc-qualify'])
     expect(fake.queries.flat()).toContainEqual({ field: 'meta.session_type', op: '==', value: 1 })
+  })
+  it('reads iRacing sessions from this PC only, with every track and car in the filters (PIP-793)', async () => {
+    const sessions = Array.from({ length: 30 }, (_, i) => ({ sessionId: `iracing_202612${String(10 - Math.floor(i / 10)).padStart(2, '0')}_1000${String(i).padStart(2, '0')}`,
+      sessionToken: 't', fileName: 'x.ibt', summary: {}, laps: [],
+      meta: { track: i === 29 ? 'Oulton Park Circuit' : 'Summit Point Raceway', car: i === 29 ? 'Formula Vee' : 'Mazda MX-5 Cup', date_start: `2026-12-${String(10 - Math.floor(i / 10)).padStart(2, '0')}T10:00:${String(59 - i).padStart(2, '0')}`, session_type: 0, sessionKind: 'practice' } }))
+    vi.stubGlobal('window', { electronAPI: { iracingListSessions: async () => sessions } })
+    const pager = useSessionPager()
+    const rows = await pager.loadPage('qa', { reset: true, filters: { gameId: 'iracing' } })
+    expect(rows.length).toBeLessThan(30)
+    expect(rows.some(r => r.meta.track === 'Oulton Park Circuit')).toBe(false) // on a later page
+    expect(iracingFacets.value.tracks).toEqual(['Oulton Park Circuit', 'Summit Point Raceway'])
+    expect(iracingFacets.value.cars).toEqual(['Formula Vee', 'Mazda MX-5 Cup'])
+    expect(fake.queries).toEqual([]) // nothing asked of the cloud
+    // A coach on a pilot's Sessioni: this PC's iRacing recordings are not the pilot's (Astra 13/12).
+    const coachView = await pager.loadPage('pilot-uid', { reset: true, filters: { gameId: 'iracing' } })
+    expect(coachView).toEqual([])
+    vi.unstubAllGlobals()
   })
 })

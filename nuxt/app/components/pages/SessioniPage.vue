@@ -24,7 +24,7 @@ import {
 } from '~/utils/telemetryFormat'
 import { usePilotContext } from '~/composables/usePilotContext'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
-import type { SessionPagerFilters } from '~/composables/useSessionPager'
+import { iracingFacets, type SessionPagerFilters } from '~/composables/useSessionPager'
 import { ACC_CAR_OPTIONS, ACC_TRACK_OPTIONS } from '~/constants/accCatalog'
 
 // Emit to parent for navigation
@@ -202,9 +202,10 @@ const sessions = computed<DisplaySession[]>(() => {
       date: dateStr,
       time: formatTime(s.meta.date_start),
       type: sessionType,
-      track: formatTrackName(s.meta.track),
+      // PIP-793: iRacing names are shown as the game writes them (the ACC name catalog does not apply), with the layout.
+      track: sessionGame(s) === 'iracing' ? [s.meta.track, s.meta.trackVariant].filter(Boolean).join(' · ') : formatTrackName(s.meta.track),
       trackRaw: s.meta.track || '',
-      car: formatCarName(s.meta.car),
+      car: sessionGame(s) === 'iracing' ? s.meta.car : formatCarName(s.meta.car),
       carRaw: s.meta.car || '',
       carCategory: sessionCarCategory(s),
       laps: s.summary.laps || 0,
@@ -217,7 +218,8 @@ const sessions = computed<DisplaySession[]>(() => {
       bestRace: timing.raceMs
         ? formatLapTime(timing.raceMs)
         : undefined,
-      bestLap: s.summary.lapsValid > 0 && s.summary.bestLap != null && s.summary.bestLap > 0 ? formatLapTime(s.summary.bestLap) : undefined,
+      // PIP-793: iRacing has no lap validity: its fastest lap is shown as it is.
+      bestLap: (s.summary.lapsValid > 0 || sessionGame(s) === 'iracing') && s.summary.bestLap != null && s.summary.bestLap > 0 ? formatLapTime(s.summary.bestLap) : undefined,
       source: s.source as 'cloud' | 'local' | undefined,
       syncState: s.syncState as 'synced' | 'pending_sync' | 'local_only' | 'sync_failed' | undefined
     }
@@ -252,8 +254,10 @@ watch(filterCarCategory, () => {
 })
 
 watch(filterGame, () => { filterTrack.value = 'all'; filterCar.value = 'all'; filterCarCategory.value = 'all'; filterType.value = 'all' })
-const trackOptions = computed(() => filterGame.value === 'acc' ? ACC_TRACK_OPTIONS : [...new Set(rawSessions.value.map(s => s.meta.track))].map(id => ({ id, name: id })))
+const trackOptions = computed(() => filterGame.value === 'acc' ? ACC_TRACK_OPTIONS
+  : (filterGame.value === 'iracing' ? iracingFacets.value.tracks : [...new Set(rawSessions.value.map(s => s.meta.track))]).map(id => ({ id, name: id })))
 const carOptions = computed(() => {
+  if (filterGame.value === 'iracing') return iracingFacets.value.cars.map(id => ({ id, name: id }))
   if (filterGame.value !== 'acc') return [...new Set(rawSessions.value.map(s => s.meta.car))].map(id => ({ id, name: id }))
   return ACC_CAR_OPTIONS
     .filter(car => filterCarCategory.value === 'all' || normalizeCatalogCategory(car.category) === filterCarCategory.value)

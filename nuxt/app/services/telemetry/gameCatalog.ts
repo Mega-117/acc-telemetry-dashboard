@@ -1,11 +1,15 @@
 import { useI18n } from '~/i18n'
 
 export const GAME_OPTIONS = [
-  { id: 'acc', label: 'ACC', name: 'Assetto Corsa Competizione', available: true, experimental: false },
-  { id: 'evo', label: 'Assetto Corsa EVO', name: 'Assetto Corsa EVO', available: true, experimental: true },
+  { id: 'acc', label: 'ACC', name: 'Assetto Corsa Competizione', available: true, experimental: false, onlyWithLocalData: false },
+  { id: 'evo', label: 'Assetto Corsa EVO', name: 'Assetto Corsa EVO', available: true, experimental: true, onlyWithLocalData: false },
+  // PIP-793: sessions imported from the .ibt files on this PC; only the session list and the session's Telemetria.
+  // Kept to the owner for now (12/12: "teniamo per noi"): offered only on a PC with imported iRacing sessions.
+  { id: 'iracing', label: 'iRacing', name: 'iRacing', available: true, experimental: true, onlyWithLocalData: true },
 ] as const
 
 export function gameLogo(gameId: string): string | null {
+  if (gameId === 'iracing') return '/images/games/iracing.svg'
   return gameId === 'acc' || gameId === 'evo' ? `/images/games/${gameId}.png` : null
 }
 

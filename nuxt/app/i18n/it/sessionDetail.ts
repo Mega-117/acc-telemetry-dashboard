@@ -1,6 +1,17 @@
 // Session detail, "Sessione" tab: header, stint list, comparison builder, stint card, chart and lap table.
 export default {
   sessionDetail: {
+    iracing: {
+      loading: 'Caricamento della sessione…',
+      desktopOnly: 'Le sessioni iRacing si leggono dal programma desktop: i file .ibt restano su questo PC.',
+      missing: 'Sessione non trovata: il file .ibt potrebbe essere stato spostato o cancellato.',
+      viewAria: 'Vista della sessione',
+      tabSession: 'Sessione',
+      tabTelemetry: 'Telemetria',
+      bestLap: 'miglior giro {time}',
+      sessionEmpty: 'Per iRacing questa vista non c\'è ancora: apri la Telemetria.',
+      edgesNote: 'Bordi della pista indicativi: presi dalla mappa ufficiale di iRacing e allineati ai tuoi giri; la larghezza è quella del disegno, non dell\'asfalto misurato.',
+    },
     back: 'Torna alle sessioni',
     loading: 'Caricamento sessione...',
     youName: 'Tu',

@@ -34,7 +34,19 @@ export type FeatureUseNote =
 
 type Bridge = { noteFeatureUse?: (note: FeatureUseNote) => void }
 
+let paused = 0
+/**
+ * PIP-793 (Sol 13/12): while a page shows data that must stay on this PC (iRacing), no note leaves for the diagnostic
+ * journal. Returns the release; nested pauses are counted.
+ */
+export function pauseFeatureNotes(): () => void {
+  paused++
+  let released = false
+  return () => { if (!released) { released = true; paused-- } }
+}
+
 export function noteFeatureUse(note: FeatureUseNote) {
+  if (paused > 0) return
   // Una traccia non deve mai disturbare la pagina.
   try { (typeof window === 'undefined' ? null : (window as Window & { electronAPI?: Bridge }).electronAPI)?.noteFeatureUse?.(note) } catch { /* osservazione */ }
 }

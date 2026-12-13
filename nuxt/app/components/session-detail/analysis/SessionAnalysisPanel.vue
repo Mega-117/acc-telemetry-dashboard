@@ -19,7 +19,7 @@ import type { DeltaPlace } from './traceDeltaPlace'
 import StintBlock from './StintBlock.vue'
 import UnderMapSlides from './UnderMapSlides.vue'
 import { stintFacts, stintVerdict, type StintSummary } from '~/services/telemetry/stintBlock'
-import { noteFeatureUse } from '~/services/usage/featureUseNote'
+import { noteFeatureUse, pauseFeatureNotes } from '~/services/usage/featureUseNote'
 import { deltaHeat } from '~/utils/deltaHeat'
 import { deltaBars, deltaLevel } from '~/utils/deltaRead'
 import { useLapChoice } from '~/composables/useLapChoice'
@@ -64,6 +64,8 @@ const props = defineProps<{
   readSession?: (sessionId: string, userId: string) => Promise<{ sessionToken: string | null, track: string } | null>
   /** 02/11: best qualifying / race time of each session of a driver, by lap token (the page reads the summaries). */
   readSessionBests?: (ownerUid: string) => Promise<Record<string, SessionKindBests>>
+  /** PIP-793: where the laps come from when not the ACC folders or the online archive (iRacing imported laps). */
+  lapSource?: LapSource | null
   /** 01/11: the driver took the reference away (✕): no default or late answer brings it back. */
   referenceRemoved?: boolean
   /** 01/11: where the Tu / Riferimento bar goes (the page's title row); none = in place. */
@@ -106,7 +108,9 @@ function api(): LapTraceApi | null {
   return typeof window === 'undefined' ? null : (window as Window & { electronAPI?: LapTraceApi }).electronAPI ?? null
 }
 const { currentUser } = useFirebaseAuth()
-const archiveDeps = { getToken: async () => (await currentUser.value?.getIdToken()) ?? null }
+// PIP-793 (Sol 13/12): laps from a given source (iRacing, this PC only) never reach the archive: every archive request
+// (suggestions, the lap picker, links) needs this token, so none can leave; nor any diagnostic note (paused here).
+const archiveDeps = { getToken: async () => props.lapSource ? null : (await currentUser.value?.getIdToken()) ?? null }, releaseNotes = props.lapSource ? pauseFeatureNotes() : null
 // PIP-695: the two lap cards and the "Cambia" chooser (modal; a side panel only in dev builds, for the usability test).
 const choice = useLapChoice({ entries, traces, lapId, refId, library, sessionToken: () => props.sessionToken, pilotUid: () => props.pilotUid || null,
   myUid: () => currentUser.value?.uid ?? null, sessionType: () => props.sessionType ?? null, bridge: api, deps: archiveDeps, readSession: props.readSession,
@@ -145,12 +149,11 @@ async function load() {
   const desktop = typeof bridge?.listLapTraces === 'function' && typeof bridge.readLapTrace === 'function'
   // PIP-647: in the browser your own laps come from the online archive, as a coach reads a pilot's
   // (valid and complete laps of the last 30 days); the program keeps reading them from the PC.
-  const archiveUid = pilot ?? (desktop ? null : currentUser.value?.uid ?? null)
+  const archiveUid = props.lapSource ? null : pilot ?? (desktop ? null : currentUser.value?.uid ?? null)
   fromArchive.value = !pilot && !!archiveUid
-  let source: LapSource
-  if (archiveUid) source = pilotLapSource(archiveUid, archiveDeps, props.sharedSessionId ?? null)
-  else if (desktop) source = electronLapSource(bridge!)
-  else { error.value = t('telemetry.errors.desktopOnly'); return }
+  const source: LapSource | null = props.lapSource ?? (archiveUid ? pilotLapSource(archiveUid, archiveDeps, props.sharedSessionId ?? null)
+    : desktop ? electronLapSource(bridge!) : null)
+  if (!source) { error.value = t('telemetry.errors.desktopOnly'); return }
   loading.value = true
   // 01/11 (Codex): unknown validity stays unknown (never "invalid").
   const valid = new Map(props.laps.map(l => [l.lap_number, l.is_valid ?? null]))
@@ -159,7 +162,7 @@ async function load() {
     if (!result) return
     // 01/11: a session driven with another installation or PC: its laps come from the online archive.
     const ownUid = currentUser.value?.uid ?? null
-    if (desktop && !archiveUid && ownUid && !props.sharedSessionId) {
+    if (desktop && !archiveUid && ownUid && !props.sharedSessionId && !props.lapSource) {
       const chosen = await withArchiveFallback(result, () => readSessionLaps(pilotLapSource(ownUid, archiveDeps, null), token, valid, isCurrent, true))
       if (!isCurrent() || !chosen) return
       result = chosen.result
@@ -183,7 +186,7 @@ async function load() {
     // 01/11 (user decision): "Tu" opens on your fastest valid lap of the session (an invalid lap, even
     // faster, is never the one to study); without valid laps, the last whole lap. The reference is then
     // the step above (your better lap elsewhere, else the driver a step ahead), always with its reason.
-    const best = [...usable].filter(e => e.valid).sort((a, b) => a.lapTimeMs - b.lapTimeMs)[0] ?? null
+    const best = [...usable].filter(e => e.valid || (props.lapSource && e.validUnknown)).sort((a, b) => a.lapTimeMs - b.lapTimeMs)[0] ?? null
     const last = [...usable].reverse()[0]!
     // A lap picked in the Sessione table is "Tu".
     const picked = props.initialLap ? usable.find(e => e.lapNumber === props.initialLap) : undefined
@@ -191,7 +194,8 @@ async function load() {
     // PIP-695: the reference on open, with its reason; suggestions arriving later move it only until you choose.
     choice.applyDefault()
     // Coach view: the coach's own laps here as references; your own view: your best laps here from every session (PIP-646).
-    const first = traces.value[usable[0]!.id]
+    // PIP-793 (Codex 13/12): laps from a given source (iRacing, on this PC only) ask nothing of the archive or the library.
+    const first = props.lapSource ? undefined : traces.value[usable[0]!.id]
     library.refreshIdeal()
     // 06/11 (user: the page jumped ~0.7 s after opening): the suggestions below can change the reference, so the
     // skeleton stays until they answer (at most SUGGESTIONS_WAIT_MS); a slow one still moves it later, as before.
@@ -264,7 +268,7 @@ async function shareLap() {
   if (shareTimer) clearTimeout(shareTimer)
   shareTimer = setTimeout(() => { shareState.value = 'idle'; shareMessage.value = '' }, 4000)
 }
-onBeforeUnmount(() => { if (shareTimer) clearTimeout(shareTimer); loadGeneration++ }) // leaving stops lap downloads
+onBeforeUnmount(() => { if (shareTimer) clearTimeout(shareTimer); loadGeneration++; releaseNotes?.() }) // leaving stops lap downloads
 // PIP-647: the browser reads your laps with your account: load again once it is known.
 watch(() => [props.sessionToken, props.pilotUid, currentUser.value?.uid], () => { void load() })
 onMounted(() => { void load() })

@@ -5,7 +5,7 @@ const consultedGame = ref('acc')
 
 export function useGameContext() {
   function selectGame(gameId: string, allowDevelopment = false) {
-    if (gameId !== 'acc' && gameId !== 'evo' && !(gameId === 'synthetic' && import.meta.env.DEV && allowDevelopment)) return
+    if (gameId !== 'acc' && gameId !== 'evo' && gameId !== 'iracing' && !(gameId === 'synthetic' && import.meta.env.DEV && allowDevelopment)) return
     consultedGame.value = gameId
   }
   return { consultedGame: readonly(consultedGame), selectGame }

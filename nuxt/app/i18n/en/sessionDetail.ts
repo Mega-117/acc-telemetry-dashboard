@@ -2,6 +2,17 @@ import type { PartialDictionary } from '../types'
 
 export default {
   sessionDetail: {
+    iracing: {
+      loading: 'Loading the session…',
+      desktopOnly: 'iRacing sessions are read by the desktop program: the .ibt files stay on this PC.',
+      missing: 'Session not found: the .ibt file may have been moved or deleted.',
+      viewAria: 'Session view',
+      tabSession: 'Session',
+      tabTelemetry: 'Telemetry',
+      bestLap: 'best lap {time}',
+      sessionEmpty: 'This view is not available for iRacing yet: open the Telemetry.',
+      edgesNote: 'Indicative track edges: taken from the official iRacing map and aligned to your laps; the width is the drawing\'s, not the measured asphalt.',
+    },
     back: 'Back to sessions',
     loading: 'Loading session...',
     youName: 'You',
