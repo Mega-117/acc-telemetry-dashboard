@@ -24,7 +24,6 @@ import { usePilotContext } from '~/composables/usePilotContext'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
 import { iracingFacets, type SessionPagerFilters } from '~/composables/useSessionPager'
 import { simulatorById } from '~/simulators/registry'
-import { accModule } from '~/simulators/acc/module'
 import { ACC_CAR_OPTIONS, ACC_TRACK_OPTIONS } from '~/constants/accCatalog'
 
 // Emit to parent for navigation
@@ -188,9 +187,10 @@ watch(
   }
 )
 
-// PIP-794: each game writes its track and car its own way (its module); a session of an unknown game keeps the
-// names as they always were shown (the ACC catalog formatting, display only).
-const presentationOf = (s: Parameters<typeof sessionGame>[0]) => (simulatorById(sessionGame(s)) ?? accModule).presentation
+// PIP-794: each game writes its track and car its own way (its module); a session of a game the registry does not
+// know shows its names as recorded, never through ACC's catalog (Sol 13/12).
+const RAW_PRESENTATION = { track: (m: { track?: string | null }) => m.track ?? '', car: (m: { car?: string | null }) => m.car ?? '', bestWithoutValidLaps: false }
+const presentationOf = (s: Parameters<typeof sessionGame>[0]) => simulatorById(sessionGame(s))?.presentation ?? RAW_PRESENTATION
 
 // Transform Firebase sessions to display format
 const sessions = computed<DisplaySession[]>(() => {

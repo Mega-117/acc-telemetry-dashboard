@@ -75,7 +75,7 @@ describe('useReferenceLibrary (PIP-646)', () => {
     const entries = ref<Entry[]>(session), traces = ref<Record<string, LapTraceView>>({ a: lap([30, 20.5, 25]), b: lap([30.3, 20, 25]) })
     const sectors: Record<string, number[]> = { a: [30000, 20500, 25000], b: [30300, 20000, 25000] }
     const library = useReferenceLibrary({ entries, traces, sessionToken: () => '20261027_100000', sectorTimesOf: e => sectors[e.id] })
-    await library.loadBestLaps(() => true, bridge, 'spa', 'bmw')
+    await library.loadBestLaps(() => true, bridge, 'spa', 'bmw', 'acc')
     const best = entries.value.filter(e => e.origin === 'best')
     expect(best.map(e => e.label)).toEqual(['Giro 4 del 01/10 · 1:15.000', 'ferrari · 02/10 · 1:14.000'])
     expect(best[1]!.note).toBe(carMismatchNote())
@@ -114,7 +114,7 @@ describe('useReferenceLibrary (PIP-646)', () => {
     const library = useReferenceLibrary({ entries, traces: ref({ a: lap([30, 20.5, 25]) }), sessionToken: () => 't', sectorTimesOf: () => null })
     library.refreshIdeal()
     expect(entries.value.some(e => e.origin === 'ideal')).toBe(false)
-    await library.loadBestLaps(() => false, bridge, 'spa', 'bmw')
+    await library.loadBestLaps(() => false, bridge, 'spa', 'bmw', 'acc')
     expect(entries.value).toHaveLength(1)
   })
   it('PIP-751: a trace that does not cover its lap (saved 1.7 s short) never feeds the ideal lap', () => {

@@ -61,7 +61,7 @@ const props = defineProps<{
   /** PIP-695: the shown session's type (practice / qualify / race), for the lap cards. */
   sessionType?: string | null
   /** PIP-695: a session link pasted in "Cambia il riferimento" → its lap token and track (the page reads it). */
-  readSession?: (sessionId: string, userId: string) => Promise<{ sessionToken: string | null, track: string } | null>
+  readSession?: (sessionId: string, userId: string) => Promise<{ sessionToken: string | null, track: string, game?: string | null } | null>
   /** 02/11: best qualifying / race time of each session of a driver, by lap token (the page reads the summaries). */
   readSessionBests?: (ownerUid: string) => Promise<Record<string, SessionKindBests>>
   /** PIP-793: where the laps come from when not the ACC folders or the online archive (iRacing imported laps). */

@@ -61,7 +61,7 @@ export function useLapChoice(o: {
   refRemoved?: () => boolean
   /** 01/11: this session's table row of a lap (grip and weather the lap file does not carry). */
   sessionRow?: (e: Entry) => LapSessionRow | undefined
-  readSession?: (sessionId: string, userId: string) => Promise<{ sessionToken: string | null, track: string } | null>
+  readSession?: (sessionId: string, userId: string) => Promise<{ sessionToken: string | null, track: string, game?: string | null } | null>
   /** 02/11: the page reads the session summaries of the shown driver (best qualifying / race per session). */
   readSessionBests?: (ownerUid: string) => Promise<Record<string, SessionKindBests>>
 }) {
@@ -325,6 +325,8 @@ export function useLapChoice(o: {
       const info = await o.readSession(parsed.sessionId, parsed.userId)
       if (!info?.sessionToken) return { state: 'error', message: t('telemetry.choice.link.notFound') }
       const here = current()
+      // PIP-794: a session of another game is never offered as a reference (watertight simulators).
+      if (here && info.game !== undefined && !sameGame({ gameId: info.game ?? '' }, here)) return { state: 'error', message: t('telemetry.sharedLap.otherGame') }
       if (here && !sameTrackName(info.track, here.track)) return { state: 'error', message: t('telemetry.choice.link.otherTrack', { track: info.track }) }
       const shared = parsed.userId === o.myUid() ? null : parsed.sessionId
       const list = await pilotLapSource(parsed.userId, o.deps, shared).list(info.sessionToken)

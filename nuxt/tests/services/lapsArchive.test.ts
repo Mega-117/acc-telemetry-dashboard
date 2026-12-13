@@ -133,12 +133,12 @@ describe('lap sources', () => {
     expect(parseLocalLapId('reference')).toBeNull()
     const bridge = { listLapTraces: vi.fn(async () => [{ id: 'h__c/lap_20261025_175240_L005_104310ms.json.gz' }, { id: 'reference' }]), readLapTrace: vi.fn(async () => lap()) }
     const list = await electronLapSource(bridge).list('20261025_175240')
-    expect(bridge.listLapTraces).toHaveBeenCalledWith({ sessionToken: '20261025_175240' })
+    expect(bridge.listLapTraces).toHaveBeenCalledWith({ sessionToken: '20261025_175240', game: 'acc' }) // PIP-794: always with its game
     expect(list).toEqual([expect.objectContaining({ lapNumber: 5, origin: 'local', valid: null })])
-    const own = await listOwnLaps(bridge, 'Hungaroring', 'ferrari_296_gt3')
-    expect(bridge.listLapTraces).toHaveBeenLastCalledWith({ track: 'Hungaroring', car: 'ferrari_296_gt3' })
+    const own = await listOwnLaps(bridge, 'Hungaroring', 'ferrari_296_gt3', 'acc')
+    expect(bridge.listLapTraces).toHaveBeenLastCalledWith({ track: 'Hungaroring', car: 'ferrari_296_gt3', game: 'acc' })
     expect(own[0]!.id.startsWith('own:')).toBe(true)
-    expect(await listOwnLaps({}, 'a', 'b')).toEqual([])
+    expect(await listOwnLaps({}, 'a', 'b', 'acc')).toEqual([])
   })
 
   it('pilot source lists from the archive with explicit descriptors', async () => {

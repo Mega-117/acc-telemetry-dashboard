@@ -163,6 +163,21 @@ export default [
           message: 'PIP-794: no game check in shared code; declare it in the game module (app/simulators/<game>/module.ts).' },
         { selector: "CallExpression[callee.property.name='startsWith'] > Literal[value=/^(iracing|lmu)_/]",
           message: 'PIP-794: local sessions are routed by the registry (localSimulatorForSession).' },
+        { selector: "SwitchCase > Literal[value=/^(iracing|lmu)$/]",
+          message: 'PIP-794: no game switch in shared code; declare it in the game module.' },
+        { selector: "CallExpression[callee.property.name='includes'] Literal[value=/^(iracing|lmu)$/]",
+          message: 'PIP-794: no game list in shared code; ask the registry.' },
+      ],
+    },
+  },
+  // The same in the templates of shared components (v-if="game === 'iracing'"), Sol 13/12.
+  {
+    files: ['app/**/*.vue'],
+    ignores: ['app/simulators/**'],
+    rules: {
+      'vue/no-restricted-syntax': ['error',
+        { selector: "BinaryExpression[operator=/^[!=]==?$/] > Literal[value=/^(iracing|lmu)$/]",
+          message: 'PIP-794: no game check in shared templates; declare it in the game module.' },
       ],
     },
   },

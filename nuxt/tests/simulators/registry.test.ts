@@ -68,3 +68,21 @@ describe('Simulator registry (PIP-794)', () => {
     expect(simulatorById('iracing')!.sections).toEqual(['panoramica', 'sessioni'])
   })
 })
+
+describe('Watertight references (PIP-794, Sol 13/12)', () => {
+  it('refuses a pasted session link of another game', async () => {
+    const { ref } = await import('vue')
+    const { useLapChoice } = await import('~/composables/useLapChoice')
+    const { useReferenceLibrary } = await import('~/composables/useReferenceLibrary')
+    const trace = { gameId: 'acc', track: 'spa', car: 'bmw', variant: null } as never
+    const traces = ref({ a: trace })
+    const lapId = ref('a')
+    const entries = ref([])
+    const library = useReferenceLibrary({ entries, traces, sessionToken: () => null } as never)
+    const choice = useLapChoice({ entries, traces, lapId, refId: ref(''), library, sessionToken: () => null, pilotUid: () => null, myUid: () => 'me',
+      sessionType: () => null, bridge: () => null, deps: { getToken: async () => null },
+      readSession: async () => ({ sessionToken: '20261207_190146', track: 'spa', game: 'evo' }) } as never)
+    const out = await choice.source.resolveLink('https://app.racercore.app/sessioni/s1?userId=me')
+    expect(out).toMatchObject({ state: 'error' })
+  })
+})

@@ -47,7 +47,8 @@ function localDescriptors(items: { id: string }[] | null, origin: LapOrigin): La
 /** Giri del PC (la sessione mostrata), letti tramite Electron. */
 export function electronLapSource(bridge: LocalLapBridge): LapSource {
   return {
-    async list(sessionToken) { return localDescriptors(await bridge.listLapTraces!({ sessionToken }), 'local') },
+    // PIP-794: the PC's lap archive is ACC's; the request says so.
+    async list(sessionToken) { return localDescriptors(await bridge.listLapTraces!({ sessionToken, game: 'acc' }), 'local') },
     async read(descriptor) { return bridge.readLapTrace!(descriptor.id) },
   }
 }

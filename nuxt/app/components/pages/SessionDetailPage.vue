@@ -47,7 +47,7 @@ import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
 import { usePublicPath } from '~/composables/usePublicPath'
 import { autoSelectComparisonStints } from '~/services/session-detail/sessionCompareService'
-import { recordingGame } from '~/services/telemetry/gameIdentity'
+import { recordingGame, sessionGame } from '~/services/telemetry/gameIdentity'
 import { recordedSessionForDetail, sessionDetailTrackId, formatRecordedNumber, compatibleRecordedSession } from '~/services/session-detail/recordedSessionAdapter'
 import { vehicleSessionReferences } from '~/services/session-detail/vehicleSessionReferences'
 import CommonSessionDetail from '~/components/sessions/CommonSessionDetail.vue'
@@ -491,7 +491,8 @@ const compareLapsToast = ref('')
 // PIP-695: a session link pasted in the Telemetria's "Cambia il riferimento": its lap token and track.
 async function readLinkedSession(sessionId: string, userId: string) {
   const data = await fetchSessionFull(sessionId, userId)
-  return data ? { sessionToken: analysisSessionToken((data as { session_id?: unknown }).session_id, sessionId, data.session_info?.date_start), track: String(data.session_info?.track ?? '') } : null
+  // PIP-794: with its game, so a link to another game's session is refused (watertight simulators).
+  return data ? { sessionToken: analysisSessionToken((data as { session_id?: unknown }).session_id, sessionId, data.session_info?.date_start), track: String(data.session_info?.track ?? ''), game: recordingGame(data) } : null
 }
 
 // 02/11: "I miei giri" of the Riferimento window shows the best qualifying and race lap of each past session:
@@ -504,7 +505,10 @@ function readSessionBests(ownerUid: string) {
     pending = telemetryGateway.getSessionsPage(own ? undefined : ownerUid, {}, 1, 50, true).then(({ sessions }) => {
       if (!sessions.length) throw new Error('no sessions read')
       const out: Record<string, SessionKindBests> = {}
+      // PIP-794: only this game's sessions (an EVO session never gives its bests to an ACC lap, nor the reverse).
+      const game = recordingGame(originalSession.value)
       for (const s of sessions) {
+        if (sessionGame(s) !== game) continue
         const token = analysisSessionToken(s.meta?.sourceSessionId, s.sessionId, s.meta?.date_start)
         const summary = s.summary
         if (token && summary) out[token] = sessionKindBests(summary)
