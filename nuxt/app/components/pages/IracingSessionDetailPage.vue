@@ -2,7 +2,7 @@
 // PIP-793: an iRacing session imported from the game's .ibt file on this PC. Telemetria (the same panel as ACC:
 // traces, map with the track edges) and, owner 13/12, a small Sessione tab: summary, pace, laps (no theoretical
 // times nor history comparisons).
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAnalysisPanel.vue'
 import IracingSessionOverview from '~/components/session-detail/IracingSessionOverview.vue'
 import { localLapSource, type IracingSession, type LocalGameBridge } from '~/services/telemetry/lapSources'
@@ -10,6 +10,7 @@ import { iracingModule } from '~/simulators/iracing/module'
 import { simulatorById } from '~/simulators/registry'
 import { formatIracingLapTime, iracingOverview } from '~/services/telemetry/iracingSessionOverview'
 import { useI18n } from '~/i18n'
+import { useLapRequest } from '~/composables/useLapRequest'
 import { gameLogo } from '~/services/telemetry/gameCatalog'
 
 const { t, intlLocale } = useI18n()
@@ -26,9 +27,9 @@ const emit = defineEmits<{ back: [] }>()
 type Tab = 'sessione' | 'telemetria'
 const tab = ref<Tab>('telemetria')
 // A lap picked in the Sessione table opens in the Telemetria (the panel follows `initialLap`).
-const pickedLap = ref<number | null>(null)
+const { lap: pickedLap, request: requestLap } = useLapRequest()
 // Cleared first: the same lap asked again (after choosing another in the panel) must reach the panel's watcher (Sol 13/12).
-async function openLap(lapNumber: number) { pickedLap.value = null; await nextTick(); pickedLap.value = lapNumber; tab.value = 'telemetria' }
+async function openLap(lapNumber: number) { await requestLap(lapNumber); tab.value = 'telemetria' }
 const session = ref<IracingSession | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'desktop-only'>('loading')
 

@@ -13,6 +13,7 @@ import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import { computed, ref, shallowRef, onMounted, watch, nextTick } from 'vue'
 import { localLapSource, type IracingSession, type LocalGameBridge } from '~/services/telemetry/lapSources'
 import { evoModule } from '~/simulators/evo/module'
+import { useLapRequest } from '~/composables/useLapRequest'
 import { Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -261,10 +262,11 @@ function chooseTab(tab: DetailTab) {
 const shownTab = computed(() => pendingTab.value ?? detailTab.value)
 onBeforeUnmount(() => { if (leaveTimer) clearTimeout(leaveTimer) })
 // A lap clicked in the Sessione table opens Telemetria with that lap as "Tu" (Garage 61's lap list).
-const analysisLap = ref<number | null>(null)
+// Owner 13/12: the same lap clicked again after choosing another one in the panel opens it again (useLapRequest).
+const { lap: analysisLap, request: requestAnalysisLap } = useLapRequest()
 function openLapTelemetry(lap: { lap?: number, lapNumber?: number }) {
   if (!lapOpens(lap)) return
-  analysisLap.value = Number(lap.lap ?? lap.lapNumber) || null
+  void requestAnalysisLap(Number(lap.lap ?? lap.lapNumber) || null)
   chooseTab('avanzata')
 }
 function onTelemetryUnavailable() { if (!tabChosen.value) detailTab.value = 'sessione' }
