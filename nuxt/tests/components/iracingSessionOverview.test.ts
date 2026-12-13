@@ -87,3 +87,11 @@ describe('Le Mans Ultimate on the same Sessione tab (PIP-795, Astra 13/12)', () 
     expect(view.text()).toContain('Le Mans Ultimate')
   })
 })
+
+it('LMU: with valid laps, a faster unknown (partial) lap is not the best (Sol 13/12)', () => {
+  const s = { sessionId: 'lmu_1', sessionToken: '1', fileName: null, meta: {}, summary: {}, laps: [
+    { lap_number: 1, lap_time_ms: 89000, validity: 'unknown', pit: false, file: null, sector_times_ms: null },
+    { lap_number: 2, lap_time_ms: 92000, validity: 'valid', pit: false, file: 't/L2', sector_times_ms: null }] } as never
+  const v = iracingOverview(s)!
+  expect([v.bestMs, v.rows.map(r => r.best)]).toEqual([92000, [false, true]])
+})

@@ -51,7 +51,9 @@ export function iracingOverview(session: IracingSession | null): IracingOverview
   const laps = (session.laps ?? []) as unknown as Array<Record<string, unknown>>
   const summary = (session.summary ?? {}) as Record<string, unknown>
   // PIP-795 (Astra 13/12): a lap the game marked invalid (LMU) never makes a best; iRacing's laps are all "unknown".
-  const clean = laps.filter(l => !l.pit && l.validity !== 'invalid' && num(l.lap_time_ms) !== null)
+  const timed = laps.filter(l => !l.pit && l.validity !== 'invalid' && num(l.lap_time_ms) !== null)
+  // As the LMU logger (Sol 13/12): valid laps make the bests when there are any; otherwise the unknown ones (iRacing).
+  const clean = timed.some(l => l.validity === 'valid') ? timed.filter(l => l.validity === 'valid') : timed
   const cleanTimes = clean.map(l => l.lap_time_ms as number)
   const bestMs = cleanTimes.length ? Math.min(...cleanTimes) : null
   // Laps with their own kind (iRacing: decided per lap by the import); otherwise the session's bests (LMU: its kind).
@@ -69,7 +71,7 @@ export function iracingOverview(session: IracingSession | null): IracingOverview
   const rows: IracingLapRow[] = laps.map(l => {
     const time = num(l.lap_time_ms) ?? 0
     const pit = !!l.pit
-    const counts = !pit && l.validity !== 'invalid'  // an invalid lap holds no best, not even a shared sector
+    const counts = clean.includes(l)  // only the laps that make the bests hold one (never an invalid or, with valid ones, an unknown)
     const sectorsMs = sectorList(l.sector_times_ms)
     return {
       lapNumber: num(l.lap_number) ?? 0,
