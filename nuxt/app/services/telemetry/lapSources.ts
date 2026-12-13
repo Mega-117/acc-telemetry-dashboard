@@ -92,11 +92,14 @@ export interface IracingBridge {
   iracingReadLap?: (file: string) => Promise<unknown>
 }
 
-/** Laps of one imported iRacing session, read through Electron from the private iracing folder. */
-export function iracingLapSource(bridge: IracingBridge): LapSource {
+/**
+ * Laps of one imported iRacing session, read through Electron from the private iracing folder. `snapshot`: the
+ * session the page already shows, so the laps come from the same import as its header (Astra 13/12).
+ */
+export function iracingLapSource(bridge: IracingBridge, snapshot: IracingSession | null = null): LapSource {
   return {
     async list(sessionToken) {
-      const sessions = (await bridge.iracingListSessions?.()) ?? []
+      const sessions = snapshot ? [snapshot] : (await bridge.iracingListSessions?.()) ?? []
       const session = sessions.find(s => s.sessionToken === sessionToken)
       return (session?.laps ?? []).map(lap => ({
         id: `iracing:${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,

@@ -29,7 +29,7 @@ onMounted(async () => {
   state.value = session.value ? 'ready' : 'missing'
 })
 
-const lapSource = computed(() => { const b = bridge(); return b ? iracingLapSource(b) : null })
+const lapSource = computed(() => { const b = bridge(); return b ? iracingLapSource(b, session.value) : null })
 const meta = computed(() => (session.value?.meta ?? {}) as Record<string, string | number | null>)
 const laps = computed(() => (session.value?.laps ?? []).map(lap => ({ lap_number: lap.lap_number, lap_time_ms: lap.lap_time_ms, is_valid: null, has_pit_stop: lap.pit ?? null })))
 const when = computed(() => {

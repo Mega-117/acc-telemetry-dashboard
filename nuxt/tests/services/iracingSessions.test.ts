@@ -25,6 +25,11 @@ describe('iRacing sessions (PIP-793)', () => {
     await source.read(laps[1]!)
     expect(read).toHaveBeenCalledWith('20261207_190000/iracing_lap_20261207_190000_L002_84137ms.json.gz')
     expect(await source.list('20990101_000000')).toEqual([])
+    // With the page's snapshot the laps come from it, never from a newer import listed later (Astra 13/12).
+    const newer = vi.fn(async () => [{ ...session('20261207_190000'), laps: [] }])
+    const pinned = iracingLapSource({ iracingListSessions: newer, iracingReadLap: read }, session('20261207_190000'))
+    expect((await pinned.list('20261207_190000')).map(l => l.lapTimeMs)).toEqual([85000, 84137])
+    expect(newer).not.toHaveBeenCalled()
   })
 
   it('turns imported sessions into local-only session documents and applies the filters', () => {
