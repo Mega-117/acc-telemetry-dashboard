@@ -10,8 +10,7 @@ import { loadPublicNickname } from '~/repositories/publicProfileRepository'
 import {
   chooseDefaultReference, classifyLink, coachSessionOf, IDEAL_KEY, lapKey, lapStatus, libraryClass, referencePickNote, traceClass, driverBestRows, gripOf, libraryFuel, parseSessionLink, pctFaster, runConditions, type LapSessionRow, sameTrackName,
   type DriverBestRow, type LapChoice, type LapSide, type RefReason,
-  type SessionKindBests,
-} from '~/services/telemetry/lapChoice'
+  type SessionKindBests, sameGame } from '~/services/telemetry/lapChoice'
 import { carMismatchNote, type Entry, type useReferenceLibrary } from './useReferenceLibrary'
 import { sharedLapEntry } from './useCompareTargets'
 import { useI18n } from '~/i18n'
@@ -187,6 +186,8 @@ export function useLapChoice(o: {
     if (!trace) throw new LapsArchiveError(t('telemetry.sharedLap.badFormat'))
     if (!trace.complete) throw new LapsArchiveError(t('telemetry.choice.dialog.incomplete'))
     const here = current()
+    // PIP-794: never a lap of another game, whatever the source answered (watertight simulators).
+    if (here && !sameGame(trace, here)) throw new LapsArchiveError(t('telemetry.sharedLap.otherGame'))
     if (here && (trace.track !== here.track || (trace.variant ?? null) !== (here.variant ?? null))) throw new LapsArchiveError(t('telemetry.sharedLap.otherTrack', { track: trace.track }))
     const origin = ref.kind === 'library' ? 'library' : choice.ownerUid && choice.ownerUid !== subjectUid() ? 'driver' : 'history'
     o.library.addLoaded({ id, origin, lapNumber: choice.lapNumber ?? 0, lapTimeMs: choice.lapTimeMs, valid: trace.valid === true || choice.status === 'valid',
@@ -245,7 +246,7 @@ export function useLapChoice(o: {
     const loaded = o.entries.value.filter(e => (YOU_ORIGINS as readonly string[]).includes(e.origin)).map(e => entryChoice(e))
     // The program reads your laps from this PC; the browser and the coach from the online archive.
     if (!o.pilotUid() && typeof bridge?.listLapTraces === 'function') {
-      const items = await bridge.listLapTraces({ track: w.track, car: w.car }) ?? []
+      const items = await bridge.listLapTraces({ track: w.track, car: w.car, game: w.game }) ?? []
       const validRaw = new Set(o.entries.value.filter(e => e.origin === 'best').map(e => e.id.replace(/^best:/, '')))
       const laps = items.flatMap(item => {
         const p = parseLocalLapId(item.id)

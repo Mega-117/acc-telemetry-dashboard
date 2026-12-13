@@ -335,6 +335,7 @@ export default {
       linkUnknown: 'Link not recognised: paste the link of a lap or a session.',
       badFormat: 'Invalid lap: format not recognised.',
       notValid: 'This lap is not complete or valid: ask for another lap.',
+      otherGame: 'This lap is from another game: it is not compared.',
       otherTrack: 'This lap is on {track}: it can only be compared with laps on the same track.',
       loadError: 'Could not load the lap.',
     },

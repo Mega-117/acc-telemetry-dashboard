@@ -61,12 +61,35 @@ describe('iRacing Telemetria stays on this PC (PIP-793)', () => {
     await flushPromises()
     await new Promise(resolve => setTimeout(resolve, 0))
     await flushPromises()
-    expect((window as any).electronAPI.listLapTraces).toHaveBeenCalled()
+    // PIP-794: the picker names the game: the PC's lap archive is ACC's and answers nothing for iRacing.
+    expect((window as any).electronAPI.listLapTraces).toHaveBeenCalledWith(expect.objectContaining({ game: 'iracing' }))
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(noteFeatureUse).not.toHaveBeenCalled() // nothing for the diagnostic journal either (Sol 13/12)
     view.unmount()
     const { noteFeatureUse: note } = await import('~/services/usage/featureUseNote')
     note({ event: 'laps.segments' } as never)
     expect(noteFeatureUse).toHaveBeenCalledTimes(1) // leaving the page gives the notes back
+  })
+})
+
+describe('Watertight simulators in the Telemetria (PIP-794)', () => {
+  it('asks the PC for its own laps always naming the game, and never compares a lap of another game', async () => {
+    const { listOwnLaps, listFastestLaps } = await import('~/services/telemetry/lapSources')
+    const calls: unknown[] = []
+    const bridge = { listLapTraces: async (f: unknown) => { calls.push(f); return [] }, readLapTrace: async () => null }
+    await listOwnLaps(bridge, 'Spa', 'ferrari_296_gt3', 'acc')
+    await listFastestLaps(bridge, { track: 'Spa', car: 'ferrari_296_gt3', game: 'acc', exceptSessionToken: null, limit: 3 })
+    expect(calls).toEqual([{ track: 'Spa', car: 'ferrari_296_gt3', game: 'acc' },
+      { track: 'Spa', game: 'acc', fastest: true, limit: 3, car: 'ferrari_296_gt3' }])
+  })
+})
+
+describe('sameGame (PIP-794)', () => {
+  it('compares only laps of the same game', async () => {
+    const { sameGame } = await import('~/services/telemetry/lapChoice')
+    expect(sameGame({ gameId: 'acc' }, { gameId: 'acc' })).toBe(true)
+    expect(sameGame({ gameId: 'acc' }, { gameId: 'iracing' })).toBe(false)
+    expect(sameGame({ gameId: 'evo' }, { gameId: 'acc' })).toBe(false)
+    expect(sameGame(null, { gameId: 'acc' })).toBe(false)
   })
 })

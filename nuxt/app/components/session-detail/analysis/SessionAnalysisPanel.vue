@@ -23,7 +23,7 @@ import { noteFeatureUse, pauseFeatureNotes } from '~/services/usage/featureUseNo
 import { deltaHeat } from '~/utils/deltaHeat'
 import { deltaBars, deltaLevel } from '~/utils/deltaRead'
 import { useLapChoice } from '~/composables/useLapChoice'
-import { traceClass, type LapSide, type SessionKindBests } from '~/services/telemetry/lapChoice'
+import { traceClass, type LapSide, type SessionKindBests, sameGame } from '~/services/telemetry/lapChoice'
 import { electronLapSource, pilotLapSource, type LapSource, type LocalLapBridge } from '~/services/telemetry/lapSources'
 import { useReferenceLibrary, type Entry } from '~/composables/useReferenceLibrary'
 import { LapsArchiveError } from '~/services/telemetry/lapsArchiveClient'
@@ -200,7 +200,7 @@ async function load() {
     // 06/11 (user: the page jumped ~0.7 s after opening): the suggestions below can change the reference, so the
     // skeleton stays until they answer (at most SUGGESTIONS_WAIT_MS); a slow one still moves it later, as before.
     const suggestions: Promise<unknown>[] = []
-    if (bridge && first) suggestions.push(pilot ? library.loadOwnLaps(isCurrent, bridge, first.track, first.car) : library.loadBestLaps(isCurrent, bridge, first.track, first.car))
+    if (bridge && first) suggestions.push(pilot ? library.loadOwnLaps(isCurrent, bridge, first.track, first.car, first.gameId) : library.loadBestLaps(isCurrent, bridge, first.track, first.car, first.gameId))
     else if (!pilot && first) suggestions.push(choice.loadArchiveBest(isCurrent))
     // PIP-650: other drivers' laps here, a step above this session's best in the closest conditions.
     const bestTrace = traces.value[(best ?? last).id]
@@ -281,7 +281,8 @@ watch(() => props.initialLap, n => {
 const lap = computed(() => traces.value[lapId.value] ?? null)
 // Track edges for the maps: desktop app or, in the browser, the site's files (PIP-636).
 const edges = useTrackEdges(lap, api)
-const reference = computed(() => refId.value && refId.value !== lapId.value ? traces.value[refId.value] ?? null : null)
+// PIP-794: a reference of another game is never compared (watertight simulators), whatever brought it here.
+const reference = computed(() => { const r = refId.value && refId.value !== lapId.value ? traces.value[refId.value] ?? null : null; return r && lap.value && !sameGame(r, lap.value) ? null : r })
 const { deltaReference, note: coverageNote, sectorTip, covers } = useLapPairCoverage({ lap, reference, lapId, refId, traces }) // PIP-751
 const lapEntry = computed(() => entries.value.find(e => e.id === lapId.value) ?? null)
 // Also when Tu and Riferimento are the same lap (one lap only): the sector times still show, with zero gaps.

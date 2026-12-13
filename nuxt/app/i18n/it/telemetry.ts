@@ -335,6 +335,7 @@ export default {
       linkUnknown: 'Link non riconosciuto: incolla il link di un giro o di una sessione.',
       badFormat: 'Giro non valido: formato non riconosciuto.',
       notValid: 'Questo giro non è completo o valido: chiedi un altro giro.',
+      otherGame: 'Il giro è di un altro gioco: non si confronta.',
       otherTrack: 'Questo giro è su {track}: si confronta solo con giri della stessa pista.',
       loadError: 'Impossibile caricare il giro.',
     },

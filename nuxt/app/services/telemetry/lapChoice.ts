@@ -250,6 +250,8 @@ export function driverBestRows(entries: LibraryLapLike[], nicknames: Record<stri
  * lap, more is a race lap; unknown without the fuel. Comparing like with like: race with race.
  */
 export type LapKind = 'qualify' | 'race'
+/** PIP-794 (watertight simulators): two laps are compared only when they are of the same game. */
+export const sameGame = (a: { gameId: string } | null | undefined, b: { gameId: string } | null | undefined): boolean => !!a && !!b && a.gameId === b.gameId
 export function lapKind(fuelL: number | null | undefined): LapKind | null {
   return typeof fuelL === 'number' && Number.isFinite(fuelL) && fuelL > 0 ? (fuelL <= 20 ? 'qualify' : 'race') : null
 }

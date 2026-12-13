@@ -205,7 +205,7 @@ describe('SessionAnalysisPanel sharing and coach view', () => {
     await vi.waitFor(() => expect(view.text()).toContain('G5'))
     expect(fetchImpl.mock.calls[0]![0]).toContain('/v1/laps/of/pilot-1/20261025_175240')
     expect(view.findAll('button.bar-btn').some(b => b.text() === 'Condividi giro')).toBe(false)
-    await vi.waitFor(() => expect((window as any).electronAPI.listLapTraces).toHaveBeenCalledWith({ track: 'Hungaroring', car: 'ferrari_296_gt3' }))
+    await vi.waitFor(() => expect((window as any).electronAPI.listLapTraces).toHaveBeenCalledWith({ track: 'Hungaroring', car: 'ferrari_296_gt3', game: 'acc' })) // PIP-794: always with its game
     view.unmount()
   })
 })

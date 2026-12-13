@@ -89,9 +89,9 @@ export function useReferenceLibrary(o: {
   }
 
   /** Coach view: the coach's own laps on the same track and car. */
-  async function loadOwnLaps(isCurrent: () => boolean, bridge: LocalLapBridge, track: string, car: string) {
+  async function loadOwnLaps(isCurrent: () => boolean, bridge: LocalLapBridge, track: string, car: string, game: string) {
     try {
-      const own = await read(bridge, (await listOwnLaps(bridge, track, car)).slice(0, 10), (d, t) => ({ id: d.id, lapNumber: d.lapNumber, lapTimeMs: d.lapTimeMs,
+      const own = await read(bridge, (await listOwnLaps(bridge, track, car, game)).slice(0, 10), (d, t) => ({ id: d.id, lapNumber: d.lapNumber, lapTimeMs: d.lapTimeMs,
         valid: t.valid === true, complete: true, origin: 'own', sessionToken: d.sessionToken, label: `${useI18n().t('telemetry.labels.mine')} · ${lapWord(d.lapNumber)} · ${formatLapTime(d.lapTimeMs)}` }))
       if (isCurrent()) add(own.sort((a, b) => a.entry.lapTimeMs - b.entry.lapTimeMs))
     } catch { /* the coach's own laps are an extra: the pilot's laps stay usable */ }
@@ -102,11 +102,11 @@ export function useReferenceLibrary(o: {
   let historyTraces: LapTraceView[] = []
 
   /** Your fastest laps on this track from the other sessions: this car (3 in the menu, 8 for the ideal lap), then the quickest of another car. */
-  async function loadBestLaps(isCurrent: () => boolean, bridge: LocalLapBridge, track: string, car: string) {
+  async function loadBestLaps(isCurrent: () => boolean, bridge: LocalLapBridge, track: string, car: string, game: string) {
     try {
       const exceptSessionToken = o.sessionToken()
-      const [sameCar, anyCar] = await Promise.all([listFastestLaps(bridge, { track, car, exceptSessionToken, limit: 8 }),
-        listFastestLaps(bridge, { track, car, exceptSessionToken, otherCars: true, limit: 1 })])
+      const [sameCar, anyCar] = await Promise.all([listFastestLaps(bridge, { track, car, game, exceptSessionToken, limit: 8 }),
+        listFastestLaps(bridge, { track, car, game, exceptSessionToken, otherCars: true, limit: 1 })])
       const mine = await read(bridge, sameCar, (d) => ({ id: d.id, lapNumber: d.lapNumber, lapTimeMs: d.lapTimeMs, valid: true, complete: true,
         origin: 'best', sessionToken: d.sessionToken, label: `${useI18n().t('telemetry.labels.lapOf', { lap: d.lapNumber, day: day(d.sessionToken) })} · ${formatLapTime(d.lapTimeMs)}` }))
       const otherCar = await read(bridge, anyCar, (d, t) => t.car === car ? null : ({ id: d.id, lapNumber: d.lapNumber, lapTimeMs: d.lapTimeMs,

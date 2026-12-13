@@ -26,7 +26,7 @@ export interface LapSource {
 }
 
 export interface LocalLapBridge {
-  listLapTraces?: (filter?: { sessionToken?: string, track?: string, car?: string, fastest?: boolean, exceptSessionToken?: string, exceptCar?: string, limit?: number }) => Promise<{ id: string }[] | null>
+  listLapTraces?: (filter?: { sessionToken?: string, track?: string, car?: string, game?: string, fastest?: boolean, exceptSessionToken?: string, exceptCar?: string, limit?: number }) => Promise<{ id: string }[] | null>
   readLapTrace?: (id: string) => Promise<unknown>
 }
 
@@ -52,19 +52,22 @@ export function electronLapSource(bridge: LocalLapBridge): LapSource {
   }
 }
 
-/** I miei giri sul PC per la stessa pista e auto (il coach li usa come riferimento). */
-export async function listOwnLaps(bridge: LocalLapBridge, track: string, car: string): Promise<LapDescriptor[]> {
+/**
+ * I miei giri sul PC per la stessa pista e auto (il coach li usa come riferimento). PIP-794: sempre di un gioco solo:
+ * la cartella dei giri del PC è di ACC, e il programma risponde vuoto per ogni altro gioco.
+ */
+export async function listOwnLaps(bridge: LocalLapBridge, track: string, car: string, game: string): Promise<LapDescriptor[]> {
   if (typeof bridge.listLapTraces !== 'function') return []
-  return localDescriptors(await bridge.listLapTraces({ track, car }), 'own').map(d => ({ ...d, id: `own:${d.id}` }))
+  return localDescriptors(await bridge.listLapTraces({ track, car, game }), 'own').map(d => ({ ...d, id: `own:${d.id}` }))
 }
 
 /**
  * PIP-646: i miei giri più veloci (validi e completi) su questa pista, fuori dalla sessione mostrata: con questa
  * auto, oppure (`otherCars`) con le altre auto. Le esclusioni valgono prima del limite, nel programma.
  */
-export async function listFastestLaps(bridge: LocalLapBridge, o: { track: string, car: string, exceptSessionToken: string | null, otherCars?: boolean, limit: number }): Promise<LapDescriptor[]> {
+export async function listFastestLaps(bridge: LocalLapBridge, o: { track: string, car: string, game: string, exceptSessionToken: string | null, otherCars?: boolean, limit: number }): Promise<LapDescriptor[]> {
   if (typeof bridge.listLapTraces !== 'function') return []
-  const items = await bridge.listLapTraces({ track: o.track, fastest: true, limit: o.limit, ...(o.otherCars ? { exceptCar: o.car } : { car: o.car }),
+  const items = await bridge.listLapTraces({ track: o.track, game: o.game, fastest: true, limit: o.limit, ...(o.otherCars ? { exceptCar: o.car } : { car: o.car }),
     ...(o.exceptSessionToken ? { exceptSessionToken: o.exceptSessionToken } : {}) })
   return localDescriptors(items, 'best').map(d => ({ ...d, id: `best:${d.id}`, valid: true }))
 }
