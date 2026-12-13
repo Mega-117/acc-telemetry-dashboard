@@ -77,13 +77,17 @@ describe('Watertight references (PIP-794, Sol 13/12)', () => {
     const trace = { gameId: 'acc', track: 'spa', car: 'bmw', variant: null } as never
     const traces = ref({ a: trace })
     const lapId = ref('a')
+    const getToken = vi.fn(async () => null)
     const entries = ref([])
     const library = useReferenceLibrary({ entries, traces, sessionToken: () => null } as never)
     const choice = useLapChoice({ entries, traces, lapId, refId: ref(''), library, sessionToken: () => null, pilotUid: () => null, myUid: () => 'me',
-      sessionType: () => null, bridge: () => null, deps: { getToken: async () => null },
+      sessionType: () => null, bridge: () => null, deps: { getToken },
       readSession: async () => ({ sessionToken: '20261207_190146', track: 'spa', game: 'evo' }) } as never)
     const out = await choice.source.resolveLink('https://app.racercore.app/sessioni/s1?userId=me')
-    expect(out).toMatchObject({ state: 'error' })
+    // Refused for the game itself, before any lap archive is asked (Astra 13/12: an auth error must not pass for it).
+    const { t } = (await import('~/i18n')).useI18n()
+    expect(out).toEqual({ state: 'error', message: t('telemetry.sharedLap.otherGame') })
+    expect(getToken).not.toHaveBeenCalled()
   })
 })
 
@@ -103,5 +107,15 @@ describe('AC EVO lap telemetry on this PC (PIP-797)', () => {
     expect(bridge.localGameReadLap).toHaveBeenCalledWith('evo', 'a.json.gz')
     expect(await evoModule.local!.list({})).toEqual([]) // an older program: no EVO laps, no error
     expect(evoModule.sessionSource).toBe('cloud') // its sessions stay the cloud ones
+  })
+})
+
+describe('EVO lap rows (PIP-797, Astra 13/12)', () => {
+  it('open the Telemetria only for a lap whose own trace is on this PC; ACC unchanged', async () => {
+    const { lapOpensTelemetry } = await import('~/services/session-detail/recordedSessionAdapter')
+    const traceLaps = new Set([2, 3])
+    expect([1, 2, 3].map(n => lapOpensTelemetry({ hidden: false, evo: true, traceLaps }, n))).toEqual([false, true, true])
+    expect(lapOpensTelemetry({ hidden: true, evo: true, traceLaps }, 2)).toBe(false)
+    expect(lapOpensTelemetry({ hidden: false, evo: false, traceLaps: new Set() }, 1)).toBe(true) // ACC: every lap, as before
   })
 })

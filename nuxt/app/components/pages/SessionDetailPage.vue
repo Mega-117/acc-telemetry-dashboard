@@ -50,7 +50,7 @@ import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/ser
 import { usePublicPath } from '~/composables/usePublicPath'
 import { autoSelectComparisonStints } from '~/services/session-detail/sessionCompareService'
 import { recordingGame, sessionGame } from '~/services/telemetry/gameIdentity'
-import { recordedSessionForDetail, sessionDetailTrackId, formatRecordedNumber, compatibleRecordedSession } from '~/services/session-detail/recordedSessionAdapter'
+import { recordedSessionForDetail, sessionDetailTrackId, formatRecordedNumber, compatibleRecordedSession, lapOpensTelemetry } from '~/services/session-detail/recordedSessionAdapter'
 import { vehicleSessionReferences } from '~/services/session-detail/vehicleSessionReferences'
 import CommonSessionDetail from '~/components/sessions/CommonSessionDetail.vue'
 import { getSessionDetailLoadError } from '~/services/session-detail/loadSessionDetailViewModel'
@@ -211,6 +211,9 @@ watch(() => isEvoSession.value ? String((originalSession.value as { session_id?:
 const evoLapSource = computed(() => { const b = localBridge(); return evoLocal.value && b && evoModule.local ? localLapSource('evo', evoModule.local, b, evoLocal.value) : null })
 // The Telemetria is hidden only for an EVO session without lap telemetry on this PC.
 const telemetryOff = computed(() => isEvoSession.value && !evoLocal.value)
+// An EVO lap opens in the Telemetria only when its own trace is on this PC (never another lap instead; Astra 13/12).
+const evoTraceLaps = computed(() => new Set((evoLocal.value?.laps ?? []).map(l => l.lap_number)))
+const lapOpens = (lap: { lap?: number, lapNumber?: number }) => lapOpensTelemetry({ hidden: telemetryOff.value, evo: isEvoSession.value, traceLaps: evoTraceLaps.value }, Number(lap.lap ?? lap.lapNumber))
 // PIP-618: "Avanzata" tab, the lap analysis (our Track Titan) from the logger's lap files.
 // Lap files carry the session id of the logger (YYYYMMDD_HHMMSS); other sessions have none.
 // 01/11 (user decision): three views on one level, each named by its question: Passo e costanza (the
@@ -260,7 +263,7 @@ onBeforeUnmount(() => { if (leaveTimer) clearTimeout(leaveTimer) })
 // A lap clicked in the Sessione table opens Telemetria with that lap as "Tu" (Garage 61's lap list).
 const analysisLap = ref<number | null>(null)
 function openLapTelemetry(lap: { lap?: number, lapNumber?: number }) {
-  if (telemetryOff.value) return
+  if (!lapOpens(lap)) return
   analysisLap.value = Number(lap.lap ?? lap.lapNumber) || null
   chooseTab('avanzata')
 }
@@ -3299,9 +3302,9 @@ const gripZones = computed(() => {
                     'lap-invalid': !lap.valid,
                     'lap-excluded': isLapExcludedInCurrentTable(lap),
                     'lap-best': isBestLap(lap),
-                    'lap-row--link': !telemetryOff
+                    'lap-row--link': lapOpens(lap)
                   }"
-                  :title="telemetryOff ? undefined : t('sessionDetail.laps.openLap')"
+                  :title="lapOpens(lap) ? t('sessionDetail.laps.openLap') : undefined"
                   @click="openLapTelemetry(lap)"
                 >
                   <td class="lap-number-cell">{{ lap.lap || lap.lapNumber }}<span v-if="isLapExcludedInCurrentTable(lap)" class="lap-state lap-state--excluded" :title="t('sessionDetail.laps.excludedTitle')" :aria-label="t('sessionDetail.laps.excludedAria')">{{ t('sessionDetail.laps.excluded') }}</span><span v-if="lap.pit" class="lap-state lap-state--pit" :title="t('sessionDetail.laps.pitTitle')">PIT</span></td>

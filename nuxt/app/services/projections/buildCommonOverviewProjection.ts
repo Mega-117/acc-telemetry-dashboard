@@ -2,7 +2,7 @@ import type { SessionDocument } from '~/types/telemetry'
 import type { OverviewProjection } from '~/types/overviewProjections'
 import { normalizedSessionKind, sessionGame } from '../telemetry/gameIdentity'
 import { buildActivityProjectionFromEntries, getTelemetryActivityDateKey } from '../telemetry/activityProjectionService'
-import { historyTrackId } from './vehicleHistory'
+import { historyBest, historyTrackId } from './vehicleHistory'
 import { summaryTiming } from '../telemetry/fuelHistorySummary'
 import { simulatorById } from '~/simulators/registry'
 import { formatLapTime, formatDate } from '~/utils/telemetryFormat'
@@ -57,12 +57,24 @@ export function buildCommonOverviewProjection(input: SessionDocument[], gameId: 
     previousTrack: null,
     lastSession: last ? { id: last.sessionId, car: last.meta.car, track: last.meta.track, date: last.meta.date_start,
       bestQualy: '', bestRace: '', bestAvgRace: '' } : null,
+    // ACC offline also comes here (useTelemetryGateway): its columns stay exactly as before (Astra 13/12).
     // An empty field (no data from that game) shows as the dash time.
-    performanceColumns: [
+    performanceColumns: gameId === 'acc' ? accColumns(comparable, last) : [
       { label: 'Giro migliore', best: formatLapTime(bestOf(comparable, lap)), session: last ? formatLapTime(bestOf([last], lap)) : '' },
       { label: 'Qualifica', best: formatLapTime(bestOf(comparable, qualy)), session: last ? formatLapTime(bestOf([last], qualy)) : '' },
       { label: 'Gara', best: formatLapTime(bestOf(comparable, race)), session: last ? formatLapTime(bestOf([last], race)) : '' },
     ],
     activity7d, activitySessions7d, activityTotals: activity.totals, otherActivity,
   }
+}
+
+/** ACC's own columns, as they always were: historical and last-session best by its fuel rules. */
+function accColumns(comparable: SessionDocument[], last: SessionDocument | undefined) {
+  const historical = historyBest(comparable)
+  const latest = last ? historyBest([last]) : {}
+  return [
+    { label: 'Qualifica', best: formatLapTime(historical.bestQualy), session: formatLapTime(latest.bestQualy) },
+    { label: 'Gara', best: formatLapTime(historical.bestRace), session: formatLapTime(latest.bestRace) },
+    { label: 'Media gara', best: formatLapTime(historical.bestAvgRace), session: formatLapTime(latest.bestAvgRace) },
+  ]
 }

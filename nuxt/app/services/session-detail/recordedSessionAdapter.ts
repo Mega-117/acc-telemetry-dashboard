@@ -68,6 +68,12 @@ function withDepartureFuel(session: FullSession): FullSession {
   return changed ? { ...session, stints } : session
 }
 
+/** PIP-797: a lap row opens the Telemetria unless it is hidden; an EVO lap only when its own trace is on this PC
+ * (never another lap in its place; Astra 13/12). */
+export function lapOpensTelemetry(state: { hidden: boolean, evo: boolean, traceLaps: ReadonlySet<number> }, lapNumber: number): boolean {
+  return !state.hidden && (!state.evo || state.traceLaps.has(lapNumber))
+}
+
 export function sessionDetailTrackId(session: FullSession): string {
   return recordingGame(session) === 'evo'
     ? historyTrackId(session.session_info.track, session.session_info.track_variant)

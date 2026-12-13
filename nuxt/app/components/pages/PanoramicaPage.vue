@@ -42,7 +42,8 @@ const preparedForThisOwner = consultedGame.value === 'acc' && props.prepared?.ui
 const overview = useOverviewProjection(uid => {
   // PIP-797: a game whose sessions live on this PC builds its overview from them (same shape as EVO's).
   const game = simulatorById(consultedGame.value)
-  if (game?.sessionSource === 'local') return localGameOverview(game)
+  // Own data only: a coach looking at a pilot never sees this PC's sessions as the pilot's (Astra 13/12).
+  if (game?.sessionSource === 'local') return pilotContext.value ? localGameOverview(game, null) : localGameOverview(game)
   if (consultedGame.value !== 'acc') return telemetryGateway.getCommonOverviewProjection(uid, consultedGame.value)
   return entry?.value?.takeProjection(uid) || telemetryGateway.getOverviewProjection(uid)
 }, preparedForThisOwner && !props.prepared?.pending ? props.prepared : undefined)

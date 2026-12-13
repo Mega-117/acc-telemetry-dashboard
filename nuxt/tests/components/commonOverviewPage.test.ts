@@ -7,17 +7,17 @@ import Page from '~/components/pages/PanoramicaPage.vue'
 import { buildCommonOverviewProjection } from '~/services/projections/buildCommonOverviewProjection'
 
 const mocks = vi.hoisted(() => ({ acc: vi.fn(), evo: vi.fn(), push: vi.fn() }))
-const game = ref('acc'), owner = ref('qa'), cloudReady = ref(true)
+const game = ref('acc'), owner = ref('qa'), cloudReady = ref(true), pilot = ref<unknown>(null)
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({ cloudSessionReady: cloudReady }) }))
 vi.mock('~/services/ui/pagePreparation', () => ({ preparePage: async (work: () => Promise<unknown>) => ({ ok: true, value: await work() }), preparePageFonts: async () => {}, rememberPage: () => {}, rememberedPage: () => undefined }))
 vi.mock('~/repositories/raceCalendarRepository', () => ({ loadRaceCalendarEvents: async () => [] }))
 vi.mock('~/composables/useGameContext', () => ({ useGameContext: () => ({ consultedGame: game }) }))
-vi.mock('~/composables/usePilotContext', () => ({ usePilotContext: () => ref(null), useTargetUserId: () => owner }))
+vi.mock('~/composables/usePilotContext', () => ({ usePilotContext: () => pilot, useTargetUserId: () => owner }))
 vi.mock('~/composables/useTelemetryGateway', () => ({ useTelemetryGateway: () => ({ getOverviewProjection: mocks.acc, getCommonOverviewProjection: mocks.evo }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 const projection = (name: string) => ({ ...buildCommonOverviewProjection([], 'evo'), lastCar: { rawName: name, displayName: name, lastUsedDate: 'Oggi' },
   lastTrack: { id: 'Monza', name: 'Monza', bestQualy: '1:20.000' }, lastSession: { id: name } })
-beforeEach(() => { game.value = 'acc'; owner.value = 'qa'; cloudReady.value = true; vi.clearAllMocks() })
+beforeEach(() => { pilot.value = null; game.value = 'acc'; owner.value = 'qa'; cloudReady.value = true; vi.clearAllMocks() })
 const stubs = { LayoutPageContainer: { template: '<main><slot /></main>' }, UiResponsiveImage: true, OverviewUpcomingRacesCard: true, CardsActivityCard: true, NuxtLink: true }
 const cloudReadyEvent = () => window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', { detail: { uid: 'qa', scope: 'cloud-ready' } }))
 // PIP-665: these checks read the Italian texts; the default would follow the system language.
@@ -186,6 +186,13 @@ it('PIP-797: iRacing builds its overview from this PC, counts sessions, has no t
   expect(wrapper.text()).toContain('Giro migliore')
   const card = wrapper.findComponent({ name: 'CardsActivityCard' })
   expect(card.attributes('count-sessions')).toBe('true')
-  delete (window as unknown as { electronAPI?: unknown }).electronAPI
   wrapper.unmount()
+  // A coach on a pilot's page: this PC's iRacing sessions are never shown as the pilot's (Astra 13/12).
+  pilot.value = { uid: 'pilot' }
+  owner.value = 'pilot'
+  const coach = mount(Page, { global: { stubs } })
+  await flushPromises()
+  expect(coach.get('.last-drive__identity').text()).not.toContain('Lime Rock')
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI
+  coach.unmount()
 })

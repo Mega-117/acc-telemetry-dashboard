@@ -53,6 +53,14 @@ describe('shared overview projection', () => {
 })
 
 describe('Panoramica of every game but ACC (PIP-797, owner 13/12)', () => {
+  it('ACC through the shared projection (offline) keeps its own columns and records (Astra 13/12)', () => {
+    const acc = (id: string, start: string, q: number) => session(id, { meta: { ...session('x').meta, gameId: 'acc', sessionKind: undefined, session_type: 1, date_start: start },
+      summary: { ...session('x').summary, best_by_grip: { Optimum: { bestQualy: q } } } as never })
+    const result = build([acc('a', '2026-10-04T10:00:00', 101000), acc('b', '2026-10-03T10:00:00', 100500)], 'acc', now)
+    expect(result.performanceColumns?.map(c => c.label)).toEqual(['Qualifica', 'Gara', 'Media gara'])
+    expect(result.performanceColumns?.[0]).toMatchObject({ best: '1:40.500', session: '1:41.000' })
+  })
+
   it('counts sessions per day by kind and shows best lap, qualifying and race with their track+car record', () => {
     const q = session('q', { meta: { ...session('x').meta, sessionKind: 'qualify', date_start: '2026-10-04T09:00:00' } })
     const r = session('r', { meta: { ...session('x').meta, sessionKind: 'race', date_start: '2026-10-04T11:00:00' },
