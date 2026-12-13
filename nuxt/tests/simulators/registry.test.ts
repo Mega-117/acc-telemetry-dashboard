@@ -1,6 +1,6 @@
 // PIP-794 (owner 13/12): simulators in watertight compartments. ACC keeps exactly what it had before the registry; an
 // unknown game is never taken for ACC; adding a game (here a fake one) changes nothing for ACC.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SIMULATORS, localSimulatorForSession, simulatorById } from '~/simulators/registry'
 import { ALL_SECTIONS, type SimulatorModule } from '~/simulators/contracts'
 import { accModule } from '~/simulators/acc/module'
@@ -84,5 +84,24 @@ describe('Watertight references (PIP-794, Sol 13/12)', () => {
       readSession: async () => ({ sessionToken: '20261207_190146', track: 'spa', game: 'evo' }) } as never)
     const out = await choice.source.resolveLink('https://app.racercore.app/sessioni/s1?userId=me')
     expect(out).toMatchObject({ state: 'error' })
+  })
+})
+
+describe('AC EVO lap telemetry on this PC (PIP-797)', () => {
+  it('reads EVO laps through the shared local calls with the game named, and keeps their validity', async () => {
+    const { evoModule } = await import('~/simulators/evo/module')
+    const { localLapSource } = await import('~/services/telemetry/lapSources')
+    const session = { sessionId: 'evo-1', sessionToken: '20261213_200507', fileName: '', meta: { gameId: 'evo' }, summary: {},
+      laps: [{ lap_number: 2, lap_time_ms: 60000, validity: 'valid', file: 'a.json.gz' }, { lap_number: 3, lap_time_ms: 61000, validity: 'invalid', file: 'b.json.gz' }] }
+    const bridge = { localGameListSessions: vi.fn(async () => [session]), localGameReadLap: vi.fn(async () => ({ ok: 1 })) }
+    expect(await evoModule.local!.list(bridge)).toEqual([session])
+    expect(bridge.localGameListSessions).toHaveBeenCalledWith('evo')
+    const source = localLapSource('evo', evoModule.local!, bridge, null)
+    const laps = await source.list('20261213_200507')
+    expect(laps.map(l => [l.id, l.valid])).toEqual([['evo:a.json.gz', true], ['evo:b.json.gz', false]])
+    await source.read(laps[0]!)
+    expect(bridge.localGameReadLap).toHaveBeenCalledWith('evo', 'a.json.gz')
+    expect(await evoModule.local!.list({})).toEqual([]) // an older program: no EVO laps, no error
+    expect(evoModule.sessionSource).toBe('cloud') // its sessions stay the cloud ones
   })
 })

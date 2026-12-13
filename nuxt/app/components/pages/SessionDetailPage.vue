@@ -10,7 +10,9 @@ import { noteFeatureUse } from '~/services/usage/featureUseNote'
 // Now connected to Firebase for real data
 // ============================================
 
-import { computed, ref, onMounted, watch, nextTick } from 'vue'
+import { computed, ref, shallowRef, onMounted, watch, nextTick } from 'vue'
+import { localLapSource, type IracingSession, type LocalGameBridge } from '~/services/telemetry/lapSources'
+import { evoModule } from '~/simulators/evo/module'
 import { Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -194,6 +196,21 @@ const commonSession = ref<FullSession | null>(null)
 const originalSession = ref<FullSession | null>(null)
 const fullSession = ref<FullSession | null>(null)
 const isEvoSession = computed(() => recordingGame(originalSession.value) === 'evo')
+// PIP-797: an EVO session shows its Telemetria when this PC has the telemetry of its laps (the EVO logger's own
+// folder, matched by the recording's id); otherwise it stays as before, without the tab.
+const evoLocal = shallowRef<IracingSession | null>(null)
+const localBridge = (): LocalGameBridge | null =>
+  typeof window === 'undefined' ? null : ((window as Window & { electronAPI?: LocalGameBridge }).electronAPI ?? null)
+watch(() => isEvoSession.value ? String((originalSession.value as { session_id?: unknown } | null)?.session_id ?? '') : '', async id => {
+  evoLocal.value = null
+  const b = localBridge()
+  if (!id || !b || !evoModule.local) return
+  const found = (await evoModule.local.list(b).catch(() => [])).find(s => s.sessionId === id && s.laps.length > 0) ?? null
+  if (id === String((originalSession.value as { session_id?: unknown } | null)?.session_id ?? '')) evoLocal.value = found
+}, { immediate: true })
+const evoLapSource = computed(() => { const b = localBridge(); return evoLocal.value && b && evoModule.local ? localLapSource('evo', evoModule.local, b, evoLocal.value) : null })
+// The Telemetria is hidden only for an EVO session without lap telemetry on this PC.
+const telemetryOff = computed(() => isEvoSession.value && !evoLocal.value)
 // PIP-618: "Avanzata" tab, the lap analysis (our Track Titan) from the logger's lap files.
 // Lap files carry the session id of the logger (YYYYMMDD_HHMMSS); other sessions have none.
 // 01/11 (user decision): three views on one level, each named by its question: Passo e costanza (the
@@ -243,7 +260,7 @@ onBeforeUnmount(() => { if (leaveTimer) clearTimeout(leaveTimer) })
 // A lap clicked in the Sessione table opens Telemetria with that lap as "Tu" (Garage 61's lap list).
 const analysisLap = ref<number | null>(null)
 function openLapTelemetry(lap: { lap?: number, lapNumber?: number }) {
-  if (isEvoSession.value) return
+  if (telemetryOff.value) return
   analysisLap.value = Number(lap.lap ?? lap.lapNumber) || null
   chooseTab('avanzata')
 }
@@ -2574,10 +2591,10 @@ const gripZones = computed(() => {
     <!-- HEADER SESSIONE -->
     <!-- Identity on the left (what: track and type, then when and with what), actions and
          the Sessione / Telemetria switch on the right. -->
-    <header class="session-header session-header--compact" :class="{ 'session-header--laps': lapView && !isEvoSession }">
+    <header class="session-header session-header--compact" :class="{ 'session-header--laps': lapView && !telemetryOff }">
       <!-- 01/11: in the lap views the two laps take this place (Track Titan shows no track, date or car there). -->
-      <div v-if="panelMounted && !isEvoSession" v-show="lapView" id="session-head-laps" class="header-laps" />
-      <div v-if="!lapView || isEvoSession" class="header-id">
+      <div v-if="panelMounted && !telemetryOff" v-show="lapView" id="session-head-laps" class="header-laps" />
+      <div v-if="!lapView || telemetryOff" class="header-id">
         <!-- 01/11: one line: track, type, when, car (more height for the views below). -->
         <!-- The track name opens the track page (the old "Apri pista" button). -->
         <h1 class="track-name"><button type="button" class="track-link" :title="t('sessionDetail.header.openTrack')" @click="emit('go-to-track', session.trackId)">{{ session.track.toUpperCase() }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></h1>
@@ -2591,21 +2608,21 @@ const gripZones = computed(() => {
              Confronta keeps its word: its icon alone looked like "swap the laps". -->
         <!-- 01/11: not in Telemetria: the Riferimento arrow (Cambia) already picks any lap, session or link. -->
         <!-- 02/11: no Confronta / Condividi here: another session is put beside from the stint list ("Affianca"). -->
-        <span v-if="panelMounted && !isEvoSession" v-show="lapView" id="session-head-share" class="head-share" />
-        <div v-if="!isEvoSession" v-rc-switch class="detail-tabs rc-switch" role="tablist" :aria-label="t('sessionDetail.header.viewAria')" @keydown="onTabKey">
+        <span v-if="panelMounted && !telemetryOff && !isEvoSession" v-show="lapView" id="session-head-share" class="head-share" />
+        <div v-if="!telemetryOff" v-rc-switch class="detail-tabs rc-switch" role="tablist" :aria-label="t('sessionDetail.header.viewAria')" @keydown="onTabKey">
           <button v-for="tab in DETAIL_TABS" :key="tab.id" type="button" role="tab" :aria-selected="shownTab === tab.id" :tabindex="shownTab === tab.id ? 0 : -1" :class="{ active: shownTab === tab.id }" :title="t(tab.title)" @click="chooseTab(tab.id)">{{ t(tab.label) }}</button>
         </div>
       </div>
     </header>
 
-    <SessionAnalysisPanel v-if="panelMounted && !isEvoSession" v-show="lapView" :active="lapView" :session-token="analysisToken" :laps="analysisLaps" :stint-summaries="stintSummaries" :initial-lap="analysisLap" :pilot-uid="externalUserId || (targetUserId && !externalUserId ? targetUserId : null)" :shared-session-id="externalUserId ? props.sessionId : null" :foreign="!!externalUserId" :compare-with="compareTarget" :pending-lap-link="pendingLapLink" :session-type="session?.type ?? null" :read-session="readLinkedSession" :read-session-bests="readSessionBests" @unavailable="onTelemetryUnavailable" @lap-link-handled="pendingLapLink = null" @remove-compare="removeCompare" :reference-removed="referenceRemoved" @reference-chosen="referenceRemoved = false" head-target="#session-head-laps" share-target="#session-head-share" />
+    <SessionAnalysisPanel v-if="panelMounted && !telemetryOff" v-show="lapView" :active="lapView" :session-token="evoLocal?.sessionToken ?? analysisToken" :lap-source="evoLapSource" :laps="analysisLaps" :stint-summaries="stintSummaries" :initial-lap="analysisLap" :pilot-uid="externalUserId || (targetUserId && !externalUserId ? targetUserId : null)" :shared-session-id="externalUserId ? props.sessionId : null" :foreign="!!externalUserId" :compare-with="compareTarget" :pending-lap-link="pendingLapLink" :session-type="session?.type ?? null" :read-session="isEvoSession ? undefined : readLinkedSession" :read-session-bests="isEvoSession ? undefined : readSessionBests" @unavailable="onTelemetryUnavailable" @lap-link-handled="pendingLapLink = null" @remove-compare="removeCompare" :reference-removed="referenceRemoved" @reference-chosen="referenceRemoved = false" head-target="#session-head-laps" share-target="#session-head-share" />
 
     <!-- ========================================== -->
     <!-- MASTER / DETAIL LAYOUT -->
     <!-- ========================================== -->
     <!-- 01/11: its own condition: the Telemetria panel above stays mounted (hidden) once opened. -->
     <div
-      v-if="!lapView || isEvoSession"
+      v-if="!lapView || telemetryOff"
       class="master-detail"
       :class="{ 'master-detail--comparing': comparisonOpen }"
     >
@@ -3282,9 +3299,9 @@ const gripZones = computed(() => {
                     'lap-invalid': !lap.valid,
                     'lap-excluded': isLapExcludedInCurrentTable(lap),
                     'lap-best': isBestLap(lap),
-                    'lap-row--link': !isEvoSession
+                    'lap-row--link': !telemetryOff
                   }"
-                  :title="isEvoSession ? undefined : t('sessionDetail.laps.openLap')"
+                  :title="telemetryOff ? undefined : t('sessionDetail.laps.openLap')"
                   @click="openLapTelemetry(lap)"
                 >
                   <td class="lap-number-cell">{{ lap.lap || lap.lapNumber }}<span v-if="isLapExcludedInCurrentTable(lap)" class="lap-state lap-state--excluded" :title="t('sessionDetail.laps.excludedTitle')" :aria-label="t('sessionDetail.laps.excludedAria')">{{ t('sessionDetail.laps.excluded') }}</span><span v-if="lap.pit" class="lap-state lap-state--pit" :title="t('sessionDetail.laps.pitTitle')">PIT</span></td>

@@ -118,8 +118,8 @@ export function localLapSource(gameId: string, access: LocalGameAccess, bridge: 
       const session = sessions.find(s => s.sessionToken === sessionToken)
       return (session?.laps ?? []).map(lap => ({
         id: `${prefix}${lap.file}`, lapNumber: lap.lap_number, lapTimeMs: lap.lap_time_ms,
-        // Local games' files carry no lap validity: unknown, never "valid" by default.
-        valid: null, sessionToken, ownerUid: null, origin: 'local' as const,
+        // A lap's validity as the game's logger recorded it (EVO); iRacing's files have none: unknown, never "valid" by default.
+        valid: lap.validity === 'valid' ? true : lap.validity === 'invalid' ? false : null, sessionToken, ownerUid: null, origin: 'local' as const,
       }))
     },
     async read(descriptor) { return access.readLap(bridge, descriptor.id.slice(prefix.length)) },
