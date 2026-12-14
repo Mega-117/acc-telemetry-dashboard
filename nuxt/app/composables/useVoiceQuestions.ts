@@ -39,7 +39,9 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
   return {
     me, cars: others, carCount: cars.length || null,
     isRace: num(standings?.session?.session_type) === null ? null : num(standings?.session?.session_type) === 10,   // ACC broadcasting: 10 = race
-    myLapMs: me?.lastLapMs ?? num(fast?.bestLapMs) ?? null,
+    // (Sol 14/12: the fast state's own names - bestLapTimeMs, normalizedCarPosition - so the answers work without standings)
+    myLapMs: me?.lastLapMs ?? num(fast?.bestLapTimeMs) ?? null,
+    lapFraction: num(fast?.normalizedCarPosition) ?? me?.spline ?? null,
     lapsLeft: num(fast?.sessionLapsRemaining),
     timeLeftMs: num(fast?.sessionTimeLeftMs),
     fuelLapsLeft: num(fast?.fuelLapsRemaining),
@@ -66,6 +68,7 @@ export function useVoiceQuestions(opts: {
   startRecording?: () => Promise<MicRecording>
 }) {
   let recording: Promise<MicRecording | null> | null = null
+  let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
   let answering = false
   let last: { text: string, lang: AnswerLang } | null = null
   let started = false
@@ -78,6 +81,7 @@ export function useVoiceQuestions(opts: {
     if (payload?.phase === 'start') {
       if (answering || recording) return                 // one question at a time
       if (!started) { started = true; void api?.kokoroStart?.().catch(() => {}) }
+      askedIn = opts.session()
       recording = (opts.startRecording ?? startMicRecording)().catch(() => null)
       return
     }
@@ -97,6 +101,7 @@ export function useVoiceQuestions(opts: {
       const pcm = await mic.stop()
       if (disposed || pcm.length < MIN_SPEECH_SAMPLES) return
       const lang = opts.lang(), session = opts.session()
+      if (session !== askedIn) return                   // asked in one session, released in the next: not answered
       if (lastSession !== session) { last = null; lastSession = session }   // "ripeti" never repeats another session
       const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang }).catch(() => null)
       if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more

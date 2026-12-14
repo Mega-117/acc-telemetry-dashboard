@@ -24,6 +24,8 @@ export interface AnswerData {
   /** A race (laps ahead / behind mean doubling); false in practice and qualifying, null when not known (Astra 14/12). */
   isRace?: boolean | null
   myLapMs: number | null               // my reference lap (last valid, else best)
+  /** Where my car is in the lap, 0..1 (the fast state's, else the standings'). */
+  lapFraction?: number | null
   lapsLeft: number | null
   timeLeftMs: number | null
   fuelLapsLeft: number | null
@@ -102,7 +104,7 @@ function lapsToGo(data: AnswerData): number | null {
   if (data.lapsLeft !== null && data.lapsLeft > 0) return data.lapsLeft
   if (data.timeLeftMs === null || data.timeLeftMs <= 0 || !data.myLapMs) return null
   const pace = data.myLapMs, left = data.timeLeftMs
-  const f = data.me?.spline
+  const f = data.lapFraction ?? data.me?.spline
   if (typeof f !== 'number' || !(f >= 0 && f < 1)) return Math.ceil(left / pace)
   let rest = 1 - f
   if (rest < LINE_ZONE) rest = 1

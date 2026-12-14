@@ -61,6 +61,7 @@ describe('voice answers', () => {
     const spa = data({ me: car(5, 10, 0.5, 138000, null), myLapMs: 138000, lapsLeft: 0, timeLeftMs: 545000, fuelLapsLeft: 4.2 })
     expect(answerQuestion('fuel_status', spa, 'it')).toBe('Non arrivi: manca un giro di benzina.')
     expect(answerQuestion('fuel_status', data({ ...spa, fuelLapsLeft: 4.6 } as never), 'it')).toBe('Arrivi, 0 giri di margine.')
+    expect(answerQuestion('fuel_status', data({ me: null, myLapMs: 138000, lapFraction: 0.5, lapsLeft: 0, timeLeftMs: 545000, fuelLapsLeft: 4.2 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')   // no standings
   })
 
   it('a timed race with the lap counter at 0 is not "nothing to go"', () => {

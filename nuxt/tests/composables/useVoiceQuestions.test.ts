@@ -66,7 +66,7 @@ describe('useVoiceQuestions', () => {
   })
 
   it('the local car is me, never the car on camera; gaps as published', () => {
-    const d = answerDataFrom({ bestLapMs: 101000, sessionLapsRemaining: 5 }, {
+    const d = answerDataFrom({ bestLapTimeMs: 101000, sessionLapsRemaining: 5 }, {
       session: { focused_car_index: 9, local_car_index: 7 },
       cars: [{ car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1 },
         { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 100000, is_invalid: true }, car_location: 1,
@@ -116,6 +116,21 @@ describe('useVoiceQuestions', () => {
     await new Promise(r => setTimeout(r, 0))
     await vq.onPhase({ phase: 'stop' })
     expect(stops).toHaveLength(1)
+    expect(api.voiceQuestionTranscribe).not.toHaveBeenCalled()
+    expect(spoken).toEqual([])
+  })
+
+  it('without standings the fast state still answers the fuel in a timed race (Sol 14/12)', () => {
+    const d = answerDataFrom({ bestLapTimeMs: 138000, normalizedCarPosition: 0.5, sessionLapsRemaining: 0, sessionTimeLeftMs: 545000, fuelLapsRemaining: 4.2 }, null)
+    expect(d.myLapMs).toBe(138000)
+    expect(d.lapFraction).toBe(0.5)
+  })
+
+  it('pressed in one session and released in the next: not answered (Sol 14/12)', async () => {
+    const { vq, api, spoken, setSession } = setup({ ok: true, intent: 'stops_left' })
+    await vq.onPhase({ phase: 'start' })
+    setSession('B')
+    await vq.onPhase({ phase: 'stop' })
     expect(api.voiceQuestionTranscribe).not.toHaveBeenCalled()
     expect(spoken).toEqual([])
   })
