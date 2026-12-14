@@ -37,7 +37,7 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
   const me = meCar ? view(meCar) : null
   const others = cars.filter(c => c !== meCar).map(view).filter((c): c is RivalView => c !== null)
   return {
-    me, cars: others,
+    me, cars: others, carCount: cars.length || null,
     myLapMs: me?.lastLapMs ?? num(fast?.bestLapMs) ?? null,
     lapsLeft: num(fast?.sessionLapsRemaining),
     timeLeftMs: num(fast?.sessionTimeLeftMs),

@@ -74,6 +74,7 @@ describe('useVoiceQuestions', () => {
         { car_index: 11, position: 4, laps: 3, spline_position: 0.1, car_location: 2, relative_gap_kind: 'laps', relative_gap_laps: -1 }],
     })
     expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
+    expect(d.carCount).toBe(3)
     expect(d.cars.map(c => [c.position, c.lastLapMs, c.gapMs, c.gapLaps, c.inPit])).toEqual([[2, null, 2100, null, false], [4, null, null, -1, true]])
     expect(answerDataFrom({}, { session: { focused_car_index: 7 }, cars: [] }).me).toBeNull()
     expect(answerDataFrom({}, null).penalty).toBeNull()

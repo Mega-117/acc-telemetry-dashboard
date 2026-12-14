@@ -7,7 +7,7 @@ const car = (position: number, laps: number, spline: number, lastLapMs: number |
 
 function data(over: Partial<AnswerData> = {}): AnswerData {
   return {
-    me: car(5, 10, 0.50, 100000, null), myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255,
+    me: car(5, 10, 0.50, 100000, null), myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255, carCount: 20,
     cars: [car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100), car(12, 9, 0.55, 104000, 5200)],
     tyres: [{ pressurePsi: 27.4, coreTempC: 85, pressureLossPsi: 0.2, brakeTempC: 520, padLifePct: 92 },
       { pressurePsi: 27.5, coreTempC: 86, brakeTempC: 530, padLifePct: 91 },
@@ -72,7 +72,13 @@ describe('voice answers', () => {
     const leader = data({ cars: [car(1, 11, 0.46, 98000, null, { gapLaps: 1 }), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
     expect(answerQuestion('being_lapped', leader, 'it')).toBe('Sì, P1 a circa 4 e 0 dietro.')
     const unavailable = data({ cars: [car(1, 11, 0.46, 98000, null), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
-    expect(answerQuestion('being_lapped', unavailable, 'it')).toBe('No, nessuno ti sta doppiando.')   // gap unavailable: no track guess (Astra 14/12)
+    expect(answerQuestion('being_lapped', unavailable, 'it')).toBe('Non ho ancora il dato.')   // gap unavailable: no guess, and no "nobody" (Astra, Sol 14/12)
+    // a backmarker published in laps, 4 s ahead on the track at my pace (Sol 14/12)
+    const lappedInLaps = data({ cars: [car(15, 9, 0.54, 104000, null, { gapLaps: -1 }), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
+    expect(answerQuestion('backmarkers_ahead', lappedInLaps, 'it')).toBe('Sì, uno, il primo a circa 4 e 0.')
+    // P6 in the standings without a position yet: not "nessuno dietro" (Sol 14/12)
+    expect(answerQuestion('gap_behind', data({ cars: [car(4, 10, 0.52, 100500, 2300)], carCount: 6 }), 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('gap_behind', data({ me: car(6, 10, 0.5, 100000, null), cars: [car(5, 10, 0.52, 100500, 2300)], carCount: 6 }), 'it')).toBe('Nessuno dietro.')
     expect(answerQuestion('ahead_on_track', data(), 'it')).toBe('Davanti in pista P4, per la posizione.')
   })
 
