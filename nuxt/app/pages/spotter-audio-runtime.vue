@@ -454,11 +454,11 @@ const voiceQuestions = useVoiceQuestions({
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' } as never),
   // (Sol 14/12: the sentence is made BEFORE it joins the queue - a synthesis never holds the queue in front of a Box call)
-  speak: async (text) => {
+  speak: async (text, current) => {
     const synthesize = getRuntimeApi()?.kokoroSentence
     if (!synthesize) return
     const whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
-    if (whole.kind !== 'whole') return
+    if (whole.kind !== 'whole' || !current()) return
     const url = temporaryAudioUrl(whole.blob)
     voiceQueue.enqueue({ id: `voice-answer-${++answerSeq}`, path: url, source: 'spotter', canPlay: () => canRunSpotterAudio.value,
       resolvePaths: async () => [url] } as never)

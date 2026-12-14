@@ -62,7 +62,12 @@ function neighbour(data: AnswerData, offset: -1 | 1): RivalView | null | undefin
   if (!data.me) return undefined
   const wanted = data.me.position + offset
   const found = data.cars.find(c => c.position === wanted)
-  if (found) return found
+  if (found) {
+    // Astra 14/12: the gap is physical - a rival almost a lap ahead in the race can be just behind on the track. A sign
+    // that does not match the standings is not this race gap: kept as not known.
+    const wrongSide = typeof found.gapMs === 'number' && (offset === -1 ? found.gapMs < 0 : found.gapMs > 0)
+    return wrongSide ? { ...found, gapMs: null } : found
+  }
   if (offset === -1 && data.me.position === 1) return null
   if (offset === 1 && !data.cars.some(c => c.position > data.me!.position)) return null
   return undefined                                 // (Sol 14/12: P5 with P4 missing is not "sei primo")

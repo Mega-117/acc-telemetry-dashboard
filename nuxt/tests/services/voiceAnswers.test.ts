@@ -28,6 +28,12 @@ describe('voice answers', () => {
     expect(answerQuestion('gap_ahead', data({ cars: [car(4, 10, 0.52, 100500, null)] }), 'it')).toBe('Non ho ancora il dato.')
   })
 
+  it('a physical gap on the wrong side of the standings is not the race gap (Astra 14/12)', () => {
+    const almostLapped = data({ cars: [car(4, 10, 0.45, 99000, -5000), car(6, 10, 0.47, 99200, -3100)] })   // P4 a lap ahead, 5 s behind me on track
+    expect(answerQuestion('gap_ahead', almostLapped, 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('push', almostLapped, 'it')).not.toContain('lo prendi')
+  })
+
   it('P5 with P4 missing from the data is not "sei primo"', () => {
     expect(answerQuestion('gap_ahead', data({ cars: [car(6, 10, 0.47, 99200, -3100)] }), 'it')).toBe('Non ho ancora il dato.')
     expect(answerQuestion('gap_ahead', data({ me: car(1, 10, 0.5, 100000, null) }), 'it')).toBe('Sei primo.')

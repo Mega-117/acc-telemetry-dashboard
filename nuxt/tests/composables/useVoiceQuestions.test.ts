@@ -6,6 +6,7 @@ const pcm = (seconds: number) => new Int16Array(Math.round(16000 * seconds))
 
 function setup(result: unknown, opts: { seconds?: number, fast?: unknown, standings?: unknown } = {}) {
   const spoken: string[] = []
+  const currents: Array<() => boolean> = []
   const stops: number[] = []
   let session = 'A'
   const api = {
@@ -13,10 +14,10 @@ function setup(result: unknown, opts: { seconds?: number, fast?: unknown, standi
     kokoroStart: vi.fn(async () => ({})),
     getStandingsState: vi.fn(async () => ({ status: 'available', snapshot: opts.standings ?? null })),
   }
-  const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', speak: t => spoken.push(t), session: () => session,
+  const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', speak: (t, current) => { spoken.push(t); currents.push(current) }, session: () => session,
     fast: () => opts.fast ?? { penalty: 7, missingMandatoryPits: 1 },
     startRecording: async () => ({ stop: async () => { stops.push(1); return pcm(opts.seconds ?? 1) } }) })
-  return { vq, api, spoken, stops, setSession: (s: string) => { session = s } }
+  return { vq, api, spoken, stops, currents, setSession: (s: string) => { session = s } }
 }
 
 describe('useVoiceQuestions', () => {
@@ -76,5 +77,16 @@ describe('useVoiceQuestions', () => {
     expect(d.cars.map(c => [c.position, c.lastLapMs, c.gapMs, c.gapLaps, c.inPit])).toEqual([[2, null, 2100, null, false], [4, null, null, -1, true]])
     expect(answerDataFrom({}, { session: { focused_car_index: 7 }, cars: [] }).me).toBeNull()
     expect(answerDataFrom({}, null).penalty).toBeNull()
+  })
+
+  it('a session change while the sentence is made drops it; "ripeti" never repeats another session (Astra 14/12)', async () => {
+    const { vq, api, spoken, currents, setSession } = setup({ ok: true, intent: 'stops_left' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(currents[0]!()).toBe(true)
+    setSession('B')
+    expect(currents[0]!()).toBe(false)                         // the page does not queue it
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'repeat' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(spoken.at(-1)).toBe('Non ho capito, ripeti.')
   })
 })

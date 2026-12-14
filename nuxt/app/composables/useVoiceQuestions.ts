@@ -59,7 +59,8 @@ export function useVoiceQuestions(opts: {
   lang: () => AnswerLang
   fast: () => unknown
   session: () => unknown
-  speak: (text: string) => void
+  /** `current`: still the same session when the sentence is ready (Astra 14/12: the synthesis takes seconds). */
+  speak: (text: string, current: () => boolean) => void
   record?: (row: Record<string, unknown>) => void
   startRecording?: () => Promise<MicRecording>
 }) {
@@ -68,6 +69,7 @@ export function useVoiceQuestions(opts: {
   let last: { text: string, lang: AnswerLang } | null = null
   let started = false
   let disposed = false
+  let lastSession: unknown = undefined
 
   async function onPhase(payload: { phase?: string }) {
     if (disposed) return
@@ -84,12 +86,13 @@ export function useVoiceQuestions(opts: {
     answering = true
     try {
       const mic = await pending
-      if (!mic) { opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.'); return }
+      if (!mic) { opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed); return }
       const pcm = await mic.stop()
       if (disposed || pcm.length < MIN_SPEECH_SAMPLES) return
       const lang = opts.lang(), session = opts.session()
+      if (lastSession !== session) { last = null; lastSession = session }   // "ripeti" never repeats another session
       const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang }).catch(() => null)
-      if (disposed || opts.session() !== session) return  // another session meanwhile: the answer is not true any more
+      if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more
       let text: string
       if (!res?.ok) text = failureAnswer(res?.error, lang)
       else if (res.intent === 'repeat') text = last && last.lang === lang ? last.text : failureAnswer(undefined, lang)
@@ -100,7 +103,7 @@ export function useVoiceQuestions(opts: {
         if (res.intent) last = { text, lang }
       }
       opts.record?.({ kind: 'voice_question', intent: res?.intent ?? null, outcome: res?.ok ? 'answered' : res?.error ?? 'failed' })
-      if (!disposed) opts.speak(text)
+      if (!disposed) opts.speak(text, () => !disposed && opts.session() === session)
     } finally {
       answering = false
     }

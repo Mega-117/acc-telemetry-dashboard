@@ -58,7 +58,8 @@ export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> 
     async stop() {
       clearTimeout(cap)
       await close()
-      return toPcm16k(chunks, rate)
+      const pcm = toPcm16k(chunks, rate)
+      return pcm.length > maxSeconds * 16000 ? pcm.slice(0, maxSeconds * 16000) : pcm   // (Astra 14/12: kept at the cap, never dropped)
     },
   }
 }
