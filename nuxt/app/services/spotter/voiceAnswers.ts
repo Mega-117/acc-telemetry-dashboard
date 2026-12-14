@@ -163,7 +163,10 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
       const finish = latestLeaderFinish(toLine - doubt, toLine + doubt, left, lead.lastLapMs)
       worst = rests.map(r => lapsAfterFinish(r, pace, finish))
     } else {
-      worst = own.map(n => n + 1)
+      // (Astra 14/12: the leader not known - his finish can be up to one of his laps after the zero, and his lap is not
+      // known either: a lap a quarter slower than mine bounds it; "one more lap for me" was not enough for a lapped car)
+      const finish = left + pace * 1.25
+      worst = rests.map(r => lapsAfterFinish(r, pace, finish))
     }
   }
   return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)
