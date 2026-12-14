@@ -20,12 +20,20 @@ const num = (v: unknown): number | null => typeof v === 'number' && Number.isFin
 export function answerDataFrom(fast: any, standings: any): AnswerData {
   const cars: any[] = Array.isArray(standings?.cars) ? standings.cars : []
   const local = num(standings?.session?.local_car_index)
+  // (Astra 14/12: a car silent for more than 5 s - like the logger's freshness - keeps its place in the standings but
+  // its lap and gap are not known any more: a driver already gone is never "caught")
+  const latest = num(standings?.session?.updated_at_ms)
+  const stale = (c: any) => {
+    const at = num(c?.realtime_updated_at_ms)
+    return latest !== null && (at === null || latest - at > 5000)
+  }
   const view = (c: any): RivalView | null => {
     const position = num(c?.position), laps = num(c?.laps), spline = num(c?.spline_position)
     if (position === null || laps === null || spline === null || position <= 0) return null
     const last = num(c?.last_lap?.time_ms) ?? num(c?.last_lap_ms)
     const valid = c?.last_lap?.is_invalid !== true && c?.last_lap?.is_valid_for_best !== false
     const kind = c?.relative_gap_kind
+    if (stale(c)) return { position, laps, spline, lastLapMs: null, inPit: num(c?.car_location) !== 1, gapMs: null, gapLaps: null, gapEstimated: false }
     return {
       position, laps, spline, lastLapMs: last && last > 0 && valid ? last : null, inPit: num(c?.car_location) !== 1,
       gapMs: kind === 'time' ? num(c?.relative_gap_ms) : null,
@@ -34,7 +42,7 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
     }
   }
   const meCar = local === null ? undefined : cars.find(c => num(c?.car_index) === local)
-  const me = meCar ? view(meCar) : null
+  const me = meCar && !stale(meCar) ? view(meCar) : null
   const others = cars.filter(c => c !== meCar).map(view).filter((c): c is RivalView => c !== null)
   return {
     me, cars: others, carCount: cars.length || null,

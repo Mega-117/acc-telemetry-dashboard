@@ -134,4 +134,14 @@ describe('useVoiceQuestions', () => {
     expect(api.voiceQuestionTranscribe).not.toHaveBeenCalled()
     expect(spoken).toEqual([])
   })
+
+  it('a car silent for more than 5 s keeps its place but not its lap or gap (Astra 14/12)', () => {
+    const d = answerDataFrom({}, { session: { local_car_index: 7, updated_at_ms: 100000 }, cars: [
+      { car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1, realtime_updated_at_ms: 99900 },
+      { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 99000 }, car_location: 1, realtime_updated_at_ms: 90000,
+        relative_gap_kind: 'time', relative_gap_ms: 2100 }] })
+    expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
+    expect(d.cars[0]).toMatchObject({ position: 2, lastLapMs: null, gapMs: null })
+    expect(d.carCount).toBe(2)
+  })
 })
