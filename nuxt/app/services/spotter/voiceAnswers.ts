@@ -104,9 +104,20 @@ function lapsFrom(rest: number, left: number, pace: number): number {
   return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
 }
 
+/** Laps until my first crossing after the leader's finishing one (the first after the clock's zero): a timed race
+ *  ends for me there, not at my own clock (Astra 14/12: 3 s left, the leader crosses in 1 s, me in 10 s - one more lap). */
+function lapsBehindLeader(rest: number, left: number, pace: number, leader: { rest: number, pace: number }): number {
+  let finish = leader.rest * leader.pace
+  if (finish < left) finish += Math.ceil((left - finish) / leader.pace) * leader.pace
+  const first = rest * pace
+  const extra = first > finish ? 0 : Math.floor((finish - first) / pace) + 1
+  return rest + extra
+}
+
 /** The laps still to drive, as a range when it cannot be known exactly (Sol 14/12):
  *  - near the line (last few % of the lap) ACC may already count the lap done, or not: the rest of this lap, or a whole one;
- *  - past the clock's zero a car that is not the leader may cross before him and owe one more.
+ *  - in a timed race a car that is not the leader ends at its first crossing after the leader's finish: one more lap
+ *    possible (counted from the leader's place and pace when known, else one more lap);
  *  Fuel and push are judged on this range: "arrivi" / "no threat" only when it holds for the most laps. */
 function lapsRange(data: AnswerData): { low: number, high: number } | null {
   if (data.lapsLeft !== null && data.lapsLeft > 0) return { low: data.lapsLeft, high: data.lapsLeft }
@@ -114,18 +125,21 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   // (Sol 14/12: at zero the lap in progress is still to drive - like strategy.py, the clock clamps at 0)
   const pace = data.myLapMs, left = Math.max(0, data.timeLeftMs)
   const f = data.lapFraction ?? data.me?.spline
-  let low: number, high: number
   if (typeof f !== 'number' || !(f >= 0 && f < 1)) {
     if (left <= 0) return null
-    low = high = Math.ceil(left / pace)
-  } else {
-    const rest = 1 - f
-    low = lapsFrom(rest, left, pace)
-    high = lapsFrom(rest < LINE_ZONE ? 1 : rest, left, pace)    // strategy.py's line zone, as the worst case
+    const n = Math.ceil(left / pace)
+    return { low: n, high: data.me?.position === 1 ? n : n + 1 }
   }
-  const clockOut = data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
-  if (clockOut && data.me?.position !== 1) high += 1
-  return { low, high }
+  const rests = 1 - f < LINE_ZONE ? [1 - f, 1] : [1 - f]   // strategy.py's line zone: either, never chosen blindly
+  const own = rests.map(r => lapsFrom(r, left, pace))
+  let worst = own
+  if (data.me?.position !== 1) {
+    const lead = data.cars.find(c => c.position === 1)
+    worst = lead && !lead.inPit
+      ? rests.map(r => lapsBehindLeader(r, left, pace, { rest: 1 - lead.spline, pace: lead.lastLapMs ?? pace }))
+      : own.map(n => n + 1)
+  }
+  return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)
 }
 
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
