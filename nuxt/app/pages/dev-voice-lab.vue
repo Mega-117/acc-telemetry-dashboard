@@ -423,10 +423,11 @@ async function addReferenceAt(position: number) {
   if (addingReference) return                 // (Codex 14/12: a double click creates one point)
   addingReference = true
   const before = new Set(referenceCatalog.value.points.map(pointScopedId))
+  // (Astra 14/12: the track clicked, even if another one is chosen while the texts are being saved)
+  const scope = { track: selectedReferenceTrack.value, game_id: selectedReferenceGame.value, track_variant: selectedReferenceVariant.value }
   try {
     await flushReferenceAutoSaves()           // (Codex 14/12: a text typed a moment ago is saved before the reload)
-    await voiceLabRuntime.writeVoicePoints({ points: [], create: [{ track: selectedReferenceTrack.value, game_id: selectedReferenceGame.value,
-      track_variant: selectedReferenceVariant.value, normalized_car_position: position }] })
+    await voiceLabRuntime.writeVoicePoints({ points: [], create: [{ ...scope, normalized_car_position: position }] })
     publishTrackVoiceReferencesChanged()
     await loadReferences()
     const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
