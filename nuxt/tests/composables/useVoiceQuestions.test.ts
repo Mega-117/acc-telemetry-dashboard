@@ -109,4 +109,14 @@ describe('useVoiceQuestions', () => {
     release(); await first
     expect(order).toEqual(['Ne manca una.'])
   })
+
+  it('a cancelled question closes the microphone and is never sent (Sol 14/12)', async () => {
+    const { vq, api, spoken, stops } = setup({ ok: true, intent: 'stops_left' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'cancel' })
+    await new Promise(r => setTimeout(r, 0))
+    await vq.onPhase({ phase: 'stop' })
+    expect(stops).toHaveLength(1)
+    expect(api.voiceQuestionTranscribe).not.toHaveBeenCalled()
+    expect(spoken).toEqual([])
+  })
 })

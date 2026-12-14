@@ -57,6 +57,12 @@ describe('voice answers', () => {
     expect(answerQuestion('push', estimated, 'it')).toBe('Non ho ancora il dato.')   // estimates only: no verdict (Sol 14/12)
   })
 
+  it('a timed race counts from where the car is (Sol 14/12: Spa, half way, 9:05 left, 2:18 laps = 4.5)', () => {
+    const spa = data({ me: car(5, 10, 0.5, 138000, null), myLapMs: 138000, lapsLeft: 0, timeLeftMs: 545000, fuelLapsLeft: 4.2 })
+    expect(answerQuestion('fuel_status', spa, 'it')).toBe('Non arrivi: manca un giro di benzina.')
+    expect(answerQuestion('fuel_status', data({ ...spa, fuelLapsLeft: 4.6 } as never), 'it')).toBe('Arrivi, 0 giri di margine.')
+  })
+
   it('a timed race with the lap counter at 0 is not "nothing to go"', () => {
     const timed = data({ lapsLeft: 0, timeLeftMs: 180000, fuelLapsLeft: 0.7 })
     expect(answerQuestion('fuel_status', timed, 'it')).toBe('Non arrivi: mancano 2 giri di benzina.')   // 3 minutes at 1:40 = 2 laps, fuel for 0.7

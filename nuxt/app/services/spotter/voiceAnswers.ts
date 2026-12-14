@@ -94,10 +94,19 @@ function rivalFaster(data: AnswerData, rival: RivalView | null | undefined): num
 }
 
 /** Laps still to drive: the lap counter, or the clock at my pace in a timed race; null when neither is known. */
+const LINE_ZONE = 0.05
+/** Laps still to drive. A timed race counts from where the car is, like "Benzina sessione"
+ *  (logger_core/tyre_engineer/strategy.py laps_left): the lap in progress to the line, then whole laps until the one
+ *  that starts with the clock above zero (Sol 14/12: Spa half way round, 9:05 left, 2:18 laps = 4.5, not 4). */
 function lapsToGo(data: AnswerData): number | null {
   if (data.lapsLeft !== null && data.lapsLeft > 0) return data.lapsLeft
-  if (data.timeLeftMs !== null && data.timeLeftMs > 0 && data.myLapMs) return Math.ceil(data.timeLeftMs / data.myLapMs)
-  return null
+  if (data.timeLeftMs === null || data.timeLeftMs <= 0 || !data.myLapMs) return null
+  const pace = data.myLapMs, left = data.timeLeftMs
+  const f = data.me?.spline
+  if (typeof f !== 'number' || !(f >= 0 && f < 1)) return Math.ceil(left / pace)
+  let rest = 1 - f
+  if (rest < LINE_ZONE) rest = 1
+  return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
 }
 
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
@@ -149,9 +158,13 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const need = lapsToGo(data)                          // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
       if (need === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
-      const margin = Math.floor(data.fuelLapsLeft - need)
-      return margin >= 0 ? say(lang, `Arrivi, ${margin} giri di margine.`, `You make it, ${margin} laps spare.`)
-        : say(lang, `Non arrivi: mancano ${-margin} giri di benzina.`, `Short by ${-margin} laps of fuel.`)
+      const spare = data.fuelLapsLeft - need
+      if (spare >= 0) {
+        const margin = Math.floor(spare)
+        return say(lang, `Arrivi, ${margin === 1 ? 'un giro' : `${margin} giri`} di margine.`, `You make it, ${margin} ${margin === 1 ? 'lap' : 'laps'} spare.`)
+      }
+      const short = Math.ceil(-spare)
+      return say(lang, `Non arrivi: ${short === 1 ? 'manca un giro' : `mancano ${short} giri`} di benzina.`, `Short by ${short} ${short === 1 ? 'lap' : 'laps'} of fuel.`)
     }
     case 'gap_ahead': case 'gap_behind': {
       const isAhead = intent === 'gap_ahead'

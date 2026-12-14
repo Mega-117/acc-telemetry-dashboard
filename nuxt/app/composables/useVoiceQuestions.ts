@@ -81,6 +81,12 @@ export function useVoiceQuestions(opts: {
       recording = (opts.startRecording ?? startMicRecording)().catch(() => null)
       return
     }
+    if (payload?.phase === 'cancel') {                // (Sol 14/12: button unassigned, reader or wheel gone: never sent)
+      const pending = recording
+      recording = null
+      void pending?.then(mic => mic?.stop()).catch(() => {})
+      return
+    }
     if (payload?.phase !== 'stop' || !recording) return
     const pending = recording
     recording = null
