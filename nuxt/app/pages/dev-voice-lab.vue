@@ -347,7 +347,8 @@ function flushReferenceAutoSaves(): Promise<boolean[]> {
     clearTimeout(referenceAutoSaveTimers[entryId]!)
     delete referenceAutoSaveTimers[entryId]
     const current = latestReferenceRow(entryId)
-    if (current) saves.push(saveReference(current))
+    // (Astra 14/12: a save that failed is tried again and stays protected - a later Ricarica never drops it)
+    if (current) saves.push(saveReference(current).then((ok) => { if (!ok) scheduleReferenceAutoSave(entryId); return ok }))
   }
   return Promise.all(saves)
 }

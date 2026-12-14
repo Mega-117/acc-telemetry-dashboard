@@ -195,6 +195,12 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.readVoicePoints.mock.calls.length).toBe(reads)
     expect(host.textContent).toContain('ricarica annullata')
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Da non perdere')
+    mocks.runtime.writeVoicePoints.mockRejectedValueOnce(new Error('disk full'))
+    await click('.reference-global-actions', 'Ricarica')                // a second Ricarica: still protected
+    expect(mocks.runtime.readVoicePoints.mock.calls.length).toBe(reads)
+    expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Da non perdere')
+    await click('.reference-global-actions', 'Ricarica')                // the disk is back: saved, then read
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].text).toBe('Da non perdere')
   })
 
   it('a text typed while a save is in flight is kept, and saved next (Sol 14/12)', async () => {
