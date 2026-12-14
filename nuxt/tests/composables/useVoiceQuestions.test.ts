@@ -68,11 +68,11 @@ describe('useVoiceQuestions', () => {
   it('the local car is me, never the car on camera; gaps as published', () => {
     const d = answerDataFrom({ bestLapTimeMs: 101000, sessionLapsRemaining: 5 }, {
       session: { focused_car_index: 9, local_car_index: 7 },
-      cars: [{ car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1 },
+      cars: [{ car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1, realtime_updated_at_ms: 1000 },
         { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 100000, is_invalid: true }, car_location: 1,
-          relative_gap_kind: 'time', relative_gap_ms: 2100, relative_gap_reason: 'available' },
-        { car_index: 11, position: 4, laps: 3, spline_position: 0.1, car_location: 2, relative_gap_kind: 'laps', relative_gap_laps: -1 }],
-    })
+          relative_gap_kind: 'time', relative_gap_ms: 2100, relative_gap_reason: 'available', realtime_updated_at_ms: 1000 },
+        { car_index: 11, position: 4, laps: 3, spline_position: 0.1, car_location: 2, relative_gap_kind: 'laps', relative_gap_laps: -1, realtime_updated_at_ms: 1000 }],
+    }, 1500)
     expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
     expect(d.carCount).toBe(3)
     expect(d.isRace).toBeNull()
@@ -141,9 +141,14 @@ describe('useVoiceQuestions', () => {
     const d = answerDataFrom({}, { session: { local_car_index: 7, updated_at_ms: 98000 }, cars: [   // session packet 2 s old (Sol 14/12)
       { car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1, realtime_updated_at_ms: 99900 },
       { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 99000 }, car_location: 1, realtime_updated_at_ms: 93900,
-        relative_gap_kind: 'time', relative_gap_ms: 2100 }] })
+        relative_gap_kind: 'time', relative_gap_ms: 2100 }] }, 100000)
     expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
     expect(d.cars[0]).toMatchObject({ position: 2, lastLapMs: null, gapMs: null, stale: true })
     expect(d.carCount).toBe(2)
+    // against now, not the freshest car: the leader 5.5 s silent, the last car 1 s ago (Sol 14/12)
+    const e = answerDataFrom({}, { session: { local_car_index: 7 }, cars: [
+      { car_index: 7, position: 2, laps: 4, spline_position: 0.2, car_location: 1, realtime_updated_at_ms: 99000 },
+      { car_index: 1, position: 1, laps: 5, spline_position: 0.9, car_location: 1, realtime_updated_at_ms: 94500 }] }, 100000)
+    expect(e.cars[0]).toMatchObject({ position: 1, stale: true })
   })
 })

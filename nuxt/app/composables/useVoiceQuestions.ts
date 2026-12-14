@@ -17,17 +17,17 @@ const MIN_SPEECH_SAMPLES = 16000 * 0.3          // a press shorter than 0.3 s is
 const num = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : null
 
 /** fast state + standings snapshot -> what the answers need. Me = the local car (never the car on camera). */
-export function answerDataFrom(fast: any, standings: any): AnswerData {
+export function answerDataFrom(fast: any, standings: any, nowMs: number = Date.now()): AnswerData {
   const cars: any[] = Array.isArray(standings?.cars) ? standings.cars : []
   const local = num(standings?.session?.local_car_index)
   // (Astra 14/12: a car silent for more than 5 s - like the logger's freshness - keeps its place in the standings but
   // its lap and gap are not known any more: a driver already gone is never "caught")
-  // (Sol 14/12: measured against the freshest car, not the session packet - which can itself be seconds old)
-  const stamps = cars.map(c => num(c?.realtime_updated_at_ms)).filter((t): t is number => t !== null)
-  const latest = stamps.length ? Math.max(...stamps) : null
+  // (Sol 14/12: measured against now - the logger stamps each car with this PC's clock - never against another car
+  // or the session packet, which can be seconds old themselves)
+  const latest = nowMs
   const stale = (c: any) => {
     const at = num(c?.realtime_updated_at_ms)
-    return latest !== null && (at === null || latest - at > 5000)
+    return at === null || latest - at > 5000
   }
   const view = (c: any): RivalView | null => {
     const position = num(c?.position), laps = num(c?.laps), spline = num(c?.spline_position)
