@@ -199,6 +199,13 @@ describe('Voice Lab user interactions', () => {
     await click('.reference-global-actions', 'Ricarica')                // a second Ricarica: still protected
     expect(mocks.runtime.readVoicePoints.mock.calls.length).toBe(reads)
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Da non perdere')
+    mocks.runtime.writeVoicePoints.mockRejectedValue(new Error('disk full'))
+    await vi.advanceTimersByTimeAsync(12000); await settle()              // the automatic retries fail too (Sol 14/12)
+    mocks.runtime.writeVoicePoints.mockReset(); mocks.runtime.writeVoicePoints.mockRejectedValue(new Error('disk full'))
+    await click('.reference-global-actions', 'Ricarica')                // still protected after failed retries
+    expect(mocks.runtime.readVoicePoints.mock.calls.length).toBe(reads)
+    expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Da non perdere')
+    mocks.runtime.writeVoicePoints.mockReset(); mocks.runtime.writeVoicePoints.mockResolvedValue({ ok: true })
     await click('.reference-global-actions', 'Ricarica')                // the disk is back: saved, then read
     expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].text).toBe('Da non perdere')
   })

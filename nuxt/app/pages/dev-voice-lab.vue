@@ -331,14 +331,19 @@ function referenceWavName(entry: TrackVoicePoint, voice: SpotterVoiceId) {
 // con debounce per non scrivere a ogni tasto nel textarea.
 const REFERENCE_AUTOSAVE_DEBOUNCE_MS = 600
 const referenceAutoSaveTimers: Record<string, ReturnType<typeof setTimeout>> = {}
+// PIP-801 (Astra/Sol 14/12): the rows with a text not saved yet - typed, or whose save failed. Cleared only by a save
+// that wrote the latest text; a Ricarica keeps these rows as they are on screen.
+const unsavedReferences = new Set<string>()
+const REFERENCE_RETRY_MS = 5000
 
-function scheduleReferenceAutoSave(entryId: string) {
+function scheduleReferenceAutoSave(entryId: string, delayMs = REFERENCE_AUTOSAVE_DEBOUNCE_MS) {
+  unsavedReferences.add(entryId)
   if (referenceAutoSaveTimers[entryId]) clearTimeout(referenceAutoSaveTimers[entryId])
   referenceAutoSaveTimers[entryId] = setTimeout(() => {
     delete referenceAutoSaveTimers[entryId]
     const current = latestReferenceRow(entryId)
-    if (current) void saveReference(current)
-  }, REFERENCE_AUTOSAVE_DEBOUNCE_MS)
+    if (current) void saveReference(current).then((ok) => { if (!ok) scheduleReferenceAutoSave(entryId, REFERENCE_RETRY_MS) })
+  }, delayMs)
 }
 
 function flushReferenceAutoSaves(): Promise<boolean[]> {
@@ -348,7 +353,7 @@ function flushReferenceAutoSaves(): Promise<boolean[]> {
     delete referenceAutoSaveTimers[entryId]
     const current = latestReferenceRow(entryId)
     // (Astra 14/12: a save that failed is tried again and stays protected - a later Ricarica never drops it)
-    if (current) saves.push(saveReference(current).then((ok) => { if (!ok) scheduleReferenceAutoSave(entryId); return ok }))
+    if (current) saves.push(saveReference(current).then((ok) => { if (!ok) scheduleReferenceAutoSave(entryId, REFERENCE_RETRY_MS); return ok }))
   }
   return Promise.all(saves)
 }
@@ -484,7 +489,7 @@ async function loadReferences() {
   try {
     const fresh = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
     // a row typed in while reading keeps what is on screen (its own autosave is scheduled)
-    const typing = new Set(Object.keys(referenceAutoSaveTimers))
+    const typing = new Set([...Object.keys(referenceAutoSaveTimers), ...unsavedReferences])
     const onScreen = new Map(referenceCatalog.value.points.map(point => [pointScopedId(point), point]))
     referenceCatalog.value = { ...fresh, points: fresh.points.map(point => typing.has(pointScopedId(point)) ? onScreen.get(pointScopedId(point)) ?? point : point) }
     if (!availableReferenceTracks.value.includes(selectedReferenceTrack.value)) {
@@ -538,6 +543,7 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
     for (const key of edited) delete settled[key]
     patchReferenceRow(entry, settled as Partial<TrackVoicePoint>)
     referenceTasks.value[pointScopedId(entry)] = edited.length ? { state: 'idle', message: 'Da salvare' } : { state: 'done', message: 'Salvato' }
+    if (!edited.length) unsavedReferences.delete(pointScopedId(entry))
     return true
   } catch (error: any) {
     referenceTasks.value[pointScopedId(entry)] = { state: 'error', message: error?.data?.statusMessage || error?.message || 'errore' }
