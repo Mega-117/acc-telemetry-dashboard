@@ -86,9 +86,20 @@ function segDist(p: WorldPoint, a: WorldPoint, b: WorldPoint): number {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz))
 }
 
-function lineDist(p: WorldPoint, line: ReadonlyArray<WorldPoint>): number {
+// Only the stretches of edge running along the track here count (Astra 14/12: at Suzuka's crossing the other branch's
+// edge passes over the road and halved its width).
+const PARALLEL_COS = 0.7
+
+function lineDist(p: WorldPoint, line: ReadonlyArray<WorldPoint>, dir: WorldPoint | null = null): number {
   let d = Infinity
-  for (let i = 0; i < line.length; i += 1) d = Math.min(d, segDist(p, line[i]!, line[(i + 1) % line.length]!))
+  for (let i = 0; i < line.length; i += 1) {
+    const a = line[i]!, b = line[(i + 1) % line.length]!
+    if (dir) {
+      const ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez)
+      if (el > 0 && Math.abs((ex * dir[0] + ez * dir[1]) / el) < PARALLEL_COS) continue
+    }
+    d = Math.min(d, segDist(p, a, b))
+  }
   return d
 }
 
@@ -103,7 +114,9 @@ export function lapPositionOnRoad(p: WorldPoint, centre: ReadonlyArray<WorldPoin
   edges: { left: ReadonlyArray<WorldPoint>, right: ReadonlyArray<WorldPoint> }, offsetM = 0): number | null {
   const proj = projectOnLap(p, centre, offsetM)
   if (!proj) return null
-  const toLeft = lineDist(p, edges.left), toRight = lineDist(p, edges.right)
-  const half = toLeft <= toRight ? lineDist(proj.point, edges.left) : lineDist(proj.point, edges.right)
+  const a = centre[proj.index]!, b = centre[proj.index + 1]!, len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const dir: WorldPoint | null = len > 0 ? [(b[0] - a[0]) / len, (b[1] - a[1]) / len] : null
+  const toLeft = lineDist(p, edges.left, dir), toRight = lineDist(p, edges.right, dir)
+  const half = toLeft <= toRight ? lineDist(proj.point, edges.left, dir) : lineDist(proj.point, edges.right, dir)
   return proj.distance <= half + ROAD_MARGIN_M ? proj.position : null
 }

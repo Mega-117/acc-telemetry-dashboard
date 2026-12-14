@@ -1,6 +1,4 @@
 // Owner 14/12 (PIP-801): a click on the track map becomes a point of the lap, only on the road.
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { lapPositionOnRoad, pointAtLap, projectOnLap, type WorldPoint } from '~/services/voice/trackReferenceGeometry'
 
@@ -8,15 +6,9 @@ import { lapPositionOnRoad, pointAtLap, projectOnLap, type WorldPoint } from '~/
 const ring = (r: number): WorldPoint[] => Array.from({ length: 721 }, (_, i) => [r * Math.cos(i * Math.PI / 360), r * Math.sin(i * Math.PI / 360)] as const)
 const centre = ring(100)
 const edges = { left: ring(106).slice(0, -1), right: ring(94).slice(0, -1) }
-const realEdges = (track: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/track-edges/acc/${track}.json`), 'utf8')) as { left: WorldPoint[], right: WorldPoint[] }
+// Real tracks: the centre lines are not public - checked on all 25 by scripts/qa/map_road_check.ts in the main repo.
 
-  // the centre line is not in the public frontend: the midpoints of the edges stand in for it (within a few metres)
-const mid = (e: { left: WorldPoint[], right: WorldPoint[] }) => e.left.filter((_, i) => i % 20 === 0).map((l) => {
-  let best = e.right[0]!, d = Infinity
-  for (const r of e.right) { const x = Math.hypot(r[0] - l[0], r[1] - l[1]); if (x < d) { d = x; best = r } }
-  return [(l[0] + best[0]) / 2, (l[1] + best[1]) / 2] as const
-})
-
+  
 describe('track reference geometry', () => {
   it('a point on the road gives its lap position, the inverse of the drawing', () => {
     expect(lapPositionOnRoad([0, 100], centre, edges)).toBeCloseTo(0.25, 3)
@@ -42,11 +34,6 @@ describe('track reference geometry', () => {
     expect(lapPositionOnRoad([0, 106.4], centre, edges)).not.toBeNull()          // half a metre on the kerb
   })
 
-  it('on the real edges (Codex 14/12): 3 m off at Suzuka is off, 1 m in at Spa is on', () => {
-    const suzuka = realEdges('suzuka'), spa = realEdges('spa')
-    expect(lapPositionOnRoad([-265.52, 134.48], mid(suzuka), suzuka)).toBeNull()
-    expect(lapPositionOnRoad([-1273.96, -2201.70], mid(spa), spa)).not.toBeNull()
-  })
 
   it('a drag stays on the stretch it started on (a crossing, Suzuka)', () => {
     // two stretches crossing at the origin: x-axis early in the lap, y-axis later
@@ -63,13 +50,3 @@ describe('track reference geometry', () => {
   })
 })
 
-describe('the middle of the road is always road (Codex 14/12, real tracks)', () => {
-  for (const track of ['oulton_park', 'snetterton', 'suzuka', 'spa']) {
-    it(track, () => {
-      const e = realEdges(track)
-      const centreLine = mid(e)
-      const refused = centreLine.filter(point => lapPositionOnRoad(point, centreLine, e) === null)
-      expect(refused).toEqual([])
-    })
-  }
-})
