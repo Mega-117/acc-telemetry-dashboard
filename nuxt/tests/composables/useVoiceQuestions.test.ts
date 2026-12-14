@@ -77,6 +77,8 @@ describe('useVoiceQuestions', () => {
     expect(d.carCount).toBe(3)
     expect(d.isRace).toBeNull()
     expect(answerDataFrom({}, { session: { session_type: 10 }, cars: [] }).isRace).toBe(true)
+    expect(answerDataFrom({}, { session: { leader_finished: true }, cars: [] }).leaderFinished).toBe(true)
+    expect(answerDataFrom({}, { session: {}, cars: [] }).leaderFinished).toBeNull()
     expect(answerDataFrom({}, { session: { session_type: 4 }, cars: [] }).isRace).toBe(false)
     expect(d.cars.map(c => [c.position, c.lastLapMs, c.gapMs, c.gapLaps, c.inPit])).toEqual([[2, null, 2100, null, false], [4, null, null, -1, true]])
     expect(answerDataFrom({}, { session: { focused_car_index: 7 }, cars: [] }).me).toBeNull()
@@ -141,7 +143,7 @@ describe('useVoiceQuestions', () => {
       { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 99000 }, car_location: 1, realtime_updated_at_ms: 93900,
         relative_gap_kind: 'time', relative_gap_ms: 2100 }] })
     expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
-    expect(d.cars[0]).toMatchObject({ position: 2, lastLapMs: null, gapMs: null })
+    expect(d.cars[0]).toMatchObject({ position: 2, lastLapMs: null, gapMs: null, stale: true })
     expect(d.carCount).toBe(2)
   })
 })

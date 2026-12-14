@@ -14,6 +14,8 @@ export interface RivalView {
   gapLaps?: number | null
   /** The gap is the logger's distance estimate, not a measured crossing. */
   gapEstimated?: boolean
+  /** No news from this car for more than 5 s: its place on track is old (Sol 14/12). */
+  stale?: boolean
 }
 
 export interface AnswerData {
@@ -23,6 +25,8 @@ export interface AnswerData {
   carCount?: number | null
   /** A race (laps ahead / behind mean doubling); false in practice and qualifying, null when not known (Astra 14/12). */
   isRace?: boolean | null
+  /** The leader crossed the line after the clock's zero: the others end at their next crossing (logger, Sol 14/12). */
+  leaderFinished?: boolean | null
   myLapMs: number | null               // my reference lap (last valid, else best)
   /** Where my car is in the lap, 0..1 (the fast state's, else the standings'). */
   lapFraction?: number | null
@@ -133,9 +137,9 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   const rests = 1 - f < LINE_ZONE ? [1 - f, 1] : [1 - f]   // strategy.py's line zone: either, never chosen blindly
   const own = rests.map(r => lapsFrom(r, left, pace))
   let worst = own
-  if (data.me?.position !== 1) {
+  if (data.me?.position !== 1 && data.leaderFinished !== true) {
     const lead = data.cars.find(c => c.position === 1)
-    worst = lead && !lead.inPit
+    worst = lead && !lead.inPit && !lead.stale
       ? rests.map(r => lapsBehindLeader(r, left, pace, { rest: 1 - lead.spline, pace: lead.lastLapMs ?? pace }))
       : own.map(n => n + 1)
   }

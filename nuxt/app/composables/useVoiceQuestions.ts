@@ -35,7 +35,7 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
     const last = num(c?.last_lap?.time_ms) ?? num(c?.last_lap_ms)
     const valid = c?.last_lap?.is_invalid !== true && c?.last_lap?.is_valid_for_best !== false
     const kind = c?.relative_gap_kind
-    if (stale(c)) return { position, laps, spline, lastLapMs: null, inPit: num(c?.car_location) !== 1, gapMs: null, gapLaps: null, gapEstimated: false }
+    if (stale(c)) return { position, laps, spline, lastLapMs: null, inPit: num(c?.car_location) !== 1, gapMs: null, gapLaps: null, gapEstimated: false, stale: true }
     return {
       position, laps, spline, lastLapMs: last && last > 0 && valid ? last : null, inPit: num(c?.car_location) !== 1,
       gapMs: kind === 'time' ? num(c?.relative_gap_ms) : null,
@@ -48,6 +48,7 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
   const others = cars.filter(c => c !== meCar).map(view).filter((c): c is RivalView => c !== null)
   return {
     me, cars: others, carCount: cars.length || null,
+    leaderFinished: typeof standings?.session?.leader_finished === 'boolean' ? standings.session.leader_finished : null,
     isRace: num(standings?.session?.session_type) === null ? null : num(standings?.session?.session_type) === 10,   // ACC broadcasting: 10 = race
     // (Sol 14/12: the fast state's own names - bestLapTimeMs, normalizedCarPosition - so the answers work without standings)
     myLapMs: me?.lastLapMs ?? num(fast?.bestLapTimeMs) ?? null,

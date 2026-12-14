@@ -75,6 +75,12 @@ describe('voice answers', () => {
     const before = { me: car(2, 10, 0.9, 100000, null), myLapMs: 100000, lapFraction: 0.9, lapsLeft: 0, timeLeftMs: 3000, cars: [car(1, 11, 0.99, 100000, 50000)] }
     expect(answerQuestion('fuel_status', data({ ...before, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
     expect(answerQuestion('fuel_status', data({ ...before, fuelLapsLeft: 1.2 }), 'it')).toBe('Arrivi, 0 giri di margine.')
+    // the leader already finished (logger): my next crossing ends it - 0.2 laps (Sol 14/12)
+    const done = { ...zero, me: car(2, 10, 0.8, 100000, null), cars: [car(1, 11, 0.1, 99000, null, { gapLaps: 1 })], leaderFinished: true }
+    expect(answerQuestion('fuel_status', data({ ...done, fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')
+    // the leader's place is 6 s old: not used - one more lap possible (Sol 14/12)
+    const old = { ...zero, me: car(2, 10, 0.8, 100000, null), cars: [car(1, 11, 0.99, 99000, null, { gapLaps: 1, stale: true })] }
+    expect(answerQuestion('fuel_status', data({ ...old, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
     // P2 0.2 laps to the line, a rival 0.6 s behind gaining 1 s a lap: with the extra lap he may catch me (Sol 14/12)
     const p2 = { ...zero, me: car(2, 10, 0.8, 100000, null), fuelLapsLeft: 3, cars: [car(1, 11, 0.7, 99000, null, { gapLaps: 1 }), car(3, 10, 0.79, 99000, -600)] }   // the leader crosses after me
     expect(answerQuestion('push', data(p2), 'it')).toBe('Spingi: quello dietro ti prende in un giro.')
