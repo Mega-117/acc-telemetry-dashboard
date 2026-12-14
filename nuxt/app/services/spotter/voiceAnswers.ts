@@ -129,6 +129,9 @@ function latestLeaderFinish(earliestMs: number, latestMs: number, left: number, 
 
 /** The earliest moment the leader can finish: a crossing right at the zero ends it at once (Sol 14/12). */
 function earliestLeaderFinish(earliestMs: number, latestMs: number, left: number, lapMs: number): number {
+  // (Astra 14/12: past the zero a crossing already behind us - his place older than his gap to the line - may have been
+  // the finish, its packet not here yet: the earliest finish is now)
+  if (left <= 0 && earliestMs <= 0) return 0
   const finishAt = (t: number) => {
     let x = t
     while (x < 0) x += lapMs

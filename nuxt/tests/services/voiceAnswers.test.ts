@@ -100,6 +100,9 @@ describe('voice answers', () => {
     const sure = { me: car(2, 10, 0.8, 100000, null), myLapMs: 100000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 0, cars: [car(1, 11, 0.703, 100000, null, { gapLaps: 1, ageMs: 0 })] }
     expect(answerQuestion('fuel_status', data({ ...sure, fuelLapsLeft: 0.5 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')
     expect(answerQuestion('push', data({ ...sure, fuelLapsLeft: 0.5 }), 'it')).toBe('Gestisci: con questa benzina non arrivi.')
+    // past the zero, the leader at 98 % four seconds ago: he may have finished already - not "non arrivi" (Astra 14/12)
+    const maybe = { me: car(2, 10, 0.8, 100000, null), myLapMs: 100000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 0, cars: [car(1, 11, 0.98, 100000, null, { gapLaps: 1, ageMs: 4000 })] }
+    expect(answerQuestion('fuel_status', data({ ...maybe, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
     // the leader without a valid lap: never my pace for his - one more lap possible (Astra 14/12)
     const noLap = { me: car(2, 10, 0.8, 120000, null), myLapMs: 120000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.91, null, null, { gapLaps: 1 })] }
     expect(answerQuestion('fuel_status', data({ ...noLap, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
