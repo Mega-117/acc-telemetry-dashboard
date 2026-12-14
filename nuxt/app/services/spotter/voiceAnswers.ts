@@ -274,7 +274,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const caughtIn = (fb !== null && fb > 100 && measured(behind)) ? Math.abs(behind!.gapMs!) / fb : null
       if (range !== null && caughtIn !== null && caughtIn > range.low && !Number.isFinite(range.high)) return unknown(lang)
       if (range !== null && caughtIn !== null && caughtIn <= range.high) {
-        const n = Math.ceil(Math.abs(behind!.gapMs!) / fb)
+        const n = Math.ceil(caughtIn)
         return say(lang, `Spingi: quello dietro ti prende in ${n === 1 ? 'un giro' : `${n} giri`}.`, `Push: the car behind catches you in ${n} ${n === 1 ? 'lap' : 'laps'}.`)
       }
       if (range !== null && measured(ahead) && fa !== null && -fa > 100 && Math.abs(ahead!.gapMs!) / -fa <= range.low) {
