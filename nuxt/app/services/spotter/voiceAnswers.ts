@@ -266,6 +266,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       if (data.fuelLapsLeft !== null && range !== null && data.fuelLapsLeft < range.high) {
         // short for the fewest laps, or for a known most: tight; only an unbounded most (leader not known): not known
         if (data.fuelLapsLeft >= range.low && !Number.isFinite(range.high)) return unknown(lang)
+        // (Sol 14/12: the same verdict as "quanta benzina" - short even for the fewest laps is "non arrivi")
+        if (data.fuelLapsLeft < range.low) return say(lang, 'Gestisci: con questa benzina non arrivi.', "Manage: you won't make it on this fuel.")
         return say(lang, 'Gestisci: sei al limite con la benzina.', "Manage: you're tight on fuel.")
       }
       // projections only on measured gaps and both last valid laps (never on the map's estimate)

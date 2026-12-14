@@ -52,7 +52,7 @@ describe('voice answers', () => {
 
   it('push only on measured gaps; fuel short first', () => {
     expect(answerQuestion('push', data(), 'it')).toBe('Spingi: quello dietro ti prende in 4 giri.')
-    expect(answerQuestion('push', data({ fuelLapsLeft: 6 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')
+    expect(answerQuestion('push', data({ fuelLapsLeft: 6 }), 'it')).toBe('Gestisci: con questa benzina non arrivi.')   // 8 laps to go: as 'quanta benzina' says
     const estimated = data({ cars: [car(4, 10, 0.52, 100500, 2300, { gapEstimated: true }), car(6, 10, 0.47, 99200, -3100, { gapEstimated: true })] })
     expect(answerQuestion('push', estimated, 'it')).toBe('Non ho ancora il dato.')   // estimates only: no verdict (Sol 14/12)
   })
@@ -107,6 +107,9 @@ describe('voice answers', () => {
     expect(answerQuestion('push', data(p2), 'it')).toBe('Spingi: quello dietro ti prende in un giro.')
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 2.3 }), 'it')).toBe('Non ho ancora il dato.')   // leader unknown: no bound (Sol 14/12)
     expect(answerQuestion('push', data({ ...zero, fuelLapsLeft: 2.3 }), 'it')).toBe('Non ho ancora il dato.')   // never "sei al limite" on an unknown end
+    expect(answerQuestion('push', data({ ...zero, timeLeftMs: 100000, fuelLapsLeft: 1 }), 'it')).toBe('Gestisci: con questa benzina non arrivi.')   // 2 laps at least, fuel for 1: as 'quanta benzina' (Sol 14/12)
+    expect(answerQuestion('fuel_status', data({ ...zero, timeLeftMs: 100000, fuelLapsLeft: 1 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')
+    expect(answerQuestion('push', data({ ...p2, fuelLapsLeft: 0.5 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')   // 0.2 to 1.2 laps, leader known
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 0.1 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')
     expect(answerQuestion('fuel_status', data({ ...zero, me: car(1, 10, 0.8, 100000, null), fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')   // the leader ends it
     // the clock at zero half way round the last lap: half a lap still to drive (Sol 14/12)
