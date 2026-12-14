@@ -510,10 +510,13 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
     timing_offset_sec: clampReferenceTimingOffset(entry.timing_offset_sec),
   }
   referenceTasks.value[pointScopedId(entry)] = { state: 'saving', message: 'Salvo...' }
+  // PIP-801 (Astra 14/12): text, voice and timing only - the point of the lap is the map's (moveReference); a save in
+  // flight never puts an old position back, in memory or on disk
+  const { normalized_car_position: _position, ...withoutPosition } = normalizedEntry
   try {
-    await voiceLabRuntime.writeVoicePoints({ points: [normalizedEntry] })
+    await voiceLabRuntime.writeVoicePoints({ points: [withoutPosition] })
     publishTrackVoiceReferencesChanged()
-    patchReferenceRow(entry, normalizedEntry)
+    patchReferenceRow(entry, withoutPosition)
     referenceTasks.value[pointScopedId(entry)] = { state: 'done', message: 'Salvato' }
     return true
   } catch (error: any) {

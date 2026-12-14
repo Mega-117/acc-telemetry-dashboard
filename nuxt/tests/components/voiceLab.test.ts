@@ -196,6 +196,8 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(600); await settle()
     expect(mocks.runtime.writeVoicePoints).toHaveBeenCalledOnce()
+    // PIP-801 (Astra 14/12): a text save never carries the lap position (the map owns it)
+    expect(mocks.runtime.writeVoicePoints.mock.calls[0]![0].points[0]).not.toHaveProperty('normalized_car_position')
     expect(mocks.runtime.writeVoicePoints.mock.calls[0]![0].points[0]).toMatchObject({
       text: 'Frena al cartello nuovo', speed: 1.25, timing_offset_sec: 4, audio_paths: point.audio_paths,
     })
