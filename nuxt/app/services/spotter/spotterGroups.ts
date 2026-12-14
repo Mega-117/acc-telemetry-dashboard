@@ -26,8 +26,8 @@ export const SPOTTER_GROUPS: readonly SpotterGroup[] = [
   { id: 'penalty', kinds: ['penalty'], defaultOn: true },
 ]
 
-/** Box's own proposals (the question and the "sosta pronta" that follows it). */
-export const BOX_PROPOSAL_KINDS: readonly string[] = ['box_ask', 'box_ready']
+/** A manually requested stop still deserves its confirmation. */
+export const BOX_PROPOSAL_KINDS: readonly string[] = ['box_ask']
 
 export type SpotterGroupSettings = Record<SpotterGroupId, boolean>
 

@@ -400,7 +400,7 @@ describe('review 01/12 late (Codex + Opus): the plan on the Box line', () => {
     await w.find('[data-overlay-wheel-action="engineer-grid-apply"]').trigger('click')
     await flushPromises()
     const sent = a.engineerApplyGrid.mock.calls[0]![0] as Record<string, unknown>
-    expect(sent.planStopsMin).toBeUndefined()                         // Box's plan
+    expect(sent.planStopsMin).toEqual([30, 60]) // Imposta accepts the displayed default too
     expect(sent.startFuelL).toBe(50)
   })
 })

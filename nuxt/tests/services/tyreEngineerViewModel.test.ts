@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, normalizeTyreEngineer, psiText, racePlanText, repairText } from '~/services/overlay/tyreEngineerViewModel'
+import { ductAdviceText, ductText, gridApplyOutcome, hotText, normalizeBoxPressures, normalizeDuctAdvice, normalizeTyreEngineer, psiText, racePlanText, repairText, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
+
+it('names the manual stop in the current language', () => {
+  expect(stopReasonText('now')).toBe('Sosta ora')
+})
 
 describe('Box 29/11: repair verdict and pressures', () => {
   it('says why it repairs or not, with the two costs compared', () => {

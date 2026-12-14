@@ -347,9 +347,8 @@ async function applyGrid() {
     if (startFuelShown.value !== null && startFuelShown.value !== grid.value.fuelStartL) request.startFuelL = startFuelShown.value
     // owner 06/12 (decision 13): practice/qualifying - the fuel row's litres, exactly as shown
     if (grid.value.fuelNotRace && fuelChoice.value) request.fuelChoice = { ...fuelChoice.value }
-    // Review 01/12 late: always the stops on screen - Box's own plan is sent as "nothing" (Box's plan), anything else
-    // is the driver's (a second Imposta with nothing moved used to erase his plan and keep his fuel).
-    if (stopMarks.value.length && !atBoxPlan.value) request.planStopsMin = [...stopMarks.value]
+    // Imposta accepts exactly the visible minutes, even when no arrow was pressed.
+    if (stopMarks.value.length) request.planStopsMin = [...stopMarks.value]
     const r = await props.api?.engineerApplyGrid?.(request)
     outcome.value = gridApplyOutcome(r, grid.value)
     if (r?.code === 'pressures-changed') void loadDucts(false); if (outcome.value?.tone === 'ok' && !needsHand(outcome.value)) backAfterDone()   // owner 12/12 (PIP-792): compact once read

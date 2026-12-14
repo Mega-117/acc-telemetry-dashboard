@@ -362,7 +362,7 @@ export function ductText(change: number): string {
 /** PIP-784 (owner 09/12): why Box proposes the stop, in the interface language; an unknown reason is shown as it is. */
 export function stopReasonText(reason: string): string {
   const keys: Record<string, TranslationKey> = { compound: 'box.reason.compound', mandatory: 'box.reason.mandatory', fuel: 'box.reason.fuel',
-    tyres: 'box.reason.tyres', planned: 'box.reason.planned', repair: 'box.reason.repair' }
+    tyres: 'box.reason.tyres', planned: 'box.reason.planned', repair: 'box.reason.repair', now: 'box.stopNow' }
   return Object.hasOwn(keys, reason) ? useI18n().t(keys[reason]!) : reason
 }
 
