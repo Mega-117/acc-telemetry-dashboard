@@ -453,9 +453,14 @@ async function addReferenceAt(position: number) {
 
 // the last lap position known to be on disk, per reference (Astra 14/12: two failed moves in a row go back to it)
 const savedReferencePositions = new Map<string, number>()
+// (Sol 14/12: only the answer to the LATEST move of a point touches the dot - an older answer arriving late never does)
+const latestReferenceMove = new Map<string, number>()
 async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
+  const ticket = (latestReferenceMove.get(id) ?? 0) + 1
+  latestReferenceMove.set(id, ticket)
+  const latest = () => latestReferenceMove.get(id) === ticket
   if (!savedReferencePositions.has(id)) savedReferencePositions.set(id, entry.normalized_car_position ?? 0)
   patchReferenceRow(entry, { normalized_car_position: position })
   // Only the point of the lap is written (Sol 14/12: never the whole row - a text typed meanwhile stays the user's)
@@ -463,11 +468,11 @@ async function moveReference(id: string, position: number) {
     await voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
       track: entry.track, normalized_car_position: position }] })
     savedReferencePositions.set(id, position)
-    if (rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
+    if (latest() && rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
     publishTrackVoiceReferencesChanged()
   } catch (error: any) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
-    patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
+    if (latest()) patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
     referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
   }
 }
