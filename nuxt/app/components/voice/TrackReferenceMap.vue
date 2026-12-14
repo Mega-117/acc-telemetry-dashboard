@@ -61,6 +61,21 @@ function line(points: ReadonlyArray<WorldPoint>, close: boolean) {
 
 const road = computed(() => props.edges ? `${line(props.edges.left, true)} ${line(props.edges.right, true)}` : '')
 const centreLine = computed(() => line(props.centre, false))
+// (Codex 14/12: the even-odd fill of the two edges has holes on some tracks - Oulton Park, Snetterton: the road is also
+// drawn as a band along the centre line, as wide as the road's median width)
+const roadWidthPx = computed(() => {
+  const f = frame.value, e = props.edges
+  if (!f || !e?.left.length || !e.right.length) return 9
+  const widths: number[] = []
+  for (let i = 0; i < e.left.length; i += Math.max(1, Math.floor(e.left.length / 60))) {
+    const l = e.left[i]!
+    let d = Infinity
+    for (const r of e.right) d = Math.min(d, Math.hypot(r[0] - l[0], r[1] - l[1]))
+    widths.push(d)
+  }
+  widths.sort((a, b) => a - b)
+  return Math.max(2, widths[Math.floor(widths.length / 2)]! * f.scale)
+})
 const dragging = ref<{ id: string, position: number } | null>(null)
 const dots = computed(() => props.references.map((ref) => {
   const position = dragging.value?.id === ref.id ? dragging.value.position : ref.position
@@ -140,6 +155,7 @@ defineExpose({ toScreen, toWorld })
 <template>
   <div class="track-ref-map">
     <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" @click="onMapClick" @pointermove="onDrag" @pointerup="endDrag" @pointercancel="cancelDrag">
+      <path v-if="road" class="track-ref-map__band" :d="centreLine" :stroke-width="roadWidthPx" />
       <path v-if="road" class="track-ref-map__road" :d="road" />
       <path class="track-ref-map__centre" :class="{ 'track-ref-map__centre--road': !road }" :d="centreLine" />
       <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected }"
@@ -162,6 +178,7 @@ defineExpose({ toScreen, toWorld })
 <style scoped>
 .track-ref-map svg { display: block; width: 100%; max-width: 100%; aspect-ratio: 560 / 520; background: #101010; cursor: crosshair; touch-action: none; }
 .track-ref-map__road { fill: #2b2b2b; fill-rule: evenodd; stroke: #4a4a4a; stroke-width: 1; }
+.track-ref-map__band { fill: none; stroke: #2b2b2b; stroke-linejoin: round; stroke-linecap: round; }
 .track-ref-map__centre { fill: none; stroke: #3a3a3a; stroke-width: 1; stroke-dasharray: 3 4; }
 .track-ref-map__centre--road { stroke: #2b2b2b; stroke-width: 9; stroke-dasharray: none; stroke-linecap: round; }
 .track-ref-map__dot { cursor: grab; }

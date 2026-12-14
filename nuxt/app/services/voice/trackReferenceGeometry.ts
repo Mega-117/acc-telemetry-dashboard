@@ -80,35 +80,30 @@ export function pointAtLap(position: number, centre: ReadonlyArray<WorldPoint>, 
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
 }
 
-function inside(p: WorldPoint, ring: ReadonlyArray<WorldPoint>): boolean {
-  let yes = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i]!, b = ring[j]!
-    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) yes = !yes
-  }
-  return yes
+function segDist(p: WorldPoint, a: WorldPoint, b: WorldPoint): number {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)) : 0
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz))
 }
 
-function nearEdge(p: WorldPoint, line: ReadonlyArray<WorldPoint>, within: number): boolean {
-  for (let i = 0; i < line.length; i += 1) {
-    const a = line[i]!, b = line[(i + 1) % line.length]!
-    const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz
-    const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)) : 0
-    if (Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz)) <= within) return true
-  }
-  return false
+function lineDist(p: WorldPoint, line: ReadonlyArray<WorldPoint>): number {
+  let d = Infinity
+  for (let i = 0; i < line.length; i += 1) d = Math.min(d, segDist(p, line[i]!, line[(i + 1) % line.length]!))
+  return d
 }
 
 /**
- * The lap position of a click, or null when the click is off the road. On the road = inside the road the map draws
- * (the area between the left and the right edge, even-odd), or within half a metre of an edge (Codex 14/12: the old
- * half-width estimate took a vertex of another stretch - 3 m off at Suzuka accepted, 1 m in at Spa refused).
+ * The lap position of a click, or null when the click is off the road. On the road = not farther from the centre line
+ * than the road's half width there on that side - the distance from the centre line's nearest point to the nearest
+ * stretch of that side's edge (segments, not vertices) - plus half a metre.
+ * (Codex 14/12: vertices of another stretch made 3 m off Suzuka accepted; the drawn even-odd area had holes at Oulton
+ * Park and Snetterton, refusing clicks in the middle of the road.)
  */
 export function lapPositionOnRoad(p: WorldPoint, centre: ReadonlyArray<WorldPoint>,
   edges: { left: ReadonlyArray<WorldPoint>, right: ReadonlyArray<WorldPoint> }, offsetM = 0): number | null {
   const proj = projectOnLap(p, centre, offsetM)
   if (!proj) return null
-  const onRoad = inside(p, edges.left) !== inside(p, edges.right)
-    || nearEdge(p, edges.left, ROAD_MARGIN_M) || nearEdge(p, edges.right, ROAD_MARGIN_M)
-  return onRoad ? proj.position : null
+  const toLeft = lineDist(p, edges.left), toRight = lineDist(p, edges.right)
+  const half = toLeft <= toRight ? lineDist(proj.point, edges.left) : lineDist(proj.point, edges.right)
+  return proj.distance <= half + ROAD_MARGIN_M ? proj.position : null
 }

@@ -10,6 +10,13 @@ const centre = ring(100)
 const edges = { left: ring(106).slice(0, -1), right: ring(94).slice(0, -1) }
 const realEdges = (track: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/track-edges/acc/${track}.json`), 'utf8')) as { left: WorldPoint[], right: WorldPoint[] }
 
+  // the centre line is not in the public frontend: the midpoints of the edges stand in for it (within a few metres)
+const mid = (e: { left: WorldPoint[], right: WorldPoint[] }) => e.left.filter((_, i) => i % 20 === 0).map((l) => {
+  let best = e.right[0]!, d = Infinity
+  for (const r of e.right) { const x = Math.hypot(r[0] - l[0], r[1] - l[1]); if (x < d) { d = x; best = r } }
+  return [(l[0] + best[0]) / 2, (l[1] + best[1]) / 2] as const
+})
+
 describe('track reference geometry', () => {
   it('a point on the road gives its lap position, the inverse of the drawing', () => {
     expect(lapPositionOnRoad([0, 100], centre, edges)).toBeCloseTo(0.25, 3)
@@ -37,8 +44,8 @@ describe('track reference geometry', () => {
 
   it('on the real edges (Codex 14/12): 3 m off at Suzuka is off, 1 m in at Spa is on', () => {
     const suzuka = realEdges('suzuka'), spa = realEdges('spa')
-    expect(lapPositionOnRoad([-265.52, 134.48], suzuka.left, suzuka)).toBeNull()
-    expect(lapPositionOnRoad([-1273.96, -2201.70], spa.left, spa)).not.toBeNull()
+    expect(lapPositionOnRoad([-265.52, 134.48], mid(suzuka), suzuka)).toBeNull()
+    expect(lapPositionOnRoad([-1273.96, -2201.70], mid(spa), spa)).not.toBeNull()
   })
 
   it('a drag stays on the stretch it started on (a crossing, Suzuka)', () => {
@@ -54,4 +61,15 @@ describe('track reference geometry', () => {
     expect(pointAtLap(0.5, [[0, 0]])).toBeNull()
     expect(lapPositionOnRoad([0, 0], [], edges)).toBeNull()
   })
+})
+
+describe('the middle of the road is always road (Codex 14/12, real tracks)', () => {
+  for (const track of ['oulton_park', 'snetterton', 'suzuka', 'spa']) {
+    it(track, () => {
+      const e = realEdges(track)
+      const centreLine = mid(e)
+      const refused = centreLine.filter(point => lapPositionOnRoad(point, centreLine, e) === null)
+      expect(refused).toEqual([])
+    })
+  }
 })

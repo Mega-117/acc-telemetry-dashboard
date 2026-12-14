@@ -431,7 +431,9 @@ async function addReferenceAt(position: number) {
     publishTrackVoiceReferencesChanged()
     // (Sol 14/12: only the new point joins the list - the rows on screen, with any text being typed, stay as they are)
     const fresh = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
-    const added = fresh.points.filter(point => !before.has(pointScopedId(point)))
+    // (Sol 14/12: a "Ricarica" may have brought it in meanwhile - never twice)
+    const present = new Set(referenceCatalog.value.points.map(pointScopedId))
+    const added = fresh.points.filter(point => !before.has(pointScopedId(point)) && !present.has(pointScopedId(point)))
     referenceCatalog.value = { ...referenceCatalog.value, tracks: fresh.tracks, points: [...referenceCatalog.value.points, ...added] }
     const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
     if (made) selectReference(pointScopedId(made))
