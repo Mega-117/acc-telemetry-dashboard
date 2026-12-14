@@ -456,6 +456,7 @@ const savedReferencePositions = new Map<string, number>()
 // (Sol 14/12: only the answer to the LATEST move of a point touches the dot - an older answer arriving late never does)
 const latestReferenceMove = new Map<string, number>()
 const savedReferenceTicket = new Map<string, number>()   // (Astra 14/12: the newest save that answered, per point)
+const pendingReferenceMoves = new Set<Promise<unknown>>()  // (Sol 14/12: a Ricarica waits for them before reading)
 async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
@@ -465,9 +466,11 @@ async function moveReference(id: string, position: number) {
   if (!savedReferencePositions.has(id)) savedReferencePositions.set(id, entry.normalized_car_position ?? 0)
   patchReferenceRow(entry, { normalized_car_position: position })
   // Only the point of the lap is written (Sol 14/12: never the whole row - a text typed meanwhile stays the user's)
+  const write = voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
+    track: entry.track, normalized_car_position: position }] })
+  pendingReferenceMoves.add(write)
   try {
-    await voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
-      track: entry.track, normalized_car_position: position }] })
+    await write
     if (ticket > (savedReferenceTicket.get(id) ?? 0)) { savedReferencePositions.set(id, position); savedReferenceTicket.set(id, ticket) }
     if (latest() && rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
     publishTrackVoiceReferencesChanged()
@@ -475,6 +478,8 @@ async function moveReference(id: string, position: number) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
     if (latest()) patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
     referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
+  } finally {
+    pendingReferenceMoves.delete(write)
   }
 }
 
@@ -493,6 +498,7 @@ async function loadReferences() {
   referencesBusy.value = true
   referencesError.value = ''
   // (Astra/Sol 14/12: "Ricarica" never drops a text - saved first; a save that failed stops the reload)
+  await Promise.allSettled([...pendingReferenceMoves])
   const saved = await flushReferenceAutoSaves()
   if (saved.includes(false)) {
     referencesError.value = 'Un testo non è stato salvato: ricarica annullata per non perderlo.'
