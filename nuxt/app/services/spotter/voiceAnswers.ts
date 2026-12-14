@@ -161,12 +161,17 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const need = lapsToGo(data)                          // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
       if (need === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
-      const spare = data.fuelLapsLeft - need
+      // (Sol 14/12: past the clock's zero the race ends when the leader crosses the line - not the leader, I may cross
+      // before him and owe one more lap. Not knowing which, "arrivi" only if the fuel covers both)
+      const clockOut = data.timeLeftMs !== null && data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
+      const worst = clockOut && data.me?.position !== 1 ? need + 1 : need
+      if (data.fuelLapsLeft >= need && data.fuelLapsLeft < worst) return unknown(lang)
+      const spare = data.fuelLapsLeft - worst
       if (spare >= 0) {
         const margin = Math.floor(spare)
         return say(lang, `Arrivi, ${margin === 1 ? 'un giro' : `${margin} giri`} di margine.`, `You make it, ${margin} ${margin === 1 ? 'lap' : 'laps'} spare.`)
       }
-      const short = Math.ceil(-spare)
+      const short = Math.ceil(need - data.fuelLapsLeft)
       return say(lang, `Non arrivi: ${short === 1 ? 'manca un giro' : `mancano ${short} giri`} di benzina.`, `Short by ${short} ${short === 1 ? 'lap' : 'laps'} of fuel.`)
     }
     case 'gap_ahead': case 'gap_behind': {
