@@ -50,7 +50,7 @@ export default {
       pressuresAria: 'Pressure alerts',
       targetAria: 'Target voice',
       spotter: 'Spotter',
-      spotterAria: 'Spotter beta: Sara radio calls in qualifying and race (Italian)',
+      spotterAria: 'Spotter beta: spotter radio calls in qualifying and race',
     },
     layout: {
       aria: 'Panel layout',

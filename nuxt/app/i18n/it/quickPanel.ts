@@ -50,7 +50,7 @@ export default {
       pressuresAria: 'Avvisi pressioni',
       targetAria: 'Voce target',
       spotter: 'Spotter',
-      spotterAria: 'Spotter beta: avvisi radio di Sara in qualifica e gara',
+      spotterAria: 'Spotter beta: avvisi radio dello spotter in qualifica e gara',
     },
     layout: {
       aria: 'Disposizione pannello',

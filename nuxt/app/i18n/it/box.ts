@@ -56,7 +56,7 @@ export default {
     stopSetInMfd: "Sosta impostata nell'MFD.",
     stopNotSet: "Sosta non impostata.",
     declineNotSaved: "Rifiuto non registrato: riprova.",
-    declined: "Sosta rifiutata: Sara non ne parla più.",
+    declined: "Sosta rifiutata: lo spotter non ne parla più.",
     readingGame: "Box sta leggendo il gioco…",
     busyReadingSetup: "Box sta leggendo il setup…",
     waitingGrip: "In attesa del grip della pista dal gioco.",

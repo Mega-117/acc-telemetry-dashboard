@@ -57,7 +57,7 @@ const box: PartialDictionary = {
     stopSetInMfd: "Stop set in the MFD.",
     stopNotSet: "Stop not set.",
     declineNotSaved: "Decline not recorded: try again.",
-    declined: "Stop declined: Sara will not mention it again.",
+    declined: "Stop declined: the spotter will not mention it again.",
     readingGame: "Box is reading the game…",
     busyReadingSetup: "Box is reading the setup…",
     waitingGrip: "Waiting for the track grip from the game.",
