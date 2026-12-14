@@ -139,8 +139,9 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   let worst = own
   if (data.me?.position !== 1 && data.leaderFinished !== true) {
     const lead = data.cars.find(c => c.position === 1)
-    worst = lead && !lead.inPit && !lead.stale
-      ? rests.map(r => lapsBehindLeader(r, left, pace, { rest: 1 - lead.spline, pace: lead.lastLapMs ?? pace }))
+    // (Astra 14/12: only with the leader's own valid lap - my pace for his could move his crossing past the zero)
+    worst = lead && !lead.inPit && !lead.stale && lead.lastLapMs
+      ? rests.map(r => lapsBehindLeader(r, left, pace, { rest: 1 - lead.spline, pace: lead.lastLapMs! }))
       : own.map(n => n + 1)
   }
   return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)

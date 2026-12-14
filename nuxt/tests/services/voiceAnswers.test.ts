@@ -78,6 +78,9 @@ describe('voice answers', () => {
     // the leader already finished (logger): my next crossing ends it - 0.2 laps (Sol 14/12)
     const done = { ...zero, me: car(2, 10, 0.8, 100000, null), cars: [car(1, 11, 0.1, 99000, null, { gapLaps: 1 })], leaderFinished: true }
     expect(answerQuestion('fuel_status', data({ ...done, fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')
+    // the leader without a valid lap: never my pace for his - one more lap possible (Astra 14/12)
+    const noLap = { me: car(2, 10, 0.8, 120000, null), myLapMs: 120000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.91, null, null, { gapLaps: 1 })] }
+    expect(answerQuestion('fuel_status', data({ ...noLap, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
     // the leader's place is 6 s old: not used - one more lap possible (Sol 14/12)
     const old = { ...zero, me: car(2, 10, 0.8, 100000, null), cars: [car(1, 11, 0.99, 99000, null, { gapLaps: 1, stale: true })] }
     expect(answerQuestion('fuel_status', data({ ...old, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
