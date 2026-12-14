@@ -100,25 +100,32 @@ const LINE_ZONE = 0.05
 /** Laps still to drive. A timed race counts from where the car is, like "Benzina sessione"
  *  (logger_core/tyre_engineer/strategy.py laps_left): the lap in progress to the line, then whole laps until the one
  *  that starts with the clock above zero (Sol 14/12: Spa half way round, 9:05 left, 2:18 laps = 4.5, not 4). */
-function lapsToGo(data: AnswerData): number | null {
-  if (data.lapsLeft !== null && data.lapsLeft > 0) return data.lapsLeft
+function lapsFrom(rest: number, left: number, pace: number): number {
+  return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
+}
+
+/** The laps still to drive, as a range when it cannot be known exactly (Sol 14/12):
+ *  - near the line (last few % of the lap) ACC may already count the lap done, or not: the rest of this lap, or a whole one;
+ *  - past the clock's zero a car that is not the leader may cross before him and owe one more.
+ *  Fuel and push are judged on this range: "arrivi" / "no threat" only when it holds for the most laps. */
+function lapsRange(data: AnswerData): { low: number, high: number } | null {
+  if (data.lapsLeft !== null && data.lapsLeft > 0) return { low: data.lapsLeft, high: data.lapsLeft }
   if (data.timeLeftMs === null || !data.myLapMs) return null
   // (Sol 14/12: at zero the lap in progress is still to drive - like strategy.py, the clock clamps at 0)
   const pace = data.myLapMs, left = Math.max(0, data.timeLeftMs)
   const f = data.lapFraction ?? data.me?.spline
-  if (typeof f !== 'number' || !(f >= 0 && f < 1)) return left > 0 ? Math.ceil(left / pace) : null
-  let rest = 1 - f
-  if (rest < LINE_ZONE) rest = 1
-  return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
-}
-
-/** The most laps that may still be driven: past the clock's zero a car that is not the leader may cross the line
- *  before him and owe one more (Sol 14/12). Fuel is judged on this, in every answer (Astra 14/12). */
-function lapsToGoWorst(data: AnswerData): number | null {
-  const need = lapsToGo(data)
-  if (need === null) return null
-  const clockOut = data.timeLeftMs !== null && data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
-  return clockOut && data.me?.position !== 1 ? need + 1 : need
+  let low: number, high: number
+  if (typeof f !== 'number' || !(f >= 0 && f < 1)) {
+    if (left <= 0) return null
+    low = high = Math.ceil(left / pace)
+  } else {
+    const rest = 1 - f
+    low = lapsFrom(rest, left, pace)
+    high = lapsFrom(rest < LINE_ZONE ? 1 : rest, left, pace)    // strategy.py's line zone, as the worst case
+  }
+  const clockOut = data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
+  if (clockOut && data.me?.position !== 1) high += 1
+  return { low, high }
 }
 
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
@@ -167,18 +174,16 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'fuel_status': {
       if (data.fuelLapsLeft === null) return unknown(lang)
-      const need = lapsToGo(data)                          // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
+      const range = lapsRange(data)                        // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
-      if (need === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
-      // (Sol 14/12: not knowing whether one more lap is owed, "arrivi" only if the fuel covers both)
-      const worst = lapsToGoWorst(data) ?? need
-      if (data.fuelLapsLeft >= need && data.fuelLapsLeft < worst) return unknown(lang)
-      const spare = data.fuelLapsLeft - worst
-      if (spare >= 0) {
-        const margin = Math.floor(spare)
+      if (range === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
+      // "arrivi" only if the fuel covers the most laps, "non arrivi" only if it misses the fewest; between: not known
+      if (data.fuelLapsLeft >= range.high) {
+        const margin = Math.floor(data.fuelLapsLeft - range.high)
         return say(lang, `Arrivi, ${margin === 1 ? 'un giro' : `${margin} giri`} di margine.`, `You make it, ${margin} ${margin === 1 ? 'lap' : 'laps'} spare.`)
       }
-      const short = Math.ceil(need - data.fuelLapsLeft)
+      if (data.fuelLapsLeft >= range.low) return unknown(lang)
+      const short = Math.ceil(range.low - data.fuelLapsLeft)
       return say(lang, `Non arrivi: ${short === 1 ? 'manca un giro' : `mancano ${short} giri`} di benzina.`, `Short by ${short} ${short === 1 ? 'lap' : 'laps'} of fuel.`)
     }
     case 'gap_ahead': case 'gap_behind': {
@@ -213,26 +218,28 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         : say(lang, `No, è più lento di ${words}.`, `No, he's ${words} slower.`)    // (Sol 14/12: the subject was wrong)
     }
     case 'push': {
-      const laps = lapsToGo(data)
-      const worst = lapsToGoWorst(data)                   // (Astra 14/12: the same fuel judgement as "quanta benzina")
-      if (data.fuelLapsLeft !== null && worst !== null && data.fuelLapsLeft < worst) {
+      const range = lapsRange(data)                       // (Astra, Sol 14/12: the same laps as "quanta benzina")
+      if (data.fuelLapsLeft !== null && range !== null && data.fuelLapsLeft < range.high) {
         return say(lang, 'Gestisci: sei al limite con la benzina.', "Manage: you're tight on fuel.")
       }
       // projections only on measured gaps and both last valid laps (never on the map's estimate)
       const measured = (r: RivalView | null | undefined) => !!r && typeof r.gapMs === 'number' && !r.gapEstimated && !r.gapLaps
       const fb = rivalFaster(data, behind), fa = rivalFaster(data, ahead)
-      if (laps !== null && measured(behind) && fb !== null && fb > 100 && Math.abs(behind!.gapMs!) / fb <= laps) {
+      // a threat behind counted over the most laps, a catch ahead promised only within the fewest
+      if (range !== null && measured(behind) && fb !== null && fb > 100 && Math.abs(behind!.gapMs!) / fb <= range.high) {
         const n = Math.ceil(Math.abs(behind!.gapMs!) / fb)
-        return say(lang, `Spingi: quello dietro ti prende in ${n} giri.`, `Push: the car behind catches you in ${n} laps.`)
+        return say(lang, `Spingi: quello dietro ti prende in ${n === 1 ? 'un giro' : `${n} giri`}.`, `Push: the car behind catches you in ${n} ${n === 1 ? 'lap' : 'laps'}.`)
       }
-      if (laps !== null && measured(ahead) && fa !== null && -fa > 100 && Math.abs(ahead!.gapMs!) / -fa <= laps) {
+      if (range !== null && measured(ahead) && fa !== null && -fa > 100 && Math.abs(ahead!.gapMs!) / -fa <= range.low) {
         const n = Math.ceil(Math.abs(ahead!.gapMs!) / -fa)
-        return say(lang, `Spingi: lo prendi in ${n} giri.`, `Push: you catch him in ${n} laps.`)
+        return say(lang, `Spingi: lo prendi in ${n === 1 ? 'un giro' : `${n} giri`}.`, `Push: you catch him in ${n} ${n === 1 ? 'lap' : 'laps'}.`)
       }
       // (Sol 14/12: "nothing changes" only on a usable gap - lap times alone say nothing about who is close)
       // (Astra 14/12: both sides known - no car there, or a measured gap and pace; an unknown threat is never "nothing changes")
       const known = (r: RivalView | null | undefined, f: number | null) => r === null || (measured(r) && f !== null)
-      if (laps === null || !known(ahead, fa) || !known(behind, fb)) return unknown(lang)
+      if (range === null || !known(ahead, fa) || !known(behind, fb)) return unknown(lang)
+      // a catch ahead possible only in the extra laps: not known, never "nothing changes"
+      if (ahead && fa !== null && -fa > 100 && Math.abs(ahead.gapMs!) / -fa <= range.high) return unknown(lang)
       return say(lang, 'Gestisci: con questo passo non cambia niente davanti né dietro.', 'Manage: at this pace nothing changes ahead or behind.')
     }
     case 'backmarkers_ahead': case 'being_lapped': case 'ahead_on_track': {

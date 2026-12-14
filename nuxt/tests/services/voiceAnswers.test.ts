@@ -65,6 +65,11 @@ describe('voice answers', () => {
     const zero = { me: car(5, 10, 0.8, 100000, null), myLapMs: 100000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 0 }
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
     expect(answerQuestion('push', data({ ...zero, fuelLapsLeft: 0.5 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')   // same judgement (Astra 14/12)
+    // the leader 97 % round at zero: 3 % to go, or a whole lap if ACC already counted it - half a lap of fuel is not "non arrivi" (Sol 14/12)
+    expect(answerQuestion('fuel_status', data({ ...zero, me: car(1, 10, 0.97, 100000, null), lapFraction: 0.97, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
+    // P2 0.2 laps to the line, a rival 0.6 s behind gaining 1 s a lap: with the extra lap he may catch me (Sol 14/12)
+    const p2 = { ...zero, me: car(2, 10, 0.8, 100000, null), fuelLapsLeft: 3, cars: [car(1, 10, 0.9, 99000, 5000), car(3, 10, 0.79, 99000, -600)] }
+    expect(answerQuestion('push', data(p2), 'it')).toBe('Spingi: quello dietro ti prende in un giro.')
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 1.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 0.1 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')
     expect(answerQuestion('fuel_status', data({ ...zero, me: car(1, 10, 0.8, 100000, null), fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')   // the leader ends it
