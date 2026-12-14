@@ -32,15 +32,18 @@ async function load() {
     return
   }
   const track = props.track
+  // (Sol 14/12: an answer for another game, variant or track that arrives late is ignored - never a wrong shape)
+  const scope = JSON.stringify([props.track, props.game, props.variant])
+  const current = () => scope === JSON.stringify([props.track, props.game, props.variant])
   try {
     const map = await api.hudOverlayGetTrackMap(track, props.game, props.variant)
-    if (track !== props.track) return
+    if (!current()) return
     if (map?.status !== 'available' || map.fallback || !map.points?.length) {
       message.value = `Nessuna sagoma per ${track}.`
       return
     }
     const edges = (await api.hudOverlayGetTrackEdges?.(track, props.game, props.variant)) ?? null
-    if (track !== props.track) return
+    if (!current()) return
     geometry.value = { centre: map.points, edges, offsetM: map.splineOffsetM ?? 0, rotationDeg: map.rotationDeg ?? 0 }
     message.value = map.splineOffsetM ? '' : 'Pista mai misurata: la posizione dei punti è approssimata di qualche metro.'
   } catch {

@@ -341,7 +341,7 @@ function scheduleReferenceAutoSave(entryId: string) {
   }, REFERENCE_AUTOSAVE_DEBOUNCE_MS)
 }
 
-function flushReferenceAutoSaves(): Promise<unknown> {
+function flushReferenceAutoSaves(): Promise<boolean[]> {
   const saves: Promise<boolean>[] = []
   for (const entryId of Object.keys(referenceAutoSaveTimers)) {
     clearTimeout(referenceAutoSaveTimers[entryId]!)
@@ -472,10 +472,20 @@ function changeReferenceScope() {
 async function loadReferences() {
   referencesBusy.value = true
   referencesError.value = ''
-  await flushReferenceAutoSaves()      // (Astra 14/12: "Ricarica" never drops a text still waiting to be saved)
+  // (Astra/Sol 14/12: "Ricarica" never drops a text - saved first; a save that failed stops the reload)
+  const saved = await flushReferenceAutoSaves()
+  if (saved.includes(false)) {
+    referencesError.value = 'Un testo non è stato salvato: ricarica annullata per non perderlo.'
+    referencesBusy.value = false
+    return
+  }
   referencesStatus.value = 'Carico riferimenti...'
   try {
-    referenceCatalog.value = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
+    const fresh = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
+    // a row typed in while reading keeps what is on screen (its own autosave is scheduled)
+    const typing = new Set(Object.keys(referenceAutoSaveTimers))
+    const onScreen = new Map(referenceCatalog.value.points.map(point => [pointScopedId(point), point]))
+    referenceCatalog.value = { ...fresh, points: fresh.points.map(point => typing.has(pointScopedId(point)) ? onScreen.get(pointScopedId(point)) ?? point : point) }
     if (!availableReferenceTracks.value.includes(selectedReferenceTrack.value)) {
       selectedReferenceTrack.value = availableReferenceTracks.value[0] ?? ''
     }

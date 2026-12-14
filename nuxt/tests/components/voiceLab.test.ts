@@ -186,6 +186,17 @@ describe('Voice Lab user interactions', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:voice-preview')
   })
 
+  it('Ricarica stops when a waiting text could not be saved (Sol 14/12)', async () => {
+    await mount('references', false)
+    await input('.reference-row textarea', 'Da non perdere')
+    mocks.runtime.writeVoicePoints.mockRejectedValueOnce(new Error('disk full'))
+    const reads = mocks.runtime.readVoicePoints.mock.calls.length
+    await click('.reference-global-actions', 'Ricarica')
+    expect(mocks.runtime.readVoicePoints.mock.calls.length).toBe(reads)
+    expect(host.textContent).toContain('ricarica annullata')
+    expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Da non perdere')
+  })
+
   it('a text typed while a save is in flight is kept, and saved next (Sol 14/12)', async () => {
     await mount('references', false)
     let release!: (v: unknown) => void
