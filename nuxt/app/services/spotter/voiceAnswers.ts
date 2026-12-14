@@ -102,10 +102,11 @@ const LINE_ZONE = 0.05
  *  that starts with the clock above zero (Sol 14/12: Spa half way round, 9:05 left, 2:18 laps = 4.5, not 4). */
 function lapsToGo(data: AnswerData): number | null {
   if (data.lapsLeft !== null && data.lapsLeft > 0) return data.lapsLeft
-  if (data.timeLeftMs === null || data.timeLeftMs <= 0 || !data.myLapMs) return null
-  const pace = data.myLapMs, left = data.timeLeftMs
+  if (data.timeLeftMs === null || !data.myLapMs) return null
+  // (Sol 14/12: at zero the lap in progress is still to drive - like strategy.py, the clock clamps at 0)
+  const pace = data.myLapMs, left = Math.max(0, data.timeLeftMs)
   const f = data.lapFraction ?? data.me?.spline
-  if (typeof f !== 'number' || !(f >= 0 && f < 1)) return Math.ceil(left / pace)
+  if (typeof f !== 'number' || !(f >= 0 && f < 1)) return left > 0 ? Math.ceil(left / pace) : null
   let rest = 1 - f
   if (rest < LINE_ZONE) rest = 1
   return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)

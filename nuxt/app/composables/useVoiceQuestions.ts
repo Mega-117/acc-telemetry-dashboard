@@ -22,7 +22,9 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
   const local = num(standings?.session?.local_car_index)
   // (Astra 14/12: a car silent for more than 5 s - like the logger's freshness - keeps its place in the standings but
   // its lap and gap are not known any more: a driver already gone is never "caught")
-  const latest = num(standings?.session?.updated_at_ms)
+  // (Sol 14/12: measured against the freshest car, not the session packet - which can itself be seconds old)
+  const stamps = cars.map(c => num(c?.realtime_updated_at_ms)).filter((t): t is number => t !== null)
+  const latest = stamps.length ? Math.max(...stamps) : null
   const stale = (c: any) => {
     const at = num(c?.realtime_updated_at_ms)
     return latest !== null && (at === null || latest - at > 5000)
