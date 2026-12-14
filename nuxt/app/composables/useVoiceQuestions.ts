@@ -38,6 +38,7 @@ export function answerDataFrom(fast: any, standings: any): AnswerData {
   const others = cars.filter(c => c !== meCar).map(view).filter((c): c is RivalView => c !== null)
   return {
     me, cars: others, carCount: cars.length || null,
+    isRace: num(standings?.session?.session_type) === null ? null : num(standings?.session?.session_type) === 10,   // ACC broadcasting: 10 = race
     myLapMs: me?.lastLapMs ?? num(fast?.bestLapMs) ?? null,
     lapsLeft: num(fast?.sessionLapsRemaining),
     timeLeftMs: num(fast?.sessionTimeLeftMs),

@@ -7,7 +7,7 @@ const car = (position: number, laps: number, spline: number, lastLapMs: number |
 
 function data(over: Partial<AnswerData> = {}): AnswerData {
   return {
-    me: car(5, 10, 0.50, 100000, null), myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255, carCount: 20,
+    me: car(5, 10, 0.50, 100000, null), myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255, carCount: 20, isRace: true,
     cars: [car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100), car(12, 9, 0.55, 104000, 5200)],
     tyres: [{ pressurePsi: 27.4, coreTempC: 85, pressureLossPsi: 0.2, brakeTempC: 520, padLifePct: 92 },
       { pressurePsi: 27.5, coreTempC: 86, brakeTempC: 530, padLifePct: 91 },
@@ -85,6 +85,11 @@ describe('voice answers', () => {
     // a car a lap ahead level with me, gap unknown: not "nobody" (Sol 14/12)
     const levelUnknown = data({ cars: [car(1, 11, 0.50, 98000, null), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
     expect(answerQuestion('being_lapped', levelUnknown, 'it')).toBe('Non ho ancora il dato.')
+    // qualifying: more laps done is not a lap ahead (Astra 14/12)
+    const leader2 = data({ isRace: false, cars: [car(1, 11, 0.46, 98000, -4000), car(4, 10, 0.52, 100500, 2300)] })
+    expect(answerQuestion('being_lapped', leader2, 'it')).toBe('Non sei in gara.')
+    expect(answerQuestion('ahead_on_track', leader2, 'it')).toBe('Davanti in pista P4.')
+    expect(answerQuestion('backmarkers_ahead', data({ isRace: null }), 'it')).toBe('Non ho ancora il dato.')
     // P4 0.8 % ahead (its timing-line gap 1.5 s), P15 1 % ahead (in laps): P4 is the first car ahead (Sol 14/12)
     const mixed = data({ cars: [car(4, 10, 0.508, 100500, 1500), car(15, 9, 0.51, 104000, null, { gapLaps: -1 }), car(6, 10, 0.47, 99200, -3100)] })
     expect(answerQuestion('ahead_on_track', mixed, 'it')).toBe('Davanti in pista P4, per la posizione.')

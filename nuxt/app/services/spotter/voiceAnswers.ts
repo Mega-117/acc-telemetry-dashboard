@@ -21,6 +21,8 @@ export interface AnswerData {
   cars: RivalView[]                    // every other car of the session
   /** Cars in the standings, me included, even those without a position yet (Sol 14/12: "nobody behind" only when I am last of them). */
   carCount?: number | null
+  /** A race (laps ahead / behind mean doubling); false in practice and qualifying, null when not known (Astra 14/12). */
+  isRace?: boolean | null
   myLapMs: number | null               // my reference lap (last valid, else best)
   lapsLeft: number | null
   timeLeftMs: number | null
@@ -215,6 +217,10 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       // that the track puts in or near range makes the answer unknown - never "nobody", a wrong count or a wrong nearest.
       const lapMs = data.myLapMs
       if (!lapMs) return unknown(lang)
+      // (Astra 14/12: outside a race more laps done is not a lap ahead - like the logger, no doubling then)
+      if (intent !== 'ahead_on_track' && data.isRace !== true) {
+        return data.isRace === false ? say(lang, 'Non sei in gara.', 'Not a race.') : unknown(lang)
+      }
       const pos = (c: RivalView): number => {
         const ahead = (((c.spline - me.spline) % 1) + 1) % 1 * lapMs
         return ahead <= lapMs / 2 ? ahead : ahead - lapMs
@@ -230,6 +236,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       if (intent === 'ahead_on_track') {
         const first = close[0]
         if (!first) return unknown(lang)
+        if (data.isRace !== true) return say(lang, `Davanti in pista P${first.c.position}.`, `Ahead on track P${first.c.position}.`)
         const same = !behindLap(first.c) && !aheadLap(first.c)
         return say(lang, `Davanti in pista P${first.c.position}, ${same ? 'per la posizione' : 'non per la posizione'}.`,
           `Ahead on track P${first.c.position}, ${same ? 'for position' : 'not for position'}.`)
