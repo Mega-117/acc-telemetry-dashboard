@@ -223,6 +223,12 @@ const isNotificationsOpen = ref(false)
 // PIP-800 (owner 14/12): Imposta spotter takes the whole panel, like Notifiche; opened from the Avvisi view, its ←
 // goes back there with the gear selected.
 const isSpotterSettingsOpen = ref(false)
+// PIP-801 (owner 14/12): the first time the spotter is switched on, its settings open with the voice questions' intro
+function toggleSpotterRadio() {
+  const on = !spotterRadioEnabled.value
+  setSpotterRadioEnabled(on)
+  if (on && typeof window !== 'undefined' && window.localStorage.getItem('acc.spotter.voiceIntroSeen') !== '1') openSpotterSettings()
+}
 function openSpotterSettings() {
   isNotificationsOpen.value = false
   isToolsViewOpen.value = false
@@ -1932,7 +1938,7 @@ onBeforeUnmount(() => {
                       @toggle-pressure="togglePressureAudio"
                       @toggle-target="toggleTargetVoice"
                       :spotter="usesAccLayout ? (isFullQuickPanelPreview || spotterRadioEnabled) : null"
-                      @toggle-spotter="setSpotterRadioEnabled(!spotterRadioEnabled)"
+                      @toggle-spotter="toggleSpotterRadio"
                       @open-spotter-settings="openSpotterSettings"
                     />
                     </div>

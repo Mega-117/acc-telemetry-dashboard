@@ -1,0 +1,54 @@
+// PIP-801 (owner 14/12): the driver's question, recorded only while "Parla con lo spotter" is held.
+// The microphone opens at the press and closes at the release; the audio stays in memory and leaves as 16 kHz mono
+// 16-bit PCM for the local speech service (never written to disk).
+
+export interface MicRecording { stop(): Promise<Int16Array> }
+
+/** Float samples at `rate` -> 16 kHz 16-bit (linear interpolation; speech needs no more). */
+export function toPcm16k(chunks: Float32Array[], rate: number): Int16Array {
+  const total = chunks.reduce((n, c) => n + c.length, 0)
+  const input = new Float32Array(total)
+  let at = 0
+  for (const c of chunks) { input.set(c, at); at += c.length }
+  const outLength = Math.floor(total * 16000 / rate)
+  const out = new Int16Array(outLength)
+  for (let i = 0; i < outLength; i += 1) {
+    const pos = i * rate / 16000, j = Math.floor(pos), f = pos - j
+    const v = (input[j] ?? 0) * (1 - f) + (input[j + 1] ?? input[j] ?? 0) * f
+    out[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767)))
+  }
+  return out
+}
+
+export function pcmToBase64(pcm: Int16Array): string {
+  const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(text)
+}
+
+export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+  const ctx = new AudioContext()
+  const source = ctx.createMediaStreamSource(stream)
+  const node = ctx.createScriptProcessor(4096, 1, 1)
+  const chunks: Float32Array[] = []
+  let samples = 0
+  node.onaudioprocess = (e) => {
+    if (samples > maxSeconds * ctx.sampleRate) return
+    const data = new Float32Array(e.inputBuffer.getChannelData(0))
+    chunks.push(data)
+    samples += data.length
+  }
+  source.connect(node)
+  node.connect(ctx.destination)
+  return {
+    async stop() {
+      node.disconnect(); source.disconnect()
+      for (const track of stream.getTracks()) track.stop()
+      const rate = ctx.sampleRate
+      await ctx.close().catch(() => {})
+      return toPcm16k(chunks, rate)
+    },
+  }
+}

@@ -271,6 +271,8 @@ export function normalizeAccFastState(state: any, common: CommonLive | null): Fa
     fuelLeftTimeMs: toNumber(state.fuel_left_time_ms),
     sessionLapsRemaining: toNumber(state.session_laps_remaining),
     sessionTimeLeftMs: toNumber(state.session_time_left_ms),
+    penalty: toNumber(state.penalty) ?? 0,
+    missingMandatoryPits: toNumber(state.missing_mandatory_pits),
     engineMap: toNumber(state.engine_map),
     tractionControl: toNumber(state.traction_control),
     tractionControl2: toNumber(state.traction_control_2),

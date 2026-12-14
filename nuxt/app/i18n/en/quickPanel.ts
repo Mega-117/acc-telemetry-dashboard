@@ -34,6 +34,15 @@ export default {
       none: 'Select a command for details.',
     },
     spotterSettings: {
+      intro: {
+        title: 'You can talk to the spotter',
+        body: 'Hold the Talk to the spotter button and ask what you need, in your own words. For example:',
+        example1: 'How are my tyres?',
+        example2: "What's the pace of the car ahead?",
+        example3: 'Should I push?',
+        key: 'Choose the button in User → Settings → Commands.',
+        ok: 'Got it',
+      },
       title: 'Spotter settings',
       boxProposals: 'Box proposals (stop, tyres)',
       always: '"Box, box", the laps to the stop and "last chance" are always on.',

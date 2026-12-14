@@ -37,3 +37,15 @@ it('every change is mirrored to the logger through the desktop app', async () =>
   expect(calls.at(-1)).toEqual(expect.arrayContaining(['weather_forecast', 'weather_grip']))
   delete (window as unknown as { electronAPI?: unknown }).electronAPI
 })
+
+describe('voice questions intro (PIP-801, owner 14/12)', () => {
+  it('shown until "Ho capito", then never again', async () => {
+    window.localStorage.clear()
+    const panel = mount(SpotterSettingsPanel)
+    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Puoi parlare con lo spotter')
+    await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
+    expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
+    expect(window.localStorage.getItem('acc.spotter.voiceIntroSeen')).toBe('1')
+    expect(mount(SpotterSettingsPanel).find('[data-testid="voice-intro"]').exists()).toBe(false)
+  })
+})

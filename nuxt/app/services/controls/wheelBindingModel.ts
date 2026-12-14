@@ -1,6 +1,7 @@
 import { useI18n } from '~/i18n'
 
-export const WHEEL_CONTROL_ACTIONS = ['togglePalette', 'nextAction', 'previousAction', 'activateAction', 'mainMenu'] as const
+// PIP-801 (owner 14/12): talkToSpotter - held while asking the spotter a question (a key: press to start, press to end)
+export const WHEEL_CONTROL_ACTIONS = ['togglePalette', 'nextAction', 'previousAction', 'activateAction', 'mainMenu', 'talkToSpotter'] as const
 export type WheelControlAction = typeof WHEEL_CONTROL_ACTIONS[number]
 
 export interface WheelBinding {
@@ -47,6 +48,7 @@ export const EMPTY_WHEEL_BINDINGS: Record<WheelControlAction, null> = {
   previousAction: null,
   activateAction: null,
   mainMenu: null,
+  talkToSpotter: null,
 }
 
 export function normalizeWheelBinding(binding: unknown): WheelBinding | null {

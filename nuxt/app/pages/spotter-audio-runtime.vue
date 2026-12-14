@@ -14,6 +14,8 @@ import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBridge'
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
+import { answerDataFrom, useVoiceQuestions } from '~/composables/useVoiceQuestions'
+import { useStandingsState } from '~/composables/useStandingsState'
 import { composeWav } from '~/services/audio/wavConcat'
 import {
   createVoicePlaybackQueue,
@@ -93,6 +95,7 @@ const trackVoiceReferenceRuntimeState = ref(createTrackVoiceReferenceRuntimeStat
 let removeTrackVoiceReferenceChangeListener = () => {}
 let removePitStrategyListener: (() => void) | undefined
 let removeEngineerStopListener: (() => void) | undefined
+let removeVoiceQuestionListener: (() => void) | undefined
 let removeSetupCompletionListener: (() => void) | undefined
 let cueSequence = 0
 const usageVoiceRun = crypto.randomUUID()
@@ -417,6 +420,9 @@ onMounted(async () => {
     answer(event, 'engineer-stop', cue ? 'announce' : 'none')
     if (cue) voiceQueue.enqueue({ ...cue, canPlay: allowed })
   })
+  // PIP-801 (owner 14/12): "Parla con lo spotter" - the question recorded here, the answer said by the spotter
+  standings.start()
+  removeVoiceQuestionListener = voiceQuestions.attach()
   loadSpotterVoiceSettings()
   const api = getRuntimeApi()
   removeTargetSettingsListener = api?.onInfoTargetSettings?.((next: InfoTargetSettings) => {
@@ -442,6 +448,24 @@ onMounted(async () => {
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
 // Decodes a spotter piece (Opus in Ogg, or WAV) at the clips' own rate (24 kHz, Kokoro).
+const standings = useStandingsState(getRuntimeApi)
+let answerSeq = 0
+const voiceQuestions = useVoiceQuestions({
+  api: () => getRuntimeApi(),
+  lang: () => spotterIsEnglish(selectedVoice.value) ? 'en' : 'it',
+  data: () => answerDataFrom(fastState.value, (standings.state.value as { snapshot?: unknown }).snapshot ?? null),
+  record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' } as never),
+  speak: (text) => {
+    const voice = selectedVoice.value
+    const synthesize = getRuntimeApi()?.kokoroSentence
+    voiceQueue.enqueue({ id: `voice-answer-${++answerSeq}`, path: 'voice-answer', source: 'spotter', canPlay: () => canRunSpotterAudio.value,
+      resolvePaths: async () => {
+        if (!synthesize) return []
+        const whole = await resolveWholeSentence({ text, voice, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
+        return whole.kind === 'whole' ? [temporaryAudioUrl(whole.blob)] : []
+      } } as never)
+  },
+})
 function decodeSpotterAudio(buffer: ArrayBuffer) {
   return new OfflineAudioContext(1, 1, 24000).decodeAudioData(buffer)
 }
@@ -606,6 +630,8 @@ watch(
 onBeforeUnmount(() => {
   removePitStrategyListener?.()
   removeEngineerStopListener?.()
+  removeVoiceQuestionListener?.()
+  standings.stop()
   removeSetupCompletionListener?.()
   targetSettingsDisposed = true
   removeTargetSettingsListener?.()

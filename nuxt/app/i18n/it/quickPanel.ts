@@ -34,6 +34,15 @@ export default {
       none: 'Seleziona un comando per i dettagli.',
     },
     spotterSettings: {
+      intro: {
+        title: 'Puoi parlare con lo spotter',
+        body: 'Tieni premuto il tasto Parla con lo spotter e chiedi quello che ti serve, con parole tue. Per esempio:',
+        example1: 'Come stanno le gomme?',
+        example2: 'Quanto gira quello davanti?',
+        example3: 'Devo spingere?',
+        key: 'Il tasto si sceglie in Utente → Impostazioni → Comandi.',
+        ok: 'Ho capito',
+      },
       title: 'Impostazioni spotter',
       boxProposals: 'Proposte di Box (sosta, gomme)',
       always: '"Box, box", i giri alla sosta e "ultima occasione" restano sempre attivi.',

@@ -44,6 +44,7 @@ export default {
       previousAction: { title: 'Previous item', description: 'Moves to the previous item; inside a value it decreases it. Hold to repeat.' },
       activateAction: { title: 'Confirm', description: 'Activates the selected item.' },
       mainMenu: { title: 'Back', description: 'Leaves the value you are editing, then the open panel, then closes Ctrl+K.' },
+      talkToSpotter: { title: 'Talk to the spotter', description: 'Hold it and ask what you need, in your own words: tyres, brakes, gaps, the pace of the car ahead, whether to push. With a keyboard key: press to talk, press again to finish.' },
     },
     error: {
       binding_conflict: 'This button is already assigned to another command.',

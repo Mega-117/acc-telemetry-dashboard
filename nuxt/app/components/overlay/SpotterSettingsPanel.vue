@@ -2,6 +2,7 @@
 // PIP-800 (owner 13/12): "Imposta spotter" - what Sara says, by group, and whether Box proposes the stops.
 // Opened by the gear on the Spotter button (Ctrl+K → Avvisi vocali) as a whole-panel view, like Notifiche (owner 14/12:
 // inside the voice column it was cut). "box, box" and the countdown are never here.
+import { ref } from 'vue'
 import { useI18n } from '~/i18n'
 import { useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
 import { SPOTTER_GROUPS, type SpotterGroupId } from '~/services/spotter/spotterGroups'
@@ -9,10 +10,29 @@ import { SPOTTER_GROUPS, type SpotterGroupId } from '~/services/spotter/spotterG
 const { t } = useI18n()
 const { spotterGroups, setSpotterGroup, boxProposalsEnabled, setBoxProposalsEnabled } = useSpotterVoiceSettings()
 const label = (id: SpotterGroupId) => t(`quickPanel.spotterSettings.groups.${id}` as never)
+// PIP-801 (owner 14/12): the voice questions presented once - here, and this page opens by itself the first time the
+// spotter is switched on (training-overlay). "Ho capito" hides it for good.
+const INTRO_KEY = 'acc.spotter.voiceIntroSeen'
+const introSeen = ref(typeof window !== 'undefined' && window.localStorage.getItem(INTRO_KEY) === '1')
+function dismissIntro() {
+  introSeen.value = true
+  try { window.localStorage.setItem(INTRO_KEY, '1') } catch { /* private storage: shown again next time */ }
+}
 </script>
 
 <template>
   <section class="spotter-settings" :aria-label="t('quickPanel.spotterSettings.title')">
+    <div v-if="!introSeen" class="spotter-settings__intro" data-testid="voice-intro">
+      <strong>{{ t('quickPanel.spotterSettings.intro.title') }}</strong>
+      <p>{{ t('quickPanel.spotterSettings.intro.body') }}</p>
+      <ul class="spotter-settings__examples">
+        <li>{{ t('quickPanel.spotterSettings.intro.example1') }}</li>
+        <li>{{ t('quickPanel.spotterSettings.intro.example2') }}</li>
+        <li>{{ t('quickPanel.spotterSettings.intro.example3') }}</li>
+      </ul>
+      <p class="spotter-settings__hint">{{ t('quickPanel.spotterSettings.intro.key') }}</p>
+      <button type="button" data-overlay-wheel-action="spotter-voice-intro-ok" @click="dismissIntro">{{ t('quickPanel.spotterSettings.intro.ok') }}</button>
+    </div>
     <ul>
       <li v-for="group in SPOTTER_GROUPS" :key="group.id">
         <span>{{ label(group.id) }}</span>
@@ -35,6 +55,12 @@ const label = (id: SpotterGroupId) => t(`quickPanel.spotterSettings.groups.${id}
 
 <style scoped>
 .spotter-settings { display: flex; flex-direction: column; gap: 8px; color: #d0d0d0; font-size: 13px; width: 100%; }
+.spotter-settings__intro { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #ff002480; background: #ff00240f; }
+.spotter-settings__intro p { margin: 0; }
+.spotter-settings__intro ul.spotter-settings__examples { display: block; padding-left: 16px; list-style: disc; color: #fff; }
+.spotter-settings__intro ul.spotter-settings__examples li { display: list-item; min-height: 0; border: 0; }
+.spotter-settings__hint { color: #9a9a9a; font-size: 12px; }
+.spotter-settings__intro button { align-self: flex-end; border: 1px solid #626262; background: #292929; color: #fff; padding: 6px 12px; cursor: pointer; }
 .spotter-settings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .spotter-settings li { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 16px; min-height: 40px; border-bottom: 1px solid #333; }
 .spotter-settings__box { margin-top: 6px; border-top: 1px solid #626262; }

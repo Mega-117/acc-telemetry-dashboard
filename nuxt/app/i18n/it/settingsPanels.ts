@@ -43,6 +43,7 @@ export default {
       previousAction: { title: 'Voce precedente', description: 'Passa alla voce precedente; dentro un valore lo diminuisce. Tienilo premuto per ripetere.' },
       activateAction: { title: 'Conferma', description: 'Attiva la voce selezionata.' },
       mainMenu: { title: 'Indietro', description: 'Esce dal valore che stai modificando, poi dal pannello aperto, poi chiude Ctrl+K.' },
+      talkToSpotter: { title: 'Parla con lo spotter', description: 'Tienilo premuto e chiedi quello che ti serve, con parole tue: gomme, freni, distacchi, passo di chi ti sta davanti, se devi spingere. Con un tasto della tastiera: premi per parlare, premi di nuovo per finire.' },
     },
     // commandCapture.ts / wheelBindingModel.ts, shared with the onboarding command setup.
     error: {

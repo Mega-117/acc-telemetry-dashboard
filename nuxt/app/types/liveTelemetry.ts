@@ -224,6 +224,9 @@ export interface FastOverlayState {
   fuelLeftTimeMs: number | null
   sessionLapsRemaining: number | null
   sessionTimeLeftMs: number | null
+  /** PIP-801: ACC's penalty type (0 none) and the mandatory stops owed (255 = none in this race), for voice questions. */
+  penalty?: number
+  missingMandatoryPits?: number | null
   engineMap: number | null
   tractionControl: number | null
   tractionControl2: number | null
