@@ -84,6 +84,11 @@ describe('voice answers', () => {
     // far from the knife edge it still says it: leader 40 % round, fresh - he crosses long after the zero, so do I once
     const clear = { me: car(2, 10, 0.9, 100000, null), myLapMs: 100000, lapFraction: 0.9, lapsLeft: 0, timeLeftMs: 3000, cars: [car(1, 11, 0.4, 100000, null, { gapLaps: 1, ageMs: 0 })] }
     expect(answerQuestion('fuel_status', data({ ...clear, fuelLapsLeft: 1.2 }), 'it')).toBe('Arrivi, 0 giri di margine.')
+    // 10 s left, the leader estimated 10.2 s from the line: he may cross at 9.9 s and start one more lap - up to ~1.9 laps
+    // for me; 1.5 laps of fuel is not "arrivi" (Sol 14/12: the worst case fell between three samples)
+    const edge = { me: car(2, 10, 0.92, 100000, null), myLapMs: 100000, lapFraction: 0.92, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.898, 100000, null, { gapLaps: 1, ageMs: 0 })] }
+    expect(answerQuestion('fuel_status', data({ ...edge, fuelLapsLeft: 1.5 }), 'it')).toBe('Non ho ancora il dato.')   // 1.08 to 2.08 laps
+    expect(answerQuestion('fuel_status', data({ ...edge, fuelLapsLeft: 2.2 }), 'it')).toBe('Arrivi, 0 giri di margine.')
     // the leader without a valid lap: never my pace for his - one more lap possible (Astra 14/12)
     const noLap = { me: car(2, 10, 0.8, 120000, null), myLapMs: 120000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.91, null, null, { gapLaps: 1 })] }
     expect(answerQuestion('fuel_status', data({ ...noLap, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')

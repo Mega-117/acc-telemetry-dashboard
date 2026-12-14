@@ -110,15 +110,27 @@ function lapsFrom(rest: number, left: number, pace: number): number {
   return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
 }
 
-/** Laps until my first crossing after the leader's finishing one (the first after the clock's zero): a timed race
- *  ends for me there, not at my own clock (Astra 14/12: 3 s left, the leader crosses in 1 s, me in 10 s - one more lap). */
-function lapsBehindLeader(rest: number, left: number, pace: number, leader: { toLineMs: number, pace: number }): number {
-  let finish = leader.toLineMs
-  while (finish < 0) finish += leader.pace
-  if (finish < left) finish += Math.ceil((left - finish) / leader.pace) * leader.pace
+/** The latest moment the leader can finish (his first crossing at or after the clock's zero), his next crossing being
+ *  anywhere in [earliestMs, latestMs]. Exact over the whole interval (Sol 14/12: three samples missed the worst case):
+ *  a crossing just before the zero means one more lap for him - the finish then is one lap after the zero. */
+function latestLeaderFinish(earliestMs: number, latestMs: number, left: number, lapMs: number): number {
+  const finishAt = (t: number) => {
+    let x = t
+    while (x < 0) x += lapMs
+    return x >= left ? x : x + Math.ceil((left - x) / lapMs) * lapMs
+  }
+  let worst = finishAt(latestMs)
+  // some crossing in the interval may fall just short of the zero: its finish is a lap later, ~ left + lapMs
+  for (let k = -1; k <= Math.ceil((left - earliestMs) / lapMs) + 1; k++) {
+    if (earliestMs + k * lapMs < left && left <= latestMs + k * lapMs) worst = Math.max(worst, left + lapMs)
+  }
+  return worst
+}
+
+/** Laps until my first crossing after the leader's finish: a timed race ends for me there, not at my own clock. */
+function lapsAfterFinish(rest: number, pace: number, finishMs: number): number {
   const first = rest * pace
-  const extra = first > finish ? 0 : Math.floor((finish - first) / pace) + 1
-  return rest + extra
+  return rest + (first > finishMs ? 0 : Math.floor((finishMs - first) / pace) + 1)
 }
 
 /** The laps still to drive, as a range when it cannot be known exactly (Sol 14/12):
@@ -148,8 +160,8 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
     if (lead && !lead.inPit && !lead.stale && lead.lastLapMs) {
       const toLine = (1 - lead.spline) * lead.lastLapMs - (lead.ageMs ?? 0)
       const doubt = 1000
-      worst = rests.flatMap(r => [-doubt, 0, doubt].map(d =>
-        lapsBehindLeader(r, left, pace, { toLineMs: toLine + d, pace: lead.lastLapMs! })))
+      const finish = latestLeaderFinish(toLine - doubt, toLine + doubt, left, lead.lastLapMs)
+      worst = rests.map(r => lapsAfterFinish(r, pace, finish))
     } else {
       worst = own.map(n => n + 1)
     }
