@@ -1,15 +1,14 @@
-// PIP-801 (owner 14/12): the spotter's answers to voice questions, from real-shaped data; never an invented number.
+// PIP-801 (owner 14/12): the spotter's answers to voice questions; never an invented number (Sol 14/12 cases).
 import { describe, expect, it } from 'vitest'
 import { answerQuestion, lapWords, type AnswerData, type RivalView } from '~/services/spotter/voiceAnswers'
 
-const car = (position: number, laps: number, spline: number, lastLapMs: number | null = 100000): RivalView =>
-  ({ position, laps, spline, lastLapMs, inPit: false })
+const car = (position: number, laps: number, spline: number, lastLapMs: number | null, gapMs: number | null,
+  extra: Partial<RivalView> = {}): RivalView => ({ position, laps, spline, lastLapMs, inPit: false, gapMs, ...extra })
 
 function data(over: Partial<AnswerData> = {}): AnswerData {
-  const me = car(5, 10, 0.50, 100000)
   return {
-    me, myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255,
-    cars: [car(4, 10, 0.52, 100500), car(6, 10, 0.47, 99200), car(12, 9, 0.55, 104000)],
+    me: car(5, 10, 0.50, 100000, null), myLapMs: 100000, lapsLeft: 8, timeLeftMs: null, fuelLapsLeft: 12, penalty: 0, missingStops: 255,
+    cars: [car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100), car(12, 9, 0.55, 104000, 5200)],
     tyres: [{ pressurePsi: 27.4, coreTempC: 85, pressureLossPsi: 0.2, brakeTempC: 520, padLifePct: 92 },
       { pressurePsi: 27.5, coreTempC: 86, brakeTempC: 530, padLifePct: 91 },
       { pressurePsi: 27.1, coreTempC: 82, brakeTempC: 410, padLifePct: 95 },
@@ -19,36 +18,60 @@ function data(over: Partial<AnswerData> = {}): AnswerData {
 }
 
 describe('voice answers', () => {
-  it('ahead and behind are the standings neighbours, gaps by distance at my pace', () => {
-    expect(answerQuestion('gap_ahead', data(), 'it')).toBe('Davanti, P4, a 2 e 0.')
-    expect(answerQuestion('gap_behind', data(), 'en')).toBe('Behind, P6, 3 point 0.')
-    expect(answerQuestion('pace_ahead', data(), 'it')).toBe('P4 gira in 1 40 e 5.')
+  it('gaps are the measured ones the standings publish, a lap is said as a lap, an estimate as "circa"', () => {
+    expect(answerQuestion('gap_ahead', data(), 'it')).toBe('Davanti, P4, a 2 e 3.')
+    expect(answerQuestion('gap_behind', data(), 'en')).toBe('Behind, P6, 3 point 1.')
+    const lapAhead = data({ cars: [car(4, 11, 0.52, 100500, null, { gapLaps: 1 }), car(6, 10, 0.47, 99200, -3100)] })
+    expect(answerQuestion('gap_ahead', lapAhead, 'it')).toBe('Davanti, P4, a un giro.')
+    const estimated = data({ cars: [car(4, 10, 0.52, 100500, 2300, { gapEstimated: true }), car(6, 10, 0.47, 99200, -3100)] })
+    expect(answerQuestion('gap_ahead', estimated, 'it')).toBe('Davanti, P4, a circa 2 e 3.')
+    expect(answerQuestion('gap_ahead', data({ cars: [car(4, 10, 0.52, 100500, null)] }), 'it')).toBe('Non ho ancora il dato.')
   })
 
-  it('catching and push follow the lap times; fuel short wins over everything', () => {
-    expect(answerQuestion('catching_ahead', data(), 'it')).toBe('Sì, 0 e 5 al giro.')         // P4 is 0.5 s slower
-    expect(answerQuestion('catching_behind', data(), 'it')).toBe('Sì, 0 e 8 al giro.')        // P6 is 0.8 s faster
+  it('P5 with P4 missing from the data is not "sei primo"', () => {
+    expect(answerQuestion('gap_ahead', data({ cars: [car(6, 10, 0.47, 99200, -3100)] }), 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('gap_ahead', data({ me: car(1, 10, 0.5, 100000, null) }), 'it')).toBe('Sei primo.')
+  })
+
+  it('catching: the subject and the sign are right on both sides', () => {
+    expect(answerQuestion('catching_ahead', data(), 'it')).toBe("Sì, 0 e 5 al giro nell'ultimo giro.")      // P4 0.5 s slower
+    expect(answerQuestion('catching_behind', data(), 'it')).toBe("Sì, 0 e 8 al giro nell'ultimo giro.")     // P6 0.8 s faster
+    const slowBehind = data({ cars: [car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 101000, -3100)] })
+    expect(answerQuestion('catching_behind', slowBehind, 'it')).toBe('No, è più lento di 1 e 0.')
+  })
+
+  it('push only on measured gaps; fuel short first', () => {
     expect(answerQuestion('push', data(), 'it')).toBe('Spingi: quello dietro ti prende in 4 giri.')
     expect(answerQuestion('push', data({ fuelLapsLeft: 6 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')
+    const estimated = data({ cars: [car(4, 10, 0.52, 100500, 2300, { gapEstimated: true }), car(6, 10, 0.47, 99200, -3100, { gapEstimated: true })] })
+    expect(answerQuestion('push', estimated, 'it')).toBe('Gestisci: con questo passo non cambia niente davanti né dietro.')
   })
 
-  it('tyres, brakes, fuel, time, penalty and stops', () => {
-    expect(answerQuestion('tyre_pressures', data(), 'it')).toContain('Persi 0 e 2 sulla anteriore sinistra.')
-    expect(answerQuestion('brakes_status', data(), 'en')).toBe('Brakes: fronts 530 degrees, rears 410. Pads at 91 percent.')
-    expect(answerQuestion('fuel_status', data(), 'it')).toBe('Arrivi, 4 giri di margine.')
-    expect(answerQuestion('time_left', data(), 'en')).toBe('8 laps to go.')
-    expect(answerQuestion('penalty_status', data({ penalty: 4 }), 'it')).toBe('Sì, stop and go di trenta secondi.')
-    expect(answerQuestion('stops_left', data({ missingStops: 1 }), 'it')).toBe('Ne manca una.')
-    expect(answerQuestion('stops_left', data(), 'en')).toBe('No mandatory stops.')
+  it('a timed race with the lap counter at 0 is not "nothing to go"', () => {
+    const timed = data({ lapsLeft: 0, timeLeftMs: 180000, fuelLapsLeft: 0.7 })
+    expect(answerQuestion('fuel_status', timed, 'it')).toBe('Non arrivi: mancano 2 giri di benzina.')   // 3 minutes at 1:40 = 2 laps, fuel for 0.7
+    expect(answerQuestion('fuel_status', data({ lapsLeft: 0, timeLeftMs: null, fuelLapsLeft: 4 }), 'it')).toBe('Benzina per 4 giri.')
   })
 
-  it('traffic: a lapped car ahead, nobody lapping me', () => {
-    expect(answerQuestion('backmarkers_ahead', data(), 'it')).toBe('Sì, uno a 5 e 0.')
+  it('traffic: the nearest lapping car named, a lapped car ahead', () => {
+    expect(answerQuestion('backmarkers_ahead', data(), 'it')).toBe('Sì, uno, il primo a 5 e 2.')
+    const lappers = data({ cars: [car(1, 11, 0.40, 98000, -8000), car(2, 11, 0.49, 98000, -1000)] })
+    expect(answerQuestion('being_lapped', lappers, 'it')).toBe('Sì, P2 a 1 e 0 dietro.')
     expect(answerQuestion('being_lapped', data(), 'it')).toBe('No, nessuno ti sta doppiando.')
     expect(answerQuestion('ahead_on_track', data(), 'it')).toBe('Davanti in pista P4, per la posizione.')
   })
 
-  it('without the data it says so, never a number', () => {
+  it('not known is said, never turned into "no penalty" or "no stops"', () => {
+    expect(answerQuestion('penalty_status', data({ penalty: null }), 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('penalty_status', data({ penalty: 4 }), 'it')).toBe('Sì, stop and go di trenta secondi.')
+    expect(answerQuestion('stops_left', data({ missingStops: null }), 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('stops_left', data({ missingStops: 1 }), 'it')).toBe('Ne manca una.')
+    expect(answerQuestion('stops_left', data(), 'en')).toBe('No mandatory stops.')
+  })
+
+  it('tyres and brakes; without data it says so', () => {
+    expect(answerQuestion('tyre_pressures', data(), 'it')).toContain('Persi 0 e 2 sulla anteriore sinistra.')
+    expect(answerQuestion('brakes_status', data(), 'en')).toBe('Brakes: fronts 530 degrees, rears 410. Pads at 91 percent.')
     const empty = data({ me: null, myLapMs: null, tyres: [], fuelLapsLeft: null, lapsLeft: null })
     for (const intent of ['gap_ahead', 'pace_ahead', 'tyres_status', 'brakes_status', 'fuel_status', 'time_left', 'push', 'backmarkers_ahead']) {
       expect(answerQuestion(intent, empty, 'it')).toBe('Non ho ancora il dato.')
@@ -57,6 +80,7 @@ describe('voice answers', () => {
   })
 
   it('lap times read as the voice says them', () => {
+    expect(answerQuestion('pace_ahead', data(), 'it')).toBe('P4, ultimo giro 1 40 e 5.')
     expect(lapWords(108300, 'it')).toBe('1 48 e 3')
     expect(lapWords(59900, 'en')).toBe('59 point 9')
   })

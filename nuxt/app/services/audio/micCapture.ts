@@ -42,12 +42,22 @@ export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> 
   }
   source.connect(node)
   node.connect(ctx.destination)
-  return {
-    async stop() {
+  const rate = ctx.sampleRate
+  let closed: Promise<void> | null = null
+  // (Sol 14/12: the microphone closes by itself at the cap - a release lost never leaves it open)
+  const close = () => {
+    closed ??= (async () => {
       node.disconnect(); source.disconnect()
       for (const track of stream.getTracks()) track.stop()
-      const rate = ctx.sampleRate
       await ctx.close().catch(() => {})
+    })()
+    return closed
+  }
+  const cap = setTimeout(() => { void close() }, maxSeconds * 1000 + 500)
+  return {
+    async stop() {
+      clearTimeout(cap)
+      await close()
       return toPcm16k(chunks, rate)
     },
   }

@@ -6,7 +6,15 @@
 
 export type AnswerLang = 'it' | 'en'
 
-export interface RivalView { position: number, laps: number, spline: number, lastLapMs: number | null, inPit: boolean }
+export interface RivalView {
+  position: number, laps: number, spline: number, lastLapMs: number | null, inPit: boolean
+  /** Physical gap from my car as the standings publish it (race_state relative gaps): + ahead, - behind, ms. */
+  gapMs?: number | null
+  /** Whole laps between us when we are not on the same lap (sign as gapMs). */
+  gapLaps?: number | null
+  /** The gap is the logger's distance estimate, not a measured crossing. */
+  gapEstimated?: boolean
+}
 
 export interface AnswerData {
   me: RivalView | null
@@ -17,8 +25,8 @@ export interface AnswerData {
   fuelLapsLeft: number | null
   tyres: Array<{ pressurePsi?: number | null, coreTempC?: number | null, pressureLossPsi?: number | null,
     brakeTempC?: number | null, padLifePct?: number | null }>
-  penalty: number                      // ACC's penalty type (0 = none)
-  missingStops: number | null          // mandatory stops still owed (255 / null = none in this race)
+  penalty: number | null               // ACC's penalty type (0 = none, null = not known)
+  missingStops: number | null          // mandatory stops still owed (255 = none in this race, null = not known)
 }
 
 const WHEELS = { it: ['anteriore sinistra', 'anteriore destra', 'posteriore sinistra', 'posteriore destra'],
@@ -49,25 +57,38 @@ function secondsWords(ms: number, lang: AnswerLang): string {
   return say(lang, `${s} e ${t}`, `${s} point ${t}`)
 }
 
-/** Seconds along the track from `from` to `to` (positive = `to` is ahead), at my pace. */
-function trackGapMs(from: RivalView, to: RivalView, lapMs: number): number {
-  return ((to.laps + to.spline) - (from.laps + from.spline)) * lapMs
+/** The standings neighbour; null when I am first/last - undefined when it should be there but is not known. */
+function neighbour(data: AnswerData, offset: -1 | 1): RivalView | null | undefined {
+  if (!data.me) return undefined
+  const wanted = data.me.position + offset
+  const found = data.cars.find(c => c.position === wanted)
+  if (found) return found
+  if (offset === -1 && data.me.position === 1) return null
+  if (offset === 1 && !data.cars.some(c => c.position > data.me!.position)) return null
+  return undefined                                 // (Sol 14/12: P5 with P4 missing is not "sei primo")
 }
 
-function neighbour(data: AnswerData, offset: -1 | 1): RivalView | null {
-  if (!data.me) return null
-  return data.cars.find(c => c.position === data.me!.position + offset) ?? null
+/** The measured gap to a rival, as words; null when not published (never estimated from the map here). */
+function gapWords(rival: RivalView, lang: AnswerLang): string | null {
+  if (typeof rival.gapLaps === 'number' && rival.gapLaps !== 0) {
+    const n = Math.abs(rival.gapLaps)
+    return n === 1 ? say(lang, 'un giro', 'one lap') : say(lang, `${n} giri`, `${n} laps`)
+  }
+  if (typeof rival.gapMs !== 'number') return null
+  return `${rival.gapEstimated ? say(lang, 'circa ', 'about ') : ''}${secondsWords(rival.gapMs, lang)}`
 }
 
-function gapTo(data: AnswerData, rival: RivalView | null): number | null {
-  if (!data.me || !rival || !data.myLapMs) return null
-  return Math.abs(trackGapMs(data.me, rival, data.myLapMs))
-}
-
-/** Seconds a lap the rival gains on me (+) or loses (-), from the last laps; null without both. */
-function closing(data: AnswerData, rival: RivalView | null): number | null {
+/** Seconds a lap the rival is faster than me (+) or slower (-), from both last valid laps; null without them. */
+function rivalFaster(data: AnswerData, rival: RivalView | null | undefined): number | null {
   if (!rival?.lastLapMs || !data.me?.lastLapMs) return null
   return data.me.lastLapMs - rival.lastLapMs
+}
+
+/** Laps still to drive: the lap counter, or the clock at my pace in a timed race; null when neither is known. */
+function lapsToGo(data: AnswerData): number | null {
+  if (data.lapsLeft !== null && data.lapsLeft > 0) return data.lapsLeft
+  if (data.timeLeftMs !== null && data.timeLeftMs > 0 && data.myLapMs) return Math.ceil(data.timeLeftMs / data.myLapMs)
+  return null
 }
 
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
@@ -78,7 +99,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     case 'brakes_status': {
       const temps = data.tyres.map(t => t.brakeTempC).filter((v): v is number => typeof v === 'number')
       const pads = data.tyres.map(t => t.padLifePct).filter((v): v is number => typeof v === 'number')
-      if (!temps.length) return unknown(lang)
+      if (temps.length < 4) return unknown(lang)
       const front = Math.round(Math.max(...temps.slice(0, 2))), rear = Math.round(Math.max(...temps.slice(2)))
       const pad = pads.length ? Math.round(Math.min(...pads)) : null
       return say(lang, `Freni: anteriori ${front} gradi, posteriori ${rear}.${pad !== null ? ` Pastiglie al ${pad} per cento.` : ''}`,
@@ -101,9 +122,9 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'race_status': {
       if (!data.me) return unknown(lang)
-      const ga = gapTo(data, ahead), gb = gapTo(data, behind)
-      return say(lang, `Sei P${data.me.position}.${ga !== null ? ` Davanti a ${secondsWords(ga, lang)}.` : ''}${gb !== null ? ` Dietro a ${secondsWords(gb, lang)}.` : ''}`,
-        `You're P${data.me.position}.${ga !== null ? ` Ahead ${secondsWords(ga, lang)}.` : ''}${gb !== null ? ` Behind ${secondsWords(gb, lang)}.` : ''}`)
+      const ga = ahead ? gapWords(ahead, lang) : null, gb = behind ? gapWords(behind, lang) : null
+      return say(lang, `Sei P${data.me.position}.${ga ? ` Davanti a ${ga}.` : ''}${gb ? ` Dietro a ${gb}.` : ''}`,
+        `You're P${data.me.position}.${ga ? ` Ahead ${ga}.` : ''}${gb ? ` Behind ${gb}.` : ''}`)
     }
     case 'time_left': {
       if (data.lapsLeft !== null && data.lapsLeft > 0) return say(lang, `Mancano ${data.lapsLeft} giri.`, `${data.lapsLeft} laps to go.`)
@@ -116,7 +137,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'fuel_status': {
       if (data.fuelLapsLeft === null) return unknown(lang)
-      const need = data.lapsLeft ?? (data.timeLeftMs && data.myLapMs ? Math.ceil(data.timeLeftMs / data.myLapMs) : null)
+      const need = lapsToGo(data)                          // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
       if (need === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
       const margin = Math.floor(data.fuelLapsLeft - need)
@@ -124,73 +145,88 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         : say(lang, `Non arrivi: mancano ${-margin} giri di benzina.`, `Short by ${-margin} laps of fuel.`)
     }
     case 'gap_ahead': case 'gap_behind': {
-      if (!data.me) return unknown(lang)              // (never 'sei primo' without knowing where I am)
-      const rival = intent === 'gap_ahead' ? ahead : behind
-      const gap = gapTo(data, rival)
-      if (!rival) return say(lang, intent === 'gap_ahead' ? 'Sei primo.' : 'Nessuno dietro.', intent === 'gap_ahead' ? "You're leading." : 'Nobody behind.')
-      if (gap === null) return unknown(lang)
-      return say(lang, `${intent === 'gap_ahead' ? 'Davanti' : 'Dietro'}, P${rival.position}, a ${secondsWords(gap, lang)}.`,
-        `${intent === 'gap_ahead' ? 'Ahead' : 'Behind'}, P${rival.position}, ${secondsWords(gap, lang)}.`)
+      const isAhead = intent === 'gap_ahead'
+      const rival = isAhead ? ahead : behind
+      if (rival === undefined) return unknown(lang)
+      if (rival === null) return say(lang, isAhead ? 'Sei primo.' : 'Nessuno dietro.', isAhead ? "You're leading." : 'Nobody behind.')
+      const gap = gapWords(rival, lang)
+      if (!gap) return unknown(lang)
+      return say(lang, `${isAhead ? 'Davanti' : 'Dietro'}, P${rival.position}, a ${gap}.`, `${isAhead ? 'Ahead' : 'Behind'}, P${rival.position}, ${gap}.`)
     }
     case 'pace_ahead': case 'pace_behind': {
-      if (!data.me) return unknown(lang)              // (never 'sei primo' without knowing where I am)
-      const rival = intent === 'pace_ahead' ? ahead : behind
-      if (!rival) return say(lang, intent === 'pace_ahead' ? 'Sei primo.' : 'Nessuno dietro.', intent === 'pace_ahead' ? "You're leading." : 'Nobody behind.')
+      const isAhead = intent === 'pace_ahead'
+      const rival = isAhead ? ahead : behind
+      if (rival === undefined) return unknown(lang)
+      if (rival === null) return say(lang, isAhead ? 'Sei primo.' : 'Nessuno dietro.', isAhead ? "You're leading." : 'Nobody behind.')
       if (!rival.lastLapMs) return unknown(lang)
-      return say(lang, `P${rival.position} gira in ${lapWords(rival.lastLapMs, lang)}.`, `P${rival.position} is doing ${lapWords(rival.lastLapMs, lang)}.`)
+      return say(lang, `P${rival.position}, ultimo giro ${lapWords(rival.lastLapMs, lang)}.`, `P${rival.position}, last lap ${lapWords(rival.lastLapMs, lang)}.`)
     }
     case 'catching_ahead': case 'catching_behind': {
-      const rival = intent === 'catching_ahead' ? ahead : behind
-      const c = closing(data, rival)
-      if (!rival || c === null) return unknown(lang)
-      const perLap = intent === 'catching_ahead' ? -c : c          // + = the gap is closing
-      if (Math.abs(perLap) < 100) return say(lang, 'Stesso passo.', 'Same pace.')
-      const words = secondsWords(Math.abs(perLap), lang)
-      return perLap > 0 ? say(lang, `Sì, ${words} al giro.`, `Yes, ${words} a lap.`) : say(lang, `No, perdi ${words} al giro.`, `No, losing ${words} a lap.`)
+      const isAhead = intent === 'catching_ahead'
+      const rival = isAhead ? ahead : behind
+      const faster = rivalFaster(data, rival)
+      if (!rival || faster === null) return unknown(lang)
+      if (Math.abs(faster) < 100) return say(lang, 'Stesso passo, nell\'ultimo giro.', 'Same pace, last lap.')
+      const words = secondsWords(faster, lang)
+      if (isAhead) {                                       // am I catching the car ahead? yes if it is slower than me
+        return faster < 0 ? say(lang, `Sì, ${words} al giro nell'ultimo giro.`, `Yes, ${words} a lap last lap.`)
+          : say(lang, `No, è più veloce di ${words}.`, `No, he's ${words} faster.`)
+      }
+      return faster > 0 ? say(lang, `Sì, ${words} al giro nell'ultimo giro.`, `Yes, ${words} a lap last lap.`)
+        : say(lang, `No, è più lento di ${words}.`, `No, he's ${words} slower.`)    // (Sol 14/12: the subject was wrong)
     }
     case 'push': {
-      const laps = data.lapsLeft ?? (data.timeLeftMs && data.myLapMs ? Math.ceil(data.timeLeftMs / data.myLapMs) : null)
+      const laps = lapsToGo(data)
       if (data.fuelLapsLeft !== null && laps !== null && data.fuelLapsLeft < laps) {
         return say(lang, 'Gestisci: sei al limite con la benzina.', "Manage: you're tight on fuel.")
       }
-      const cb = closing(data, behind), gb = gapTo(data, behind)
-      if (cb !== null && gb !== null && cb > 100 && laps !== null && gb / cb <= laps) {
-        return say(lang, `Spingi: quello dietro ti prende in ${Math.ceil(gb / cb)} giri.`, `Push: the car behind catches you in ${Math.ceil(gb / cb)} laps.`)
+      // projections only on measured gaps and both last valid laps (never on the map's estimate)
+      const measured = (r: RivalView | null | undefined) => !!r && typeof r.gapMs === 'number' && !r.gapEstimated && !r.gapLaps
+      const fb = rivalFaster(data, behind), fa = rivalFaster(data, ahead)
+      if (laps !== null && measured(behind) && fb !== null && fb > 100 && Math.abs(behind!.gapMs!) / fb <= laps) {
+        const n = Math.ceil(Math.abs(behind!.gapMs!) / fb)
+        return say(lang, `Spingi: quello dietro ti prende in ${n} giri.`, `Push: the car behind catches you in ${n} laps.`)
       }
-      const ca = closing(data, ahead), ga = gapTo(data, ahead)
-      if (ca !== null && ga !== null && -ca > 100 && laps !== null && ga / -ca <= laps) {
-        return say(lang, `Spingi: lo prendi in ${Math.ceil(ga / -ca)} giri.`, `Push: you catch him in ${Math.ceil(ga / -ca)} laps.`)
+      if (laps !== null && measured(ahead) && fa !== null && -fa > 100 && Math.abs(ahead!.gapMs!) / -fa <= laps) {
+        const n = Math.ceil(Math.abs(ahead!.gapMs!) / -fa)
+        return say(lang, `Spingi: lo prendi in ${n} giri.`, `Push: you catch him in ${n} laps.`)
       }
-      if (ca === null && cb === null) return unknown(lang)
+      if (laps === null || (fa === null && fb === null)) return unknown(lang)
       return say(lang, 'Gestisci: con questo passo non cambia niente davanti né dietro.', 'Manage: at this pace nothing changes ahead or behind.')
     }
     case 'backmarkers_ahead': case 'being_lapped': case 'ahead_on_track': {
-      if (!data.me || !data.myLapMs) return unknown(lang)
-      const me = data.me, lap = data.myLapMs
-      const onTrack = data.cars.filter(c => !c.inPit).map(c => ({ c, ms: (((c.spline - me.spline) % 1 + 1) % 1) * lap }))
+      if (!data.me) return unknown(lang)
+      const me = data.me
+      const timed = data.cars.filter(c => !c.inPit && typeof c.gapMs === 'number' && !c.gapLaps)
+      const behindLap = (c: RivalView) => c.laps + c.spline < me.laps + me.spline - 0.5
+      const aheadLap = (c: RivalView) => c.laps + c.spline > me.laps + me.spline + 0.5
       if (intent === 'backmarkers_ahead') {
-        const lapped = onTrack.filter(({ c, ms }) => c.laps + c.spline < me.laps + me.spline - 0.5 && ms < 15000).sort((a, b) => a.ms - b.ms)
-        return lapped.length ? say(lang, `Sì, ${lapped.length === 1 ? 'uno' : lapped.length} a ${secondsWords(lapped[0]!.ms, lang)}.`, `Yes, ${lapped.length} at ${secondsWords(lapped[0]!.ms, lang)}.`)
-          : say(lang, 'Nessun doppiato vicino.', 'No backmarkers close.')
+        const lapped = timed.filter(c => c.gapMs! > 0 && c.gapMs! < 15000 && behindLap(c)).sort((a, b) => a.gapMs! - b.gapMs!)
+        if (!lapped.length) return say(lang, 'Nessun doppiato vicino.', 'No backmarkers close.')
+        return say(lang, `Sì, ${lapped.length === 1 ? 'uno' : lapped.length}, il primo a ${gapWords(lapped[0]!, lang)}.`,
+          `Yes, ${lapped.length}, the first ${gapWords(lapped[0]!, lang)} ahead.`)
       }
       if (intent === 'being_lapped') {
-        const lappers = onTrack.map(({ c, ms }) => ({ c, ms: lap - ms })).filter(({ c, ms }) => c.laps + c.spline > me.laps + me.spline + 0.5 && ms < 10000)
-        return lappers.length ? say(lang, `Sì, a ${secondsWords(lappers[0]!.ms, lang)} dietro.`, `Yes, ${secondsWords(lappers[0]!.ms, lang)} behind.`)
-          : say(lang, 'No, nessuno ti sta doppiando.', 'No, nobody is lapping you.')
+        // (Sol 14/12: the nearest one, named)
+        const lappers = timed.filter(c => c.gapMs! < 0 && c.gapMs! > -10000 && aheadLap(c)).sort((a, b) => b.gapMs! - a.gapMs!)
+        if (!lappers.length) return say(lang, 'No, nessuno ti sta doppiando.', 'No, nobody is lapping you.')
+        return say(lang, `Sì, P${lappers[0]!.position} a ${gapWords(lappers[0]!, lang)} dietro.`, `Yes, P${lappers[0]!.position}, ${gapWords(lappers[0]!, lang)} behind.`)
       }
-      const first = onTrack.filter(({ ms }) => ms > 0).sort((a, b) => a.ms - b.ms)[0]
+      const first = timed.filter(c => c.gapMs! > 0).sort((a, b) => a.gapMs! - b.gapMs!)[0]
       if (!first) return unknown(lang)
-      const same = Math.abs((first.c.laps + first.c.spline) - (me.laps + me.spline)) < 0.5
-      return say(lang, `Davanti in pista P${first.c.position}, ${same ? 'per la posizione' : 'non per la posizione'}.`,
-        `Ahead on track P${first.c.position}, ${same ? 'for position' : 'not for position'}.`)
+      const same = !behindLap(first) && !aheadLap(first)
+      return say(lang, `Davanti in pista P${first.position}, ${same ? 'per la posizione' : 'non per la posizione'}.`,
+        `Ahead on track P${first.position}, ${same ? 'for position' : 'not for position'}.`)
     }
     case 'penalty_status': {
+      if (data.penalty === null) return unknown(lang)
       if (!data.penalty) return say(lang, 'Nessuna penalità.', 'No penalty.')
       const words = PENALTY_WORDS[data.penalty]
       return words ? say(lang, `Sì, ${words.it}.`, `Yes, ${words.en}.`) : say(lang, 'Sì, hai una penalità.', 'Yes, you have a penalty.')
     }
     case 'stops_left': {
-      if (data.missingStops === null || data.missingStops === 255) return say(lang, 'Nessuna sosta obbligatoria.', 'No mandatory stops.')
+      if (data.missingStops === null) return unknown(lang)
+      if (data.missingStops === 255) return say(lang, 'Nessuna sosta obbligatoria.', 'No mandatory stops.')
       if (data.missingStops === 0) return say(lang, 'Soste obbligatorie fatte.', 'Mandatory stops done.')
       return say(lang, data.missingStops === 1 ? 'Ne manca una.' : `Ne mancano ${data.missingStops}.`, data.missingStops === 1 ? 'One to go.' : `${data.missingStops} to go.`)
     }

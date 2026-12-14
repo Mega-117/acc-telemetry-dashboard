@@ -1,16 +1,22 @@
-// PIP-801 (owner 14/12): push-to-talk in the audio window - record on press, answer on release.
+// PIP-801 (owner 14/12): push-to-talk in the audio window - record on press, answer on release (Sol 14/12 cases).
 import { describe, expect, it, vi } from 'vitest'
 import { answerDataFrom, useVoiceQuestions } from '~/composables/useVoiceQuestions'
 
 const pcm = (seconds: number) => new Int16Array(Math.round(16000 * seconds))
-const mic = (seconds = 1) => async () => ({ stop: async () => pcm(seconds) })
 
-function setup(result: unknown, seconds = 1) {
+function setup(result: unknown, opts: { seconds?: number, fast?: unknown, standings?: unknown } = {}) {
   const spoken: string[] = []
-  const api = { voiceQuestionTranscribe: vi.fn(async () => result), kokoroStart: vi.fn(async () => ({})) }
-  const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', speak: t => spoken.push(t), startRecording: mic(seconds),
-    data: () => answerDataFrom({ penalty: 7, missingMandatoryPits: 1 }, null) })
-  return { vq, api, spoken }
+  const stops: number[] = []
+  let session = 'A'
+  const api = {
+    voiceQuestionTranscribe: vi.fn(async () => result),
+    kokoroStart: vi.fn(async () => ({})),
+    getStandingsState: vi.fn(async () => ({ status: 'available', snapshot: opts.standings ?? null })),
+  }
+  const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', speak: t => spoken.push(t), session: () => session,
+    fast: () => opts.fast ?? { penalty: 7, missingMandatoryPits: 1 },
+    startRecording: async () => ({ stop: async () => { stops.push(1); return pcm(opts.seconds ?? 1) } }) })
+  return { vq, api, spoken, stops, setSession: (s: string) => { session = s } }
 }
 
 describe('useVoiceQuestions', () => {
@@ -22,7 +28,7 @@ describe('useVoiceQuestions', () => {
     expect(spoken).toEqual(['Sì, drive-through.'])
   })
 
-  it('"ripeti" says the last answer again; a failure says why, never a guess', async () => {
+  it('"ripeti" says the last answer; a failure says why', async () => {
     const { vq, api, spoken } = setup({ ok: true, intent: 'stops_left' })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'repeat' })
@@ -32,23 +38,43 @@ describe('useVoiceQuestions', () => {
     expect(spoken).toEqual(['Ne manca una.', 'Ne manca una.', "Un attimo, sto preparando l'ascolto."])
   })
 
-  it('a press too short to be a question is ignored', async () => {
-    const { vq, api, spoken } = setup({ ok: true, intent: 'stops_left' }, 0.1)
+  it('a second question while one is being answered is ignored; a session change drops the answer', async () => {
+    const { vq, api, spoken, setSession } = setup({ ok: true, intent: 'stops_left' })
+    let release!: (v: unknown) => void
+    api.voiceQuestionTranscribe.mockImplementationOnce(() => new Promise(r => { release = r }))
+    await vq.onPhase({ phase: 'start' })
+    const first = vq.onPhase({ phase: 'stop' })
+    await new Promise(r => setTimeout(r, 0))
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })   // ignored: one at a time
+    setSession('B')
+    release({ ok: true, intent: 'stops_left' }); await first
+    expect(spoken).toEqual([])
+    expect(api.voiceQuestionTranscribe).toHaveBeenCalledOnce()
+  })
+
+  it('a press too short is ignored; closing the page closes the microphone', async () => {
+    const { vq, api, spoken, stops } = setup({ ok: true, intent: 'stops_left' }, { seconds: 0.1 })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     expect(api.voiceQuestionTranscribe).not.toHaveBeenCalled()
     expect(spoken).toEqual([])
+    const off = vq.attach()
+    await vq.onPhase({ phase: 'start' })
+    off()
+    await new Promise(r => setTimeout(r, 0))
+    expect(stops).toHaveLength(2)
   })
 
-  it('the standings give me and the others; my lap is my last valid one', () => {
+  it('the local car is me, never the car on camera; gaps as published', () => {
     const d = answerDataFrom({ bestLapMs: 101000, sessionLapsRemaining: 5 }, {
-      session: { focused_car_index: 7 },
+      session: { focused_car_index: 9, local_car_index: 7 },
       cars: [{ car_index: 7, position: 3, laps: 4, spline_position: 0.2, last_lap: { time_ms: 100500 }, car_location: 1 },
-        { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 100000, is_invalid: true }, car_location: 1 },
-        { car_index: 11, position: 4, laps: 4, spline_position: 0.1, car_location: 2 }],
+        { car_index: 9, position: 2, laps: 4, spline_position: 0.25, last_lap: { time_ms: 100000, is_invalid: true }, car_location: 1,
+          relative_gap_kind: 'time', relative_gap_ms: 2100, relative_gap_reason: 'available' },
+        { car_index: 11, position: 4, laps: 3, spline_position: 0.1, car_location: 2, relative_gap_kind: 'laps', relative_gap_laps: -1 }],
     })
     expect(d.me).toMatchObject({ position: 3, lastLapMs: 100500 })
-    expect(d.myLapMs).toBe(100500)
-    expect(d.cars.map(c => [c.position, c.lastLapMs, c.inPit])).toEqual([[2, null, false], [4, null, true]])
-    expect(d.lapsLeft).toBe(5)
+    expect(d.cars.map(c => [c.position, c.lastLapMs, c.gapMs, c.gapLaps, c.inPit])).toEqual([[2, null, 2100, null, false], [4, null, null, -1, true]])
+    expect(answerDataFrom({}, { session: { focused_car_index: 7 }, cars: [] }).me).toBeNull()
+    expect(answerDataFrom({}, null).penalty).toBeNull()
   })
 })
