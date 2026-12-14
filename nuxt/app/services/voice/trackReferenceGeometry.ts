@@ -34,8 +34,13 @@ function cumulative(centre: ReadonlyArray<WorldPoint>): number[] {
 
 const wrap = (x: number) => ((x % 1) + 1) % 1
 
-/** The centre line's nearest point to `p` and its lap position (ACC's, with the track's start `offsetM`). */
-export function projectOnLap(p: WorldPoint, centre: ReadonlyArray<WorldPoint>, offsetM = 0): LapProjection | null {
+/**
+ * The centre line's nearest point to `p` and its lap position (ACC's, with the track's start `offsetM`). With `near`
+ * (a lap position) only the stretch within `windowM` metres of it counts (Codex 14/12: a drag across Suzuka's crossing
+ * stays on the branch it started on).
+ */
+export function projectOnLap(p: WorldPoint, centre: ReadonlyArray<WorldPoint>, offsetM = 0,
+  near: number | null = null, windowM = 300): LapProjection | null {
   const n = centre.length
   if (n < 2) return null
   const cum = cumulative(centre)
@@ -49,9 +54,12 @@ export function projectOnLap(p: WorldPoint, centre: ReadonlyArray<WorldPoint>, o
     const t = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len2)) : 0
     const q: WorldPoint = [a[0] + t * dx, a[1] + t * dz]
     const d = dist(p, q)
-    if (!best || d < best.distance) {
-      best = { position: wrap((cum[i]! + t * (cum[i + 1]! - cum[i]!) - offsetM) / length), point: q, distance: d, index: i }
+    const position = wrap((cum[i]! + t * (cum[i + 1]! - cum[i]!) - offsetM) / length)
+    if (near !== null) {
+      const gap = Math.abs(position - near)
+      if (Math.min(gap, 1 - gap) * length > windowM) continue
     }
+    if (!best || d < best.distance) best = { position, point: q, distance: d, index: i }
   }
   return best
 }
@@ -72,21 +80,35 @@ export function pointAtLap(position: number, centre: ReadonlyArray<WorldPoint>, 
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
 }
 
-function nearest(p: WorldPoint, line: ReadonlyArray<WorldPoint>): number {
-  let d = Infinity
-  for (const q of line) d = Math.min(d, dist(p, q))
-  return d
+function inside(p: WorldPoint, ring: ReadonlyArray<WorldPoint>): boolean {
+  let yes = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i]!, b = ring[j]!
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) yes = !yes
+  }
+  return yes
+}
+
+function nearEdge(p: WorldPoint, line: ReadonlyArray<WorldPoint>, within: number): boolean {
+  for (let i = 0; i < line.length; i += 1) {
+    const a = line[i]!, b = line[(i + 1) % line.length]!
+    const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)) : 0
+    if (Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz)) <= within) return true
+  }
+  return false
 }
 
 /**
- * The lap position of a click, or null when the click is off the road. On the road = not farther from the centre line
- * than the edge on that side (the half width there, measured from the centre line's nearest point), plus half a metre.
+ * The lap position of a click, or null when the click is off the road. On the road = inside the road the map draws
+ * (the area between the left and the right edge, even-odd), or within half a metre of an edge (Codex 14/12: the old
+ * half-width estimate took a vertex of another stretch - 3 m off at Suzuka accepted, 1 m in at Spa refused).
  */
 export function lapPositionOnRoad(p: WorldPoint, centre: ReadonlyArray<WorldPoint>,
   edges: { left: ReadonlyArray<WorldPoint>, right: ReadonlyArray<WorldPoint> }, offsetM = 0): number | null {
   const proj = projectOnLap(p, centre, offsetM)
   if (!proj) return null
-  const toLeft = nearest(p, edges.left), toRight = nearest(p, edges.right)
-  const half = toLeft <= toRight ? nearest(proj.point, edges.left) : nearest(proj.point, edges.right)
-  return proj.distance <= half + ROAD_MARGIN_M ? proj.position : null
+  const onRoad = inside(p, edges.left) !== inside(p, edges.right)
+    || nearEdge(p, edges.left, ROAD_MARGIN_M) || nearEdge(p, edges.right, ROAD_MARGIN_M)
+  return onRoad ? proj.position : null
 }

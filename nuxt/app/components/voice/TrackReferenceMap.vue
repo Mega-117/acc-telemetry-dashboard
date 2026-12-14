@@ -84,8 +84,10 @@ function onRoad(world: WorldPoint): number | null {
   return p && p.distance <= NO_EDGES_HALF_WIDTH_M ? p.position : null
 }
 
+// (Codex 14/12: the click that ends a drag is swallowed once - and only for a moment, never the next real click)
+let swallowClickUntil = 0
 function onMapClick(event: MouseEvent) {
-  if (dragMoved) { dragMoved = false; return }
+  if (performance.now() < swallowClickUntil) { swallowClickUntil = 0; return }
   const s = svgPoint(event)
   if (!s || !frame.value) return
   const position = onRoad(toWorld(s[0], s[1]))
@@ -104,13 +106,22 @@ function onDrag(event: PointerEvent) {
   if (!dragging.value) return
   const s = svgPoint(event)
   if (!s) return
-  const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM)   // along the track, wherever the pointer is
+  // along the track, wherever the pointer is - and on the stretch it started on (Codex 14/12: Suzuka's crossing)
+  const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, dragging.value.position, 150)
   if (p) { dragging.value = { ...dragging.value, position: p.position }; dragMoved = true }
 }
 function endDrag() {
   const d = dragging.value
   dragging.value = null
-  if (d && dragMoved) emit('move', d.id, d.position)
+  if (d && dragMoved) {
+    emit('move', d.id, d.position)
+    swallowClickUntil = performance.now() + 300
+  }
+  dragMoved = false
+}
+function cancelDrag() {        // (Codex 14/12: a cancelled drag saves nothing)
+  dragging.value = null
+  dragMoved = false
 }
 
 function zoomBy(step: number) {
@@ -128,7 +139,7 @@ defineExpose({ toScreen, toWorld })
 
 <template>
   <div class="track-ref-map">
-    <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" @click="onMapClick" @pointermove="onDrag" @pointerup="endDrag" @pointercancel="endDrag">
+    <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" @click="onMapClick" @pointermove="onDrag" @pointerup="endDrag" @pointercancel="cancelDrag">
       <path v-if="road" class="track-ref-map__road" :d="road" />
       <path class="track-ref-map__centre" :class="{ 'track-ref-map__centre--road': !road }" :d="centreLine" />
       <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected }"

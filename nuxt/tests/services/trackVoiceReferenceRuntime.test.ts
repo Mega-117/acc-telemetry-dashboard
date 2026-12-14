@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceTrackVoiceReferenceRuntime,
   createTrackVoiceReferenceRuntimeState,
+  forgetMovedReferences,
   type TrackVoiceReferenceRuntimeInput,
 } from '~/services/spotter/trackVoiceReferenceRuntime'
 import type { TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
@@ -129,5 +130,17 @@ describe('trackVoiceReferenceRuntime (PIP-228)', () => {
     const resumed = advanceTrackVoiceReferenceRuntime(state, step({ position: 0.52, now: 20_000, references: [delayed] }))
     expect(resumed.toAnnounce).toEqual([])
     expect(resumed.state.previousTs).toBe(20_000)
+  })
+})
+
+
+describe('a reference moved on the track map (PIP-801, Codex 14/12)', () => {
+  it('forgets its armed delay and its said-on-this-lap, never said at the old place; the others keep theirs', () => {
+    const state = { ...createTrackVoiceReferenceRuntimeState(), pendingDelayed: new Map([['start', 1000], ['middle', 2000]]), playedIds: new Set(['start', 'middle']) }
+    const after = [{ ...references[0]!, normalized_car_position: 0.3 }, references[1]!]
+    const next = forgetMovedReferences(state, references, after)
+    expect([...next.pendingDelayed.keys()]).toEqual(['middle'])
+    expect([...next.playedIds]).toEqual(['middle'])
+    expect(forgetMovedReferences(state, references, references)).toBe(state)
   })
 })

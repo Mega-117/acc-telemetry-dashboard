@@ -341,13 +341,15 @@ function scheduleReferenceAutoSave(entryId: string) {
   }, REFERENCE_AUTOSAVE_DEBOUNCE_MS)
 }
 
-function flushReferenceAutoSaves() {
+function flushReferenceAutoSaves(): Promise<unknown> {
+  const saves: Promise<boolean>[] = []
   for (const entryId of Object.keys(referenceAutoSaveTimers)) {
     clearTimeout(referenceAutoSaveTimers[entryId]!)
     delete referenceAutoSaveTimers[entryId]
     const current = latestReferenceRow(entryId)
-    if (current) void saveReference(current)
+    if (current) saves.push(saveReference(current))
   }
+  return Promise.all(saves)
 }
 
 function handleVoiceLabPageHide() {
@@ -416,9 +418,13 @@ function selectReference(id: string) {
   if (typeof document !== 'undefined') document.querySelector(`[data-ref-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
+let addingReference = false
 async function addReferenceAt(position: number) {
+  if (addingReference) return                 // (Codex 14/12: a double click creates one point)
+  addingReference = true
   const before = new Set(referenceCatalog.value.points.map(pointScopedId))
   try {
+    await flushReferenceAutoSaves()           // (Codex 14/12: a text typed a moment ago is saved before the reload)
     await voiceLabRuntime.writeVoicePoints({ points: [], create: [{ track: selectedReferenceTrack.value, game_id: selectedReferenceGame.value,
       track_variant: selectedReferenceVariant.value, normalized_car_position: position }] })
     publishTrackVoiceReferencesChanged()
@@ -427,6 +433,8 @@ async function addReferenceAt(position: number) {
     if (made) selectReference(pointScopedId(made))
   } catch (error: any) {
     referencesError.value = `Riferimento non creato: ${error?.message || 'errore'}`
+  } finally {
+    addingReference = false
   }
 }
 

@@ -28,7 +28,7 @@ import {
 } from '~/services/spotter/trackVoiceReferences'
 import {
   advanceTrackVoiceReferenceRuntime,
-  createTrackVoiceReferenceRuntimeState,
+  createTrackVoiceReferenceRuntimeState, forgetMovedReferences,
 } from '~/services/spotter/trackVoiceReferenceRuntime'
 import { subscribeTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
 import {
@@ -243,10 +243,9 @@ function stopSpotterAudio() {
 async function loadTrackVoiceReferences() {
   try {
     const data = await voiceLabRuntime.readVoicePoints<{ points: TrackVoiceReference[] }>()
-    trackVoiceReferences.value = filterPlayableTrackVoiceReferences(
-      Array.isArray(data.points) ? data.points : [],
-      selectedVoice.value,
-    )
+    const before = trackVoiceReferences.value
+    trackVoiceReferences.value = filterPlayableTrackVoiceReferences(Array.isArray(data.points) ? data.points : [], selectedVoice.value)
+    trackVoiceReferenceRuntimeState.value = forgetMovedReferences(trackVoiceReferenceRuntimeState.value, before, trackVoiceReferences.value)
   } catch (error) {
     trackVoiceReferences.value = []
     if (import.meta.dev) console.warn('[spotter-audio-runtime] riferimenti non caricati', error)

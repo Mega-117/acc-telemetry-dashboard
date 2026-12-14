@@ -40,6 +40,21 @@ export function createTrackVoiceReferenceRuntimeState(): TrackVoiceReferenceRunt
   }
 }
 
+/**
+ * PIP-801 (Codex 14/12): a reference moved on the track map while the lap runs - its armed delay and its "said on this
+ * lap" belong to the old place: both forgotten, so it is said at the new place, never at the old one.
+ */
+export function forgetMovedReferences(state: TrackVoiceReferenceRuntimeState, before: ReadonlyArray<TrackVoiceReference>,
+  after: ReadonlyArray<TrackVoiceReference>): TrackVoiceReferenceRuntimeState {
+  const was = new Map(before.map(point => [point.id, point.normalized_car_position]))
+  const moved = after.filter(point => was.has(point.id) && was.get(point.id) !== point.normalized_car_position).map(point => point.id)
+  if (!moved.length) return state
+  const pendingDelayed = new Map(state.pendingDelayed)
+  const playedIds = new Set(state.playedIds)
+  for (const id of moved) { pendingDelayed.delete(id); playedIds.delete(id) }
+  return { ...state, pendingDelayed, playedIds }
+}
+
 export function advanceTrackVoiceReferenceRuntime(
   current: TrackVoiceReferenceRuntimeState,
   input: TrackVoiceReferenceRuntimeInput,

@@ -1,18 +1,19 @@
 // Owner 14/12 (PIP-801): a click on the track map becomes a point of the lap, only on the road.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { lapPositionOnRoad, pointAtLap, projectOnLap, type WorldPoint } from '~/services/voice/trackReferenceGeometry'
 
-// A straight 1000 m long along x (lap 0 -> 1), 12 m wide (edges at z = -6 and z = +6).
-const centre: WorldPoint[] = Array.from({ length: 101 }, (_, i) => [i * 10, 0] as const)
-const edges = {
-  left: centre.map(([x]) => [x, -6] as const),
-  right: centre.map(([x]) => [x, 6] as const),
-}
+// A round track: centre radius 100 m, road 12 m wide (edges at 94 and 106 m), a closed loop like a real track.
+const ring = (r: number): WorldPoint[] => Array.from({ length: 721 }, (_, i) => [r * Math.cos(i * Math.PI / 360), r * Math.sin(i * Math.PI / 360)] as const)
+const centre = ring(100)
+const edges = { left: ring(106).slice(0, -1), right: ring(94).slice(0, -1) }
+const realEdges = (track: string) => JSON.parse(readFileSync(resolve(__dirname, `../../public/track-edges/acc/${track}.json`), 'utf8')) as { left: WorldPoint[], right: WorldPoint[] }
 
 describe('track reference geometry', () => {
-  it('a point on the road gives its lap position, the inverse of the HUD mapping', () => {
-    expect(lapPositionOnRoad([250, 2], centre, edges)).toBeCloseTo(0.25, 5)
-    expect(lapPositionOnRoad([500, -5.9], centre, edges)).toBeCloseTo(0.5, 5)
+  it('a point on the road gives its lap position, the inverse of the drawing', () => {
+    expect(lapPositionOnRoad([0, 100], centre, edges)).toBeCloseTo(0.25, 3)
+    expect(lapPositionOnRoad([-103, 0], centre, edges)).toBeCloseTo(0.5, 3)
     for (const pos of [0, 0.123, 0.5, 0.987]) {
       const p = pointAtLap(pos, centre)!
       expect(projectOnLap(p, centre)!.position).toBeCloseTo(pos, 5)
@@ -29,9 +30,23 @@ describe('track reference geometry', () => {
   })
 
   it('a click on the grass is nothing, never snapped to the road', () => {
-    expect(lapPositionOnRoad([250, 9], centre, edges)).toBeNull()
-    expect(lapPositionOnRoad([250, -40], centre, edges)).toBeNull()
-    expect(lapPositionOnRoad([250, 6.4], centre, edges)).toBeCloseTo(0.25, 5)   // half a metre on the kerb
+    expect(lapPositionOnRoad([0, 110], centre, edges)).toBeNull()
+    expect(lapPositionOnRoad([0, 50], centre, edges)).toBeNull()                 // the infield
+    expect(lapPositionOnRoad([0, 106.4], centre, edges)).not.toBeNull()          // half a metre on the kerb
+  })
+
+  it('on the real edges (Codex 14/12): 3 m off at Suzuka is off, 1 m in at Spa is on', () => {
+    const suzuka = realEdges('suzuka'), spa = realEdges('spa')
+    expect(lapPositionOnRoad([-265.52, 134.48], suzuka.left, suzuka)).toBeNull()
+    expect(lapPositionOnRoad([-1273.96, -2201.70], spa.left, spa)).not.toBeNull()
+  })
+
+  it('a drag stays on the stretch it started on (a crossing, Suzuka)', () => {
+    // two stretches crossing at the origin: x-axis early in the lap, y-axis later
+    const cross: WorldPoint[] = [[-200, 0], [200, 0], [400, 200], [0, 400], [0, -400], [-200, -200], [-200, 0]]
+    const start = projectOnLap([-1, 0], cross)!.position                         // on the first stretch
+    const near = projectOnLap([0.3, 2], cross, 0, start)!                         // nearer the other stretch
+    expect(Math.abs(near.position - start)).toBeLessThan(0.01)
   })
 
   it('degrades without a track', () => {

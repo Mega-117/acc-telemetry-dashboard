@@ -90,10 +90,17 @@ const POSITION_MATCH_TOLERANCE = 0.0005
 function mergeGroupByIdentity(defaultGroup: TrackVoicePoint[], localGroup: TrackVoicePoint[]) {
   const matchedLocalIndexes = new Set<number>()
   const localIndexById = new Map(localGroup.map((point, index) => [point.id, index]))
+  // PIP-801 (Codex 14/12): a local point once matched by position keeps its link to the shipped one (desktop runtime)
+  const localIndexByReplaced = new Map(localGroup.flatMap((point, index) => {
+    const link = (point as { replaces_id?: string }).replaces_id
+    return link ? [[link, index] as const] : []
+  }))
 
   const findLocalMatch = (defaultPoint: TrackVoicePoint) => {
     const byId = localIndexById.get(defaultPoint.id)
     if (byId !== undefined && !matchedLocalIndexes.has(byId)) return byId
+    const byLink = localIndexByReplaced.get(defaultPoint.id)
+    if (byLink !== undefined && !matchedLocalIndexes.has(byLink)) return byLink
     let best = -1
     let bestDistance = POSITION_MATCH_TOLERANCE
     localGroup.forEach((localPoint, index) => {
