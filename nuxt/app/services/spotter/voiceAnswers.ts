@@ -147,12 +147,13 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   if (typeof f !== 'number' || !(f >= 0 && f < 1)) {
     if (left <= 0) return null
     const n = Math.ceil(left / pace)
-    return { low: n, high: data.me?.position === 1 ? n : Infinity }   // where I am in the lap not known either
+    return { low: n, high: data.me?.position === 1 || data.isRace === false ? n : Infinity }   // where I am in the lap not known either
   }
   const rests = 1 - f < LINE_ZONE ? [1 - f, 1] : [1 - f]   // strategy.py's line zone: either, never chosen blindly
   const own = rests.map(r => lapsFrom(r, left, pace))
   let worst = own
-  if (data.me?.position !== 1 && data.leaderFinished !== true) {
+  // (Sol 14/12: only a race ends with the leader - practice and qualifying end at the clock for everyone)
+  if (data.isRace !== false && data.me?.position !== 1 && data.leaderFinished !== true) {
     const lead = data.cars.find(c => c.position === 1)
     // (Astra 14/12: only with the leader's own valid lap - my pace for his could move his crossing past the zero)
     // His place is moved on by its age, and +-1 s of doubt either way: a crossing that close to the zero or to mine

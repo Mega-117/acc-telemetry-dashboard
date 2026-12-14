@@ -93,6 +93,9 @@ describe('voice answers', () => {
     // lapped, clock at zero, 90 s laps, 9 s to the line, the leader not known (he finishes at 108 s): up to 2.1 laps (Astra 14/12)
     const lapped = { me: car(9, 9, 0.9, 90000, null), myLapMs: 90000, lapFraction: 0.9, lapsLeft: 0, timeLeftMs: 0, cars: [] }
     expect(answerQuestion('fuel_status', data({ ...lapped, fuelLapsLeft: 1.5 }), 'it')).toBe('Non ho ancora il dato.')
+    // qualifying: no leader rule - 30 s left, 100 s laps, 3 laps of fuel is plenty (Sol 14/12)
+    const quali = { isRace: false, me: car(2, 10, 0.5, 100000, null), myLapMs: 100000, lapFraction: 0.5, lapsLeft: 0, timeLeftMs: 30000, cars: [car(1, 11, 0.6, null, null)] }
+    expect(answerQuestion('fuel_status', data({ ...quali, fuelLapsLeft: 3 }), 'it')).toBe('Arrivi, 2 giri di margine.')
     // the leader without a valid lap: never my pace for his - one more lap possible (Astra 14/12)
     const noLap = { me: car(2, 10, 0.8, 120000, null), myLapMs: 120000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.91, null, null, { gapLaps: 1 })] }
     expect(answerQuestion('fuel_status', data({ ...noLap, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
