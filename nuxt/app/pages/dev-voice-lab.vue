@@ -455,6 +455,7 @@ async function addReferenceAt(position: number) {
 const savedReferencePositions = new Map<string, number>()
 // (Sol 14/12: only the answer to the LATEST move of a point touches the dot - an older answer arriving late never does)
 const latestReferenceMove = new Map<string, number>()
+const savedReferenceTicket = new Map<string, number>()   // (Astra 14/12: the newest save that answered, per point)
 async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
@@ -467,7 +468,7 @@ async function moveReference(id: string, position: number) {
   try {
     await voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
       track: entry.track, normalized_car_position: position }] })
-    savedReferencePositions.set(id, position)
+    if (ticket > (savedReferenceTicket.get(id) ?? 0)) { savedReferencePositions.set(id, position); savedReferenceTicket.set(id, ticket) }
     if (latest() && rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
     publishTrackVoiceReferencesChanged()
   } catch (error: any) {
@@ -506,6 +507,7 @@ async function loadReferences() {
     const onScreen = new Map(referenceCatalog.value.points.map(point => [pointScopedId(point), point]))
     referenceCatalog.value = { ...fresh, points: fresh.points.map(point => typing.has(pointScopedId(point)) ? onScreen.get(pointScopedId(point)) ?? point : point) }
     savedReferencePositions.clear()      // what was just read is what is on disk
+    savedReferenceTicket.clear()
     if (!availableReferenceTracks.value.includes(selectedReferenceTrack.value)) {
       selectedReferenceTrack.value = availableReferenceTracks.value[0] ?? ''
     }
