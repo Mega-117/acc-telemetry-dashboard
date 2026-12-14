@@ -33,7 +33,9 @@ describe('voice answers', () => {
     expect(answerQuestion('gap_ahead', almostLapped, 'it')).toBe('Non ho ancora il dato.')
     expect(answerQuestion('push', almostLapped, 'it')).not.toContain('lo prendi')
     const noGaps = data({ cars: [car(4, 10, 0.52, 100500, null), car(6, 10, 0.47, 101000, null)] })
-    expect(answerQuestion('push', noGaps, 'it')).toBe('Non ho ancora il dato.')   // (Sol 14/12: no 'gestisci' without a usable gap)
+    expect(answerQuestion('push', noGaps, 'it')).toBe('Non ho ancora il dato.')
+    const behindUnknown = data({ cars: [car(4, 10, 0.52, 99800, 2300), car(6, 10, 0.47, 99200, null)] })
+    expect(answerQuestion('push', behindUnknown, 'it')).toBe('Non ho ancora il dato.')   // a known car ahead does not clear an unknown one behind (Astra 14/12)   // (Sol 14/12: no 'gestisci' without a usable gap)
   })
 
   it('P5 with P4 missing from the data is not "sei primo"', () => {
@@ -69,6 +71,8 @@ describe('voice answers', () => {
     // the leader a lap ahead, published in laps, 4 s behind me on the track at my pace (Sol 14/12)
     const leader = data({ cars: [car(1, 11, 0.46, 98000, null, { gapLaps: 1 }), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
     expect(answerQuestion('being_lapped', leader, 'it')).toBe('Sì, P1 a circa 4 e 0 dietro.')
+    const unavailable = data({ cars: [car(1, 11, 0.46, 98000, null), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
+    expect(answerQuestion('being_lapped', unavailable, 'it')).toBe('No, nessuno ti sta doppiando.')   // gap unavailable: no track guess (Astra 14/12)
     expect(answerQuestion('ahead_on_track', data(), 'it')).toBe('Davanti in pista P4, per la posizione.')
   })
 
