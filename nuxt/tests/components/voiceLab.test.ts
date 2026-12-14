@@ -208,7 +208,7 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].enabled).toBe(false)
     expect(button('.reference-row', '▶ Ascolta').disabled).toBe(true)
     await input('[aria-label="Pista riferimenti"]', 'Monza', 'change')
-    expect(host.textContent).toContain('Nessun riferimento registrato per Monza')
+    expect(host.textContent).toContain('Nessun riferimento per Monza: clicca sulla pista per aggiungerne uno')
   })
 
   it('generates both reference voices and resets timing only after confirmation', async () => {

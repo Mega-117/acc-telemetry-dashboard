@@ -31,6 +31,7 @@ import {
   resolveTrackVoiceReferenceAudioPath,
 } from '~/services/spotter/trackVoiceReferences'
 import { publishTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
+import VoiceReferenceMapPanel from '~/components/voice/VoiceReferenceMapPanel.vue'
 
 definePageMeta({
   layout: 'dashboard'
@@ -240,13 +241,22 @@ function matchesReferenceScope(point: TrackVoicePoint) {
     && (point.track_variant ?? null) === selectedReferenceVariant.value
 }
 
+// Owner 14/12 (PIP-801): every ACC track can get references from the map, also one never driven (ACC's track names).
+const ACC_TRACKS = ['barcelona', 'brands_hatch', 'cota', 'donington', 'hungaroring', 'imola', 'indianapolis', 'kyalami',
+  'laguna_seca', 'misano', 'monza', 'mount_panorama', 'nurburgring', 'nurburgring_24h', 'oulton_park', 'paul_ricard',
+  'red_bull_ring', 'silverstone', 'snetterton', 'Spa', 'suzuka', 'valencia', 'watkins_glen', 'zandvoort', 'zolder']
 const availableReferenceTracks = computed(() => {
-  const legacy = selectedReferenceGame.value === 'acc' && selectedReferenceVariant.value === null ? referenceCatalog.value.tracks : []
-  return [...new Set([...legacy, ...referenceCatalog.value.points.filter(matchesReferenceScope).map(point => point.track)])].sort()
+  const acc = selectedReferenceGame.value === 'acc' && selectedReferenceVariant.value === null
+  const legacy = acc ? referenceCatalog.value.tracks : []
+  const named = [...legacy, ...referenceCatalog.value.points.filter(matchesReferenceScope).map(point => point.track)]
+  const known = new Set(named.map(t => t.toLowerCase()))
+  return [...new Set([...named, ...(acc ? ACC_TRACKS.filter(t => !known.has(t.toLowerCase())) : [])])].sort((a, b) => a.localeCompare(b))
 })
 
 const referenceRows = computed(() => referenceCatalog.value.points
   .filter(point => matchesReferenceScope(point) && point.track === selectedReferenceTrack.value && point.type === 'braking_reference')
+  // owner 14/12: in lap order, as numbered on the map
+  .sort((a, b) => (a.normalized_car_position ?? 0) - (b.normalized_car_position ?? 0))
   .map((point, index) => ({
     ...point,
     label: point.label?.trim() || `Riferimento ${index + 1}`,
@@ -395,6 +405,37 @@ function syncReferenceVoiceFromTrack() {
     .filter((voice): voice is SpotterVoiceId => Boolean(voice && labVoiceIds.value.includes(voice as SpotterVoiceId)))
   const uniqueVoices = Array.from(new Set(voices))
   if (uniqueVoices.length === 1) referenceVoiceId.value = uniqueVoices[0]!
+}
+
+// ─── Riferimenti sulla mappa (PIP-801, owner 14/12) ─────────────────────────
+const selectedReferenceId = ref<string | null>(null)
+const mapReferences = computed(() => referenceRows.value.map(entry => ({ id: pointScopedId(entry), position: entry.normalized_car_position ?? 0 })))
+
+function selectReference(id: string) {
+  selectedReferenceId.value = id
+  if (typeof document !== 'undefined') document.querySelector(`[data-ref-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
+async function addReferenceAt(position: number) {
+  const before = new Set(referenceCatalog.value.points.map(pointScopedId))
+  try {
+    await voiceLabRuntime.writeVoicePoints({ points: [], create: [{ track: selectedReferenceTrack.value, game_id: selectedReferenceGame.value,
+      track_variant: selectedReferenceVariant.value, normalized_car_position: position }] })
+    publishTrackVoiceReferencesChanged()
+    await loadReferences()
+    const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
+    if (made) selectReference(pointScopedId(made))
+  } catch (error: any) {
+    referencesError.value = `Riferimento non creato: ${error?.message || 'errore'}`
+  }
+}
+
+function moveReference(id: string, position: number) {
+  const entry = referenceRows.value.find(row => pointScopedId(row) === id)
+  if (!entry) return
+  const moved = { ...entry, normalized_car_position: position }
+  patchReferenceRow(entry, { normalized_car_position: position })
+  void saveReference(moved)              // same id, text and audio: only the point of the lap changes
 }
 
 function changeReferenceTrack() {
@@ -1463,9 +1504,18 @@ onBeforeUnmount(() => {
         <p v-if="referencesStatus" class="status-message status-message--compact">{{ referencesStatus }}</p>
         <p v-if="referencesError" class="status-message status-message--compact">{{ referencesError }}</p>
 
-        <div v-if="!referenceRows.length" class="empty-state">Nessun riferimento registrato per {{ selectedReferenceTrack }}.</div>
+        <!-- owner 14/12 (PIP-801): the map on the left (stays in view), the references on the right, as approved -->
+        <div class="reference-layout">
+        <VoiceReferenceMapPanel class="reference-layout__map" :track="selectedReferenceTrack" :game="selectedReferenceGame"
+          :variant="selectedReferenceVariant" :references="mapReferences" :selected-id="selectedReferenceId"
+          @select="selectReference" @add="addReferenceAt" @move="moveReference" />
+        <div class="reference-layout__list">
+
+        <div v-if="!referenceRows.length" class="empty-state">Nessun riferimento per {{ selectedReferenceTrack }}: clicca sulla pista per aggiungerne uno.</div>
         <div v-else class="reference-rows">
-          <article v-for="(entry, index) in referenceRows" :key="pointScopedId(entry)" class="reference-row">
+          <article v-for="(entry, index) in referenceRows" :key="pointScopedId(entry)" class="reference-row"
+            :class="{ 'is-selected': selectedReferenceId === pointScopedId(entry) }" :data-ref-row="pointScopedId(entry)"
+            @click="selectedReferenceId = pointScopedId(entry)">
             <header>
               <span class="step-order">{{ index + 1 }}</span>
               <div>
@@ -1508,6 +1558,8 @@ onBeforeUnmount(() => {
               <button type="button" class="reference-listen" :disabled="entry.enabled === false || isSpeaking || !referenceText(entry).trim() || serverState !== 'online'" @click="playReference(entry)"><span aria-hidden="true">▶</span> Ascolta</button>
             </footer>
           </article>
+        </div>
+        </div>
         </div>
       </section>
 
@@ -2832,4 +2884,8 @@ button {
     justify-content: start;
   }
 }
+.reference-row.is-selected { box-shadow: inset 3px 0 #ff0024; }
+.reference-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.reference-layout__map { position: sticky; top: 8px; }
+.reference-layout__list { min-width: 0; }
 </style>
