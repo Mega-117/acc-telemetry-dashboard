@@ -147,7 +147,7 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   if (typeof f !== 'number' || !(f >= 0 && f < 1)) {
     if (left <= 0) return null
     const n = Math.ceil(left / pace)
-    return { low: n, high: data.me?.position === 1 ? n : n + 1 }
+    return { low: n, high: data.me?.position === 1 ? n : Infinity }   // where I am in the lap not known either
   }
   const rests = 1 - f < LINE_ZONE ? [1 - f, 1] : [1 - f]   // strategy.py's line zone: either, never chosen blindly
   const own = rests.map(r => lapsFrom(r, left, pace))
@@ -163,10 +163,9 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
       const finish = latestLeaderFinish(toLine - doubt, toLine + doubt, left, lead.lastLapMs)
       worst = rests.map(r => lapsAfterFinish(r, pace, finish))
     } else {
-      // (Astra 14/12: the leader not known - his finish can be up to one of his laps after the zero, and his lap is not
-      // known either: a lap a quarter slower than mine bounds it; "one more lap for me" was not enough for a lapped car)
-      const finish = left + pace * 1.25
-      worst = rests.map(r => lapsAfterFinish(r, pace, finish))
+      // (Astra, Sol 14/12: the leader not known - his finish can be up to one of HIS laps after the zero, and his lap is
+      // not known: no bound holds. Never "arrivi" then; "non arrivi" only when even the fewest laps are not covered)
+      worst = [Infinity]
     }
   }
   return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)
@@ -264,13 +263,17 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     case 'push': {
       const range = lapsRange(data)                       // (Astra, Sol 14/12: the same laps as "quanta benzina")
       if (data.fuelLapsLeft !== null && range !== null && data.fuelLapsLeft < range.high) {
+        // short for the fewest laps, or for a known most: tight; only an unbounded most (leader not known): not known
+        if (data.fuelLapsLeft >= range.low && !Number.isFinite(range.high)) return unknown(lang)
         return say(lang, 'Gestisci: sei al limite con la benzina.', "Manage: you're tight on fuel.")
       }
       // projections only on measured gaps and both last valid laps (never on the map's estimate)
       const measured = (r: RivalView | null | undefined) => !!r && typeof r.gapMs === 'number' && !r.gapEstimated && !r.gapLaps
       const fb = rivalFaster(data, behind), fa = rivalFaster(data, ahead)
       // a threat behind counted over the most laps, a catch ahead promised only within the fewest
-      if (range !== null && measured(behind) && fb !== null && fb > 100 && Math.abs(behind!.gapMs!) / fb <= range.high) {
+      const caughtIn = (fb !== null && fb > 100 && measured(behind)) ? Math.abs(behind!.gapMs!) / fb : null
+      if (range !== null && caughtIn !== null && caughtIn > range.low && !Number.isFinite(range.high)) return unknown(lang)
+      if (range !== null && caughtIn !== null && caughtIn <= range.high) {
         const n = Math.ceil(Math.abs(behind!.gapMs!) / fb)
         return say(lang, `Spingi: quello dietro ti prende in ${n === 1 ? 'un giro' : `${n} giri`}.`, `Push: the car behind catches you in ${n} ${n === 1 ? 'lap' : 'laps'}.`)
       }
