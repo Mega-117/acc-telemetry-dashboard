@@ -16,6 +16,8 @@ export interface RivalView {
   gapEstimated?: boolean
   /** No news from this car for more than 5 s: its place on track is old (Sol 14/12). */
   stale?: boolean
+  /** How old this car's place is, ms (the logger's stamp against now). */
+  ageMs?: number | null
 }
 
 export interface AnswerData {
@@ -110,8 +112,9 @@ function lapsFrom(rest: number, left: number, pace: number): number {
 
 /** Laps until my first crossing after the leader's finishing one (the first after the clock's zero): a timed race
  *  ends for me there, not at my own clock (Astra 14/12: 3 s left, the leader crosses in 1 s, me in 10 s - one more lap). */
-function lapsBehindLeader(rest: number, left: number, pace: number, leader: { rest: number, pace: number }): number {
-  let finish = leader.rest * leader.pace
+function lapsBehindLeader(rest: number, left: number, pace: number, leader: { toLineMs: number, pace: number }): number {
+  let finish = leader.toLineMs
+  while (finish < 0) finish += leader.pace
   if (finish < left) finish += Math.ceil((left - finish) / leader.pace) * leader.pace
   const first = rest * pace
   const extra = first > finish ? 0 : Math.floor((finish - first) / pace) + 1
@@ -140,9 +143,16 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   if (data.me?.position !== 1 && data.leaderFinished !== true) {
     const lead = data.cars.find(c => c.position === 1)
     // (Astra 14/12: only with the leader's own valid lap - my pace for his could move his crossing past the zero)
-    worst = lead && !lead.inPit && !lead.stale && lead.lastLapMs
-      ? rests.map(r => lapsBehindLeader(r, left, pace, { rest: 1 - lead.spline, pace: lead.lastLapMs! }))
-      : own.map(n => n + 1)
+    // His place is moved on by its age, and +-1 s of doubt either way: a crossing that close to the zero or to mine
+    // counts the extra lap (Astra 14/12: a 4 s old place said "arrivi" one second short).
+    if (lead && !lead.inPit && !lead.stale && lead.lastLapMs) {
+      const toLine = (1 - lead.spline) * lead.lastLapMs - (lead.ageMs ?? 0)
+      const doubt = 1000
+      worst = rests.flatMap(r => [-doubt, 0, doubt].map(d =>
+        lapsBehindLeader(r, left, pace, { toLineMs: toLine + d, pace: lead.lastLapMs! })))
+    } else {
+      worst = own.map(n => n + 1)
+    }
   }
   return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)
 }

@@ -78,6 +78,12 @@ describe('voice answers', () => {
     // the leader already finished (logger): my next crossing ends it - 0.2 laps (Sol 14/12)
     const done = { ...zero, me: car(2, 10, 0.8, 100000, null), cars: [car(1, 11, 0.1, 99000, null, { gapLaps: 1 })], leaderFinished: true }
     expect(answerQuestion('fuel_status', data({ ...done, fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')
+    // the leader's place 4 s old at 95 %, me at 90 %, 3 s left: he is really 1 s from the line, starts one more lap (Astra 14/12)
+    const aged = { me: car(2, 10, 0.9, 100000, null), myLapMs: 100000, lapFraction: 0.9, lapsLeft: 0, timeLeftMs: 3000, cars: [car(1, 11, 0.95, 100000, null, { gapLaps: 1, ageMs: 4000 })] }
+    expect(answerQuestion('fuel_status', data({ ...aged, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
+    // far from the knife edge it still says it: leader 40 % round, fresh - he crosses long after the zero, so do I once
+    const clear = { me: car(2, 10, 0.9, 100000, null), myLapMs: 100000, lapFraction: 0.9, lapsLeft: 0, timeLeftMs: 3000, cars: [car(1, 11, 0.4, 100000, null, { gapLaps: 1, ageMs: 0 })] }
+    expect(answerQuestion('fuel_status', data({ ...clear, fuelLapsLeft: 1.2 }), 'it')).toBe('Arrivi, 0 giri di margine.')
     // the leader without a valid lap: never my pace for his - one more lap possible (Astra 14/12)
     const noLap = { me: car(2, 10, 0.8, 120000, null), myLapMs: 120000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 10000, cars: [car(1, 11, 0.91, null, null, { gapLaps: 1 })] }
     expect(answerQuestion('fuel_status', data({ ...noLap, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')

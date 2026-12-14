@@ -36,11 +36,13 @@ export function answerDataFrom(fast: any, standings: any, nowMs: number = Date.n
     const valid = c?.last_lap?.is_invalid !== true && c?.last_lap?.is_valid_for_best !== false
     const kind = c?.relative_gap_kind
     if (stale(c)) return { position, laps, spline, lastLapMs: null, inPit: num(c?.car_location) !== 1, gapMs: null, gapLaps: null, gapEstimated: false, stale: true }
+    const at = num(c?.realtime_updated_at_ms)
     return {
       position, laps, spline, lastLapMs: last && last > 0 && valid ? last : null, inPit: num(c?.car_location) !== 1,
       gapMs: kind === 'time' ? num(c?.relative_gap_ms) : null,
       gapLaps: kind === 'laps' ? num(c?.relative_gap_laps) : null,
       gapEstimated: c?.relative_gap_reason === 'estimated-distance',
+      ageMs: at === null ? null : Math.max(0, latest - at),
     }
   }
   const meCar = local === null ? undefined : cars.find(c => num(c?.car_index) === local)
