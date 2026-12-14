@@ -455,9 +455,16 @@ const voiceQuestions = useVoiceQuestions({
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' } as never),
   // (Sol 14/12: the sentence is made BEFORE it joins the queue - a synthesis never holds the queue in front of a Box call)
   speak: async (text, current) => {
-    const synthesize = getRuntimeApi()?.kokoroSentence
+    const api = getRuntimeApi()
+    const synthesize = api?.kokoroSentence
     if (!synthesize) return
-    const whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
+    // (Sol 14/12: the first answer may come before the voice engine is up - started and waited for, one retry)
+    await api?.kokoroStart?.().catch(() => {})
+    let whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
+    if (whole.kind !== 'whole' && current()) {
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
+    }
     if (whole.kind !== 'whole' || !current()) return
     const url = temporaryAudioUrl(whole.blob)
     voiceQueue.enqueue({ id: `voice-answer-${++answerSeq}`, path: url, source: 'spotter', canPlay: () => canRunSpotterAudio.value,

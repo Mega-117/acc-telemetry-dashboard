@@ -196,7 +196,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         const n = Math.ceil(Math.abs(ahead!.gapMs!) / -fa)
         return say(lang, `Spingi: lo prendi in ${n} giri.`, `Push: you catch him in ${n} laps.`)
       }
-      if (laps === null || (fa === null && fb === null)) return unknown(lang)
+      // (Sol 14/12: "nothing changes" only on a usable gap - lap times alone say nothing about who is close)
+      if (laps === null || (!(measured(ahead) && fa !== null) && !(measured(behind) && fb !== null))) return unknown(lang)
       return say(lang, 'Gestisci: con questo passo non cambia niente davanti né dietro.', 'Manage: at this pace nothing changes ahead or behind.')
     }
     case 'backmarkers_ahead': case 'being_lapped': case 'ahead_on_track': {
@@ -212,10 +213,17 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
           `Yes, ${lapped.length}, the first ${gapWords(lapped[0]!, lang)} ahead.`)
       }
       if (intent === 'being_lapped') {
-        // (Sol 14/12: the nearest one, named)
-        const lappers = timed.filter(c => c.gapMs! < 0 && c.gapMs! > -10000 && aheadLap(c)).sort((a, b) => b.gapMs! - a.gapMs!)
+        // (Sol 14/12: the nearest one, named; a car laps ahead is published in laps, not seconds - its distance behind
+        // comes from the track position at my pace, said as "circa")
+        const lapMs = data.myLapMs
+        const msBehind = (c: RivalView): number | null => typeof c.gapMs === 'number' && !c.gapLaps ? -c.gapMs
+          : (lapMs ? (((me.spline - c.spline) % 1 + 1) % 1) * lapMs : null)
+        const lappers = data.cars.filter(c => !c.inPit && aheadLap(c)).map(c => ({ c, ms: msBehind(c) }))
+          .filter((x): x is { c: RivalView, ms: number } => x.ms !== null && x.ms > 0 && x.ms < 10000).sort((a, b) => a.ms - b.ms)
         if (!lappers.length) return say(lang, 'No, nessuno ti sta doppiando.', 'No, nobody is lapping you.')
-        return say(lang, `Sì, P${lappers[0]!.position} a ${gapWords(lappers[0]!, lang)} dietro.`, `Yes, P${lappers[0]!.position}, ${gapWords(lappers[0]!, lang)} behind.`)
+        const near = lappers[0]!
+        const words = `${typeof near.c.gapMs === 'number' && !near.c.gapLaps && !near.c.gapEstimated ? '' : say(lang, 'circa ', 'about ')}${secondsWords(near.ms, lang)}`
+        return say(lang, `Sì, P${near.c.position} a ${words} dietro.`, `Yes, P${near.c.position}, ${words} behind.`)
       }
       const first = timed.filter(c => c.gapMs! > 0).sort((a, b) => a.gapMs! - b.gapMs!)[0]
       if (!first) return unknown(lang)

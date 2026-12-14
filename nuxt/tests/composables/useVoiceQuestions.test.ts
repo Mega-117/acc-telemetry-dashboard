@@ -89,4 +89,20 @@ describe('useVoiceQuestions', () => {
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     expect(spoken.at(-1)).toBe('Non ho capito, ripeti.')
   })
+
+  it('the next question waits until the answer is queued - answers never swap (Sol 14/12)', async () => {
+    const order: string[] = []
+    let release!: () => void
+    const api = { voiceQuestionTranscribe: vi.fn(async () => ({ ok: true, intent: 'stops_left' })), getStandingsState: vi.fn(async () => null) }
+    const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', session: () => 'A', fast: () => ({ missingMandatoryPits: 1 }),
+      speak: (t) => new Promise<void>(r => { release = () => { order.push(t); r() } }),
+      startRecording: async () => ({ stop: async () => new Int16Array(16000) }) })
+    await vq.onPhase({ phase: 'start' })
+    const first = vq.onPhase({ phase: 'stop' })
+    await new Promise(r => setTimeout(r, 0))
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })   // refused: the first answer is still being made
+    expect(api.voiceQuestionTranscribe).toHaveBeenCalledOnce()
+    release(); await first
+    expect(order).toEqual(['Ne manca una.'])
+  })
 })

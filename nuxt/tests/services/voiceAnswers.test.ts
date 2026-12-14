@@ -32,6 +32,8 @@ describe('voice answers', () => {
     const almostLapped = data({ cars: [car(4, 10, 0.45, 99000, -5000), car(6, 10, 0.47, 99200, -3100)] })   // P4 a lap ahead, 5 s behind me on track
     expect(answerQuestion('gap_ahead', almostLapped, 'it')).toBe('Non ho ancora il dato.')
     expect(answerQuestion('push', almostLapped, 'it')).not.toContain('lo prendi')
+    const noGaps = data({ cars: [car(4, 10, 0.52, 100500, null), car(6, 10, 0.47, 101000, null)] })
+    expect(answerQuestion('push', noGaps, 'it')).toBe('Non ho ancora il dato.')   // (Sol 14/12: no 'gestisci' without a usable gap)
   })
 
   it('P5 with P4 missing from the data is not "sei primo"', () => {
@@ -50,7 +52,7 @@ describe('voice answers', () => {
     expect(answerQuestion('push', data(), 'it')).toBe('Spingi: quello dietro ti prende in 4 giri.')
     expect(answerQuestion('push', data({ fuelLapsLeft: 6 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')
     const estimated = data({ cars: [car(4, 10, 0.52, 100500, 2300, { gapEstimated: true }), car(6, 10, 0.47, 99200, -3100, { gapEstimated: true })] })
-    expect(answerQuestion('push', estimated, 'it')).toBe('Gestisci: con questo passo non cambia niente davanti né dietro.')
+    expect(answerQuestion('push', estimated, 'it')).toBe('Non ho ancora il dato.')   // estimates only: no verdict (Sol 14/12)
   })
 
   it('a timed race with the lap counter at 0 is not "nothing to go"', () => {
@@ -64,6 +66,9 @@ describe('voice answers', () => {
     const lappers = data({ cars: [car(1, 11, 0.40, 98000, -8000), car(2, 11, 0.49, 98000, -1000)] })
     expect(answerQuestion('being_lapped', lappers, 'it')).toBe('Sì, P2 a 1 e 0 dietro.')
     expect(answerQuestion('being_lapped', data(), 'it')).toBe('No, nessuno ti sta doppiando.')
+    // the leader a lap ahead, published in laps, 4 s behind me on the track at my pace (Sol 14/12)
+    const leader = data({ cars: [car(1, 11, 0.46, 98000, null, { gapLaps: 1 }), car(4, 10, 0.52, 100500, 2300), car(6, 10, 0.47, 99200, -3100)] })
+    expect(answerQuestion('being_lapped', leader, 'it')).toBe('Sì, P1 a circa 4 e 0 dietro.')
     expect(answerQuestion('ahead_on_track', data(), 'it')).toBe('Davanti in pista P4, per la posizione.')
   })
 

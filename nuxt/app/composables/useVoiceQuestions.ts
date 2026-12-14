@@ -60,7 +60,7 @@ export function useVoiceQuestions(opts: {
   fast: () => unknown
   session: () => unknown
   /** `current`: still the same session when the sentence is ready (Astra 14/12: the synthesis takes seconds). */
-  speak: (text: string, current: () => boolean) => void
+  speak: (text: string, current: () => boolean) => void | Promise<void>
   record?: (row: Record<string, unknown>) => void
   startRecording?: () => Promise<MicRecording>
 }) {
@@ -103,7 +103,8 @@ export function useVoiceQuestions(opts: {
         if (res.intent) last = { text, lang }
       }
       opts.record?.({ kind: 'voice_question', intent: res?.intent ?? null, outcome: res?.ok ? 'answered' : res?.error ?? 'failed' })
-      if (!disposed) opts.speak(text, () => !disposed && opts.session() === session)
+      // (Sol 14/12: awaited - the next question waits until this answer is in the queue, answers never swap)
+      if (!disposed) await opts.speak(text, () => !disposed && opts.session() === session)
     } finally {
       answering = false
     }
