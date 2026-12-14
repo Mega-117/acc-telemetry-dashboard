@@ -186,6 +186,19 @@ describe('Voice Lab user interactions', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:voice-preview')
   })
 
+  it('a text typed while a save is in flight is kept, and saved next (Sol 14/12)', async () => {
+    await mount('references', false)
+    let release!: (v: unknown) => void
+    mocks.runtime.writeVoicePoints.mockImplementationOnce(() => new Promise((r) => { release = r }))
+    await input('.reference-row textarea', 'Prima versione')
+    await vi.advanceTimersByTimeAsync(600); await settle()            // the save of "Prima versione" is in flight
+    await input('.reference-row textarea', 'Seconda versione')
+    release({ ok: true }); await settle()
+    expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Seconda versione')
+    await vi.advanceTimersByTimeAsync(600); await settle()
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].text).toBe('Seconda versione')
+  })
+
   it('autosaves references, preserves both WAV paths and flushes on pagehide', async () => {
     await mount('references', false)
     expect(host.querySelector('.lab-section-tabs')).toBeNull()

@@ -518,7 +518,13 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
   try {
     await voiceLabRuntime.writeVoicePoints({ points: [withoutPosition] })
     publishTrackVoiceReferencesChanged()
-    patchReferenceRow(entry, withoutPosition)
+    // (Sol 14/12: what the user changed while this save was in flight stays - its own autosave is already scheduled)
+    const now = latestReferenceRow(pointScopedId(entry))
+    const edited = (['text', 'text_en', 'label', 'speed', 'timing_offset_sec', 'enabled'] as const)
+      .filter(key => now && (now as any)[key] !== (entry as any)[key])
+    const settled: Record<string, unknown> = { ...withoutPosition }
+    for (const key of edited) delete settled[key]
+    patchReferenceRow(entry, settled as Partial<TrackVoicePoint>)
     referenceTasks.value[pointScopedId(entry)] = { state: 'done', message: 'Salvato' }
     return true
   } catch (error: any) {
