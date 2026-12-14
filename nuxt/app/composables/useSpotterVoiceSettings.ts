@@ -66,8 +66,8 @@ const loaded = ref(false)
 const targetLapVoiceEnabled = ref(true)
 const pressureWarningsEnabled = ref(true)
 // PIP-784 (owner 08/12): the "pressure correction" voice is off in races by default; whoever wants it
-// switches it on. A choice already saved is kept.
-const DEFAULT_PRESSURE_WARNING_SESSION_MODES: SpotterSessionMode[] = ['practice', 'qualify']
+// switches it on. A choice already saved is kept. Owner 14/12 (drivers' request): off in qualifying by default too.
+const DEFAULT_PRESSURE_WARNING_SESSION_MODES: SpotterSessionMode[] = ['practice']
 const pressureWarningSessionModes = ref<SpotterSessionMode[]>([...DEFAULT_PRESSURE_WARNING_SESSION_MODES])
 const targetLapSessionModes = ref<SpotterSessionMode[]>([...SPOTTER_SESSION_MODES])
 // PIP-774: the race/qualifying spotter (pressure loss included) is one beta switch, on the Spotter

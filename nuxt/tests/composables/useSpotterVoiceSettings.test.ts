@@ -46,7 +46,7 @@ describe('useSpotterVoiceSettings session modes', () => {
     const settings = useSpotterVoiceSettings()
     settings.load()
     expect(settings.pressureWarningsEnabled.value).toBe(true)
-    expect(settings.pressureWarningSessionModes.value).toEqual(['practice', 'qualify'])
+    expect(settings.pressureWarningSessionModes.value).toEqual(['practice'])   // owner 14/12: not in qualifying
     expect(settings.lapTimeSessionModes.value).toEqual(['practice'])
   })
 
