@@ -5,16 +5,18 @@ import { createSpotterVoiceState, decideSpotterEpisodes } from '~/services/spott
 
 describe('spotter groups', () => {
   it('car left/right is off by default, the rest on; garbage in storage keeps the defaults', () => {
-    expect(defaultSpotterGroups()).toEqual({ side: false, damage: true, pitwindow: true, weather: true, pitexit: true })
+    expect(defaultSpotterGroups()).toEqual({ side: false, damage: true, pitwindow: true, weather: true, pitexit: true, penalty: true })
     expect(parseSpotterGroups('{"side":true,"weather":false,"x":1}')).toMatchObject({ side: true, weather: false, damage: true })
     expect(parseSpotterGroups('not json')).toEqual(defaultSpotterGroups())
   })
 
   it('the safety calls are never switched off; box proposals follow their own switch', () => {
-    const allOff = { side: false, damage: false, pitwindow: false, weather: false, pitexit: false }
+    const allOff = { side: false, damage: false, pitwindow: false, weather: false, pitexit: false, penalty: false }
     for (const kind of ['box_box', 'box_call', 'pit_last_lap', 'stop_not_counted', 'rientra']) expect(spotterKindEnabled(kind, allOff, false)).toBe(true)
     expect(spotterKindEnabled('side_by_side', allOff, true)).toBe(false)
     expect(spotterKindEnabled('pit_window_soon', allOff, true)).toBe(false)
+    expect(spotterKindEnabled('penalty', allOff, true)).toBe(false)              // owner 14/12: its own switch
+    expect(spotterKindEnabled('penalty', defaultSpotterGroups(), true)).toBe(true)
     for (const kind of BOX_PROPOSAL_KINDS) expect(spotterKindEnabled(kind, defaultSpotterGroups(), false)).toBe(false)
   })
 

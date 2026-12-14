@@ -5,7 +5,7 @@
 // "Proposte di Box" is apart: off, Sara does not ask "preparo la sosta?" and the stop pop-up does not open by itself
 // (Box still calculates; its proposal stays in the Box screen).
 
-export type SpotterGroupId = 'side' | 'damage' | 'pitwindow' | 'weather' | 'pitexit'
+export type SpotterGroupId = 'side' | 'damage' | 'pitwindow' | 'weather' | 'pitexit' | 'penalty'
 
 export interface SpotterGroup {
   id: SpotterGroupId
@@ -21,6 +21,8 @@ export const SPOTTER_GROUPS: readonly SpotterGroup[] = [
   { id: 'pitwindow', kinds: ['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing'], defaultOn: true },
   { id: 'weather', kinds: ['weather_forecast', 'weather_grip'], defaultOn: true },
   { id: 'pitexit', kinds: ['pit_exit'], defaultOn: true },
+  // Owner 14/12: a penalty said when it is given (drive-through, stop and go, best lap deleted, time, disqualified)
+  { id: 'penalty', kinds: ['penalty'], defaultOn: true },
 ]
 
 /** Box's own proposals (the question and the "sosta pronta" that follows it). */
