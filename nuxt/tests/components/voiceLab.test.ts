@@ -186,6 +186,16 @@ describe('Voice Lab user interactions', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:voice-preview')
   })
 
+  it('a closed lab never retries a failed save (Astra 14/12)', async () => {
+    await mount('references', false)
+    await input('.reference-row textarea', 'Ultimo testo')
+    mocks.runtime.writeVoicePoints.mockRejectedValue(new Error('disk full'))
+    app!.unmount(); app = undefined; await settle()
+    const calls = mocks.runtime.writeVoicePoints.mock.calls.length
+    await vi.advanceTimersByTimeAsync(20000); await settle()
+    expect(mocks.runtime.writeVoicePoints.mock.calls.length).toBe(calls)
+  })
+
   it('Ricarica stops when a waiting text could not be saved (Sol 14/12)', async () => {
     await mount('references', false)
     await input('.reference-row textarea', 'Da non perdere')

@@ -337,6 +337,7 @@ const unsavedReferences = new Set<string>()
 const REFERENCE_RETRY_MS = 5000
 
 function scheduleReferenceAutoSave(entryId: string, delayMs = REFERENCE_AUTOSAVE_DEBOUNCE_MS) {
+  if (!voiceLabMounted) return        // (Astra 14/12: a closed lab never retries - a newer lab owns the texts)
   unsavedReferences.add(entryId)
   if (referenceAutoSaveTimers[entryId]) clearTimeout(referenceAutoSaveTimers[entryId])
   referenceAutoSaveTimers[entryId] = setTimeout(() => {
@@ -1340,7 +1341,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   voiceLabMounted = false
   window.removeEventListener('pagehide', handleVoiceLabPageHide)
-  flushReferenceAutoSaves()
+  void flushReferenceAutoSaves()       // the last save; a failure is not retried once the lab is closed
+  for (const entryId of Object.keys(referenceAutoSaveTimers)) { clearTimeout(referenceAutoSaveTimers[entryId]!); delete referenceAutoSaveTimers[entryId] }
   kokoroLifecycle.leaveVoiceLab()
   stopVoice()
   revokePreviewAudio()
