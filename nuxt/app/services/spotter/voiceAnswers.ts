@@ -127,6 +127,20 @@ function latestLeaderFinish(earliestMs: number, latestMs: number, left: number, 
   return worst
 }
 
+/** The earliest moment the leader can finish: a crossing right at the zero ends it at once (Sol 14/12). */
+function earliestLeaderFinish(earliestMs: number, latestMs: number, left: number, lapMs: number): number {
+  const finishAt = (t: number) => {
+    let x = t
+    while (x < 0) x += lapMs
+    return x >= left ? x : x + Math.ceil((left - x) / lapMs) * lapMs
+  }
+  let best = finishAt(earliestMs)
+  for (let k = -1; k <= Math.ceil((left - earliestMs) / lapMs) + 1; k++) {
+    if (earliestMs + k * lapMs < left && left <= latestMs + k * lapMs) best = Math.min(best, left)
+  }
+  return best
+}
+
 /** Laps until my first crossing after the leader's finish: a timed race ends for me there, not at my own clock. */
 function lapsAfterFinish(rest: number, pace: number, finishMs: number): number {
   const first = rest * pace
@@ -152,6 +166,7 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   const rests = 1 - f < LINE_ZONE ? [1 - f, 1] : [1 - f]   // strategy.py's line zone: either, never chosen blindly
   const own = rests.map(r => lapsFrom(r, left, pace))
   let worst = own
+  let fewest = own
   // (Sol 14/12: only a race ends with the leader - practice and qualifying end at the clock for everyone)
   if (data.isRace !== false && data.me?.position !== 1 && data.leaderFinished !== true) {
     const lead = data.cars.find(c => c.position === 1)
@@ -163,13 +178,16 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
       const doubt = 1000
       const finish = latestLeaderFinish(toLine - doubt, toLine + doubt, left, lead.lastLapMs)
       worst = rests.map(r => lapsAfterFinish(r, pace, finish))
+      // (Sol 14/12: the leader known moves the fewest laps too - his earliest finish, not my own clock)
+      const soonest = earliestLeaderFinish(toLine - doubt, toLine + doubt, left, lead.lastLapMs)
+      fewest = rests.map(r => lapsAfterFinish(r, pace, soonest))
     } else {
       // (Astra, Sol 14/12: the leader not known - his finish can be up to one of HIS laps after the zero, and his lap is
       // not known: no bound holds. Never "arrivi" then; "non arrivi" only when even the fewest laps are not covered)
       worst = [Infinity]
     }
   }
-  return { low: Math.min(...own), high: Math.max(...own, ...worst) }   // (Astra 14/12: never inverted)
+  return { low: Math.min(...fewest), high: Math.max(...own, ...fewest, ...worst) }   // (Astra 14/12: never inverted)
 }
 
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
