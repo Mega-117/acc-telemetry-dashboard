@@ -429,7 +429,10 @@ async function addReferenceAt(position: number) {
     await flushReferenceAutoSaves()           // (Codex 14/12: a text typed a moment ago is saved before the reload)
     await voiceLabRuntime.writeVoicePoints({ points: [], create: [{ ...scope, normalized_car_position: position }] })
     publishTrackVoiceReferencesChanged()
-    await loadReferences()
+    // (Sol 14/12: only the new point joins the list - the rows on screen, with any text being typed, stay as they are)
+    const fresh = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
+    const added = fresh.points.filter(point => !before.has(pointScopedId(point)))
+    referenceCatalog.value = { ...referenceCatalog.value, tracks: fresh.tracks, points: [...referenceCatalog.value.points, ...added] }
     const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
     if (made) selectReference(pointScopedId(made))
   } catch (error: any) {
@@ -439,12 +442,18 @@ async function addReferenceAt(position: number) {
   }
 }
 
-function moveReference(id: string, position: number) {
+async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
-  const moved = { ...entry, normalized_car_position: position }
   patchReferenceRow(entry, { normalized_car_position: position })
-  void saveReference(moved)              // same id, text and audio: only the point of the lap changes
+  // Only the point of the lap is written (Sol 14/12: never the whole row - a text typed meanwhile stays the user's)
+  try {
+    await voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
+      track: entry.track, normalized_car_position: position }] })
+    publishTrackVoiceReferencesChanged()
+  } catch (error: any) {
+    referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
+  }
 }
 
 function changeReferenceTrack() {
