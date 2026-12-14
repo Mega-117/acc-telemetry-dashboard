@@ -471,7 +471,9 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // User 28-29/11: sentences heard cut ("Gara di…" without "15 minuti", Monza 28/11 20:50). The checks
     // decide whether a call starts; once its first clip is heard, the rest of the sentence follows.
     // Owner 05/12 (flow X3): never dropped by age (the logger withdraws); every refusal leaves a diary row for R2.
-    const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value, () => {
+    // (Sol 14/12: a group switched off while the call waits in the queue silences it too)
+    const sentence = spotterSentenceGate(() => spotterRadioEnabled.value && canRunSpotterAudio.value
+      && spotterKindEnabled(episode.kind, spotterGroups.value, boxProposalsEnabled.value), () => {
       const reason = spotterDropReason(episode, Date.now() / 1000, fastState.value.spotterEpisodes ?? [], fastState.value.spotterWithdrawn ?? [])
       if (reason) recordSpotterDrop(episode.id, episode.kind, reason)
       return reason === null

@@ -37,7 +37,7 @@ export default {
       title: 'Spotter settings',
       boxProposals: 'Box proposals (stop, tyres)',
       always: '"Box, box", the laps to the stop and "last chance" are always on.',
-      groups: { side: 'Car left / right', damage: 'Damage and tyre pressures', pitwindow: 'Pit window (opening and closing)', weather: 'Weather and grip', pitexit: 'Pit exit', penalty: 'Penalties' },
+      groups: { side: 'Car left / right', damage: 'Damage and tyre pressures', pitwindow: 'Pit window (opening and closing)', weather: 'Weather and grip', pitexit: 'Pit exit and stop outcome', penalty: 'Penalties' },
     },
     voice: {
       spotterSettings: 'Spotter settings',   // PIP-800 (owner 14/12)

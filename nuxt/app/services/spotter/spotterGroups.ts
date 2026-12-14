@@ -20,7 +20,8 @@ export const SPOTTER_GROUPS: readonly SpotterGroup[] = [
   { id: 'damage', kinds: ['damage_grave', 'damage_light', 'pressure_loss', 'repair_advice', 'repair_cost', 'pace_after_damage'], defaultOn: true },
   { id: 'pitwindow', kinds: ['pit_window_open', 'pit_window_closed', 'pit_window_soon', 'pit_window_closing'], defaultOn: true },
   { id: 'weather', kinds: ['weather_forecast', 'weather_grip'], defaultOn: true },
-  { id: 'pitexit', kinds: ['pit_exit'], defaultOn: true },
+  // owner 14/12: with the outcome of the stop ("sosta valida, ne manca una")
+  { id: 'pitexit', kinds: ['pit_exit', 'pit_outcome'], defaultOn: true },
   // Owner 14/12: a penalty said when it is given (drive-through, stop and go, best lap deleted, time, disqualified)
   { id: 'penalty', kinds: ['penalty'], defaultOn: true },
 ]

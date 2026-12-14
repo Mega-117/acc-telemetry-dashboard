@@ -37,7 +37,7 @@ export default {
       title: 'Impostazioni spotter',
       boxProposals: 'Proposte di Box (sosta, gomme)',
       always: '"Box, box", i giri alla sosta e "ultima occasione" restano sempre attivi.',
-      groups: { side: 'Auto a destra / sinistra', damage: 'Danni e pressioni gomme', pitwindow: 'Pit window (apertura e chiusura)', weather: 'Meteo e grip', pitexit: 'Uscita box', penalty: 'Penalità' },
+      groups: { side: 'Auto a destra / sinistra', damage: 'Danni e pressioni gomme', pitwindow: 'Pit window (apertura e chiusura)', weather: 'Meteo e grip', pitexit: 'Uscita box ed esito della sosta', penalty: 'Penalità' },
     },
     voice: {
       spotterSettings: 'Impostazioni spotter',   // PIP-800 (owner 14/12)
