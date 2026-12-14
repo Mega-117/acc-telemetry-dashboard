@@ -112,6 +112,15 @@ function lapsToGo(data: AnswerData): number | null {
   return left <= rest * pace ? rest : rest + Math.ceil((left - rest * pace) / pace)
 }
 
+/** The most laps that may still be driven: past the clock's zero a car that is not the leader may cross the line
+ *  before him and owe one more (Sol 14/12). Fuel is judged on this, in every answer (Astra 14/12). */
+function lapsToGoWorst(data: AnswerData): number | null {
+  const need = lapsToGo(data)
+  if (need === null) return null
+  const clockOut = data.timeLeftMs !== null && data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
+  return clockOut && data.me?.position !== 1 ? need + 1 : need
+}
+
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
   const ahead = neighbour(data, -1), behind = neighbour(data, 1)
   switch (intent) {
@@ -161,10 +170,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const need = lapsToGo(data)                          // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
       if (need === null) return say(lang, `Benzina per ${laps} giri.`, `Fuel for ${laps} laps.`)
-      // (Sol 14/12: past the clock's zero the race ends when the leader crosses the line - not the leader, I may cross
-      // before him and owe one more lap. Not knowing which, "arrivi" only if the fuel covers both)
-      const clockOut = data.timeLeftMs !== null && data.timeLeftMs <= 0 && !(data.lapsLeft !== null && data.lapsLeft > 0)
-      const worst = clockOut && data.me?.position !== 1 ? need + 1 : need
+      // (Sol 14/12: not knowing whether one more lap is owed, "arrivi" only if the fuel covers both)
+      const worst = lapsToGoWorst(data) ?? need
       if (data.fuelLapsLeft >= need && data.fuelLapsLeft < worst) return unknown(lang)
       const spare = data.fuelLapsLeft - worst
       if (spare >= 0) {
@@ -207,7 +214,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'push': {
       const laps = lapsToGo(data)
-      if (data.fuelLapsLeft !== null && laps !== null && data.fuelLapsLeft < laps) {
+      const worst = lapsToGoWorst(data)                   // (Astra 14/12: the same fuel judgement as "quanta benzina")
+      if (data.fuelLapsLeft !== null && worst !== null && data.fuelLapsLeft < worst) {
         return say(lang, 'Gestisci: sei al limite con la benzina.', "Manage: you're tight on fuel.")
       }
       // projections only on measured gaps and both last valid laps (never on the map's estimate)

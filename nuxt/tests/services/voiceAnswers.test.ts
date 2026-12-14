@@ -64,6 +64,7 @@ describe('voice answers', () => {
     // the clock at zero, not the leader: maybe one more lap after the line (Sol 14/12)
     const zero = { me: car(5, 10, 0.8, 100000, null), myLapMs: 100000, lapFraction: 0.8, lapsLeft: 0, timeLeftMs: 0 }
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 0.5 }), 'it')).toBe('Non ho ancora il dato.')
+    expect(answerQuestion('push', data({ ...zero, fuelLapsLeft: 0.5 }), 'it')).toBe('Gestisci: sei al limite con la benzina.')   // same judgement (Astra 14/12)
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 1.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')
     expect(answerQuestion('fuel_status', data({ ...zero, fuelLapsLeft: 0.1 }), 'it')).toBe('Non arrivi: manca un giro di benzina.')
     expect(answerQuestion('fuel_status', data({ ...zero, me: car(1, 10, 0.8, 100000, null), fuelLapsLeft: 0.5 }), 'it')).toBe('Arrivi, 0 giri di margine.')   // the leader ends it
