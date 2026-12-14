@@ -472,6 +472,7 @@ function changeReferenceScope() {
 async function loadReferences() {
   referencesBusy.value = true
   referencesError.value = ''
+  await flushReferenceAutoSaves()      // (Astra 14/12: "Ricarica" never drops a text still waiting to be saved)
   referencesStatus.value = 'Carico riferimenti...'
   try {
     referenceCatalog.value = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
@@ -525,7 +526,7 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
     const settled: Record<string, unknown> = { ...withoutPosition }
     for (const key of edited) delete settled[key]
     patchReferenceRow(entry, settled as Partial<TrackVoicePoint>)
-    referenceTasks.value[pointScopedId(entry)] = { state: 'done', message: 'Salvato' }
+    referenceTasks.value[pointScopedId(entry)] = edited.length ? { state: 'idle', message: 'Da salvare' } : { state: 'done', message: 'Salvato' }
     return true
   } catch (error: any) {
     referenceTasks.value[pointScopedId(entry)] = { state: 'error', message: error?.data?.statusMessage || error?.message || 'errore' }
