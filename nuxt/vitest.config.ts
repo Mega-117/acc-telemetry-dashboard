@@ -141,6 +141,9 @@ export default defineConfig({
         'app/services/spotter/pitStrategyVoice.ts',
         // PIP-774: the race/qualifying spotter's audio side (announce / muted / silent / expired / stale / off).
         'app/services/spotter/spotterRadioVoice.ts',
+        'app/services/spotter/voiceAnswerClips.ts',
+        'app/services/spotter/voiceAnswers.ts',
+        'app/composables/useVoiceQuestions.ts',
         'app/components/electron/LocalProfileStatus.vue',
         'app/services/runtime/desktopUiCompatibility.ts',
         'app/services/sim/hudSourceAdapter.ts',

@@ -7,6 +7,14 @@ const SELECTOR = 'button[data-overlay-wheel-action]'
 /** One selection for native pointer, non-focusable Electron pointer and wheel input. */
 export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled: () => boolean, visualOrder: () => boolean = () => false) {
   const selectedId = ref<string | null>(null)
+  // A proposal can arrive after a spinner, or become enabled without a new id.
+  // Only deliberate input cancels the request. DOM refreshes are not input.
+  let pending: { ids: string[], fallback: string } | null = null
+  function cancelPreference() { pending = null }
+  function preferWhenAvailable(ids: string[], fallback: string) {
+    pending = { ids, fallback }
+    refresh()
+  }
   let movementRevision: number | undefined
   let nativePoint: string | null = null
 
@@ -50,6 +58,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
   }
   function first() { select(available()[0]?.dataset.overlayWheelAction || null) }
   function next(direction: 1 | -1 = 1) {
+    cancelPreference()
     select(nextOverlayActionId(selectedId.value, available().map(button => button.dataset.overlayWheelAction!), direction), true)
   }
   function previous() { next(-1) }
@@ -59,6 +68,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
         && button.getAttribute('aria-busy') === 'true')
   }
   function activate() {
+    cancelPreference()
     // Pending is temporary: keep the cursor and never activate another command.
     if (selectedBusyButton()) return
     const buttons = available()
@@ -76,12 +86,19 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
     // Hiding the entire overlay does not invalidate its remembered cursor.
     if (enabled() && (!root.value || root.value.getClientRects().length === 0)) return
     if (enabled() && selectedBusyButton()) { paint(); return }
-    if (!available().some(button => button.dataset.overlayWheelAction === selectedId.value)) first()
+    const buttons = available()
+    if (pending) {
+      const has = (id: string) => buttons.some(b => b.dataset.overlayWheelAction === id)
+      const primary = pending.ids.find(has)
+      if (primary) { cancelPreference(); select(primary); return }
+      if (has(pending.fallback)) { select(pending.fallback); return }
+    }
+    if (!buttons.some(button => button.dataset.overlayWheelAction === selectedId.value)) first()
     else paint()
   }
   function fromTarget(target: EventTarget | null) {
     const button = target instanceof Element ? target.closest<HTMLButtonElement>(SELECTOR) : null
-    if (button && available().includes(button)) select(button.dataset.overlayWheelAction!)
+    if (button && available().includes(button)) { cancelPreference(); select(button.dataset.overlayWheelAction!) }
   }
   function pointerMove(event: PointerEvent) {
     const point = `${event.screenX}:${event.screenY}`
@@ -114,5 +131,5 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
   }, { flush: 'post', immediate: true })
   onScopeDispose(() => observer?.disconnect())
   watch(selectedId, paint, { flush: 'post' })
-  return { selectedId, available, select, first, next, previous, activate, refresh, pointerMove, syntheticPointer, resetPointer, focus: fromTarget }
+  return { selectedId, preferWhenAvailable, cancelPreference, available, select, first, next, previous, activate, refresh, pointerMove, syntheticPointer, resetPointer, focus: fromTarget }
 }

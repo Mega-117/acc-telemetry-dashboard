@@ -29,7 +29,18 @@ export function pcmToBase64(pcm: Int16Array): string {
 
 export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
-  const ctx = new AudioContext()
+  let context: AudioContext | undefined
+  try {
+    context = new AudioContext()
+    return connectRecording(stream, context, maxSeconds)
+  } catch (error) {
+    for (const track of stream.getTracks()) track.stop()
+    await context?.close().catch(() => {})
+    throw error
+  }
+}
+
+function connectRecording(stream: MediaStream, ctx: AudioContext, maxSeconds: number): MicRecording {
   const source = ctx.createMediaStreamSource(stream)
   const node = ctx.createScriptProcessor(4096, 1, 1)
   const chunks: Float32Array[] = []
@@ -47,8 +58,8 @@ export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> 
   // (Sol 14/12: the microphone closes by itself at the cap - a release lost never leaves it open)
   const close = () => {
     closed ??= (async () => {
-      node.disconnect(); source.disconnect()
       for (const track of stream.getTracks()) track.stop()
+      node.disconnect(); source.disconnect()
       await ctx.close().catch(() => {})
     })()
     return closed

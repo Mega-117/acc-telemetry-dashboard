@@ -2960,7 +2960,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
       .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
-    .quick-panel-notifications {
+    &:has(.quick-panel-spotter-settings) :is(.ck-status--empty, .quick-panel-dev) { display: none; }
+    .quick-panel-notifications, .quick-panel-spotter-settings {
       grid-area: 1 / 2 / 3 / -1; align-content: start; gap: 10px; min-height: 2 * $ck-cell + $ck-gap; min-width: 0;
     }
     .quick-panel-notifications__body { display: grid; gap: 0; }
@@ -3033,8 +3034,9 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='target-voice'] { grid-area: 2 / 5 / 3 / 6; }
     // PIP-774: the Spotter beta switch takes the fifth cell of the row.
     [data-overlay-wheel-action='spotter-radio'] { grid-area: 2 / 6 / 3 / 7; }
-    // PIP-800 (owner 14/12): "Impostazioni spotter", a cell of its own under Spotter.
-    [data-overlay-wheel-action='spotter-settings'] { grid-area: 3 / 6 / 4 / 7; }
+    [data-overlay-wheel-action='spotter-settings'] {
+      grid-area: 3 / 5 / 4 / 7; width: 100%; flex-direction: row; gap: 6px;
+    }
     .quick-panel-voice-button { display: flex; }
     .ck-status { grid-area: 4 / 1 / 5 / -1; }
   }
@@ -3090,13 +3092,25 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     &.ck--view {
       :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'],
         .quick-panel-voice-button, .quick-panel-notifications-button, .ck-voice-alerts) { display: none; }
+      .quick-panel-spotter-settings { flex: 0 0 344px; min-width: 0; align-self: start; }
       .quick-panel-notifications { order: 0; flex: 0 0 360px; max-height: 180px; overflow: hidden auto; }
     }
-    // The Avvisi view while driving: the same ← and the switches as compact cells, nothing else.
+    // The title and Back stay together. The wide settings button has its own row,
+    // so the last switch cannot extend past the compact overlay's width limit.
     &.ck--voice-view {
-      .ck-view-close { display: grid; place-items: center; order: 1; width: 32px; height: 32px; min-height: 32px; padding: 0; }
-      .quick-panel-voice-button { display: flex; }
-      .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading { display: none; }
+      display: grid; grid-template-columns: 44px repeat(5, $ck-drive-cell);
+      grid-template-rows: 32px $ck-drive-cell 36px auto;
+      .quick-panel-logo { grid-area: 2 / 1; }
+      .ck-view-close { display: grid; place-items: center; grid-area: 1 / 2; width: 32px; height: 32px; min-height: 32px; padding: 0; }
+      .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading {
+        display: block; grid-area: 1 / 2 / 2 / -1; margin: 0; padding-left: 40px; text-align: left; pointer-events: none;
+        color: #fff; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none;
+      }
+      .quick-panel-voice-button { display: flex; grid-row: 2; }
+      [data-overlay-wheel-action='spotter-settings'] {
+        grid-area: 3 / 4 / 4 / 7; width: 100%; height: 36px; min-height: 36px; flex-direction: row; gap: 6px;
+      }
+      .ck-status { grid-area: 4 / 1 / 5 / -1; }
     }
   }
 }

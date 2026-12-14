@@ -234,13 +234,16 @@ function openSpotterSettings() {
   isToolsViewOpen.value = false
   isVoiceViewOpen.value = false
   isSpotterSettingsOpen.value = true
-  void nextTick(() => actionSelection.select('spotter-group-side'))
+  void nextTick(() => {
+    if (!isSpotterSettingsOpen.value) return
+    actionSelection.select(overlayRoot.value?.querySelector('[data-overlay-wheel-action="spotter-voice-intro-ok"]') ? 'spotter-voice-intro-ok' : 'spotter-group-side')
+  })
 }
 function closeSpotterSettings() {
   if (!isSpotterSettingsOpen.value) return
   isSpotterSettingsOpen.value = false
   isVoiceViewOpen.value = true
-  void nextTick(() => actionSelection.select('spotter-settings'))
+  void nextTick(() => { if (isVoiceViewOpen.value) actionSelection.select('spotter-settings') })
 }
 const notificationsBody = ref<HTMLElement | null>(null)
 const notificationCount = ref(0)
@@ -389,10 +392,14 @@ const boxGameLive = computed(() => fastState.value.isFresh && ['cockpit', 'pause
 // Owner 12/12 (PIP-792): a stop proposed by Box opens with its Conferma selected - one press confirms it.
 function openEngineer() {
   isEngineerOpen.value = true
-  void nextTick(() => actionSelection.select(overlayRoot.value?.querySelector('[data-overlay-wheel-action="engineer-stop-confirm"]:not([disabled])')
-    ? 'engineer-stop-confirm' : 'engineer-close'))
+  void nextTick(() => {
+    if (isEngineerOpen.value && !isStopPopup.value) {
+      actionSelection.preferWhenAvailable(['engineer-stop-confirm', 'engineer-grid-apply'], 'engineer-close')
+      traceNavigation('open')
+    }
+  })
 }
-function closeEngineer() { isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
+function closeEngineer() { actionSelection.cancelPreference(); isEngineerOpen.value = false; void nextTick(() => actionSelection.select('engineer')) }
 // User 01/12 evening: Sara's stop proposal shows the Box screen as a pop-up with priority over whatever is open
 // (a hidden Ctrl+K stays hidden: the pop-up is there when it opens). Conferma / No / Chiudi = back to the screen and
 // the selection that were there. The other editors keep their state underneath.
@@ -638,6 +645,7 @@ watch(stopPopupId, (id, before) => {
   if (id && id !== before) void getOverlayApi()?.trainingOverlayStopPopup?.({ open: true, askId: id })?.catch?.(() => {})
   else if (!id && before) void getOverlayApi()?.trainingOverlayStopPopup?.({ open: false, askId: before, reason: 'over' })?.catch?.(() => {})
   if (id && !before) {
+    actionSelection.cancelPreference()
     selectionBeforeStopPopup = selectedWheelActionId.value
     void nextTick(() => actionSelection.select('engineer-stop-confirm'))
   } else if (!id && before && selectionBeforeStopPopup) {
@@ -685,9 +693,31 @@ watch(fastState, updateControlKContext, { immediate: true })
 const controlKContextSettle = usePresentationInterval(updateControlKContext, 500)
 onMounted(() => controlKContextSettle.start())
 const effectiveControlKContext = computed<ControlKContext>(() => isFullQuickPanelPreview.value ? 'pause' : controlKContext.value)
-// PIP-784: Strumenti exists only in Pausa; driving away leaves its view (the compact row has no tools).
-watch(effectiveControlKContext, (context) => { if (context === 'drive') isToolsViewOpen.value = false })
-watch(effectiveControlKContext, (next) => { if (next === 'drive') closeVoiceView() })
+function traceNavigation(command: 'open' | 'back' | 'selection' | 'resume') {
+  const view = isStopPopup.value ? 'popup' : isEngineerOpen.value ? 'box'
+    : isSpotterSettingsOpen.value ? 'spotter' : isVoiceViewOpen.value ? 'voice'
+      : isToolsViewOpen.value ? 'tools' : isNotificationsOpen.value ? 'notifications' : 'main'
+  const selection = selectedWheelActionId.value || 'none'
+  const ok = actionSelection.available().some(b => b.dataset.overlayWheelAction === selection)
+  reportHudTrace('ctrlk.navigation', { context: effectiveControlKContext.value, command, view, selection, ok })
+}
+watch(selectedWheelActionId, id => {
+  if (id?.startsWith('engineer-') && (isEngineerOpen.value || isStopPopup.value)) traceNavigation('selection')
+}, { flush: 'post' })
+// On resume, discard both levels of the voice menu. A direct visit from
+// the compact driving row still has its own working Back stack.
+watch(effectiveControlKContext, async context => {
+  if (context !== 'drive') return
+  const voice = isVoiceViewOpen.value || isSpotterSettingsOpen.value
+  const tools = isToolsViewOpen.value
+  isSpotterSettingsOpen.value = isVoiceViewOpen.value = isToolsViewOpen.value = false
+  if (!voice && !tools) return
+  await nextTick()
+  if (isStopPopup.value || isEngineerOpen.value) return
+  if (voice) actionSelection.select('voice-alerts')
+  actionSelection.refresh()
+  traceNavigation('resume')
+})
 const pressureTestStatus = ref<ControlKStatusMessage | null>(null)
 // Progress stays while it lasts; the outcome of a run started now is a timed
 // notice, then the card in Notifiche (and the unread reminder for errors) carries it.
@@ -981,12 +1011,6 @@ const boxForCar = computed(() => isFullQuickPanelPreview.value || isAccGt3Car(fa
 const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
   && simulatorPresence.gameId.value !== 'synthetic'
   && !quickPanelSupport.value.quickVoiceControls && !quickPanelSupport.value.quickAutomations)
-// Astra 12/12 (PIP-792): a proposal that arrives while Box is open takes the selection from Indietro to its Conferma.
-watch(() => (isEngineerOpen.value ? fastState.value.tyreEngineer?.stop?.id ?? null : null), async (id) => {
-  if (!id || selectedWheelActionId.value !== 'engineer-close') return
-  await nextTick()
-  if (overlayRoot.value?.querySelector('[data-overlay-wheel-action="engineer-stop-confirm"]:not([disabled])')) actionSelection.select('engineer-stop-confirm')
-})
 // Owner 12/12 (PIP-792): the game closed (or the car is no GT3) - Box closes and the waiting card is seen again.
 watch(() => waitingForSimulator.value || !boxForCar.value, (gone) => { if (gone && isEngineerOpen.value) closeEngineer() })
 const hideStintWhileDriving = computed(() => !showAllQuickPanelButtons.value
@@ -1335,6 +1359,7 @@ function runBoxBack(): boolean {
 }
 
 function runBackAction() {
+  traceNavigation('back')
   if (runBoxBack()) return
   if (isSpotterSettingsOpen.value) { closeSpotterSettings(); return }   // PIP-800: Back goes back to Avvisi
   if (isNotificationsOpen.value) { closeNotifications(); return }
@@ -1639,7 +1664,7 @@ watch(isShortcutStopConfirmOpen, (open) => {
 watch(
   [() => fastState.value.commonLive?.gameId, phase, placementActive, selectedTrainingId, selectedModeId, soundEnabled, originMode, originCorner,
     spotterEnabled, trackVoiceReferencesEnabled, isTrainingPickerOpen, isSettingsOpen, isTargetSetupOpen, isSectorReferenceSetupOpen, isFuelSetupOpen, isQuickTimerOpen, isNotificationsOpen, notificationCount, quickTimer.status, liveHudResizeKey,
-    isVoiceViewOpen, isToolsViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
+    isVoiceViewOpen, isSpotterSettingsOpen, isToolsViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
   () => { scheduleOverlaySizeSync(); actionSelection.refresh() },
   { flush: 'post' }
 )
@@ -1947,10 +1972,9 @@ onBeforeUnmount(() => {
                     <div v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                       <div id="quick-panel-horizontal-feedback" class="quick-panel-horizontal-feedback" />
                     </div>
-                    <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-notifications quick-panel-spotter-settings"
+                    <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-spotter-settings"
                       :aria-label="t('quickPanel.spotterSettings.title')">
-                      <ControlKViewHeader :title="t('quickPanel.spotterSettings.title')" action="spotter-settings-close" @back="closeSpotterSettings" />
-                      <SpotterSettingsPanel />
+                      <SpotterSettingsPanel @back="closeSpotterSettings" @select="actionSelection.select($event)" />
                     </section>
                     <!-- PIP-532: one view for everything worth reading; the buttons give way to it. -->
                     <section v-show="isNotificationsOpen && !waitingForSimulator" class="quick-panel-notifications" :aria-label="t('controlK.notifications')"

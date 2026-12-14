@@ -25,7 +25,7 @@ describe('useVoiceQuestions', () => {
     const { vq, api, spoken } = setup({ ok: true, intent: 'penalty_status' })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     expect(api.voiceQuestionTranscribe).toHaveBeenCalledWith(expect.objectContaining({ lang: 'it' }))
-    expect(api.kokoroStart).toHaveBeenCalledOnce()
+    expect(api.kokoroStart).not.toHaveBeenCalled()
     expect(spoken).toEqual(['Sì, drive-through.'])
   })
 
@@ -151,4 +151,57 @@ describe('useVoiceQuestions', () => {
       { car_index: 1, position: 1, laps: 5, spline_position: 0.9, car_location: 1, realtime_updated_at_ms: 94500 }] }, 100000)
     expect(e.cars[0]).toMatchObject({ position: 1, stale: true })
   })
+})
+
+it('delivers only the audio region press/release through the shared surface and closes the mic', async () => {
+  const { createSurfaceRegionBridge } = await import('~/services/overlay/surfaceRegionBridge')
+  let emit!: (e: unknown) => void
+  const off = vi.fn()
+  const bridge = createSurfaceRegionBridge({
+    onOverlaySurfaceEvent: (f: typeof emit) => { emit = f; return off },
+    voiceQuestionTranscribe: async () => ({ ok: true, intent: 'penalty_status' }),
+  }, 'audio')
+  const speak = vi.fn(), stop = vi.fn(async () => pcm(1)), record = vi.fn()
+  const startRecording = vi.fn(async () => ({ stop }))
+  const detach = useVoiceQuestions({ api: () => bridge, lang: () => 'en', session: () => 'race',
+    fast: () => ({ penalty: 7 }), speak, startRecording, record }).attach()
+  const send = (phase: string, id = 'audio') => emit({ id, channel: 'voice-question:phase', payload: { phase, at: 123 } })
+  send('start', 'other')
+  expect(startRecording).not.toHaveBeenCalled()
+  send('start')
+  send('stop')
+  await vi.waitFor(() => expect(speak).toHaveBeenCalledOnce())
+  expect(stop).toHaveBeenCalledOnce()
+  expect(speak.mock.calls[0]![0]).toContain('drive-through')
+  expect(record.mock.calls.map(([r]) => r.outcome)).toEqual(expect.arrayContaining(['start', 'stop', 'captured', 'recognized']))
+  detach()
+  expect(off).toHaveBeenCalledOnce()
+})
+
+it('discards stale telemetry even when old tyre, fuel and penalty values remain', () => {
+  const snapshot = { isFresh: false, penalty: 0, missingMandatoryPits: 0, fuelLapsRemaining: 8, tyres: [{ pressurePsi: 27 }] }
+  expect(answerDataFrom(snapshot, null)).toMatchObject({ penalty: null, missingStops: null, fuelLapsLeft: null, tyres: [] })
+})
+
+it('rejects a future standings timestamp and never reuses a stale local position', () => {
+  const car = { position: 1, laps: 0, spline_position: 0.1, car_index: 42, realtime_updated_at_ms: 99999 }
+  expect(answerDataFrom(null, { session: { local_car_index: 42 }, cars: [car] }, 10000).me).toBeNull()
+})
+
+it('recovers a lost release, ignores late stop and repeats in English', async () => {
+  const stop = vi.fn(async () => pcm(1))
+  const speak = vi.fn()
+  const voiceQuestionTranscribe = vi.fn().mockResolvedValueOnce({ ok: true, intent: 'stops_left' })
+    .mockResolvedValueOnce({ ok: true, intent: 'repeat' })
+  const vq = useVoiceQuestions({ api: () => ({ voiceQuestionTranscribe }), lang: () => 'en',
+    session: () => 'race', fast: () => ({ missingMandatoryPits: 1 }), speak, startRecording: async () => ({ stop }) })
+  await vq.onPhase({ id: 'one', phase: 'start' })
+  await vq.onPhase({ id: 'two', phase: 'start' })
+  await vq.onPhase({ id: 'one', phase: 'stop' })
+  expect(voiceQuestionTranscribe).not.toHaveBeenCalled()
+  await vq.onPhase({ id: 'two', phase: 'stop' })
+  await vq.onPhase({ id: 'three', phase: 'start' })
+  await vq.onPhase({ id: 'three', phase: 'stop' })
+  expect(stop).toHaveBeenCalledTimes(3)
+  expect(speak.mock.calls.map(args => args[0])).toEqual(['One to go.', 'One to go.'])
 })

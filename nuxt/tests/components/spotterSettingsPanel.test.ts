@@ -49,3 +49,12 @@ describe('voice questions intro (PIP-801, owner 14/12)', () => {
     expect(mount(SpotterSettingsPanel).find('[data-testid="voice-intro"]').exists()).toBe(false)
   })
 })
+
+it('can reopen the short help from the wheel after dismissal', async () => {
+  window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
+  const panel = mount(SpotterSettingsPanel)
+  await panel.get('[data-overlay-wheel-action="spotter-voice-info"]').trigger('click')
+  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Puoi parlare')
+  await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
+  expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
+})

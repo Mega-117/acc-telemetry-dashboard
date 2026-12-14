@@ -36,7 +36,7 @@ export default {
     spotterSettings: {
       intro: {
         title: 'Puoi parlare con lo spotter',
-        body: 'Tieni premuto il tasto Parla con lo spotter e chiedi quello che ti serve, con parole tue. Per esempio:',
+        body: 'Al volante tieni premuto «Parla con lo spotter» e rilascia dopo la domanda. Da tastiera premi una volta per iniziare e di nuovo per finire.',
         example1: 'Come stanno le gomme?',
         example2: 'Quanto gira quello davanti?',
         example3: 'Devo spingere?',

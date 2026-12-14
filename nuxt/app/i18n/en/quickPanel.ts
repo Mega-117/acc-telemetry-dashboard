@@ -36,7 +36,7 @@ export default {
     spotterSettings: {
       intro: {
         title: 'You can talk to the spotter',
-        body: 'Hold the Talk to the spotter button and ask what you need, in your own words. For example:',
+        body: 'On the wheel, hold “Talk to the spotter” while asking, then release. On the keyboard, press once to start and again to finish.',
         example1: 'How are my tyres?',
         example2: "What's the pace of the car ahead?",
         example3: 'Should I push?',

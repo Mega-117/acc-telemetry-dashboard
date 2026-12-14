@@ -19,6 +19,32 @@ describe('shared overlay selection', () => {
     nav.first()
   })
   afterEach(() => { scope.stop(); root.remove(); vi.restoreAllMocks() })
+  it.each(['engineer-grid-apply', 'engineer-stop-confirm'])('takes %s as soon as enabled, once', async action => {
+    root.innerHTML = '<button data-overlay-wheel-action="engineer-close"></button><button disabled data-overlay-wheel-action="' + action + '"></button>'
+    nav.preferWhenAvailable(['engineer-stop-confirm', 'engineer-grid-apply'], 'engineer-close')
+    expect(nav.selectedId.value).toBe('engineer-close')
+    root.querySelector('button[disabled]')!.removeAttribute('disabled')
+    await nextTick()
+    expect(nav.selectedId.value).toBe(action)
+    nav.next()
+    nav.refresh()
+    expect(nav.selectedId.value).toBe('engineer-close')
+  })
+  it('respects manual navigation, even after returning to Back before calculation ends', async () => {
+    nav.preferWhenAvailable(['disabled'], 'back')
+    nav.next()
+    nav.previous()
+    root.querySelector('button[disabled]')!.removeAttribute('disabled')
+    await nextTick()
+    expect(nav.selectedId.value).toBe('back')
+  })
+  it('does not steal focus after pointer selection during loading', async () => {
+    nav.preferWhenAvailable(['disabled'], 'back')
+    nav.focus(root.querySelector('[data-overlay-wheel-action="start"]'))
+    root.querySelector('button[disabled]')!.removeAttribute('disabled')
+    await nextTick()
+    expect(nav.selectedId.value).toBe('start')
+  })
   it('uses visual rows only when opted in, skipping disabled buttons and wrapping backwards', () => {
     root.innerHTML = ['target', 'sector', 'session', 'minutes', 'pitwall', 'pressure'].map(id =>
       `<button data-overlay-wheel-action="${id}">${id}</button>`).join('')

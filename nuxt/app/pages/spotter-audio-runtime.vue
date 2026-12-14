@@ -14,6 +14,7 @@ import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBridge'
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
+import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/voiceAnswerClips'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
 import {
@@ -445,30 +446,31 @@ onMounted(async () => {
 
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
-// Decodes a spotter piece (Opus in Ogg, or WAV) at the clips' own rate (24 kHz, Kokoro).
-let answerSeq = 0
 const voiceQuestions = useVoiceQuestions({
   api: () => getRuntimeApi(),
   lang: () => spotterIsEnglish(selectedVoice.value) ? 'en' : 'it',
   fast: () => fastState.value,
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
-  record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' } as never),
-  // (Sol 14/12: the sentence is made BEFORE it joins the queue - a synthesis never holds the queue in front of a Box call)
-  speak: async (text, current) => {
-    const api = getRuntimeApi()
-    const synthesize = api?.kokoroSentence
-    if (!synthesize) return
-    // (Sol 14/12: the first answer may come before the voice engine is up - started and waited for, one retry)
-    await api?.kokoroStart?.().catch(() => {})
-    let whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
-    if (whole.kind !== 'whole' && current()) {
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      whole = await resolveWholeSentence({ text, voice: selectedVoice.value, speed: 1.15, urgent: false, synthesize, decode: decodeSpotterAudio })
-    }
-    if (whole.kind !== 'whole' || !current()) return
-    const url = temporaryAudioUrl(whole.blob)
-    voiceQueue.enqueue({ id: `voice-answer-${++answerSeq}`, path: url, source: 'spotter', canPlay: () => canRunSpotterAudio.value,
-      resolvePaths: async () => [url] } as never)
+  record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' }),
+  speak: (text, current, trace) => {
+    const voice = selectedVoice.value
+    const { parts, missing } = playableVoiceAnswer(text, voice)
+    const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
+    if (missing) stage('missing_phrase')
+    const queued = voiceQueue.enqueue({
+      id: trace.correlationId, ...trace, source: 'spotter', path: parts[0]!.path,
+      canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
+      resolvePaths: async () => {
+        try {
+          const audio = await composeSpotterSentence(parts.map(p => getPublicPath(p.path)), parts.map(p => p.endsClause), decodeSpotterAudio)
+          return [temporaryAudioUrl(audio)]
+        } catch {
+          stage('clip_error')
+          return missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
+        }
+      },
+    })
+    stage(queued ? 'queued' : 'queue_rejected')
   },
 })
 function decodeSpotterAudio(buffer: ArrayBuffer) {

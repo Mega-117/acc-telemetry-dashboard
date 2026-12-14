@@ -2,19 +2,27 @@
 // PIP-800 (owner 13/12): "Imposta spotter" - what Sara says, by group, and whether Box proposes the stops.
 // Opened by the gear on the Spotter button (Ctrl+K → Avvisi vocali) as a whole-panel view, like Notifiche (owner 14/12:
 // inside the voice column it was cut). "box, box" and the countdown are never here.
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
+import { Info } from '@lucide/vue'
+import ControlKViewHeader from './ControlKViewHeader.vue'
 import { useI18n } from '~/i18n'
 import { useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
 import { SPOTTER_GROUPS, type SpotterGroupId } from '~/services/spotter/spotterGroups'
 
+const emit = defineEmits<{ back: [], select: [action: string] }>()
 const { t } = useI18n()
 const { spotterGroups, setSpotterGroup, boxProposalsEnabled, setBoxProposalsEnabled } = useSpotterVoiceSettings()
 const label = (id: SpotterGroupId) => t(`quickPanel.spotterSettings.groups.${id}` as never)
 // PIP-801 (owner 14/12): the voice questions presented once - here, and this page opens by itself the first time the
-// spotter is switched on (training-overlay). "Ho capito" hides it for good.
+// spotter is switched on (training-overlay). "Ho capito" hides it on later visits until the info button is pressed.
 const INTRO_KEY = 'acc.spotter.voiceIntroSeen'
 const introSeen = ref(typeof window !== 'undefined' && window.localStorage.getItem(INTRO_KEY) === '1')
+function showIntro() {
+  introSeen.value = false
+  void nextTick(() => emit('select', 'spotter-voice-intro-ok'))
+}
 function dismissIntro() {
+  void nextTick(() => emit('select', 'spotter-voice-info'))
   introSeen.value = true
   try { window.localStorage.setItem(INTRO_KEY, '1') } catch { /* private storage: shown again next time */ }
 }
@@ -22,6 +30,12 @@ function dismissIntro() {
 
 <template>
   <section class="spotter-settings" :aria-label="t('quickPanel.spotterSettings.title')">
+    <ControlKViewHeader :title="t('quickPanel.spotterSettings.title')" action="spotter-settings-close" @back="emit('back')">
+      <button v-if="introSeen" type="button" class="spotter-settings__info" data-overlay-wheel-action="spotter-voice-info"
+        :aria-label="t('quickPanel.spotterSettings.intro.title')" :title="t('quickPanel.spotterSettings.intro.title')" @click="showIntro">
+        <Info :size="18" aria-hidden="true" />
+      </button>
+    </ControlKViewHeader>
     <div v-if="!introSeen" class="spotter-settings__intro" data-testid="voice-intro">
       <strong>{{ t('quickPanel.spotterSettings.intro.title') }}</strong>
       <p>{{ t('quickPanel.spotterSettings.intro.body') }}</p>
@@ -54,17 +68,18 @@ function dismissIntro() {
 </template>
 
 <style scoped>
-.spotter-settings { display: flex; flex-direction: column; gap: 8px; color: #d0d0d0; font-size: 13px; width: 100%; }
-.spotter-settings__intro { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #ff002480; background: #ff00240f; }
+.spotter-settings { display: flex; flex-direction: column; gap: 5px; color: #d0d0d0; font-size: 13px; width: 100%; }
+.spotter-settings__info { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #ffffff30; background: #ffffff08; color: #eee; cursor: pointer; }
+.spotter-settings__intro { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border: 1px solid #ff002480; background: #ff00240f; }
 .spotter-settings__intro p { margin: 0; }
 .spotter-settings__intro ul.spotter-settings__examples { display: block; padding-left: 16px; list-style: disc; color: #fff; }
 .spotter-settings__intro ul.spotter-settings__examples li { display: list-item; min-height: 0; border: 0; }
 .spotter-settings__hint { color: #9a9a9a; font-size: 12px; }
 .spotter-settings__intro button { align-self: flex-end; border: 1px solid #626262; background: #292929; color: #fff; padding: 6px 12px; cursor: pointer; }
 .spotter-settings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.spotter-settings li { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 16px; min-height: 40px; border-bottom: 1px solid #333; }
+.spotter-settings li { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 16px; min-height: 33px; border-bottom: 1px solid #333; }
 .spotter-settings__box { margin-top: 6px; border-top: 1px solid #626262; }
 .spotter-settings li button { height: 26px; border: 1px solid #626262; background: #292929; color: #d0d0d0; font: inherit; font-size: 10px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer; }
 .spotter-settings li button.is-on { background: #00e676; border-color: #00ff88; color: #052517; }
-.spotter-settings p { margin: 0; color: #8a8a90; font-size: 11px; }
+.spotter-settings p { margin: 0; color: #bfbfc4; font-size: 12px; line-height: 1.3; }
 </style>

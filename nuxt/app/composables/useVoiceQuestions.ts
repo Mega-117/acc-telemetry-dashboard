@@ -5,11 +5,12 @@
 import { answerQuestion, type AnswerData, type AnswerLang, type RivalView } from '~/services/spotter/voiceAnswers'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
+interface QuestionPhase { phase?: string, id?: string, at?: number }
+interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
-  onVoiceQuestionPhase?: (cb: (payload: { phase?: string }) => void) => () => void
+  onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
   voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang }) => Promise<{ ok: boolean, intent?: string | null, error?: string }>
   getStandingsState?: () => Promise<{ status?: string, snapshot?: unknown } | null>
-  kokoroStart?: () => Promise<unknown>
 }
 
 const MIN_SPEECH_SAMPLES = 16000 * 0.3          // a press shorter than 0.3 s is not a question
@@ -18,6 +19,7 @@ const num = (v: unknown): number | null => typeof v === 'number' && Number.isFin
 
 /** fast state + standings snapshot -> what the answers need. Me = the local car (never the car on camera). */
 export function answerDataFrom(fast: any, standings: any, nowMs: number = Date.now()): AnswerData {
+  if (fast?.isFresh === false) fast = null
   const cars: any[] = Array.isArray(standings?.cars) ? standings.cars : []
   const local = num(standings?.session?.local_car_index)
   // (Astra 14/12: a car silent for more than 5 s - like the logger's freshness - keeps its place in the standings but
@@ -27,7 +29,7 @@ export function answerDataFrom(fast: any, standings: any, nowMs: number = Date.n
   const latest = nowMs
   const stale = (c: any) => {
     const at = num(c?.realtime_updated_at_ms)
-    return at === null || latest - at > 5000
+    return at === null || at > latest || latest - at > 5000
   }
   const view = (c: any): RivalView | null => {
     const position = num(c?.position), laps = num(c?.laps), spline = num(c?.spline_position)
@@ -75,29 +77,41 @@ export function useVoiceQuestions(opts: {
   lang: () => AnswerLang
   fast: () => unknown
   session: () => unknown
-  /** `current`: still the same session when the sentence is ready (Astra 14/12: the synthesis takes seconds). */
-  speak: (text: string, current: () => boolean) => void | Promise<void>
-  record?: (row: Record<string, unknown>) => void
+  /** Recheck the session when the queue reaches this answer. */
+  speak: (text: string, current: () => boolean, trace: QuestionTrace) => void | Promise<void>
+  record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
   startRecording?: () => Promise<MicRecording>
 }) {
   let recording: Promise<MicRecording | null> | null = null
   let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
   let answering = false
   let last: { text: string, lang: AnswerLang } | null = null
-  let started = false
+  let correlationId = ''
+  const stage = (outcome: string, scenarioId?: string) =>
+    opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome })
   let disposed = false
   let lastSession: unknown = undefined
 
-  async function onPhase(payload: { phase?: string }) {
-    if (disposed) return
+  async function onPhase(payload: QuestionPhase) {
+    if (disposed || !payload?.phase || !['start', 'stop', 'cancel'].includes(payload.phase)) return
+    opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: payload.phase })
     const api = opts.api()
     if (payload?.phase === 'start') {
-      if (answering || recording) return                 // one question at a time
-      if (!started) { started = true; void api?.kokoroStart?.().catch(() => {}) }
+      if (answering) {
+        opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: 'busy' })
+        return
+      }
+      if (recording) {
+        // A missing release must not permanently disable every later question.
+        if (!payload.id || payload.id === correlationId) return
+        void recording.then(mic => mic?.stop()).catch(() => {})
+      }
+      correlationId = payload.id ?? 'question-' + Date.now()
       askedIn = opts.session()
       recording = (opts.startRecording ?? startMicRecording)().catch(() => null)
       return
     }
+    if (payload.id && payload.id !== correlationId) return
     if (payload?.phase === 'cancel') {                // (Sol 14/12: button unassigned, reader or wheel gone: never sent)
       const pending = recording
       recording = null
@@ -110,26 +124,36 @@ export function useVoiceQuestions(opts: {
     answering = true
     try {
       const mic = await pending
-      if (!mic) { opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed); return }
+      if (!mic) {
+        stage('mic_unavailable')
+        if (!disposed && askedIn === opts.session()) await opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed, { correlationId })
+        return
+      }
       const pcm = await mic.stop()
-      if (disposed || pcm.length < MIN_SPEECH_SAMPLES) return
+      if (disposed) return
+      if (pcm.length < MIN_SPEECH_SAMPLES) { stage('too_short'); return }
+      stage('captured')
       const lang = opts.lang(), session = opts.session()
-      if (session !== askedIn) return                   // asked in one session, released in the next: not answered
+      if (session !== askedIn) { stage('session_changed'); return }                   // asked in one session, released in the next: not answered
       if (lastSession !== session) { last = null; lastSession = session }   // "ripeti" never repeats another session
       const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang }).catch(() => null)
       if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more
+      const scenarioId = res?.intent ?? undefined
+      stage(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
       let text: string
       if (!res?.ok) text = failureAnswer(res?.error, lang)
       else if (res.intent === 'repeat') text = last && last.lang === lang ? last.text : failureAnswer(undefined, lang)
       else {
         const envelope = await api?.getStandingsState?.().catch(() => null)
+        if (disposed || opts.session() !== session) { last = null; return }
         const standings = envelope?.status === 'available' ? envelope.snapshot : null
         text = answerQuestion(res.intent ?? null, answerDataFrom(opts.fast(), standings), lang)
         if (res.intent) last = { text, lang }
       }
-      opts.record?.({ kind: 'voice_question', intent: res?.intent ?? null, outcome: res?.ok ? 'answered' : res?.error ?? 'failed' })
       // (Sol 14/12: awaited - the next question waits until this answer is in the queue, answers never swap)
-      if (!disposed) await opts.speak(text, () => !disposed && opts.session() === session)
+      if (!disposed) await opts.speak(text, () => !disposed && opts.session() === session, { correlationId, scenarioId })
+    } catch {
+      stage('failed')
     } finally {
       answering = false
     }
