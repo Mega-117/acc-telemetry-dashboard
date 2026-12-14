@@ -461,6 +461,8 @@ async function moveReference(id: string, position: number) {
       track: entry.track, normalized_car_position: position }] })
     publishTrackVoiceReferencesChanged()
   } catch (error: any) {
+    // (Sol 14/12: not saved - the dot goes back where the reference still is)
+    patchReferenceRow(entry, { normalized_car_position: entry.normalized_car_position })
     referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
   }
 }

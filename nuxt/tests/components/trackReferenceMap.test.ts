@@ -11,6 +11,11 @@ const centre = ring(100)
 const edges = { left: ring(106).slice(0, -1), right: ring(94).slice(0, -1) }
 const identity = (x: number, y: number) => [x, y] as [number, number]
 
+// (jsdom has no PointerEvent: mouse events of the same type carry the coordinates)
+function fire(el: Element, type: string, x: number, y: number) {
+  el.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }))
+}
+
 function make(references = [{ id: 'a', n: 1, position: 0.5 }]) {
   return mount(TrackReferenceMap, { props: { centre, edges, rotationDeg: 0, references, clientToSvg: identity } })
 }
@@ -32,11 +37,11 @@ describe('track reference map', () => {
     const vm = w.vm as unknown as { toScreen: (p: readonly [number, number]) => [number, number] }
     const circle = w.get('[data-ref-id="a"] circle')
     expect(Number(circle.attributes('cx'))).toBeCloseTo(vm.toScreen([-100, 0])[0], 0)
-    await w.get('[data-ref-id="a"]').trigger('pointerdown', { pointerId: 1 })
+    const [dx, dy] = vm.toScreen([-100, 0])
+    fire(w.get('[data-ref-id="a"]').element, 'pointerdown', dx, dy); await w.vm.$nextTick()
     expect(w.emitted('select')![0]).toEqual(['a'])
     const [tx, ty] = vm.toScreen([-98, -15])                     // dragged a bit on, beside the track: it follows it
-    // (jsdom has no PointerEvent: a mouse event of the same type carries the coordinates)
-    w.get('[data-testid="track-ref-map"]').element.dispatchEvent(new MouseEvent('pointermove', { clientX: tx, clientY: ty, bubbles: true }))
+    fire(w.get('[data-testid="track-ref-map"]').element, 'pointermove', tx, ty)
     await w.vm.$nextTick()
     await w.get('[data-testid="track-ref-map"]').trigger('pointerup')
     const [id, position] = w.emitted('move')![0] as [string, number]
@@ -48,18 +53,37 @@ describe('track reference map', () => {
     const w = make()
     const vm = w.vm as unknown as { toScreen: (p: readonly [number, number]) => [number, number] }
     const map = w.get('[data-testid="track-ref-map"]')
-    await w.get('[data-ref-id="a"]').trigger('pointerdown', { pointerId: 1 })
+    const [dx, dy] = vm.toScreen([-100, 0])
+    fire(w.get('[data-ref-id="a"]').element, 'pointerdown', dx, dy)
     const [tx, ty] = vm.toScreen([-98, -15])
-    map.element.dispatchEvent(new MouseEvent('pointermove', { clientX: tx, clientY: ty, bubbles: true }))
+    fire(map.element, 'pointermove', tx, ty)
     await map.trigger('pointercancel')
     expect(w.emitted('move')).toBeUndefined()
-    await w.get('[data-ref-id="a"]').trigger('pointerdown', { pointerId: 1 })
-    map.element.dispatchEvent(new MouseEvent('pointermove', { clientX: tx, clientY: ty, bubbles: true }))
+    fire(w.get('[data-ref-id="a"]').element, 'pointerdown', dx, dy)
+    fire(map.element, 'pointermove', tx, ty)
     await map.trigger('pointerup')
     expect(w.emitted('move')).toHaveLength(1)
     await new Promise(r => setTimeout(r, 350))
     const [sx, sy] = vm.toScreen([0, 101])
     await map.trigger('click', { clientX: sx, clientY: sy })
     expect(w.emitted('add')).toHaveLength(1)
+  })
+
+  it('a click with a tremble does not move the point; a grab off the dot\'s centre moves it only by the drag (Sol 14/12)', async () => {
+    const w = make()
+    const vm = w.vm as unknown as { toScreen: (p: readonly [number, number]) => [number, number] }
+    const map = w.get('[data-testid="track-ref-map"]')
+    const [dx, dy] = vm.toScreen([-100, 0])
+    fire(w.get('[data-ref-id="a"]').element, 'pointerdown', dx, dy)
+    fire(map.element, 'pointermove', dx + 1, dy + 1)                  // a tremble
+    await map.trigger('pointerup')
+    expect(w.emitted('move')).toBeUndefined()
+    const [ox, oy] = vm.toScreen([-100, -6])                          // grabbed 6 m along from the dot's centre...
+    fire(w.get('[data-ref-id="a"]').element, 'pointerdown', ox, oy)
+    const [mx, my] = vm.toScreen([-99.9, -16])                        // ...and dragged 10 m on
+    fire(map.element, 'pointermove', mx, my)
+    await map.trigger('pointerup')
+    const moved = (w.emitted('move')![0] as [string, number])[1]
+    expect(moved - 0.5).toBeCloseTo(10 / (2 * Math.PI * 100), 2)      // by the drag only, not jumped to the pointer
   })
 })

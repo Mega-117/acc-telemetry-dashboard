@@ -110,20 +110,31 @@ function onMapClick(event: MouseEvent) {
 }
 
 let dragMoved = false
+// (Sol 14/12: a click with a tremble is not a move - a drag starts past DRAG_START_PX; the point then moves by as much as
+// the pointer moved along the track, never jumping under the pointer from where the dot was grabbed)
+const DRAG_START_PX = 4
+let grab: { screen: [number, number], lap: number, from: number } | null = null
 function startDrag(event: PointerEvent, ref: MapReference) {
   event.stopPropagation()
   emit('select', ref.id)
   dragging.value = { id: ref.id, position: ref.position }
   dragMoved = false
+  const s = svgPoint(event)
+  const at = s ? projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, ref.position, 150) : null
+  grab = s && at ? { screen: s, lap: at.position, from: ref.position } : null
   ;(event.target as Element).setPointerCapture?.(event.pointerId)
 }
 function onDrag(event: PointerEvent) {
-  if (!dragging.value) return
+  if (!dragging.value || !grab) return
   const s = svgPoint(event)
   if (!s) return
-  // along the track, wherever the pointer is - and on the stretch it started on (Codex 14/12: Suzuka's crossing)
-  const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, dragging.value.position, 150)
-  if (p) { dragging.value = { ...dragging.value, position: p.position }; dragMoved = true }
+  if (!dragMoved && Math.hypot(s[0] - grab.screen[0], s[1] - grab.screen[1]) * zoom.value < DRAG_START_PX) return
+  // along the track, and on the stretch it started on (Codex 14/12: Suzuka's crossing)
+  const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, grab.lap, 150)
+  if (!p) return
+  const delta = ((p.position - grab.lap + 1.5) % 1) - 0.5
+  dragging.value = { ...dragging.value, position: (((grab.from + delta) % 1) + 1) % 1 }
+  dragMoved = true
 }
 function endDrag() {
   const d = dragging.value
@@ -136,6 +147,7 @@ function endDrag() {
 }
 function cancelDrag() {        // (Codex 14/12: a cancelled drag saves nothing)
   dragging.value = null
+  grab = null
   dragMoved = false
 }
 
