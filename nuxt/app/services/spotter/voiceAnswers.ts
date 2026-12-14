@@ -209,35 +209,23 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const me = data.me
       const behindLap = (c: RivalView) => c.laps + c.spline < me.laps + me.spline - 0.5
       const aheadLap = (c: RivalView) => c.laps + c.spline > me.laps + me.spline + 0.5
-      // Physical distance on track, + ahead / - behind. A car on another lap is published in laps, not seconds: its
-      // distance comes from the track position at my pace, said as "circa" (Sol 14/12); an unavailable gap stays
-      // unknown (Astra 14/12). A car of unknown distance that the track position puts in range makes the answer
-      // unknown - never "nobody", never a count or a nearest that could be wrong (Sol, Astra 14/12).
+      // Who is where: every car ordered by ONE measure, its track position at my pace (+ ahead / - behind) - never a
+      // timing-line gap compared with a track estimate (Sol 14/12). The seconds said: the published gap when it is a
+      // same-lap time gap, else the track estimate as "circa". A car whose gap is unavailable (stale, Astra 14/12) and
+      // that the track puts in or near range makes the answer unknown - never "nobody", a wrong count or a wrong nearest.
       const lapMs = data.myLapMs
-      const bySpline = (c: RivalView): number | null => {
-        if (!lapMs) return null
+      if (!lapMs) return unknown(lang)
+      const pos = (c: RivalView): number => {
         const ahead = (((c.spline - me.spline) % 1) + 1) % 1 * lapMs
         return ahead <= lapMs / 2 ? ahead : ahead - lapMs
       }
-      const physical = (c: RivalView): { ms: number, exact: boolean } | null => {
-        if (typeof c.gapLaps === 'number' && c.gapLaps !== 0) {
-          const ms = bySpline(c)
-          return ms === null ? null : { ms, exact: false }
-        }
-        return typeof c.gapMs === 'number' ? { ms: c.gapMs, exact: !c.gapEstimated } : null
-      }
-      const range = intent === 'being_lapped' ? (ms: number) => ms < 0 && ms > -10000
-        : intent === 'backmarkers_ahead' ? (ms: number) => ms > 0 && ms < 15000 : (ms: number) => ms > 0
+      const known = (c: RivalView) => (typeof c.gapLaps === 'number' && c.gapLaps !== 0) || typeof c.gapMs === 'number'
+      const [lo, hi] = intent === 'being_lapped' ? [-10000, 0] : intent === 'backmarkers_ahead' ? [0, 15000] : [0, lapMs / 2]
       const wanted = (c: RivalView) => intent === 'being_lapped' ? aheadLap(c) : intent === 'backmarkers_ahead' ? behindLap(c) : true
-      const candidates = data.cars.filter(c => !c.inPit && wanted(c)).map(c => ({ c, d: physical(c) }))
-      const close = candidates.filter((x): x is { c: RivalView, d: { ms: number, exact: boolean } } => x.d !== null && range(x.d.ms))
-        .sort((a, b) => Math.abs(a.d.ms) - Math.abs(b.d.ms))
-      const unsure = candidates.some(x => {
-        if (x.d !== null) return false
-        const rough = bySpline(x.c)
-        if (rough === null || !range(rough)) return rough === null
-        return !close.length || Math.abs(rough) <= Math.abs(close[0]!.d.ms) + 3000 || intent === 'backmarkers_ahead'
-      })
+      const candidates = data.cars.filter(c => !c.inPit && wanted(c)).map(c => ({ c, ms: pos(c) }))
+      const close = candidates.filter(x => known(x.c) && x.ms > lo && x.ms < hi).sort((a, b) => Math.abs(a.ms) - Math.abs(b.ms))
+      const unsure = candidates.some(x => !known(x.c) && x.ms > lo - 2000 && x.ms < hi + 2000
+        && (!close.length || intent === 'backmarkers_ahead' || Math.abs(x.ms) <= Math.abs(close[0]!.ms) + 3000))
       if (unsure) return unknown(lang)
       if (intent === 'ahead_on_track') {
         const first = close[0]
@@ -250,7 +238,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         return intent === 'being_lapped' ? say(lang, 'No, nessuno ti sta doppiando.', 'No, nobody is lapping you.') : say(lang, 'Nessun doppiato vicino.', 'No backmarkers close.')
       }
       const near = close[0]!
-      const words = `${near.d.exact ? '' : say(lang, 'circa ', 'about ')}${secondsWords(Math.abs(near.d.ms), lang)}`
+      const timeGap = typeof near.c.gapMs === 'number' && !near.c.gapLaps
+      const words = `${timeGap && !near.c.gapEstimated ? '' : say(lang, 'circa ', 'about ')}${secondsWords(Math.abs(timeGap ? near.c.gapMs! : near.ms), lang)}`
       if (intent === 'being_lapped') return say(lang, `Sì, P${near.c.position} a ${words} dietro.`, `Yes, P${near.c.position}, ${words} behind.`)
       return say(lang, `Sì, ${close.length === 1 ? 'uno' : close.length}, il primo a ${words}.`, `Yes, ${close.length}, the first ${words} ahead.`)
     }
