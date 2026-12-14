@@ -451,18 +451,23 @@ async function addReferenceAt(position: number) {
   }
 }
 
+// the last lap position known to be on disk, per reference (Astra 14/12: two failed moves in a row go back to it)
+const savedReferencePositions = new Map<string, number>()
 async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
+  if (!savedReferencePositions.has(id)) savedReferencePositions.set(id, entry.normalized_car_position ?? 0)
   patchReferenceRow(entry, { normalized_car_position: position })
   // Only the point of the lap is written (Sol 14/12: never the whole row - a text typed meanwhile stays the user's)
   try {
     await voiceLabRuntime.writeVoicePoints({ points: [{ id: entry.id, game_id: entry.game_id, track_variant: entry.track_variant,
       track: entry.track, normalized_car_position: position }] })
+    savedReferencePositions.set(id, position)
+    if (rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
     publishTrackVoiceReferencesChanged()
   } catch (error: any) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
-    patchReferenceRow(entry, { normalized_car_position: entry.normalized_car_position })
+    patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
     referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
   }
 }
@@ -495,6 +500,7 @@ async function loadReferences() {
     const typing = new Set([...Object.keys(referenceAutoSaveTimers), ...unsavedReferences])
     const onScreen = new Map(referenceCatalog.value.points.map(point => [pointScopedId(point), point]))
     referenceCatalog.value = { ...fresh, points: fresh.points.map(point => typing.has(pointScopedId(point)) ? onScreen.get(pointScopedId(point)) ?? point : point) }
+    savedReferencePositions.clear()      // what was just read is what is on disk
     if (!availableReferenceTracks.value.includes(selectedReferenceTrack.value)) {
       selectedReferenceTrack.value = availableReferenceTracks.value[0] ?? ''
     }

@@ -113,7 +113,7 @@ let dragMoved = false
 // (Sol 14/12: a click with a tremble is not a move - a drag starts past DRAG_START_PX; the point then moves by as much as
 // the pointer moved along the track, never jumping under the pointer from where the dot was grabbed)
 const DRAG_START_PX = 4
-let grab: { screen: [number, number], lap: number, from: number } | null = null
+let grab: { client: [number, number], lap: number, from: number } | null = null
 function startDrag(event: PointerEvent, ref: MapReference) {
   event.stopPropagation()
   emit('select', ref.id)
@@ -121,14 +121,15 @@ function startDrag(event: PointerEvent, ref: MapReference) {
   dragMoved = false
   const s = svgPoint(event)
   const at = s ? projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, ref.position, 150) : null
-  grab = s && at ? { screen: s, lap: at.position, from: ref.position } : null
+  grab = s && at ? { client: [event.clientX, event.clientY], lap: at.position, from: ref.position } : null
   ;(event.target as Element).setPointerCapture?.(event.pointerId)
 }
 function onDrag(event: PointerEvent) {
   if (!dragging.value || !grab) return
   const s = svgPoint(event)
   if (!s) return
-  if (!dragMoved && Math.hypot(s[0] - grab.screen[0], s[1] - grab.screen[1]) * zoom.value < DRAG_START_PX) return
+  // (Astra 14/12: real screen pixels, whatever the map's size)
+  if (!dragMoved && Math.hypot(event.clientX - grab.client[0], event.clientY - grab.client[1]) < DRAG_START_PX) return
   // along the track, and on the stretch it started on (Codex 14/12: Suzuka's crossing)
   const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, grab.lap, 150)
   if (!p) return
