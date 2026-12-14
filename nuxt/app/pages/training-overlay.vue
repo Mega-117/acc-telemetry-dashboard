@@ -40,6 +40,7 @@ import {
 } from '~/composables/useOverlaySettings'
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
+import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
 import { isAccGt3Car } from '~/services/overlay/accGt3Cars'
@@ -219,6 +220,22 @@ const isQuickTimerOpen = ref(false)
 // components stay mounted (running automations keep their state); only the
 // view decides what is shown.
 const isNotificationsOpen = ref(false)
+// PIP-800 (owner 14/12): Imposta spotter takes the whole panel, like Notifiche; opened from the Avvisi view, its ←
+// goes back there with the gear selected.
+const isSpotterSettingsOpen = ref(false)
+function openSpotterSettings() {
+  isNotificationsOpen.value = false
+  isToolsViewOpen.value = false
+  isVoiceViewOpen.value = false
+  isSpotterSettingsOpen.value = true
+  void nextTick(() => actionSelection.select('spotter-group-side'))
+}
+function closeSpotterSettings() {
+  if (!isSpotterSettingsOpen.value) return
+  isSpotterSettingsOpen.value = false
+  isVoiceViewOpen.value = true
+  void nextTick(() => actionSelection.select('spotter-settings'))
+}
 const notificationsBody = ref<HTMLElement | null>(null)
 const notificationCount = ref(0)
 let notificationErrorCount = 0
@@ -300,6 +317,7 @@ function showNotificationPage(step: 1 | -1) {
   countNotifications()
 }
 function openNotifications() {
+  isSpotterSettingsOpen.value = false
   isVoiceViewOpen.value = false
   isToolsViewOpen.value = false
   notificationPage.value = 0
@@ -317,6 +335,7 @@ function closeNotifications() {
 // PIP-556: in Pausa the four voice alerts live behind one "Avvisi" button.
 const isVoiceViewOpen = ref(false)
 function openVoiceView() {
+  isSpotterSettingsOpen.value = false
   isNotificationsOpen.value = false
   isToolsViewOpen.value = false
   isVoiceViewOpen.value = true
@@ -331,6 +350,7 @@ function closeVoiceView() {
 // like the voice alerts behind "Avvisi"; the second row is Box, Strumenti, Avvisi, Notifiche.
 const isToolsViewOpen = ref(false)
 function openToolsView() {
+  isSpotterSettingsOpen.value = false
   isNotificationsOpen.value = false
   isVoiceViewOpen.value = false
   isToolsViewOpen.value = true
@@ -698,7 +718,7 @@ const controlKStatus = computed<ControlKStatusMessage | null>(() => pickControlK
 const accLayoutClasses = computed(() => usesAccLayout.value ? [
   'ck', `ck--${effectiveControlKContext.value}`,
   {
-    'ck--view': isNotificationsOpen.value || isVoiceViewOpen.value || isToolsViewOpen.value,
+    'ck--view': isNotificationsOpen.value || isSpotterSettingsOpen.value || isVoiceViewOpen.value || isToolsViewOpen.value,
     'ck--voice-view': isVoiceViewOpen.value,
     'ck--tools-view': isToolsViewOpen.value,
     'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false,
@@ -1261,6 +1281,7 @@ async function prepareOverlayReopen(revision?: number) {
     isFuelSetupOpen.value = false
     isVoiceViewOpen.value = false
     isToolsViewOpen.value = false
+    isSpotterSettingsOpen.value = false   // PIP-800: reopening Ctrl+K never lands on Imposta spotter
     cancelInfoTargetSetup()
     closeSectorReferenceSetup()
     isTrainingPickerOpen.value = false
@@ -1309,6 +1330,7 @@ function runBoxBack(): boolean {
 
 function runBackAction() {
   if (runBoxBack()) return
+  if (isSpotterSettingsOpen.value) { closeSpotterSettings(); return }   // PIP-800: Back goes back to Avvisi
   if (isNotificationsOpen.value) { closeNotifications(); return }
   if (isVoiceViewOpen.value) { closeVoiceView(); return }
   if (isQuickTimerOpen.value) { leaveQuickTimer(); return }
@@ -1775,7 +1797,7 @@ onBeforeUnmount(() => {
                   </header>
                   <div class="launcher-tools__actions">
                     <!-- PIP-509: no simulator yet -> no partial tools (the waiting note is in the header, PIP-657). -->
-                    <div v-if="!waitingForSimulator" class="quick-panel-main" :class="{ 'quick-panel-main--behind-notifications': isNotificationsOpen }" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
+                    <div v-if="!waitingForSimulator" class="quick-panel-main" :class="{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen }" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                     <div class="quick-panel-categories">
                     <section v-if="usesAccLayout || !quickPanelSupport.quickAutomations || showAllQuickPanelButtons || !fastState.isEngineRunning" class="quick-panel-section" data-quick-panel-section="references" :aria-label="t('controlK.referencesAria')">
                       <h2 class="quick-panel-heading">{{ t('controlK.references') }}</h2>
@@ -1911,13 +1933,19 @@ onBeforeUnmount(() => {
                       @toggle-target="toggleTargetVoice"
                       :spotter="usesAccLayout ? (isFullQuickPanelPreview || spotterRadioEnabled) : null"
                       @toggle-spotter="setSpotterRadioEnabled(!spotterRadioEnabled)"
+                      @open-spotter-settings="openSpotterSettings"
                     />
                     </div>
                     <div id="quick-panel-pressure-test-feedback" class="quick-panel-pressure-test-feedback" />
                     <!-- PIP-518: horizontal layout keeps every message in one column, last on the right. -->
-                    <div v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
+                    <div v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                       <div id="quick-panel-horizontal-feedback" class="quick-panel-horizontal-feedback" />
                     </div>
+                    <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-notifications quick-panel-spotter-settings"
+                      :aria-label="t('quickPanel.spotterSettings.title')">
+                      <ControlKViewHeader :title="t('quickPanel.spotterSettings.title')" action="spotter-settings-close" @back="closeSpotterSettings" />
+                      <SpotterSettingsPanel />
+                    </section>
                     <!-- PIP-532: one view for everything worth reading; the buttons give way to it. -->
                     <section v-show="isNotificationsOpen && !waitingForSimulator" class="quick-panel-notifications" :aria-label="t('controlK.notifications')"
                       :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">

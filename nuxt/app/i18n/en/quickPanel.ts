@@ -40,6 +40,7 @@ export default {
       groups: { side: 'Car left / right', damage: 'Damage and tyre pressures', pitwindow: 'Pit window (opening and closing)', weather: 'Weather and grip', pitexit: 'Pit exit' },
     },
     voice: {
+      spotterSettings: 'Spotter settings',   // PIP-800 (owner 14/12)
       laps: 'Laps',
       references: 'References',
       pressures: 'Pressures',

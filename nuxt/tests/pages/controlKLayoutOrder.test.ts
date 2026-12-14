@@ -66,7 +66,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(block).toMatch(/> \.quick-panel-heading \{ position: absolute; top: 0; left: 0; width: 100%;/) // Tools title over its buttons
     // The one-line hint stays under the row; PIP-532 moved everything else to Notifiche.
     expect(source.indexOf('id="quick-panel-horizontal-feedback"')).toBeGreaterThan(source.indexOf('class="quick-panel-horizontal-side"'))
-    expect(source).toContain('v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined"')
+    expect(source).toContain('v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined"')
     // The wheel follows the screen order in both layouts.
     expect(source).toContain("() => !!overlayRoot.value?.querySelector('.overlay-content--launcher .launcher-tools'),")
   })
@@ -117,7 +117,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('sectorReferenceSetup.value?.handleWheelCommand?.(command)')
     // PIP-532: the notifications view is closed first, then the timer.
     // PIP-556: then the voice alerts view.
-    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
     expect(source).toContain("function openFuelSetup() { isFuelSetupOpen.value = true; void nextTick(() => actionSelection.select(usesAccLayout.value ? 'fuel-minutes' : 'fuel-plus')) }")
     expect(source).toContain("selectedWheelActionId.value = 'target-time'")
     expect(source).toContain("<span>{{ t('controlK.targetLap') }}</span>")
@@ -140,9 +140,9 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('v-if="(usesAccLayout || notificationCount > 0) && !isNotificationsOpen"')
     expect(source).toContain(':disabled="notificationCount === 0"')
     // Open view hides the buttons; X / wheel Back closes it; a new error opens it.
-    expect(source).toContain(":class=\"{ 'quick-panel-main--behind-notifications': isNotificationsOpen }\"")
+    expect(source).toContain(":class=\"{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen }\"")
     expect(styles).toContain('.quick-panel-main--behind-notifications { display: none !important; }')
-    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*if \(runBoxBack\(\)\) return\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
     // PIP-556: Notifiche never opens by itself; viewing it marks errors as read.
     const count = source.slice(source.indexOf('function countNotifications()'), source.indexOf('function openNotifications()'))
     expect(count).not.toContain('openNotifications()')
@@ -268,7 +268,7 @@ describe('ACC Control K Strumenti (PIP-784)', () => {
     expect(source).toMatch(/function openVoiceView\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
     expect(source).toMatch(/function openNotifications\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
     expect(source).toContain("watch(effectiveControlKContext, (context) => { if (context === 'drive') isToolsViewOpen.value = false })")
-    expect(source).toMatch(/isVoiceViewOpen\.value = false\s*isToolsViewOpen\.value = false\s*cancelInfoTargetSetup\(\)/)
+    expect(source).toMatch(/isVoiceViewOpen\.value = false\s*isToolsViewOpen\.value = false\s*isSpotterSettingsOpen\.value = false[^\n]*\s*cancelInfoTargetSetup\(\)/)
   })
   it('in Pausa the tools are hidden outside the Strumenti view', () => {
     const pause = acc.slice(acc.indexOf('.launcher-tools.ck--pause {'), acc.indexOf('.launcher-tools.ck--pause.ck--view {'))

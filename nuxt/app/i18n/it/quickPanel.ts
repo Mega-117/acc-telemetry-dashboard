@@ -34,12 +34,13 @@ export default {
       none: 'Seleziona un comando per i dettagli.',
     },
     spotterSettings: {
-      title: 'Imposta spotter',
+      title: 'Impostazioni spotter',
       boxProposals: 'Proposte di Box (sosta, gomme)',
       always: '"Box, box", i giri alla sosta e "ultima occasione" restano sempre attivi.',
       groups: { side: 'Auto a destra / sinistra', damage: 'Danni e pressioni gomme', pitwindow: 'Pit window (apertura e chiusura)', weather: 'Meteo e grip', pitexit: 'Uscita box' },
     },
     voice: {
+      spotterSettings: 'Impostazioni spotter',   // PIP-800 (owner 14/12)
       laps: 'Giri',
       references: 'Riferimenti',
       pressures: 'Pressioni',

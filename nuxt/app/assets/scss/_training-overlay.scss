@@ -2603,6 +2603,7 @@ button.is-active {
   .quick-panel-voice-grid > button,
   .quick-panel-secondary > .launcher-tool-button { width: 56px; min-width: 56px; flex: none; }
 }
+
 // PIP-527: vertical header: logo on the left, timer, then the switch in the corner.
 .training-overlay--launcher .overlay-content--launcher:not(.overlay-content--horizontal, .overlay-content--acc) .launcher-tools__header {
   // The timer keeps the corner; the switch appears just left of it on hover.
@@ -3017,7 +3018,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   // Voice alerts: ← and title on the first row (as every view), the four switches below.
   .launcher-tools.ck--pause.ck--voice-view {
     grid-template-areas: none;
-    grid-template-rows: 32px $ck-cell auto;
+    grid-template-rows: 32px $ck-cell $ck-cell auto;   // (PIP-800: the third row holds Impostazioni spotter)
     .quick-panel-logo { grid-area: 1 / 1 / 3 / 2; }
     .ck-view-close { display: grid; place-items: center; grid-area: 1 / 2 / 2 / 3; width: 32px; height: 32px; min-height: 32px; padding: 0; }
     .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading {
@@ -3032,8 +3033,10 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='target-voice'] { grid-area: 2 / 5 / 3 / 6; }
     // PIP-774: the Spotter beta switch takes the fifth cell of the row.
     [data-overlay-wheel-action='spotter-radio'] { grid-area: 2 / 6 / 3 / 7; }
+    // PIP-800 (owner 14/12): "Impostazioni spotter", a cell of its own under Spotter.
+    [data-overlay-wheel-action='spotter-settings'] { grid-area: 3 / 6 / 4 / 7; }
     .quick-panel-voice-button { display: flex; }
-    .ck-status { grid-area: 3 / 1 / 4 / -1; }
+    .ck-status { grid-area: 4 / 1 / 5 / -1; }
   }
   // PIP-784 (owner 09/12): the Strumenti view - the same ← and title row as Avvisi, then target lap, target sectors
   // and the timer in the cells below (the editors they open come back here).
