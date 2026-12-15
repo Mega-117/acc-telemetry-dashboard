@@ -201,3 +201,47 @@ describe('VoicePlaybackQueue', () => {
     expect(audios[1]!.pause).not.toHaveBeenCalled()      // an ordinary clip that ended is not touched
   })
 })
+
+it('Donington 61→62: keep the playing sentence, urgent then valid side then proposal', async () => {
+  const starts: string[] = []
+  const events: VoicePlaybackQueueEvent[] = []
+  let finish!: () => void
+  let valid = true
+  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, onEvent: e => events.push(e), play: async (_, path) => {
+    starts.push(path)
+    if (path === 'active') await new Promise<void>(r => { finish = r })
+    return 'ended'
+  } })
+  const add = (id: string, priority = 0, canPlay = () => true) =>
+    queue.enqueue({ id, path: id, priority, source: 'spotter', canPlay })
+  add('active')
+  await Promise.resolve()
+  add('61')
+  add('left', 1, () => valid)
+  add('right', 1)
+  await new Promise(r => setTimeout(r, 58))
+  add('62', 2)
+  valid = false
+  expect(starts).toEqual(['active'])
+  finish()
+  await queue.drain()
+  expect(starts).toEqual(['active', '62', 'right', '61'])
+  expect(events.some(e => e.kind === 'playback_ended' && e.reason === 'priority_waited')).toBe(true)
+})
+
+it('rechecks after decoding, then finishes even the fallback pieces', async () => {
+  let valid = true
+  const starts: string[] = []
+  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) => {
+    starts.push(path)
+    if (path === 'a') valid = false
+    return 'ended'
+  } })
+  queue.enqueue({ id: '61', source: 'spotter', path: 'a', canPlay: () => valid,
+    resolvePaths: async () => {
+      queue.enqueue({ id: '62', source: 'spotter', path: 'box', priority: 2 })
+      return ['a', 'b']
+    } })
+  await queue.drain()
+  expect(starts).toEqual(['box', 'a', 'b'])
+})

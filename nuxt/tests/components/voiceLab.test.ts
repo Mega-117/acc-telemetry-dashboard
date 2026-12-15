@@ -382,3 +382,17 @@ describe('Voice Lab user interactions', () => {
     expect(host.textContent).toContain('non si è avviato in tempo')
   })
 })
+
+it('deletes only after confirmation and preserves the row on disk failure', async () => {
+  await mount('references')
+  const click = async () => { host.querySelector<HTMLButtonElement>('.remove-point')!.click(); await settle() }
+  await click()
+  expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
+  mocks.runtime.writeVoicePoints.mockRejectedValueOnce(new Error('disk full'))
+  await click()
+  expect(host.querySelector('.reference-row')).toBeTruthy()
+  await click()
+  await click()
+  expect(mocks.runtime.writeVoicePoints).toHaveBeenLastCalledWith({ points: [], remove: expect.objectContaining({ id: point.id, track: point.track }) })
+  expect(host.querySelector('.reference-row')).toBeNull()
+})

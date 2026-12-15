@@ -8,6 +8,8 @@ export type VoiceCueSource = 'lap-time' | 'target-lap' | 'pressure-warning' | 's
 export type VoiceCuePathRole = 'primary' | 'fallback'
 
 export interface VoiceCue {
+  /** Higher values run first between sentences. Equal priorities preserve arrival order. */
+  priority?: number
   id: string
   path: string
   source: VoiceCueSource
@@ -69,6 +71,7 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
   if (!id || !path) return null
   return {
     id,
+    priority: cue.priority,
     path,
     source: cue.source,
     canPlay: cue.canPlay,
@@ -86,12 +89,14 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   const maxRememberedCueIds = Math.max(16, options.maxRememberedCueIds ?? 256)
   const rememberedCueIds = new Set<string>()
   let tail = Promise.resolve()
+  let pending: VoiceCue[] = []
   let generation = 0
   let currentAudio: StoppableAudio | null = null
-  // PIP-784 (Codex 09/12): a recap clip handed over before its end (earlyEndS) is still audible for that tail; an urgent
-  // cancelAll stops it too.
+  // PIP-784 (Codex 09/12): a recap clip handed over before its end (earlyEndS) is still audible for that tail;
+  // runtime shutdown stops it too.
   const tails = new Set<StoppableAudio>()
   let currentCue: VoiceCue | null = null
+  const protectedAudio = new WeakSet<StoppableAudio>()
 
   function remember(cueId: string) {
     rememberedCueIds.add(cueId)
@@ -116,12 +121,13 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     path: string,
     pathRole: VoiceCuePathRole,
     queuedGeneration: number,
+    continuing = false,
   ): Promise<AudioPlaybackOutcome | 'cancelled'> {
     if (queuedGeneration !== generation) {
       emit('cancelled', cue, pathRole, 'generation_changed')
       return 'cancelled'
     }
-    if (cue.canPlay && !cue.canPlay()) {
+    if (!continuing && cue.canPlay && !cue.canPlay()) {
       emit('skipped', cue, pathRole, 'cue_no_longer_eligible')
       return 'cancelled'
     }
@@ -159,7 +165,8 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       return 'cancelled'
     }
     const reason = outcome === 'error' ? failure ?? 'media_error' : outcome === 'timeout' ? 'watchdog' : undefined
-    emit(`playback_${outcome}` as VoicePlaybackQueueEventKind, cue, pathRole, reason)
+    const completedUnderPriority = outcome === 'ended' && protectedAudio.has(audio)
+    emit(`playback_${outcome}` as VoicePlaybackQueueEventKind, cue, pathRole, completedUnderPriority ? 'priority_waited' : reason)
     return outcome
   }
 
@@ -171,9 +178,22 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       return false
     }
     remember(cue.id)
+    if (currentAudio && (cue.priority ?? 0) > 0) protectedAudio.add(currentAudio)
     const queuedGeneration = generation
+    // Slots belong to their generation, so shutdown cannot consume a new session's cue.
+    const waiting = pending
+    waiting.push(cue)
+    waiting.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
     emit('queued', cue)
     tail = tail.then(async () => {
+      const next = waiting.shift()
+      if (next) await run(next, queuedGeneration)
+    })
+    return true
+  }
+
+  async function run(cue: VoiceCue, queuedGeneration: number) {
+    try {
       if (cue.resolvePaths) {
         // Codex 28/11: a cue no longer wanted is skipped before it is made, and making it is bounded,
         // so one stuck fetch never holds every later voice.
@@ -192,8 +212,16 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
         if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
         if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
+        // A more urgent sentence may have arrived during decoding. No audio has started yet.
+        while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0)) {
+          await run(pending.shift()!, queuedGeneration)
+          if (generation !== queuedGeneration) break
+        }
+        let continuing = false
         for (const path of paths) {
-          const outcome = await playPath(cue, path, 'primary', queuedGeneration)
+          const outcome = await playPath(cue, path, 'primary', queuedGeneration, continuing)
+          // Fallback fragments form one sentence. Eligibility is settled at its first audible clip.
+          if (cue.source === 'spotter' && outcome === 'ended') continuing = true
           if (outcome === 'cancelled') return
         }
         return
@@ -206,14 +234,14 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       ) {
         await playPath(cue, cue.fallbackPath, 'fallback', queuedGeneration)
       }
-    }).catch(() => {
+    } catch {
       emit('playback_error', cue, 'primary', 'queue_task_failed')
-    })
-    return true
+    }
   }
 
   function cancelAll(reason = 'runtime_stopped') {
     generation += 1
+    pending = []
     for (const audio of tails) {
       try { audio.pause() } catch { /* best effort */ }
     }

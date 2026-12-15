@@ -427,7 +427,7 @@ function selectReference(id: string) {
 
 let addingReference = false
 async function addReferenceAt(position: number) {
-  if (addingReference) return                 // (Codex 14/12: a double click creates one point)
+  if (addingReference || referencesBusy.value) return                 // (Codex 14/12: a double click creates one point)
   addingReference = true
   const before = new Set(referenceCatalog.value.points.map(pointScopedId))
   // (Astra 14/12: the track clicked, even if another one is chosen while the texts are being saved)
@@ -483,7 +483,33 @@ async function moveReference(id: string, position: number) {
   }
 }
 
+const confirmRemoval = ref<string | null>(null)
+async function removeReference(entry: TrackVoicePoint) {
+  const key = pointScopedId(entry)
+  if (referencesBusy.value || referencesBatchBusy.value || addingReference) return
+  referencesBusy.value = true
+  referencesError.value = ''
+  try {
+    await Promise.allSettled([...pendingReferenceMoves])
+    const { id, track, game_id, track_variant } = entry
+    await voiceLabRuntime.writeVoicePoints({ points: [], remove: { id, track, game_id, track_variant } })
+    clearTimeout(referenceAutoSaveTimers[key])
+    delete referenceAutoSaveTimers[key]
+    unsavedReferences.delete(key)
+    referenceCatalog.value.points = referenceCatalog.value.points.filter(p => pointScopedId(p) !== key || p.track !== track)
+    if (selectedReferenceId.value === key) selectedReferenceId.value = null
+    publishTrackVoiceReferencesChanged()
+    referencesStatus.value = 'Punto eliminato.'
+  } catch (error: any) {
+    referencesError.value = `Eliminazione fallita: ${error?.message || 'errore'}`
+  } finally {
+    confirmRemoval.value = null
+    referencesBusy.value = false
+  }
+}
+
 function changeReferenceTrack() {
+  confirmRemoval.value = null
   syncReferenceVoiceFromTrack()
   referencesStatus.value = `${referenceRows.value.length} riferimenti caricati per ${selectedReferenceTrack.value}.`
 }
@@ -518,7 +544,7 @@ async function loadReferences() {
       selectedReferenceTrack.value = availableReferenceTracks.value[0] ?? ''
     }
     syncReferenceVoiceFromTrack()
-    referencesStatus.value = `${referenceRows.value.length} riferimenti caricati per ${selectedReferenceTrack.value}.`
+    referencesStatus.value = ''
   } catch (error: any) {
     referencesError.value = `Riferimenti non caricati: ${error?.data?.statusMessage || error?.message || 'errore'}`
   } finally {
@@ -1376,7 +1402,7 @@ onBeforeUnmount(() => {
 <template>
   <LayoutPageContainer>
     <section class="voice-lab">
-      <header class="voice-hero">
+      <header class="voice-hero" :class="{ compact: voiceLabSection === 'references' }">
         <div>
           <span class="voice-kicker">Motori vocali</span>
           <h1>Voice Lab</h1>
@@ -1509,9 +1535,7 @@ onBeforeUnmount(() => {
       <section v-else-if="voiceLabSection === 'references'" class="reference-editor" data-testid="voice-reference-editor">
         <div class="panel-head reference-panel-head">
           <div>
-            <span class="voice-kicker">Riferimenti frenata</span>
-            <h2>Riferimenti</h2>
-            <p>Seleziona la pista e genera le tracce audio {{ labVoiceNames }} dai punti registrati in allenamento.</p>
+            <h2>Riferimenti in pista</h2>
           </div>
           <div class="reference-track-select">
             <label>
@@ -1543,7 +1567,7 @@ onBeforeUnmount(() => {
         <div class="reference-global-bar">
           <p class="reference-editor-note">
             <strong>{{ referenceRows.length }} riferimenti</strong>
-            <span>Testo condiviso tra {{ labVoiceNames }} · salvataggio automatico</span>
+            <span>Salvataggio automatico</span>
           </p>
           <div class="reference-global-actions">
             <button type="button" class="secondary" :disabled="referencesBusy || referencesBatchBusy" @click="loadReferences">Ricarica</button>
@@ -1625,6 +1649,11 @@ onBeforeUnmount(() => {
               </button>
 
               <span class="row-status" :class="`row-status--${referenceRowState(entry)}`">{{ referenceTasks[pointScopedId(entry)]?.message || '' }}</span>
+              <template v-if="confirmRemoval === pointScopedId(entry)">
+                <button type="button" class="secondary" :disabled="referencesBusy" @click.stop="confirmRemoval = null">Annulla</button>
+                <button type="button" class="secondary remove-point" :disabled="referencesBusy || referencesBatchBusy || referenceRowBusy(entry)" @click.stop="removeReference(entry)">Conferma eliminazione</button>
+              </template>
+              <button v-else type="button" class="secondary remove-point" :disabled="referencesBusy || referencesBatchBusy || referenceRowBusy(entry)" @click.stop="confirmRemoval = pointScopedId(entry)">Elimina punto</button>
               <button type="button" class="reference-listen" :disabled="entry.enabled === false || isSpeaking || !referenceText(entry).trim() || serverState !== 'online'" @click="playReference(entry)"><span aria-hidden="true">▶</span> Ascolta</button>
             </footer>
           </article>
@@ -2954,8 +2983,20 @@ button {
     justify-content: start;
   }
 }
+ .voice-hero.compact { padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.voice-hero.compact h1 { font-size: 24px; margin: 0; }
+.voice-hero.compact .voice-kicker, .voice-hero.compact > div:first-child p,
+.voice-hero.compact .server-card--online p { display: none; }
+.voice-hero.compact .server-card--online { display: flex; align-items: center; gap: 12px; padding: 6px 12px; }
+.voice-hero.compact .server-card--online strong { font-size: 15px; margin: 0; }
 .reference-row.is-selected { box-shadow: inset 3px 0 #ff0024; }
-.reference-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.reference-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(380px, 1fr); gap: 14px; align-items: start; }
 .reference-layout__map { position: sticky; top: 8px; }
 .reference-layout__list { min-width: 0; }
+.reference-layout .remove-point { color: #ff8791; }
+.reference-layout .reference-row footer { display: flex; flex-wrap: wrap; }
+@media (max-width: 950px) {
+  .reference-layout { grid-template-columns: minmax(0, 1fr); }
+  .reference-layout__map { position: static; }
+}
 </style>

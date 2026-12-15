@@ -98,7 +98,7 @@ describe('spotter radio, audio side (PIP-774)', () => {
     expect(decideSpotterEpisodes(createSpotterVoiceState(storage), episodes(wire()), context)).toEqual([])
   })
 
-  it('an urgent call cuts in on the radio, an ordinary one waits its turn (PIP-776)', () => {
+  it('an urgent call gets queue priority, an ordinary one waits its turn (PIP-776)', () => {
     const [urgent] = episodes(wire({ kind: 'hazard_ahead', parts: ['spAutoFermaA', 'spMetri200'], immediate: true }))
     const [far] = episodes(wire({ kind: 'hazard_ahead', parts: ['spAutoFermaA', 'spMetri500'] }))
     const [grave] = episodes(wire({ kind: 'damage_grave', parts: ['spDannoGrave'] }))
@@ -234,4 +234,14 @@ describe('one diary row per dropped call (08/12)', () => {
       { kind: 'spotter_dropped', correlationId: 'b', source: 'spotter', scenarioId: 'blue_behind', outcome: 'withdrawn' },
     ])
   })
+})
+
+it('RC13 converts Donington 61 and 62 and a side warning into queue ranks', () => {
+  const calls = episodes(
+    wire({ id: 'spotter-ab12cd34-61', seq: 61, kind: 'box_ask', parts: ['spPreparoLaSosta'] }),
+    wire({ id: 'spotter-ab12cd34-62', seq: 62, kind: 'box_box', parts: ['spBoxBox'], immediate: true, at: 1003.058 }),
+    wire({ id: 'spotter-ab12cd34-63', seq: 63, kind: 'side_by_side', parts: ['spMacchinaDestra'] }),
+  )
+  const decisions = decideSpotterEpisodes(createSpotterVoiceState(null), calls, context)
+  expect(decisions.map(d => d.cues[0]?.priority)).toEqual([0, 2, 1])
 })

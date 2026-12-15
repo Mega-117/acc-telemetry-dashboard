@@ -138,7 +138,7 @@ export function useVoiceLabRuntime() {
   }
 
   // PIP-801: `create` = references placed on the track map (track and lap position)
-  async function writeVoicePoints(payload: { points: any[], create?: any[] }) {
+  async function writeVoicePoints(payload: { points: any[], create?: any[], remove?: { id: string, track: string, game_id?: string, track_variant?: string | null } }) {
     const api = desktopApi()
     if (api?.voiceLabWriteVoicePoints) {
       const result = await api.voiceLabWriteVoicePoints(payload)

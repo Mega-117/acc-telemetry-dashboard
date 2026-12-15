@@ -119,8 +119,7 @@ export function spotterSentenceGate(allowed: () => boolean, stillTrue: () => boo
   }
 }
 
-/** Grave damage and every urgent call of the director (a stopped car within 300 m, the pit exit - PIP-776)
- * stop whatever voice is playing or waiting, as a race engineer cuts in on the radio. */
+/** Urgent calls lead the waiting queue, never interrupting active audio. */
 export function spotterCutsIn(episode: SpotterEpisode): boolean {
   return episode.kind === 'damage_grave' || episode.immediate === true
 }
@@ -153,6 +152,7 @@ export function decideSpotterEpisodes(
       source: 'spotter',
       correlationId: episode.id,
       scenarioId: clip,
+      priority: spotterCutsIn(episode) ? 2 : episode.kind === 'side_by_side' ? 1 : 0,
       ...(recap ? { earlyEndS: RECAP_CLIP_OVERLAP_S } : {}),
     }))
     decisions.push({ episode, outcome, cues, voice })
