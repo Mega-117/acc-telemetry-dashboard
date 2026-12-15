@@ -177,7 +177,7 @@ defineExpose({ toScreen, toWorld })
       <path v-if="road" class="track-ref-map__road" :d="road" />
       <path class="track-ref-map__centre" :class="{ 'track-ref-map__centre--road': !road }" :d="centreLine" />
       <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected, muted: dot.muted }"
-        :data-ref-id="dot.id" @pointerdown="startDrag($event, dot)" @click.stop>
+        :data-ref-id="dot.id" @pointerdown="startDrag($event, dot)" @mousedown.prevent @click.stop>
         <circle :cx="dot.xy[0]" :cy="dot.xy[1]" :r="(dot.selected ? 11 : 9) / zoom" />
         <ReferenceNumber :number="dot.n" :transform="`translate(${dot.xy[0]} ${dot.xy[1]}) scale(${0.68 / zoom})`" />
       </g>

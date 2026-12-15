@@ -24,7 +24,11 @@ interface DesktopTrackApi {
 const geometry = ref<{ centre: WorldPoint[], edges: { left: WorldPoint[], right: WorldPoint[] } | null, offsetM: number, rotationDeg: number } | null>(null)
 const message = ref('')
 
+defineExpose({ availability: computed(() => geometry.value ? 'ready' : message.value ? 'unavailable' : 'loading') })
+let request = 0
 async function load() {
+  const ticket = ++request
+  message.value = ''
   geometry.value = null
   const api = (globalThis as { electronAPI?: DesktopTrackApi }).electronAPI
   if (!api?.hudOverlayGetTrackMap) {
@@ -34,7 +38,7 @@ async function load() {
   const track = props.track
   // (Sol 14/12: an answer for another game, variant or track that arrives late is ignored - never a wrong shape)
   const scope = JSON.stringify([props.track, props.game, props.variant])
-  const current = () => scope === JSON.stringify([props.track, props.game, props.variant])
+  const current = () => ticket === request && scope === JSON.stringify([props.track, props.game, props.variant])
   try {
     const map = await api.hudOverlayGetTrackMap(track, props.game, props.variant)
     if (!current()) return
@@ -47,6 +51,7 @@ async function load() {
     geometry.value = { centre: map.points, edges, offsetM: map.splineOffsetM ?? 0, rotationDeg: map.rotationDeg ?? 0 }
     message.value = map.splineOffsetM ? '' : 'Pista mai misurata: la posizione dei punti è approssimata di qualche metro.'
   } catch {
+    if (!current()) return
     message.value = 'Mappa della pista non disponibile.'
   }
 }

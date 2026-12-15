@@ -309,8 +309,11 @@ describe('Voice Lab user interactions', () => {
     window.dispatchEvent(new Event('pagehide')); await settle()
     expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].enabled).toBe(false)
     expect(button('.reference-row', 'Ascolta').disabled).toBe(true)
+    vi.stubGlobal('electronAPI', { hudOverlayGetTrackMap: async () => ({status:'available',points:[{x:0,z:0},{x:1,z:1},{x:0,z:1}]}) })
     await input('[aria-label="Pista riferimenti"]', 'Monza', 'change')
-    expect(host.textContent).toContain('Nessun riferimento per Monza: clicca sulla pista per aggiungerne uno')
+    expect(host.querySelector('.reference-invite h2')?.textContent).toBe('Aggiungi il primo riferimento')
+    expect(host.querySelector('.reference-invite p')?.textContent).toBe('Clicca sul tracciato nel punto in cui vuoi sentire la frase. Poi scrivi il messaggio e premi Salva.')
+    expect(host.querySelector('.reference-invite button')).toBeNull()
   })
 
   it('generates both reference voices and resets timing only after confirmation', async () => {
@@ -606,4 +609,59 @@ it('keeps the submitted locale through an IT to EN switch during the pair acknow
     expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
     expect(window.dispatchEvent(new Event('beforeunload',{cancelable:true}))).toBe(true)
   } finally { setLocale('it'); await settle() }
+})
+
+it('restores the local list offset and focus through rapid round trips', async () => {
+  await mount('references')
+  for (const top of [93, 171]) {
+    await click('.point-nav', 'Tutti i punti')
+    const list = host.querySelector<HTMLElement>('.point-list')!
+    expect(document.activeElement).toBe(list.querySelector('button'))
+    list.scrollTop = top
+    await openPoint()
+    expect(document.activeElement).toBe(host.querySelector('.point-nav button'))
+    await click('.point-nav', 'Tutti i punti')
+    const restored = host.querySelector<HTMLElement>('.point-list')!
+    expect(restored.scrollTop).toBe(top)
+    expect(restored.matches('.scroll-area[data-page-scroll]')).toBe(true)
+    await openPoint()
+  }
+})
+
+it('distinguishes loading and failed reads from an empty track', async () => {
+  let fail!: (error: Error) => void
+  mocks.runtime.readVoicePoints.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject }))
+  await mount('references')
+  expect(host.querySelector('.reference-invite [aria-busy]')).toBeTruthy()
+  expect(host.querySelector('.reference-invite h2')).toBeNull()
+  fail(new Error('read failed'))
+  await settle()
+  expect(host.querySelector('.reference-invite [role=alert]')?.textContent).toContain('read failed')
+  expect(host.querySelector('.reference-invite h2')).toBeNull()
+})
+
+it('does not invite a track click before geometry is available', async () => {
+  let finish!: (value: unknown) => void
+  vi.stubGlobal('electronAPI', { hudOverlayGetTrackMap: () => new Promise(resolve => { finish = resolve }) })
+  await mount('references')
+  await input('[aria-label="Pista riferimenti"]', 'Monza', 'change')
+  expect(host.querySelector('.reference-invite [aria-busy]')?.textContent).toContain('mappa')
+  finish({status:'unavailable'})
+  await settle()
+  expect(host.querySelector('.reference-invite h2')).toBeNull()
+  expect(host.querySelector('.reference-invite')?.textContent).toContain('Nessun riferimento')
+})
+
+it('keeps a late failure on Spa out of the empty Monza panel', async () => {
+  await mount('references')
+  let fail!: (e: Error) => void
+  mocks.runtime.writeVoicePoints.mockImplementationOnce(() => new Promise((_res, reject) => { fail = reject }))
+  await click('.point-name', 'Elimina')
+  await click('dialog', 'Elimina')
+  await input('[aria-label="Pista riferimenti"]', 'Monza', 'change')
+  fail(new Error('Spa busy'))
+  await settle()
+  expect(host.querySelector('.reference-invite [role=alert]')).toBeNull()
+  await input('[aria-label="Pista riferimenti"]', 'Spa', 'change')
+  expect(host.querySelector('.point textarea')).toBeTruthy()
 })

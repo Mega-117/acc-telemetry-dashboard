@@ -28,13 +28,14 @@ import {
   resolveTrackVoiceReferenceAudioPath,
 } from '~/services/spotter/trackVoiceReferences'
 import { publishTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
+import ScrollArea from '~/components/ui/ScrollArea.vue'
 import RacingSwitch from '~/components/ui/RacingSwitch.vue'
 import ReferenceTiming from '~/components/voice/ReferenceTiming.vue'
 import { createVoiceRuntimeDiagnostics } from '~/services/monitoring/voiceRuntimeDiagnostics'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { onBeforeRouteLeave } from 'vue-router'
 import ReferenceNumber from '~/components/voice/ReferenceNumber.vue'
-import { ArrowLeft, Trash2, VolumeX, ChevronRight, Check } from '@lucide/vue'
+import { ArrowLeft, Trash2, VolumeX, ChevronRight, Check, MapPinPlus } from '@lucide/vue'
 import VoiceReferenceMapPanel from '~/components/voice/VoiceReferenceMapPanel.vue'
 
 const pageNav = inject<Ref<HTMLElement | null> | null>('dashboardPageNav', null)
@@ -458,20 +459,57 @@ const mapReferences = computed(() => referenceRows.value.map(entry => ({ id: poi
 const selectedReference = computed(() => referenceRows.value.find(row => pointScopedId(row) === selectedReferenceId.value))
 const selectedNumber = computed(() => selectedReference.value ? referenceRows.value.indexOf(selectedReference.value) + 1 : 0)
 const deleteDialog = ref<HTMLDialogElement | null>(null)
-const listEl = ref<HTMLElement | null>(null)
+const listEl = ref<InstanceType<typeof ScrollArea> | null>(null)
+let listOffset = 0
+let fromList = false
+
+// The live panel takes focus immediately. The outgoing panel only paints.
+function slidePanel(el: Element, done: () => void, entering: boolean) {
+  const panel = el as HTMLElement
+  const list = panel.classList.contains('point-list')
+  if (!entering) {
+    panel.inert = true
+    panel.classList.add('panel-out')
+  }
+  if (!panel.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+  const aside = { opacity: 0, transform: 'translateX(' + (list ? -18 : 18) + 'px)' }
+  const center = { opacity: 1, transform: 'translateX(0)' }
+  const animation = panel.animate(entering ? [aside, center] : [center, aside], {
+    duration: 200, easing: 'cubic-bezier(.2,.7,.2,1)',
+  })
+  animation.finished.then(done, done)
+}
+function enterPanel(el: Element, done: () => void) { slidePanel(el, done, true) }
+function leavePanel(el: Element, done: () => void) {
+  el.getAnimations?.().forEach(animation => animation.cancel())
+  slidePanel(el, done, false)
+}
 const backToList = ref<HTMLButtonElement | null>(null)
 const trackSelect = ref<HTMLSelectElement | null>(null)
 async function returnToList(index = referenceRows.value.findIndex(p => pointScopedId(p) === selectedReferenceId.value)) {
+  if (!selectedReferenceId.value) return
   selectedReferenceId.value = null
   await nextTick()
   if (!voiceLabMounted || selectedReferenceId.value) return
-  const rows = listEl.value?.querySelectorAll('button')
-  if (rows?.length) rows[Math.min(Math.max(index, 0), rows.length - 1)]?.focus()
-  else trackSelect.value?.focus()
+  const list: HTMLElement | undefined = listEl.value?.$el
+  const rows = list?.querySelectorAll('button')
+  if (!list || !rows?.length) return trackSelect.value?.focus()
+  list.scrollTop = listOffset
+  const row = rows[Math.min(Math.max(index, 0), rows.length - 1)]!
+  row.focus({ preventScroll: true })
+  // A map selection may refer to a point outside the previous viewport.
+  const box = row.getBoundingClientRect()
+  const view = list.getBoundingClientRect()
+  if (box.height && (fromList ? box.bottom <= view.top : box.top < view.top + 8)) list.scrollTop += box.top - view.top - 8
+  if (box.height && (fromList ? box.top >= view.bottom : box.bottom > view.bottom - 8)) list.scrollTop += box.bottom - view.bottom + 8
 }
-function selectReference(id: string) {
+function selectReference(id: string, viaList = false) {
+  fromList = viaList
+  if (listEl.value) listOffset = listEl.value.$el.scrollTop
   selectedReferenceId.value = id
-  void nextTick(() => backToList.value?.focus())
+  void nextTick(() => {
+    if (selectedReferenceId.value === id) backToList.value?.focus({ preventScroll: true })
+  })
 }
 function askRemoval() {
   const dialog = deleteDialog.value
@@ -486,10 +524,14 @@ function cancelRemoval() {
   else dialog?.removeAttribute('open')
 }
 
-let addingReference = false
+const referenceMap = ref<InstanceType<typeof VoiceReferenceMapPanel> | null>(null)
+const addingReference = ref(false)
+let trackRevision = 0
 async function addReferenceAt(position: number) {
-  if (addingReference || referencesBusy.value) return                 // (Codex 14/12: a double click creates one point)
-  addingReference = true
+  if (addingReference.value || referencesBusy.value) return                 // (Codex 14/12: a double click creates one point)
+  addingReference.value = true
+  const revision = trackRevision
+  referencesError.value = ''
   const before = new Set(referenceCatalog.value.points.map(pointScopedId))
   // (Astra 14/12: the track clicked, even if another one is chosen while the texts are being saved)
   const scope = { track: selectedReferenceTrack.value, game_id: selectedReferenceGame.value, track_variant: selectedReferenceVariant.value }
@@ -504,11 +546,12 @@ async function addReferenceAt(position: number) {
     const added = fresh.points.filter(point => !before.has(pointScopedId(point)) && !present.has(pointScopedId(point)))
     referenceCatalog.value = { ...referenceCatalog.value, tracks: fresh.tracks, points: [...referenceCatalog.value.points, ...added] }
     const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
-    if (made) selectReference(pointScopedId(made))
+    if (made && revision === trackRevision) selectReference(pointScopedId(made))
   } catch (error) {
+    if (revision !== trackRevision) return
     referencesError.value = `Riferimento non creato: ${(error as Error | null)?.message || 'errore'}`
   } finally {
-    addingReference = false
+    addingReference.value = false
   }
 }
 
@@ -521,6 +564,7 @@ const pendingReferenceMoves = new Set<Promise<unknown>>()  // (Sol 14/12: a Rica
 async function moveReference(id: string, position: number) {
   const entry = referenceRows.value.find(row => pointScopedId(row) === id)
   if (!entry) return
+  const revision = trackRevision
   const ticket = (latestReferenceMove.get(id) ?? 0) + 1
   latestReferenceMove.set(id, ticket)
   const latest = () => latestReferenceMove.get(id) === ticket
@@ -538,6 +582,7 @@ async function moveReference(id: string, position: number) {
   } catch (error) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
     if (latest()) patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
+    if (revision !== trackRevision || !latest()) return
     referencesError.value = `Riferimento non spostato: ${(error as Error | null)?.message || 'errore'}`
   } finally {
     pendingReferenceMoves.delete(write)
@@ -546,9 +591,10 @@ async function moveReference(id: string, position: number) {
 
 
 async function removeReference(entry: TrackVoicePoint) {
+  const revision = trackRevision
   const index = referenceRows.value.findIndex(p => pointScopedId(p) === pointScopedId(entry))
   const key = pointScopedId(entry)
-  if (referencesBusy.value || referencesBatchBusy.value || addingReference || referenceRowBusy(entry)) return
+  if (referencesBusy.value || referencesBatchBusy.value || addingReference.value || referenceRowBusy(entry)) return
   clearTimeout(referenceAutoSaveTimers[key])
   delete referenceAutoSaveTimers[key]
   referencesBusy.value = true
@@ -564,9 +610,10 @@ async function removeReference(entry: TrackVoicePoint) {
     referenceCatalog.value.points = referenceCatalog.value.points.filter(p => pointScopedId(p) !== key || p.track !== track)
     if (selectedReferenceId.value === key) void returnToList(index)
     publishTrackVoiceReferencesChanged()
-    referencesStatus.value = 'Punto eliminato.'
+    if (revision === trackRevision) referencesStatus.value = 'Punto eliminato.'
   } catch (error) {
     if (unsavedReferences.has(key)) scheduleReferenceAutoSave(key)
+    if (revision !== trackRevision) return
     referencesError.value = `Eliminazione fallita: ${(error as Error | null)?.message || 'errore'}`
   } finally {
     cancelRemoval()
@@ -575,6 +622,8 @@ async function removeReference(entry: TrackVoicePoint) {
 }
 
 function changeReferenceTrack() {
+  trackRevision++
+  listOffset = 0
   selectedReferenceId.value = null
   syncReferenceVoiceFromTrack()
   referencesStatus.value = ''
@@ -1760,21 +1809,32 @@ onBeforeUnmount(() => {
 
         <!-- owner 14/12 (PIP-801): the map on the left (stays in view), the references on the right, as approved -->
         <div class="reference-layout">
-        <VoiceReferenceMapPanel class="reference-layout__map" :track="selectedReferenceTrack" :game="selectedReferenceGame"
+        <VoiceReferenceMapPanel ref="referenceMap" class="reference-layout__map" :track="selectedReferenceTrack" :game="selectedReferenceGame"
           :variant="selectedReferenceVariant" :references="mapReferences" :selected-id="selectedReferenceId"
           @select="selectReference" @add="addReferenceAt" @move="moveReference" />
-        <div class="reference-layout__list">
+        <div class="reference-layout__list" :key="selectedReferenceTrack">
 
-        <div v-if="!referenceRows.length && referencesBusy" class="empty-state" aria-busy="true" />
-        <div v-else-if="!referenceRows.length" class="empty-state">Nessun riferimento per {{ selectedReferenceTrack }}: clicca sulla pista per aggiungerne uno.</div>
-        <div v-else-if="!selectedReference" ref="listEl" class="point-list">
-          <button v-for="(row, i) of referenceRows" :key="pointScopedId(row)" type="button" :class="{ muted: row.enabled === false }" :title="(row.enabled === false ? 'Disattivo in pista · ' : '') + (referenceText(row) || row.label || '')" :aria-description="row.enabled === false ? 'Disattivo in pista' : undefined" @click="selectReference(pointScopedId(row))">
+        <div v-if="!referenceRows.length" class="reference-invite">
+          <span v-if="referencesBusy" role="status" aria-busy="true">Carico riferimenti…</span>
+          <span v-else-if="referencesError" role="alert">{{ referencesError }}</span>
+          <span v-else-if="referenceMap?.availability === 'unavailable'" role="status">Nessun riferimento per questa pista.</span>
+          <span v-else-if="referenceMap?.availability !== 'ready'" role="status" aria-busy="true">Carico la mappa…</span>
+          <span v-else-if="addingReference" role="status" aria-busy="true">Creazione in corso…</span>
+          <template v-else>
+            <MapPinPlus :size="30" aria-hidden="true" />
+            <h2>Aggiungi il primo riferimento</h2>
+            <p>Clicca sul tracciato nel punto in cui vuoi sentire la frase. Poi scrivi il messaggio e premi Salva.</p>
+          </template>
+        </div>
+        <Transition v-else :css="false" @enter="enterPanel" @leave="leavePanel">
+        <ScrollArea v-if="!selectedReference" ref="listEl" class="point-list" themed label="Riferimenti pista">
+          <button v-for="(row, i) of referenceRows" :key="pointScopedId(row)" type="button" :class="{ muted: row.enabled === false }" :title="(row.enabled === false ? 'Disattivo in pista · ' : '') + (referenceText(row) || row.label || '')" :aria-description="row.enabled === false ? 'Disattivo in pista' : undefined" @click="selectReference(pointScopedId(row), true)">
             <b><svg viewBox="-15 -15 30 30"><ReferenceNumber :number="i+1" /></svg></b>
             <span>{{ referenceText(row) || row.label }}</span>
             <VolumeX v-if="row.enabled === false" :size="17" aria-hidden="true" />
             <ChevronRight class="row-arrow" :size="16" aria-hidden="true" />
           </button>
-        </div>
+        </ScrollArea>
         <article v-else class="reference-row point" :key="pointScopedId(selectedReference)">
           <div class="point-nav">
             <button type="button" ref="backToList" @click="returnToList()"><ArrowLeft :size="17" /> Tutti i punti</button>
@@ -1824,6 +1884,7 @@ onBeforeUnmount(() => {
             </div>
           </dialog>
         </article>
+        </Transition>
         </div>
         </div>
         <details class="reference-global-actions">
@@ -3275,7 +3336,17 @@ $lab-width: 1180px;
   :deep(.track-ref-map__dot.muted text) {fill:#b4b4bf}
   :deep(.track-ref-map__dot.is-selected text) {fill:black}
   .point-list,.point {background:transparent;border:0;border-radius:0;padding:0}
-  .point-list {padding:8px 0;scroll-padding:8px;max-height:clamp(348px,calc(100vh - 370px),540px);overflow:auto}
+  .reference-layout__list {position:relative;min-height:388px}
+  .reference-invite {
+    display:grid;align-content:center;justify-items:center;gap:12px;
+    min-height:inherit;text-align:center;color:#ccc;
+    svg {color:#ef2440}
+    h2 {margin:0;color:white;font:italic 700 22px/1.2 'Racer Display',sans-serif;text-transform:uppercase}
+    p {max-width:340px;margin:0;font:400 15px/1.55 Inter,sans-serif}
+  }
+  .panel-out {position:absolute;inset:0 0 auto;pointer-events:none}
+  .point-list {
+    padding:8px 0;scroll-padding:8px;overflow-anchor:none;max-height:clamp(348px,calc(100vh - 370px),540px);overflow:auto}
   .point-list button,.point-nav button:not(.racing-switch),.point-name button {
     display:flex;align-items:center;gap:9px;background:none;border:none;color:white;cursor:pointer;padding:0;font:500 14px Inter,sans-serif
   }
@@ -3332,6 +3403,7 @@ $lab-width: 1180px;
   summary:focus-visible, button:focus-visible {outline:2px solid #fff;outline-offset:2px}
   @media(max-height:750px) {
     .reference-layout__map :deep(.track-ref-map svg), .point-list {height:max(330px,calc(100vh - 382px))}
+    .reference-layout__list {min-height:367px}
     .point {gap:12px}
   }
   summary {cursor:pointer;width:fit-content}
