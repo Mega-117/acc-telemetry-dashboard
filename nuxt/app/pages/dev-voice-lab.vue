@@ -1506,7 +1506,7 @@ onBeforeUnmount(() => {
           <button type="button" aria-label="Torna allo spotter" @click="navigateTo('/spotter')"><ArrowLeft :size="18" /></button>
           <h1>Voice Lab</h1>
           <div class="lab-engine" :data-state="serverState" data-testid="voice-lab-server-card">
-            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Voce online' : serverState === 'offline' ? 'Voce offline' : serverState === 'error' ? 'Errore voce' : 'Avvio voce…' }}</strong>
+            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Motore vocale online' : serverState === 'offline' ? 'Motore vocale offline' : serverState === 'error' ? 'Errore motore vocale' : 'Avvio motore vocale…' }}</strong>
             <template v-if="serverState === 'offline' || serverState === 'error'">
               <small id="lab-engine-error">{{ serverMessage }}</small>
               <button type="button" aria-describedby="lab-engine-error" :title="serverMessage" @click="ensureKokoro">Riprova avvio</button>
@@ -1625,36 +1625,40 @@ onBeforeUnmount(() => {
         <div class="panel-head reference-panel-head">
 
           <div class="reference-track-select" :class="{ standard: consultedGame === 'acc' }">
-            <label v-if="consultedGame !== 'acc'">
-              Gioco
-              <select v-model="selectedReferenceGame" aria-label="Gioco riferimenti" @change="changeReferenceScope">
-                <option v-for="game in availableReferenceGames" :key="game" :value="game">{{ game.toUpperCase() }}</option>
-              </select>
-            </label>
-            <label v-if="consultedGame !== 'acc'">
-              Variante
-              <select v-model="selectedReferenceVariant" aria-label="Variante riferimenti" @change="changeReferenceScope">
-                <option v-for="variant in availableReferenceVariants" :key="variant ?? 'default'" :value="variant">{{ variant ?? 'Standard' }}</option>
-              </select>
-            </label>
-            <label>
-              Pista
-              <select ref="trackSelect" v-model="selectedReferenceTrack" aria-label="Pista riferimenti" @change="changeReferenceTrack">
-                <option v-for="track in availableReferenceTracks" :key="track" :value="track">{{ track }}</option>
-              </select>
-            </label>
-            <div class="reference-preview">
-              <span>Voce di anteprima</span>
-              <div v-rc-switch class="rc-switch rc-switch--compact" role="group" aria-label="Voce di anteprima">
-                <button v-for="voice in labVoices" :key="voice.id" type="button" :aria-pressed="referenceVoiceId === voice.id" :disabled="referencesBatchBusy" @click="setReferenceVoice(voice.id)">{{ voice.label }}</button>
-              </div>
+            <div class="reference-filters">
+              <label v-if="consultedGame !== 'acc'">
+                Gioco
+                <select v-model="selectedReferenceGame" aria-label="Gioco riferimenti" @change="changeReferenceScope">
+                  <option v-for="game in availableReferenceGames" :key="game" :value="game">{{ game.toUpperCase() }}</option>
+                </select>
+              </label>
+              <label v-if="consultedGame !== 'acc'">
+                Variante
+                <select v-model="selectedReferenceVariant" aria-label="Variante riferimenti" @change="changeReferenceScope">
+                  <option v-for="variant in availableReferenceVariants" :key="variant ?? 'default'" :value="variant">{{ variant ?? 'Standard' }}</option>
+                </select>
+              </label>
+              <label>
+                Pista
+                <select ref="trackSelect" v-model="selectedReferenceTrack" aria-label="Pista riferimenti" @change="changeReferenceTrack">
+                  <option v-for="track in availableReferenceTracks" :key="track" :value="track">{{ track }}</option>
+                </select>
+              </label>
             </div>
+            <div class="reference-audio">
+              <div class="reference-preview">
+                <span>Voce di anteprima</span>
+                <div v-rc-switch class="rc-switch rc-switch--compact" role="group" aria-label="Voce di anteprima">
+                  <button v-for="voice in labVoices" :key="voice.id" type="button" :aria-pressed="referenceVoiceId === voice.id" :disabled="referencesBatchBusy" @click="setReferenceVoice(voice.id)">{{ voice.label }}</button>
+                </div>
+              </div>
 
-            <div class="reference-global-actions update-group">
-              <span role="status" :title="referencesError || referencesStatus" :class="{ failed: referencesError }">{{ referencesError || referencesStatus }}</span>
-              <button type="button" class="update" :title="updateHint" :aria-description="updateHint" :disabled="serverState !== 'online' || referencesBusy || referencesBatchBusy || !referencesNeedingAudioUpdate.length" @click="generateAllReferences">
-                {{ referencesBatchBusy ? 'Genero...' : generateReferencesLabel }}
-              </button>
+              <div class="reference-global-actions update-group">
+                <span role="status" :title="referencesError || referencesStatus" :class="{ failed: referencesError }">{{ referencesError || referencesStatus }}</span>
+                <button type="button" class="update" :title="updateHint" :aria-description="updateHint" :disabled="serverState !== 'online' || referencesBusy || referencesBatchBusy || !referencesNeedingAudioUpdate.length" @click="generateAllReferences">
+                  {{ referencesBatchBusy ? 'Genero...' : generateReferencesLabel }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1693,7 +1697,7 @@ onBeforeUnmount(() => {
                 <option v-for="speed in TRACK_VOICE_SPEED_OPTIONS" :key="speed" :value="speed">{{ String(speed).replace('.', ',') }}×</option>
               </select>
             </label>
-            <button type="button" class="reference-listen" :disabled="previewPhase === 'idle' && (selectedReference.enabled === false || !referenceText(selectedReference).trim() || serverState !== 'online')" @click="playReference(selectedReference)"
+            <button type="button" class="reference-listen rc-btn rc-btn--primary" :disabled="previewPhase === 'idle' && (selectedReference.enabled === false || !referenceText(selectedReference).trim() || serverState !== 'online')" @click="playReference(selectedReference)"
               :aria-label="previewPhase === 'pending' ? 'Annulla preparazione' : undefined">
               <i v-if="previewPhase === 'playing'" aria-hidden="true"><i /><i /><i /></i>
               {{ previewPhase === 'playing' ? 'Ferma' : previewPhase === 'pending' ? 'Preparazione…' : '▶ Ascolta' }}
@@ -1930,6 +1934,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use '@/assets/scss/variables' as *;
+@use '@/assets/scss/racing-settings' as controls;
 
 .voice-lab {
   display: grid;
@@ -2721,9 +2726,11 @@ button:not(:where(.rc-switch button)) {
 }
 
 /* VoiceLab pilot layout refinement — PIP-227 */
+$lab-width: 1180px;
+$lab-inset: 24px;
 .voice-lab {
   width: 100%;
-  max-width: 1180px;
+  max-width: $lab-width;
   margin: 0 auto;
   gap: 24px;
 }
@@ -3049,13 +3056,12 @@ button:not(:where(.rc-switch button)) {
 .voice-hero.compact .server-card--online { display: flex; align-items: center; gap: 12px; padding: 6px 12px; }
 .voice-hero.compact .server-card--online strong { font-size: 15px; margin: 0; }
 .reference-row.is-selected { box-shadow: inset 3px 0 #ff0024; }
-.reference-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(380px, 1fr); gap: 14px; align-items: start; }
+.reference-layout { align-items: start; }
 .reference-layout__map { position: sticky; top: 8px; }
 .reference-layout__list { min-width: 0; }
 .reference-layout .remove-point { color: #ff8791; }
 .reference-layout .reference-row footer { display: flex; flex-wrap: wrap; }
 @media (max-width: 950px) {
-  .reference-layout { grid-template-columns: minmax(0, 1fr); }
   .reference-layout__map { position: static; }
 }
 
@@ -3063,7 +3069,10 @@ button:not(:where(.rc-switch button)) {
 :global(.dashboard-layout:has(.track-editor) .dashboard-viewport) {padding-top:4px}
 .voice-lab:has(.track-editor) {gap:14px}
 .lab-nav {
-  height:56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:auto;max-width:var(--app-content-max-width,1400px);padding:0 24px;
+  height:56px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin:auto;box-sizing:border-box;
+  width:calc(100% - 2 * var(--app-page-x));
+  max-width:$lab-width;
+  padding-inline:$lab-inset + 1px; // Same inset and border as the editor.
   h1 {margin:0;font:italic 700 16px 'Racer Display',sans-serif;text-transform:uppercase}
   @media (max-width:1000px) { h1 {font-size:15px} }
   button {border-radius:0;width:40px;height:40px;background:#ffffff08;color:white;border:1px solid #ffffff44;display:grid;place-items:center;cursor:pointer}
@@ -3088,16 +3097,49 @@ button:not(:where(.rc-switch button)) {
   @keyframes lab-bars {to{transform:scaleY(.3)}}
   @media(prefers-reduced-motion:reduce){.reference-listen i i {animation:none}}
 
-  gap:16px; border:1px solid #ffffff20; border-radius:0; padding:18px 24px;
+  gap:16px; border:1px solid #ffffff20; border-radius:0; padding:18px $lab-inset;
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
   .reference-panel-head {display:block}
-  .reference-track-select {
-    max-width:none!important;display:grid;grid-template-columns:1fr 1.15fr 2fr 1.5fr 1.45fr;
-    &.standard {grid-template-columns:minmax(0,1.5fr) 1fr minmax(200px,1fr)}
-    align-items:end;gap:16px;
-    label,.reference-preview {background:none;border:0;padding:0;display:grid;gap:7px;min-width:0;color:white;font:600 14px Inter,sans-serif}
-    .reference-preview {grid-template-rows:auto 40px;align-items:center;border-left:1px solid #444;padding-left:22px;border-radius:0}
+  .reference-track-select, .reference-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(380px, 1fr);
+    gap: 14px;
+    @media (max-width: 950px) { grid-template-columns: minmax(0, 1fr); }
   }
-  select,.update {width:100%;height:40px;background:#09090b;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 13px Inter,sans-serif}
+  .reference-panel-head > .reference-track-select {
+    max-width: none;
+    align-items: end;
+    label, .reference-preview {
+      background:none; border:0; padding:0; display:grid; gap:7px; min-width:0;
+      color:white; font:600 14px Inter,sans-serif; text-transform:none;
+    }
+  }
+  .reference-filters, .reference-audio {
+    display: grid;
+    align-items: end;
+    gap: 12px;
+    grid-template-columns: 1fr 1fr 1.5fr;
+    min-width: 0;
+  }
+  .standard .reference-filters {grid-template-columns: minmax(0, 380px)}
+  .reference-audio {
+    grid-template-columns: max-content minmax(0, 1fr);
+    .reference-preview {grid-template-rows:auto 34px;align-items:center}
+  }
+  .reference-filters select, .point-audio select {
+    @include controls.select;
+    --rc-control-height: 34px;
+    width: 100%;
+    height: 34px;
+    background-color: transparent;
+    &:focus-visible {outline: 2px solid #ffc400; outline-offset: 3px}
+  }
+  .update {width:100%;min-height:34px;height:34px;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 13px Inter,sans-serif}
+  @media (max-width: 520px) {
+    .reference-audio,.reference-filters {grid-template-columns:minmax(0,1fr)}
+    .update-group {margin-top:22px}
+  }
   .update-group {position:relative}
   .update-group span {position:absolute;inset:auto 0 calc(100% + 6px);line-height:16px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c9d0}
   .update-group .failed {color:#ff9799}
@@ -3106,42 +3148,50 @@ button:not(:where(.rc-switch button)) {
   .reference-layout__map {margin:0;position:relative;top:0}
   :deep(.track-ref-map__tools) {position:absolute;bottom:14px;left:14px}
   :deep(.track-ref-map__hint) {display:none}
-  .reference-track-select label, .reference-track-select .voice-toggle span {text-transform:none;color:white;font:600 14px Inter,sans-serif}
   .point-nav .racing-switch {display:block;flex:0 0 46px;max-width:46px;overflow:hidden}
   .point-nav .racing-switch :deep(.racing-switch__track) {transform-origin:left center}
   .point-nav span {white-space:nowrap}
   .point-nav {justify-content:space-between}
-  :deep(.track-ref-map svg) {height:clamp(360px,calc(100vh - 322px),540px);aspect-ratio:auto}
+  :deep(.track-ref-map svg) {background:transparent;height:clamp(360px,calc(100vh - 322px),540px);aspect-ratio:auto}
   :deep(.track-ref-map__dot.muted circle) {stroke:#b4b4bf;fill:#35353a}
   :deep(.track-ref-map__dot.is-selected circle) {fill:#ffd000;stroke:#0b0b0b;outline:2px solid #ffd000;border-radius:50%}
   :deep(.track-ref-map__dot.is-selected text) {fill:black}
-  .point-list,.point {background:#121216;border:1px solid #ffffff21;border-radius:0;padding:0 22px}
-  .point-list {max-height:clamp(360px,calc(100vh - 322px),540px);overflow:auto}
+  .point-list,.point {background:transparent;border:1px solid #ffffff21;border-radius:0;padding:0 22px}
+  .point-list {padding-inline:10px;max-height:clamp(360px,calc(100vh - 322px),540px);overflow:auto}
   .point-list button,.point-nav button:not(.racing-switch),.point-name button {
     display:flex;align-items:center;gap:9px;background:none;border:none;color:white;cursor:pointer;padding:0;font:500 14px Inter,sans-serif
   }
   .point-list button.muted {color:#b4b4bf;b{border-color:currentColor}}
   .point-list button:focus-visible {outline-offset:-2px}
-  .point-list button {display:grid;grid-template-columns:30px minmax(0,1fr);justify-content:start;text-align:left;border-radius:0;gap:16px;width:100%;padding:12px 0;border-bottom:1px solid #ffffff21}
+  .point-list button {display:grid;grid-template-columns:30px minmax(0,1fr);justify-content:start;text-align:left;border-radius:0;gap:16px;width:100%;padding:12px;border-bottom:1px solid #ffffff21}
   .point-list button:hover {background:#ffffff09}
   .point-list span {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
   .point-list b,.point-name b {display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #f02;font:700 15px Inter,sans-serif}
   .point {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:8px}
   .point-nav,.point-name {display:flex;align-items:center;gap:12px}
   .point-nav {border-bottom:1px solid #ffffff20;height:64px;font-size:15px}
-  .point-nav button:not(.racing-switch),.point-name .remove-point {border-radius:0;padding-inline:7px}
-  .point-nav button:not(.racing-switch) {margin-left:-7px}
-  .point-name .remove-point {margin-right:-7px}
+  .point-nav button:not(.racing-switch),.point-name .remove-point {border-radius:0;padding-inline:12px;gap:10px;height:40px;
+    &:hover {background:#ffffff0d}
+    &:focus-visible {outline:2px solid #ffc400;outline-offset:2px}
+  }
+  .point-nav button:not(.racing-switch) {margin-left:-12px}
+  .point-name .remove-point {margin-right:-12px}
   .point-nav span,.point-name .remove-point {margin-left:auto}
   .point-nav .racing-switch {width:46px;min-width:46px;height:44px;background:transparent;padding:5px 0;border:0}
   .point-nav :deep(.racing-switch__track) {transform:scale(.638889)}
   .point-name {font:italic 700 20px 'Racer Display',sans-serif;text-transform:uppercase}
   .point-name b {color:#000;background:#ffd000;border-color:#111;outline:2px solid #ffd000}
   .point-name .remove-point {color:#ff9799;height:40px}
-  .point textarea {box-sizing:border-box;field-sizing:content;resize:none;min-height:74px;max-height:122px;overflow:auto;padding:12px 14px;background:#09090b;color:white;border:1px solid #ffffff42;border-radius:0;font:400 16px/24px Inter,sans-serif;width:100%}
-  .point-audio {display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:end}
+  .point textarea {box-sizing:border-box;field-sizing:content;resize:none;min-height:74px;max-height:122px;overflow:auto;padding:12px 14px;background:#00000018;color:white;border:1px solid #ffffff42;border-radius:0;font:400 16px/24px Inter,sans-serif;width:100%}
+  .point-audio {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(156px,1fr);gap:16px;align-items:end}
   .point-audio label {display:grid;gap:7px;font:600 15px Inter,sans-serif;color:white}
-  .point-audio button,.danger {border:0;border-radius:0;height:40px;background:#ff0024;color:white;font-weight:700;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%)}
+  .point-audio .reference-listen {
+    height:34px; min-height:34px; padding:0 6px; border:0; border-radius:0;
+    background:#ff0024;
+    &:hover:not(:disabled), &:focus-visible {background:#d1001c}
+  }
+  @media(max-width:440px) { .point-audio {grid-template-columns:minmax(0,1fr)} }
+  .danger {border:0;border-radius:0;height:40px;background:#ff0024;color:white;font-weight:700;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%)}
   details {display:block;font-size:13px;color:#ccc;scroll-margin-block:16px}
   summary:focus-visible, button:focus-visible {outline:2px solid #fff;outline-offset:2px}
   @media(max-height:750px) {
@@ -3157,6 +3207,6 @@ button:not(:where(.rc-switch button)) {
   dialog button:focus {outline:2px solid #ffd300;outline-offset:3px}
   dialog .danger {background:#ef0024}
   dialog .danger:focus {outline-offset:-5px}
-  @media(max-width:980px) { .reference-track-select {grid-template-columns:repeat(2,minmax(0,1fr))} }
+
 }
 </style>

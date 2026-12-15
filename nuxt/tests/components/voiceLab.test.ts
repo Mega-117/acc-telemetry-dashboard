@@ -439,7 +439,7 @@ describe('Voice Lab user interactions', () => {
     await vi.advanceTimersByTimeAsync(3000); await settle()
     expect(host.querySelector('.lab-engine strong')?.textContent).toContain('Avvio')
     await vi.advanceTimersByTimeAsync(3000); await settle()
-    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Voce online')
+    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Motore vocale online')
     expect(mocks.notify).not.toHaveBeenCalledWith('Motore vocale online.', 'success')
     // Audit 09/11: the pilot sees "motore vocale", never the engine's code name.
     expect(host.textContent).not.toContain('Kokoro')
@@ -455,7 +455,7 @@ describe('Voice Lab user interactions', () => {
     mocks.runtime.kokoroReady.mockResolvedValue({ state: 'starting' })
     await click('.lab-engine', 'Riprova avvio')
     await vi.advanceTimersByTimeAsync(123000); await settle()
-    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Voce offline')
+    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Motore vocale offline')
     expect(host.textContent).toContain('non si è avviato in tempo')
   })
 })
