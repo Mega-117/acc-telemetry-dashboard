@@ -1,10 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref } from 'vue'
+import { useGameContext } from '~/composables/useGameContext'
 import VoiceLab from '~/pages/dev-voice-lab.vue'
 import script from '~/config/voiceScript.json'
 import { buildLapTimeVoiceEntry } from '~/services/overlay/lapTimeAnnouncer'
-
+  it('focuses the editor and drops late batch writes after ACC to EVO and back', async () => {
+    await mount('references')
+    expect(document.activeElement).toBe(host.querySelector('.point-nav button'))
+    await input('.reference-row textarea', 'Frena al nuovo riferimento')
+    let release!: (b: Blob) => void
+    mocks.runtime.synthesize.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    await click('.reference-global-actions', 'Aggiorna audio (1)')
+    useGameContext().selectGame('evo')
+    useGameContext().selectGame('acc')
+    release(new Blob(['late'])); await settle()
+    expect(mocks.runtime.saveReferenceWav).not.toHaveBeenCalled()
+  })
 const mocks = vi.hoisted(() => ({
   auth: {} as any,
   runtime: {
@@ -73,6 +85,7 @@ function writes(url: string) {
 }
 
 beforeEach(() => {
+  useGameContext().selectGame('acc')
   localStorage.removeItem('rc.voiceLab.stale.v1')
   vi.resetAllMocks(); vi.useFakeTimers()
   host = document.createElement('div'); document.body.append(host)
@@ -113,9 +126,23 @@ afterEach(async () => {
 })
 
 describe('Voice Lab user interactions', () => {
+  it('locks ACC standard and cancels synthesis even before audio starts', async () => {
+    await mount('references', false, { game: 'evo', variant: 'short' })
+    expect(host.querySelector('.rc-switch--compact .rc-switch__indicator')).not.toBeNull()
+    expect(host.querySelector('[aria-label="Gioco riferimenti"]')).toBeNull()
+    expect(host.querySelector('[aria-label="Variante riferimenti"]')).toBeNull()
+    let release!: (b: Blob) => void
+    mocks.runtime.synthesize.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    await click('.reference-row', '▶ Ascolta')
+    await click('.reference-row', 'Preparazione…')
+    release(new Blob(['late'])); await settle()
+    expect(play).not.toHaveBeenCalled()
+    expect(host.textContent).not.toContain('Ultima anteprima')
+  })
   it('opens the game and variant selected by the Spotter link', async () => {
     mocks.runtime.readVoicePoints.mockResolvedValue({ tracks: ['Spa'], points: [clone(point),
       { ...clone(point), game_id: 'evo', track_variant: 'short', text: 'EVO short' }] })
+    useGameContext().selectGame('evo')
     await mount('references', false, { game: 'evo', variant: 'short', track: 'Spa' })
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('EVO short')
     expect(host.querySelector<HTMLSelectElement>('[aria-label="Gioco riferimenti"]')!.value).toBe('evo')
@@ -127,7 +154,7 @@ describe('Voice Lab user interactions', () => {
       { ...clone(point), game_id: 'evo', track_variant: 'short', text: 'EVO short' }] })
     await mount('references')
     await input('.reference-row textarea', 'Edited ACC')
-    await input('[aria-label="Gioco riferimenti"]', 'evo', 'change')
+    useGameContext().selectGame('evo'); await settle(); await openPoint()
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('EVO standard')
     await input('[aria-label="Variante riferimenti"]', 'short', 'change')
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('EVO short')
@@ -137,7 +164,7 @@ describe('Voice Lab user interactions', () => {
     await input('.reference-row textarea', 'Edited short')
     await vi.advanceTimersByTimeAsync(650); await settle()
     expect(mocks.runtime.writeVoicePoints).toHaveBeenLastCalledWith({ points: [expect.objectContaining({ game_id: 'evo', track_variant: 'short', text: 'Edited short' })] })
-    await input('[aria-label="Gioco riferimenti"]', 'acc', 'change')
+    useGameContext().selectGame('acc'); await settle(); await openPoint()
     expect(host.querySelector<HTMLTextAreaElement>('.reference-row textarea')!.value).toBe('Edited ACC')
   })
   it('regenerates edited steps in both voices and keeps failed edits retryable', async () => {
@@ -410,10 +437,10 @@ describe('Voice Lab user interactions', () => {
     await mount('references', false)
     expect(mocks.runtime.kokoroStart).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(3000); await settle()
-    expect(host.querySelector('.server-card strong')?.textContent).toContain('3s')
+    expect(host.querySelector('.lab-engine strong')?.textContent).toContain('Avvio')
     await vi.advanceTimersByTimeAsync(3000); await settle()
-    expect(host.querySelector('.server-card strong')?.textContent).toBe('Online')
-    expect(mocks.notify).toHaveBeenCalledWith('Motore vocale online.', 'success')
+    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Voce online')
+    expect(mocks.notify).not.toHaveBeenCalledWith('Motore vocale online.', 'success')
     // Audit 09/11: the pilot sees "motore vocale", never the engine's code name.
     expect(host.textContent).not.toContain('Kokoro')
     app!.unmount(); app = undefined
@@ -426,9 +453,9 @@ describe('Voice Lab user interactions', () => {
     await mount('references', false)
     expect(host.textContent).toContain('Avvio automatico fallito: startup failed')
     mocks.runtime.kokoroReady.mockResolvedValue({ state: 'starting' })
-    await click('.server-card', 'Riprova avvio')
+    await click('.lab-engine', 'Riprova avvio')
     await vi.advanceTimersByTimeAsync(123000); await settle()
-    expect(host.querySelector('.server-card strong')?.textContent).toBe('Offline')
+    expect(host.querySelector('.lab-engine strong')?.textContent).toBe('Voce offline')
     expect(host.textContent).toContain('non si è avviato in tempo')
   })
 })

@@ -5,7 +5,7 @@
 import { computed, ref } from 'vue'
 import { lapPositionOnRoad, pointAtLap, projectOnLap, type WorldPoint } from '~/services/voice/trackReferenceGeometry'
 
-export interface MapReference { id: string, n: number, position: number, selected?: boolean }
+export interface MapReference { id: string, n: number, position: number, selected?: boolean, muted?: boolean }
 
 const props = withDefaults(defineProps<{
   centre: ReadonlyArray<WorldPoint>
@@ -171,7 +171,7 @@ defineExpose({ toScreen, toWorld })
       <path v-if="road" class="track-ref-map__band" :d="centreLine" :stroke-width="roadWidthPx" />
       <path v-if="road" class="track-ref-map__road" :d="road" />
       <path class="track-ref-map__centre" :class="{ 'track-ref-map__centre--road': !road }" :d="centreLine" />
-      <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected }"
+      <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected, muted: dot.muted }"
         :data-ref-id="dot.id" @pointerdown="startDrag($event, dot)" @click.stop>
         <circle :cx="dot.xy[0]" :cy="dot.xy[1]" :r="(dot.selected ? 11 : 9) / zoom" />
         <text :x="dot.xy[0]" :y="dot.xy[1] + 3.5 / zoom" :font-size="10 / zoom">{{ dot.n }}</text>

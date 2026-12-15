@@ -4,7 +4,6 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { readdirSync } from 'node:fs'
-
 const root = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
@@ -148,6 +147,8 @@ export default defineConfig({
         'app/components/overlay/ControlKActivePlan.vue',
         'app/components/overlay/SpotterVoiceGuide.vue',
         'app/components/voice/ReferenceTiming.vue',
+        'app/components/voice/TrackReferenceMap.vue',
+        'app/components/voice/VoiceReferenceMapPanel.vue',
         'app/services/spotter/voiceAnswers.ts',
         'app/composables/useVoiceQuestions.ts',
         'app/components/electron/LocalProfileStatus.vue',

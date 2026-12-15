@@ -10,7 +10,7 @@ const props = defineProps<{
   track: string
   game: string
   variant: string | null
-  references: ReadonlyArray<{ id: string, position: number }>
+  references: ReadonlyArray<{ id: string, position: number, muted?: boolean }>
   selectedId: string | null
 }>()
 const emit = defineEmits<{ select: [id: string], add: [position: number], move: [id: string, position: number] }>()
@@ -53,7 +53,7 @@ async function load() {
 watch(() => [props.track, props.game, props.variant], load, { immediate: true })
 
 const dots = computed<MapReference[]>(() => props.references.map((r, index) => ({
-  id: r.id, n: index + 1, position: r.position, selected: r.id === props.selectedId,
+  id: r.id, muted: r.muted, n: index + 1, position: r.position, selected: r.id === props.selectedId,
 })))
 </script>
 

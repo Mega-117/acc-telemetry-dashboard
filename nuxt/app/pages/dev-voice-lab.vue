@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { pointScopedId } from '../../shared/voicePointIdentity'
-import { PRODUCT } from '../../shared/productIdentity'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useAppNotifications } from '~/composables/useAppNotifications'
+import { useGameContext } from '~/composables/useGameContext'
+import { vRcSwitch } from '~/directives/rcSwitch'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useKokoroVoiceLabLifecycle } from '~/composables/useKokoroVoiceLabLifecycle'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import type { SpotterVoiceId } from '~/composables/useSpotterVoiceSettings'
@@ -22,7 +22,6 @@ import {
 import {
   TRACK_VOICE_DEFAULT_SPEED,
   TRACK_VOICE_SPEED_OPTIONS,
-
   buildReferenceSaveEntry,
   clampTimingOffsetSec,
   collectReferenceAudioPaths,
@@ -35,6 +34,8 @@ import ReferenceTiming from '~/components/voice/ReferenceTiming.vue'
 import { ArrowLeft, Trash2 } from '@lucide/vue'
 import VoiceReferenceMapPanel from '~/components/voice/VoiceReferenceMapPanel.vue'
 
+const pageNav = inject<Ref<HTMLElement | null> | null>('dashboardPageNav', null)
+const { consultedGame } = useGameContext()
 definePageMeta({
   layout: 'dashboard'
 })
@@ -113,7 +114,6 @@ const serverMessage = ref('Controllo server locale...')
 const previewVoiceId = ref<SpotterVoiceId>(voiceForLanguage('if_sara', labLanguage.value))
 let bootPollHandle: ReturnType<typeof setTimeout> | null = null
 let voiceLabMounted = false
-const appNotifications = useAppNotifications()
 const kokoroLifecycle = useKokoroVoiceLabLifecycle()
 const voiceLabRuntime = useVoiceLabRuntime()
 const route = useRoute()
@@ -224,8 +224,13 @@ const lapTimePreviewEntry = computed(() => buildLapTimeVoiceEntry(lapTimeFromTen
 
 // ─── Riferimenti frenata per pista (PIP-204) ─────────────────────────────────
 const selectedReferenceTrack = ref(typeof route.query.track === 'string' ? route.query.track : 'Spa')
-const selectedReferenceGame = ref(typeof route.query.game === 'string' ? route.query.game : 'acc')
-const selectedReferenceVariant = ref<string | null>(typeof route.query.variant === 'string' && route.query.variant ? route.query.variant : null)
+const selectedReferenceGame = ref(consultedGame.value)
+const selectedReferenceVariant = ref<string | null>(consultedGame.value !== 'acc' && route.query.game === consultedGame.value && typeof route.query.variant === 'string' ? route.query.variant || null : null)
+watch(consultedGame, game => {
+  selectedReferenceGame.value = game
+  selectedReferenceVariant.value = null
+  changeReferenceScope()
+}, { flush: 'sync' })
 const referenceVoiceId = ref<SpotterVoiceId>(voiceForLanguage('if_sara', labLanguage.value))
 const referenceCatalog = ref<TrackVoicePointCatalog>({ tracks: ['Spa'], points: [] })
 const referencesBusy = ref(false)
@@ -319,6 +324,11 @@ function referenceNeedsAudioUpdate(entry: TrackVoicePoint): boolean {
 
 const referencesNeedingAudioUpdate = computed(() => referenceRows.value.filter(referenceNeedsAudioUpdate))
 
+const updateHint = computed(() => {
+  const count = referencesNeedingAudioUpdate.value.length
+  if (!count) return 'Tutti i riferimenti attivi hanno audio aggiornato'
+  return count === 1 ? 'Aggiorna l’audio di un riferimento' : `Aggiorna l’audio di ${count} riferimenti`
+})
 const generateReferencesLabel = computed(() => {
   const count = referencesNeedingAudioUpdate.value.length
   if (!count) return 'Audio aggiornato'
@@ -419,13 +429,25 @@ function syncReferenceVoiceFromTrack() {
 
 // ─── Riferimenti sulla mappa (PIP-801, owner 14/12) ─────────────────────────
 const selectedReferenceId = ref<string | null>(null)
-const mapReferences = computed(() => referenceRows.value.map(entry => ({ id: pointScopedId(entry), position: entry.normalized_car_position ?? 0 })))
+const mapReferences = computed(() => referenceRows.value.map(entry => ({ id: pointScopedId(entry), muted: entry.enabled === false, position: entry.normalized_car_position ?? 0 })))
 
 const selectedReference = computed(() => referenceRows.value.find(row => pointScopedId(row) === selectedReferenceId.value))
 const selectedNumber = computed(() => selectedReference.value ? referenceRows.value.indexOf(selectedReference.value) + 1 : 0)
 const deleteDialog = ref<HTMLDialogElement | null>(null)
+const listEl = ref<HTMLElement | null>(null)
+const backToList = ref<HTMLButtonElement | null>(null)
+const trackSelect = ref<HTMLSelectElement | null>(null)
+async function returnToList(index = referenceRows.value.findIndex(p => pointScopedId(p) === selectedReferenceId.value)) {
+  selectedReferenceId.value = null
+  await nextTick()
+  if (!voiceLabMounted || selectedReferenceId.value) return
+  const rows = listEl.value?.querySelectorAll('button')
+  if (rows?.length) rows[Math.min(Math.max(index, 0), rows.length - 1)]?.focus()
+  else trackSelect.value?.focus()
+}
 function selectReference(id: string) {
   selectedReferenceId.value = id
+  void nextTick(() => backToList.value?.focus())
 }
 function askRemoval() {
   const dialog = deleteDialog.value
@@ -500,6 +522,7 @@ async function moveReference(id: string, position: number) {
 
 
 async function removeReference(entry: TrackVoicePoint) {
+  const index = referenceRows.value.findIndex(p => pointScopedId(p) === pointScopedId(entry))
   const key = pointScopedId(entry)
   if (referencesBusy.value || referencesBatchBusy.value || addingReference || referenceRowBusy(entry)) return
   clearTimeout(referenceAutoSaveTimers[key])
@@ -514,7 +537,7 @@ async function removeReference(entry: TrackVoicePoint) {
     markReferenceAudioCurrent(key, 'it')
     markReferenceAudioCurrent(key, 'en')
     referenceCatalog.value.points = referenceCatalog.value.points.filter(p => pointScopedId(p) !== key || p.track !== track)
-    if (selectedReferenceId.value === key) selectedReferenceId.value = null
+    if (selectedReferenceId.value === key) void returnToList(index)
     publishTrackVoiceReferencesChanged()
     referencesStatus.value = 'Punto eliminato.'
   } catch (error) {
@@ -530,9 +553,11 @@ function changeReferenceTrack() {
   selectedReferenceId.value = null
   syncReferenceVoiceFromTrack()
   referencesStatus.value = ''
+  referencesError.value = ''
 }
 
 function changeReferenceScope() {
+  if (selectedReferenceGame.value === 'acc') selectedReferenceVariant.value = null
   if (!availableReferenceVariants.value.includes(selectedReferenceVariant.value)) selectedReferenceVariant.value = null
   if (!availableReferenceTracks.value.includes(selectedReferenceTrack.value)) selectedReferenceTrack.value = availableReferenceTracks.value[0] ?? ''
   changeReferenceTrack()
@@ -621,13 +646,53 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
  * Anteprima TTS (PIP-215): sintetizza sempre il testo del box con la velocita'
  * impostata, mai il WAV salvato — cosi' si sente la modifica prima di generare.
  */
+const previewPhase = ref<'idle' | 'pending' | 'playing'>('idle')
+const listenError = ref('')
+let previewGeneration = 0
+let player: HTMLAudioElement | null = null
+function stopReference() {
+  previewGeneration++
+  previewPhase.value = 'idle'
+  listenError.value = ''
+  if (!player) return
+  player.onended = player.onerror = null
+  player.pause()
+  URL.revokeObjectURL(player.src)
+  player = null
+}
+watch([selectedReferenceId, referenceVoiceId, voiceLabSection, selectedReferenceTrack, selectedReferenceGame,
+  selectedReferenceVariant, () => selectedReference.value?.enabled, labLanguage], stopReference, { flush: 'sync' })
 async function playReference(entry: TrackVoicePoint) {
-  if (entry.enabled === false) return
-  const label = `${entry.label || referenceText(entry) || 'Riferimento'} - ${voiceName(referenceVoiceId.value)}`
-  await playText(referenceText(entry), entry.speed ?? 1.15, label, referenceVoiceId.value)
+  if (previewPhase.value !== 'idle') return stopReference()
+  if (entry.enabled === false || serverState.value !== 'online') return
+  const generation = ++previewGeneration
+  listenError.value = ''
+  previewPhase.value = 'pending'
+  const failed = () => {
+    if (generation !== previewGeneration) return
+    stopReference()
+    listenError.value = 'Anteprima non disponibile. Riprova.'
+  }
+  try {
+    const blob = await synthesize(referenceText(entry).trim(), referenceVoiceId.value, entry.speed ?? 1.15)
+    if (generation !== previewGeneration) return
+    const audio = new Audio()
+    player = audio
+    audio.onerror = failed
+    audio.onended = () => { if (generation === previewGeneration) stopReference() }
+    audio.src = URL.createObjectURL(blob)
+    await audio.play()
+    if (generation === previewGeneration) previewPhase.value = 'playing'
+  } catch { failed() }
 }
 
-async function generateReference(entry: TrackVoicePoint, voice: SpotterVoiceId = referenceVoiceId.value) {
+let scopeRevision = 0
+watch([selectedReferenceGame, selectedReferenceVariant, selectedReferenceTrack, voiceLabSection], () => {
+  scopeRevision++
+  referencesStatus.value = ''
+}, { flush: 'sync' })
+async function generateReference(entry: TrackVoicePoint, voice: SpotterVoiceId, revision: number) {
+  const valid = () => voiceLabMounted && revision === scopeRevision
   if (serverState.value !== 'online') return false
   // The text of the voice's language: an English voice never reads the Italian text.
   const text = ((voiceEntry(voice).language === 'en' ? entry.text_en : entry.text) ?? '').trim()
@@ -642,27 +707,32 @@ async function generateReference(entry: TrackVoicePoint, voice: SpotterVoiceId =
   kokoroLifecycle.beginWork()
   try {
     const blob = await synthesize(text, voice, entry.speed ?? 1.15)
+    const dataBase64 = await blobToBase64(blob)
+    if (!valid() || !latestReferenceRow(pointScopedId(entry))) return false
     const response = await voiceLabRuntime.saveReferenceWav({
       gameId: entry.game_id ?? 'acc',
       trackVariant: entry.track_variant ?? null,
       track: entry.track,
       filename: referenceWavName(entry, voice),
-      dataBase64: await blobToBase64(blob),
+      dataBase64,
     })
     // Built from the row as it is now, not from the copy taken before synthesis: an edit made meanwhile
     // (for example the other language's text) is kept (Codex review PIP-667).
-    const latest = latestReferenceRow(pointScopedId(entry)) ?? entry
+    const latest = latestReferenceRow(pointScopedId(entry))
+    if (!valid() || !latest) return false
     const savedEntry = withReferenceAudioPath({ ...latest, enabled: true }, voice, response.path)
     patchReferenceRow(entry, savedEntry)
-    if (!await saveReference(savedEntry, voice)) return false
+    if (!await saveReference(savedEntry, voice) || !valid()) return false
     referenceTasks.value[pointScopedId(entry)] = { state: 'done', message: `WAV ${voiceName(voice)} aggiornato` }
     pushToast(`${entry.label || text}: WAV ${voiceName(voice)} generato`, 'success')
     return true
-  } catch (error: any) {
-    referenceTasks.value[pointScopedId(entry)] = { state: 'error', message: error?.data?.statusMessage || error?.message || 'errore' }
+  } catch (error: unknown) {
+    if (!valid()) return false
+    referenceTasks.value[pointScopedId(entry)] = { state: 'error', message: error instanceof Error ? error.message : 'errore' }
     pushToast('Generazione riferimento fallita', 'error')
     return false
   } finally {
+    if (!valid() && referenceTasks.value[pointScopedId(entry)]?.state === 'generating') delete referenceTasks.value[pointScopedId(entry)]
     kokoroLifecycle.endWork()
     handleKokoroWorkSettled()
   }
@@ -701,6 +771,7 @@ async function generateAllReferences() {
   referencesBatchBusy.value = true
   referencesError.value = ''
   let ok = 0
+  const revision = scopeRevision
   const rowsToGenerate = [...referencesNeedingAudioUpdate.value]
   // Language and voices fixed at the start: switching language during the batch cannot mix them.
   const language = labLanguage.value
@@ -713,12 +784,14 @@ async function generateAllReferences() {
       markReferenceAudioStale(rowId)
       let rowOk = 0
       for (const voice of voices) {
-        const current = latestReferenceRow(rowId) || rowsToGenerate[i]!
+        const current = latestReferenceRow(rowId)
+        if (!voiceLabMounted || revision !== scopeRevision || !current) return
         referencesStatus.value = `Genero riferimenti ${ok + 1}/${total}...`
-        if (await generateReference(current, voice)) {
+        if (await generateReference(current, voice, revision)) {
           ok += 1
           rowOk += 1
         }
+        if (!voiceLabMounted || revision !== scopeRevision) return
       }
       const latest = latestReferenceRow(rowId)
       const original = rowsToGenerate[i]!
@@ -730,6 +803,7 @@ async function generateAllReferences() {
     if (ok === total) pushToast(`Riferimenti ${selectedReferenceTrack.value}: WAV ${names} generati`, 'success')
     else pushToast(`Generate ${ok}/${total}: controlla le righe in errore`, 'error')
   } finally {
+    if (voiceLabMounted && revision !== scopeRevision) referencesStatus.value = 'Aggiornamento interrotto per cambio di contesto.'
     referencesBatchBusy.value = false
   }
 }
@@ -933,10 +1007,10 @@ async function ensureKokoro() {
   serverState.value = 'checking'
   serverMessage.value = 'Controllo motore vocale...'
   const initialProbe = await probeServer()
+  if (!voiceLabMounted) return
   if (initialProbe === 'ready') {
     serverState.value = 'online'
     serverMessage.value = `${labVoiceNames.value} pronte su ${TTS_SERVER}: sintesi verificata.`
-    appNotifications.push('Motore vocale online.', 'success')
     return
   }
   if (initialProbe === 'warming') {
@@ -960,14 +1034,15 @@ async function ensureKokoro() {
     }
   }
 
+  if (!voiceLabMounted) return
   const deadline = Date.now() + KOKORO_BOOT_MAX_MS
   const poll = async () => {
     const probe = await probeServer()
+    if (!voiceLabMounted) return
     if (probe === 'ready') {
       stopBootTimer()
       serverState.value = 'online'
       serverMessage.value = `${labVoiceNames.value} pronte su ${TTS_SERVER}: sintesi verificata.`
-      appNotifications.push('Motore vocale online.', 'success')
       return
     }
     if (probe === 'error') {
@@ -1409,6 +1484,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  stopReference()
   voiceLabMounted = false
   window.removeEventListener('pagehide', handleVoiceLabPageHide)
   void flushReferenceAutoSaves()       // the last save; a failure is not retried once the lab is closed
@@ -1425,30 +1501,19 @@ onBeforeUnmount(() => {
 <template>
   <LayoutPageContainer>
     <section class="voice-lab">
-      <header class="voice-hero" :class="{ compact: voiceLabSection === 'references', ready: serverState === 'online' }">
-        <div>
-          <span class="voice-kicker">Motori vocali</span>
-          <button v-if="voiceLabSection === 'references'" class="lab-back" type="button" aria-label="Torna allo spotter" @click="navigateTo('/spotter')"><ArrowLeft :size="18" /></button>
+      <Teleport :to="pageNav || 'body'" :disabled="!pageNav">
+        <nav class="lab-nav" aria-label="Voice Lab">
+          <button type="button" aria-label="Torna allo spotter" @click="navigateTo('/spotter')"><ArrowLeft :size="18" /></button>
           <h1>Voice Lab</h1>
-          <p v-if="hasFullVoiceLabAccess">
-            Editor del copione vocale dell'overlay: modifica una frase, ascoltala e rigenera i WAV
-            senza toccare codice. Fonte unica: <code>app/config/voiceScript.json</code>.
-            Server locale su <code>{{ TTS_SERVER }}</code> (avvio automatico).
-          </p>
-          <p v-else>
-            Genera e ascolta le indicazioni vocali di riferimento per ogni pista e regola quali sono attive e con quanto anticipo vengono annunciate. Il motore vocale gira nel programma locale {{ PRODUCT.displayName }}.
-          </p>
-        </div>
-        <div class="server-card" :class="`server-card--${serverState === 'starting' ? 'checking' : serverState}`" data-testid="voice-lab-server-card">
-          <span class="server-card__label"><i class="server-dot" :class="`server-dot--${serverState}`" />Motore vocale</span>
-          <strong>{{ serverState === 'online' ? 'Online' : serverState === 'offline' ? 'Offline' : serverState === 'error' ? 'Errore' : `Avvio… ${bootElapsed}s` }}</strong>
-          <p>{{ serverMessage }}</p>
-          <p v-if="serverState !== 'online'" class="server-hint">«Ascolta» e «Salva e rigenera» sono attivi solo a motore <strong>Online</strong>.</p>
-          <button v-if="serverState !== 'online'" type="button" :disabled="serverState === 'checking' || serverState === 'starting'" @click="ensureKokoro">
-            {{ serverState === 'starting' || serverState === 'checking' ? 'Avvio in corso…' : 'Riprova avvio' }}
-          </button>
-        </div>
-      </header>
+          <div class="lab-engine" :data-state="serverState" data-testid="voice-lab-server-card">
+            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Voce online' : serverState === 'offline' ? 'Voce offline' : serverState === 'error' ? 'Errore voce' : 'Avvio voce…' }}</strong>
+            <template v-if="serverState === 'offline' || serverState === 'error'">
+              <small id="lab-engine-error">{{ serverMessage }}</small>
+              <button type="button" aria-describedby="lab-engine-error" :title="serverMessage" @click="ensureKokoro">Riprova avvio</button>
+            </template>
+          </div>
+        </nav>
+      </Teleport>
 
       <nav v-if="hasFullVoiceLabAccess" class="lab-section-tabs" aria-label="Voice Lab sezioni">
         <button type="button" :class="{ 'is-active': voiceLabSection === 'script' }" @click="voiceLabSection = 'script'">Copione</button>
@@ -1559,14 +1624,14 @@ onBeforeUnmount(() => {
       <section v-else-if="voiceLabSection === 'references'" class="reference-editor track-editor" data-testid="voice-reference-editor">
         <div class="panel-head reference-panel-head">
 
-          <div class="reference-track-select">
-            <label>
+          <div class="reference-track-select" :class="{ standard: consultedGame === 'acc' }">
+            <label v-if="consultedGame !== 'acc'">
               Gioco
               <select v-model="selectedReferenceGame" aria-label="Gioco riferimenti" @change="changeReferenceScope">
                 <option v-for="game in availableReferenceGames" :key="game" :value="game">{{ game.toUpperCase() }}</option>
               </select>
             </label>
-            <label>
+            <label v-if="consultedGame !== 'acc'">
               Variante
               <select v-model="selectedReferenceVariant" aria-label="Variante riferimenti" @change="changeReferenceScope">
                 <option v-for="variant in availableReferenceVariants" :key="variant ?? 'default'" :value="variant">{{ variant ?? 'Standard' }}</option>
@@ -1574,44 +1639,26 @@ onBeforeUnmount(() => {
             </label>
             <label>
               Pista
-              <select v-model="selectedReferenceTrack" aria-label="Pista riferimenti" @change="changeReferenceTrack">
+              <select ref="trackSelect" v-model="selectedReferenceTrack" aria-label="Pista riferimenti" @change="changeReferenceTrack">
                 <option v-for="track in availableReferenceTracks" :key="track" :value="track">{{ track }}</option>
               </select>
             </label>
             <div class="reference-preview">
               <span>Voce di anteprima</span>
-              <div v-rc-switch class="rc-switch" role="group" aria-label="Voce di anteprima">
+              <div v-rc-switch class="rc-switch rc-switch--compact" role="group" aria-label="Voce di anteprima">
                 <button v-for="voice in labVoices" :key="voice.id" type="button" :aria-pressed="referenceVoiceId === voice.id" :disabled="referencesBatchBusy" @click="setReferenceVoice(voice.id)">{{ voice.label }}</button>
               </div>
             </div>
 
-            <div class="reference-global-actions">
-              <button type="button" class="update" :disabled="serverState !== 'online' || referencesBusy || referencesBatchBusy || !referencesNeedingAudioUpdate.length" @click="generateAllReferences">
+            <div class="reference-global-actions update-group">
+              <span role="status" :title="referencesError || referencesStatus" :class="{ failed: referencesError }">{{ referencesError || referencesStatus }}</span>
+              <button type="button" class="update" :title="updateHint" :aria-description="updateHint" :disabled="serverState !== 'online' || referencesBusy || referencesBatchBusy || !referencesNeedingAudioUpdate.length" @click="generateAllReferences">
                 {{ referencesBatchBusy ? 'Genero...' : generateReferencesLabel }}
               </button>
             </div>
           </div>
         </div>
 
-        <section v-if="previewAudioStatus || previewAudioError || previewAudioUrl" class="audio-preview">
-          <div>
-            <span class="voice-kicker">Ultima anteprima</span>
-            <strong>{{ previewAudioLabel || 'Nessuna anteprima' }}</strong>
-            <p v-if="previewAudioStatus">{{ previewAudioStatus }}</p>
-            <p v-if="previewAudioError" class="audio-preview__error">{{ previewAudioError }}</p>
-          </div>
-          <audio
-            v-if="previewAudioUrl"
-            ref="previewAudioEl"
-            controls
-            :src="previewAudioUrl"
-            @play="previewAudioStatus = 'Riproduzione in corso.'"
-            @ended="previewAudioStatus = 'Audio completato.'"
-          />
-        </section>
-
-        <p v-if="referencesStatus" class="status-message status-message--compact">{{ referencesStatus }}</p>
-        <p v-if="referencesError" class="status-message status-message--compact">{{ referencesError }}</p>
 
         <!-- owner 14/12 (PIP-801): the map on the left (stays in view), the references on the right, as approved -->
         <div class="reference-layout">
@@ -1620,15 +1667,16 @@ onBeforeUnmount(() => {
           @select="selectReference" @add="addReferenceAt" @move="moveReference" />
         <div class="reference-layout__list">
 
-        <div v-if="!referenceRows.length" class="empty-state">Nessun riferimento per {{ selectedReferenceTrack }}: clicca sulla pista per aggiungerne uno.</div>
-        <div v-else-if="!selectedReference" class="point-list">
-          <button v-for="(row, i) of referenceRows" :key="pointScopedId(row)" type="button" @click="selectReference(pointScopedId(row))">
-            <b>{{ i+1 }}</b><span>{{ referenceText(row) || row.label }}</span><small v-if="row.enabled === false">Disattivo</small>
+        <div v-if="!referenceRows.length && referencesBusy" class="empty-state" aria-busy="true" />
+        <div v-else-if="!referenceRows.length" class="empty-state">Nessun riferimento per {{ selectedReferenceTrack }}: clicca sulla pista per aggiungerne uno.</div>
+        <div v-else-if="!selectedReference" ref="listEl" class="point-list">
+          <button v-for="(row, i) of referenceRows" :key="pointScopedId(row)" type="button" :class="{ muted: row.enabled === false }" :title="(row.enabled === false ? 'Disattivo in pista · ' : '') + (referenceText(row) || row.label || '')" :aria-description="row.enabled === false ? 'Disattivo in pista' : undefined" @click="selectReference(pointScopedId(row))">
+            <b>{{ i+1 }}</b><span>{{ referenceText(row) || row.label }}</span>
           </button>
         </div>
         <article v-else class="reference-row point" :key="pointScopedId(selectedReference)">
           <div class="point-nav">
-            <button type="button" @click="selectedReferenceId = null"><ArrowLeft :size="17" /> Tutti i punti</button>
+            <button type="button" ref="backToList" @click="returnToList()"><ArrowLeft :size="17" /> Tutti i punti</button>
             <span>{{ selectedReference.enabled === false ? 'Disattivo' : 'Attivo in pista' }}</span>
             <RacingSwitch class="reference-availability" label="Usa in pista" :model-value="selectedReference.enabled !== false"
               :disabled="referencesBatchBusy || referenceRowBusy(selectedReference)" @update:model-value="toggleReferenceEnabled(selectedReference)" />
@@ -1645,8 +1693,13 @@ onBeforeUnmount(() => {
                 <option v-for="speed in TRACK_VOICE_SPEED_OPTIONS" :key="speed" :value="speed">{{ String(speed).replace('.', ',') }}×</option>
               </select>
             </label>
-            <button type="button" class="reference-listen" :disabled="selectedReference.enabled === false || isSpeaking || !referenceText(selectedReference).trim() || serverState !== 'online'" @click="playReference(selectedReference)">▶ Ascolta</button>
+            <button type="button" class="reference-listen" :disabled="previewPhase === 'idle' && (selectedReference.enabled === false || !referenceText(selectedReference).trim() || serverState !== 'online')" @click="playReference(selectedReference)"
+              :aria-label="previewPhase === 'pending' ? 'Annulla preparazione' : undefined">
+              <i v-if="previewPhase === 'playing'" aria-hidden="true"><i /><i /><i /></i>
+              {{ previewPhase === 'playing' ? 'Ferma' : previewPhase === 'pending' ? 'Preparazione…' : '▶ Ascolta' }}
+            </button>
           </div>
+          <div class="listen-error" role="alert">{{ listenError }}</div>
           <ReferenceTiming :seconds="selectedReference.timing_offset_sec" @change="updateReferenceTimingOffset(selectedReference, $event)" />
           <small v-if="referenceRowState(selectedReference) === 'error'" role="alert">{{ referenceTasks[pointScopedId(selectedReference)]?.message }}</small>
           <dialog ref="deleteDialog" aria-labelledby="remove-title">
@@ -2551,7 +2604,7 @@ textarea {
   }
 }
 
-button {
+button:not(:where(.rc-switch button)) {
   display: inline-flex;
   min-height: 36px;
   padding: 0 13px;
@@ -3009,27 +3062,44 @@ button {
 :global(.dashboard-layout:has(.track-editor) .dashboard-sticky-header .tabsbar) {display:none}
 :global(.dashboard-layout:has(.track-editor) .dashboard-viewport) {padding-top:4px}
 .voice-lab:has(.track-editor) {gap:14px}
-.voice-hero .lab-back {border-radius:0!important;position:absolute;left:0;top:0;width:40px;height:40px;border:1px solid #555;display:grid;place-items:center;background:#111;color:white;cursor:pointer}
-.voice-hero.compact {position:relative;min-height:40px}
-.voice-hero.compact.ready {
-  display:block; text-align:center; padding:0; border:0; background:none;
-  .voice-kicker, p, .server-card {display:none}
-  h1 {margin:0 auto;font:italic 700 34px 'Racer Display',sans-serif;text-transform:uppercase}
+.lab-nav {
+  height:56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:auto;max-width:var(--app-content-max-width,1400px);padding:0 24px;
+  h1 {margin:0;font:italic 700 34px 'Racer Display',sans-serif;text-transform:uppercase}
+  button {border-radius:0;width:40px;height:40px;background:#ffffff08;color:white;border:1px solid #ffffff44;display:grid;place-items:center;cursor:pointer}
+  button:focus-visible {outline:2px solid white}
+}
+.lab-engine {
+  display:flex;align-items:center;gap:12px;justify-content:end;font-size:13px;
+  strong:before {content:'';display:inline-block;width:7px;height:7px;background:currentColor;margin-right:8px;border-radius:50%}
+  &[data-state=online] {color:#30ed98}
+  &[data-state=error],&[data-state=offline] {color:#ff9799}
+  button {width:auto;padding:0 12px;font-size:12px}
+  small {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 .track-editor {
+  .listen-error {height:16px;margin-block:-8px;color:#ff9799;font-size:12px}
+  .reference-listen {display:flex;align-items:center;justify-content:center;gap:10px;padding:0 6px;min-width:0}
+  .reference-listen:focus-visible {outline-offset:-4px}
+  .reference-listen > i {height:16px;display:flex;gap:3px;align-items:center}
+  .reference-listen i i {background:currentColor;width:3px;height:14px;animation:lab-bars .45s ease-in-out infinite alternate}
+  .reference-listen i i:nth-child(2) {animation-delay:-.3s;height:19px}
+  .reference-listen i i:last-child {animation-delay:-.15s}
+  @keyframes lab-bars {to{transform:scaleY(.3)}}
+  @media(prefers-reduced-motion:reduce){.reference-listen i i {animation:none}}
+
   gap:16px; border:1px solid #ffffff20; border-radius:0; padding:18px 24px;
   .reference-panel-head {display:block}
   .reference-track-select {
     max-width:none!important;display:grid;grid-template-columns:1fr 1.15fr 2fr 1.5fr 1.45fr;
+    &.standard {grid-template-columns:minmax(0,1.5fr) 1fr minmax(200px,1fr)}
     align-items:end;gap:16px;
     label,.reference-preview {background:none;border:0;padding:0;display:grid;gap:7px;min-width:0;color:white;font:600 14px Inter,sans-serif}
-    .reference-preview {border-left:1px solid #444;padding-left:22px;border-radius:0}
-    .rc-switch {height:40px;border-radius:0}
-    .rc-switch button {border-radius:0;border:0;background:transparent;min-width:0;padding-inline:16px}
-    .rc-switch button[aria-pressed=true] {color:white}
-    .rc-switch button:focus-visible {outline-offset:-2px}
+    .reference-preview {grid-template-rows:auto 40px;align-items:center;border-left:1px solid #444;padding-left:22px;border-radius:0}
   }
-  select,.update {width:100%;height:40px;background:#09090b;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 14px Inter,sans-serif}
+  select,.update {width:100%;height:40px;background:#09090b;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 13px Inter,sans-serif}
+  .update-group {position:relative}
+  .update-group span {position:absolute;inset:auto 0 calc(100% + 6px);line-height:16px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c9d0}
+  .update-group .failed {color:#ff9799}
   .update {background:#ffffff0b;cursor:pointer}
   button:disabled {opacity:.55;cursor:default}
   .reference-layout__map {margin:0;position:relative;top:0}
@@ -3041,6 +3111,7 @@ button {
   .point-nav span {white-space:nowrap}
   .point-nav {justify-content:space-between}
   :deep(.track-ref-map svg) {height:clamp(360px,calc(100vh - 322px),540px);aspect-ratio:auto}
+  :deep(.track-ref-map__dot.muted circle) {stroke:#b4b4bf;fill:#35353a}
   :deep(.track-ref-map__dot.is-selected circle) {fill:#ffd000;stroke:#0b0b0b;outline:2px solid #ffd000;border-radius:50%}
   :deep(.track-ref-map__dot.is-selected text) {fill:black}
   .point-list,.point {background:#121216;border:1px solid #ffffff21;border-radius:0;padding:0 22px}
@@ -3048,13 +3119,18 @@ button {
   .point-list button,.point-nav button:not(.racing-switch),.point-name button {
     display:flex;align-items:center;gap:9px;background:none;border:none;color:white;cursor:pointer;padding:0;font:500 14px Inter,sans-serif
   }
-  .point-list button {width:100%;padding:12px 0;border-bottom:1px solid #ffffff21}
+  .point-list button.muted {color:#b4b4bf;b{border-color:currentColor}}
+  .point-list button:focus-visible {outline-offset:-2px}
+  .point-list button {display:grid;grid-template-columns:30px minmax(0,1fr);justify-content:start;text-align:left;border-radius:0;gap:16px;width:100%;padding:12px 0;border-bottom:1px solid #ffffff21}
   .point-list button:hover {background:#ffffff09}
-  .point-list span {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .point-list span {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
   .point-list b,.point-name b {display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #f02;font:700 15px Inter,sans-serif}
   .point {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:8px}
   .point-nav,.point-name {display:flex;align-items:center;gap:12px}
   .point-nav {border-bottom:1px solid #ffffff20;height:64px;font-size:15px}
+  .point-nav button:not(.racing-switch),.point-name .remove-point {border-radius:0;padding-inline:7px}
+  .point-nav button:not(.racing-switch) {margin-left:-7px}
+  .point-name .remove-point {margin-right:-7px}
   .point-nav span,.point-name .remove-point {margin-left:auto}
   .point-nav .racing-switch {width:46px;min-width:46px;height:44px;background:transparent;padding:5px 0;border:0}
   .point-nav :deep(.racing-switch__track) {transform:scale(.638889)}
@@ -3079,6 +3155,7 @@ button {
   dialog button {flex:1;height:42px;border:1px solid #666;background:#202025;color:white}
   dialog button:focus {outline:2px solid #ffd300;outline-offset:3px}
   dialog .danger {background:#ef0024}
+  dialog .danger:focus {outline-offset:-5px}
   @media(max-width:980px) { .reference-track-select {grid-template-columns:repeat(2,minmax(0,1fr))} }
 }
 </style>

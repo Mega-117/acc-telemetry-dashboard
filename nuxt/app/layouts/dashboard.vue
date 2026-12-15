@@ -16,6 +16,8 @@ const headerBack = provideHeaderBack(() => router.back())
 const { userDisplayName, userEmail, logout: firebaseLogout } = useFirebaseAuth()
 const { runConfirmedLogout } = useConfirmedLogout(firebaseLogout)
 const route = useRoute()
+const pageNav = shallowRef<HTMLElement | null>(null)
+provide('dashboardPageNav', pageNav)
 // Each newly mounted page owns its scroll position. Do not reset the outgoing
 // page while an asynchronous destination is still preparing.
 
@@ -71,7 +73,7 @@ const handleGoToSettings = () => {
         @go-to-settings="handleGoToSettings"
       />
 
-      <!-- TabsBar with NuxtLink navigation -->
+      <div ref="pageNav" class="page-nav" />
       <LayoutTabsBarRouter :active-tab="activeTab" :back-label="headerBack?.label()" @back="headerBack?.run()" />
     </div>
 
@@ -108,6 +110,7 @@ const handleGoToSettings = () => {
   background: transparent;
 }
 
+.page-nav:has(> nav) + :deep(.tabsbar) { display:none }
 .dashboard-viewport {
   position: relative; // Anchor the outgoing page during the crossfade.
   flex: 1;
