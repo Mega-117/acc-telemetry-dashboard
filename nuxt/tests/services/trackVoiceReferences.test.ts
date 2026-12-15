@@ -70,7 +70,8 @@ describe('trackVoiceReferences', () => {
     expect(clampTimingOffsetSec(15)).toBe(10)
     expect(clampTimingOffsetSec(-10)).toBe(-10)
     expect(clampTimingOffsetSec(10)).toBe(10)
-    expect(clampTimingOffsetSec(2.6)).toBe(3)
+    expect(clampTimingOffsetSec(2.6)).toBe(2.5)
+    for (const n of [-8, -5, -0.5, 0, 0.5, 1.5, 5, 8]) expect(clampTimingOffsetSec(n)).toBe(n)
   })
 
   it('estimates normalized speed from position deltas, including wrap', () => {
@@ -187,6 +188,15 @@ describe('advanceTrackVoiceReferenceTick (PIP-216)', () => {
       references: [],
       ...input,
     })
+
+  it('delays by exactly half a second and anticipates a point by half a second', () => {
+    const references = [ref('later', 0.5, 0.5)]
+    const { pendingDelayed } = tick({ previous: 0.49, current: 0.51, nowMs: 1000, references })
+    expect(pendingDelayed.get('later')).toBe(1500)
+    expect(tick({ previous: 0.51, current: 0.52, nowMs: 1499, pendingDelayed, references }).toAnnounce).toHaveLength(0)
+    expect(tick({ previous: 0.52, current: 0.53, nowMs: 1500, pendingDelayed, references }).toAnnounce).toEqual(references)
+    expect(tick({ previous: 0.49, current: 0.5, smoothedSpeedPerSecond: 0.04, references: [ref('early', 0.515, -0.5)] }).toAnnounce).toHaveLength(1)
+  })
 
   it('announces every point crossed in a single tick, in crossing order', () => {
     const outcome = tick({ previous: 0.30, current: 0.34, references: [ref('b', 0.33), ref('a', 0.31)] })

@@ -27,12 +27,12 @@ export function pcmToBase64(pcm: Int16Array): string {
   return btoa(text)
 }
 
-export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> {
+export async function startMicRecording(maxSeconds = 15, meter?: (level: number) => void): Promise<MicRecording> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
   let context: AudioContext | undefined
   try {
     context = new AudioContext()
-    return connectRecording(stream, context, maxSeconds)
+    return connectRecording(stream, context, maxSeconds, meter)
   } catch (error) {
     for (const track of stream.getTracks()) track.stop()
     await context?.close().catch(() => {})
@@ -40,7 +40,7 @@ export async function startMicRecording(maxSeconds = 15): Promise<MicRecording> 
   }
 }
 
-function connectRecording(stream: MediaStream, ctx: AudioContext, maxSeconds: number): MicRecording {
+function connectRecording(stream: MediaStream, ctx: AudioContext, maxSeconds: number, meter?: (level: number) => void): MicRecording {
   const source = ctx.createMediaStreamSource(stream)
   const node = ctx.createScriptProcessor(4096, 1, 1)
   const chunks: Float32Array[] = []
@@ -48,6 +48,11 @@ function connectRecording(stream: MediaStream, ctx: AudioContext, maxSeconds: nu
   node.onaudioprocess = (e) => {
     if (samples > maxSeconds * ctx.sampleRate) return
     const data = new Float32Array(e.inputBuffer.getChannelData(0))
+    if (meter) {
+      let sum = 0
+      for (const sample of data) sum += sample * sample
+      meter(Math.min(1, Math.sqrt(sum / data.length) * 8))
+    }
     chunks.push(data)
     samples += data.length
   }

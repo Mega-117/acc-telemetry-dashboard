@@ -15,6 +15,7 @@ import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBrid
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
 import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/voiceAnswerClips'
+import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
 import { createVoicePlaybackQueue, type VoiceCue, type VoiceCueSource } from '~/services/audio/voicePlaybackQueue'
@@ -73,6 +74,9 @@ const sidePlayback = createSidePlaybackState()
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
+    if (voiceDemo.active && event.cue.scenarioId === 'demo_stops_left' && voiceDemo.id === event.cue.id) {
+      voiceDemo.status = event.kind
+    }
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
     }
@@ -82,7 +86,8 @@ const voiceQueue = createVoicePlaybackQueue({
       : ['playback_error', 'playback_timeout'].includes(event.kind) ? 'failed' : null
     if (phase) recordUsage({ feature, event: phase, id: `${usageVoiceRun}:${event.cue.id}` })
     voiceRuntimeDiagnostics.record({
-      kind: event.kind, cueId: event.cue.id, correlationId: event.cue.correlationId,
+      kind: event.kind, cueId: event.cue.id, correlationId: event.cue.correlationId ?? event.cue.id,
+      previousId: event.previousId, waitMs: event.waitMs,
       scenarioId: event.cue.scenarioId, source: event.cue.source,
       outcome: event.kind.startsWith('playback_') ? event.kind.slice('playback_'.length) : undefined,
       reason: event.kind === 'playback_started' && event.cue.source === 'spotter'
@@ -386,6 +391,7 @@ onMounted(async () => {
   })
   // PIP-801 (owner 14/12): "Parla con lo spotter" - the question recorded here, the answer said by the spotter
   removeVoiceQuestionListener = voiceQuestions.attach()
+  voiceDemo.available = !!getRuntimeApi()?.onVoiceQuestionPhase
   loadSpotterVoiceSettings()
   const api = getRuntimeApi()
   removeTargetSettingsListener = api?.onInfoTargetSettings?.((next: InfoTargetSettings) => {
@@ -420,6 +426,8 @@ const voiceQuestions = useVoiceQuestions({
     const voice = selectedVoice.value
     const initial = playableVoiceAnswer(text, voice)
     const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
+    const demo = trace.scenarioId === 'demo_stops_left'
+    if (demo && initial.missing) { stage('missing_phrase'); voiceDemo.status = 'missing_phrase'; return }
     const queued = voiceQueue.enqueue({
       refreshAfterPriority: !!refresh,
       canResolve: () => current('prepare') && canRunSpotterAudio.value && selectedVoice.value === voice,
@@ -435,13 +443,17 @@ const voiceQuestions = useVoiceQuestions({
           return [temporaryAudioUrl(audio)]
         } catch {
           stage('clip_error')
-          return initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
+          return demo || initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
         }
       },
     })
     stage(queued ? 'queued' : 'queue_rejected')
   },
 })
+watch(() => voiceDemo.generation, () => voiceQuestions.cancelDemo(), { flush: 'sync' })
+watch(() => demoStationary(fastState.value), stationary => {
+  if (!stationary && voiceDemo.active) resetDemo()
+}, { flush: 'sync' })
 function decodeSpotterAudio(buffer: ArrayBuffer) {
   return new OfflineAudioContext(1, 1, 24000).decodeAudioData(buffer)
 }
@@ -604,6 +616,8 @@ watch(
 onBeforeUnmount(() => {
   removePitStrategyListener?.()
   removeEngineerStopListener?.()
+  voiceDemo.available = false
+  if (voiceDemo.active) resetDemo()
   removeVoiceQuestionListener?.()
   removeSetupCompletionListener?.()
   targetSettingsDisposed = true

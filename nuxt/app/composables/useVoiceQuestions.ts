@@ -3,13 +3,14 @@
 // Sol 14/12: one question at a time; the standings are read at the question and again at playback (the hidden window pauses their feed);
 // the microphone always closes (release, time cap, page closed).
 import { answerQuestion, type AnswerData, type AnswerLang, type RivalView } from '~/services/spotter/voiceAnswers'
+import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
 interface QuestionPhase { phase?: string, id?: string, at?: number }
 interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang }) => Promise<{ ok: boolean, intent?: string | null, error?: string }>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string }) => Promise<{ ok: boolean, intent?: string | null, error?: string }>
   getStandingsState?: () => Promise<{ status?: string, snapshot?: unknown } | null>
 }
 
@@ -92,9 +93,18 @@ export function useVoiceQuestions(opts: {
   let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
   let answering = false
   let last: { lang: AnswerLang, intent: string } | null = null
+  let demo: number | null = null
+  const demoCurrent = (token: number) => voiceDemo.active && token === voiceDemo.generation &&
+    demoStationary((opts.fast() ?? {}) as Parameters<typeof demoStationary>[0])
   let correlationId = ''
   const stage = (outcome: string, scenarioId?: string) =>
-    opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome })
+    {
+      if (demo !== null && demoCurrent(demo)) {
+        voiceDemo.status = outcome
+        voiceDemo.level = 0
+      }
+      opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome })
+    }
   let disposed = false
   let lastSession: unknown = undefined
 
@@ -114,7 +124,16 @@ export function useVoiceQuestions(opts: {
       }
       correlationId = payload.id ?? 'question-' + Date.now()
       askedIn = opts.session()
-      const opening = (opts.startRecording ?? startMicRecording)()
+      demo = voiceDemo.active ? voiceDemo.generation : null
+      const token = demo, id = correlationId
+      if (token !== null) {
+        if (!demoCurrent(token)) { stage('demo_moving'); return }
+        voiceDemo.id = id
+        stage('demo_start')
+      }
+      const opening = opts.startRecording ? opts.startRecording() : startMicRecording(15, token === null ? undefined : level => {
+        if (demoCurrent(token) && recording && correlationId === id) voiceDemo.level = level
+      })
       const capture = { pending: opening.catch(() => null), ready: false }
       recording = capture
       const settled = () => { capture.ready = true }
@@ -126,6 +145,7 @@ export function useVoiceQuestions(opts: {
       const pending = recording
       recording = null
       discard(pending)
+      if (pending && demo !== null) stage('demo_retry')
       return
     }
     if (payload?.phase !== 'stop' || !recording) return
@@ -138,7 +158,8 @@ export function useVoiceQuestions(opts: {
       await Promise.resolve()
       if (!capture.ready || disposed || recording || releasedId !== correlationId) {
         discard(capture)
-        if (!disposed) opts.record?.({ kind: 'voice_question', correlationId: releasedId, outcome: 'mic_open_pending' })
+        if (!disposed && releasedId === correlationId) stage('mic_open_pending')
+        else if (!disposed) opts.record?.({ kind: 'voice_question', correlationId: releasedId, outcome: 'mic_open_pending' })
         return
       }
     }
@@ -147,20 +168,30 @@ export function useVoiceQuestions(opts: {
       const mic = await capture.pending
       if (!mic) {
         stage('mic_unavailable')
-        if (!disposed && askedIn === opts.session()) await opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed, { correlationId })
+        if (demo === null && !disposed && askedIn === opts.session()) await opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed, { correlationId })
         return
       }
       const pcm = await mic.stop()
       if (disposed) return
+      if (demo !== null && !demoCurrent(demo)) { stage('demo_cancelled'); return }
       if (pcm.length < MIN_SPEECH_SAMPLES) { stage('too_short'); return }
       stage('captured')
       const lang = opts.lang(), session = opts.session()
       if (session !== askedIn) { stage('session_changed'); return }                   // asked in one session, released in the next: not answered
       if (lastSession !== session) { last = null; lastSession = session }   // "ripeti" never repeats another session
-      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang }).catch(() => null)
+      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: correlationId }).catch(() => null)
       if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
       stage(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
+      if (demo !== null) {
+        const token = demo, id = correlationId
+        const current = () => demoCurrent(token) && voiceDemo.id === id && opts.session() === session && opts.lang() === lang
+        if (!current()) { stage('demo_cancelled'); return }
+        if (!res?.ok || res.intent !== 'stops_left') { stage('demo_retry'); return }
+        const fixed = answerQuestion('stops_left', answerDataFrom({ missingMandatoryPits: 2 }, null), lang)
+        await opts.speak(fixed, current, { correlationId, scenarioId: 'demo_stops_left' })
+        return
+      }
       const intent = res?.intent === 'repeat' ? (last?.lang === lang ? last.intent : null) : res?.intent
       let standings: unknown = null
       const sameSession = () => !disposed && opts.session() === session && opts.lang() === lang
@@ -206,5 +237,11 @@ export function useVoiceQuestions(opts: {
     }
   }
 
-  return { attach, onPhase }
+  function cancelDemo() {
+    if (demo === null || !recording) return
+    discard(recording)
+    recording = null
+    stage('demo_cancelled')
+  }
+  return { attach, onPhase, cancelDemo }
 }

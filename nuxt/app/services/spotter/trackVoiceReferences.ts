@@ -110,7 +110,7 @@ export const TRACK_VOICE_TIMING_OFFSET_MIN_SEC = -10
 export const TRACK_VOICE_TIMING_OFFSET_MAX_SEC = 10
 
 export function clampTimingOffsetSec(value: unknown) {
-  const rounded = Math.round(Number(value) || 0)
+  const rounded = Math.round((Number(value) || 0) * 2) / 2 || 0
   return Math.max(TRACK_VOICE_TIMING_OFFSET_MIN_SEC, Math.min(TRACK_VOICE_TIMING_OFFSET_MAX_SEC, rounded))
 }
 

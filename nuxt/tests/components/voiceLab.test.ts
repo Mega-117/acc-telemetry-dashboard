@@ -53,6 +53,11 @@ async function input(selector: string, value: string, event = 'input') {
   if (event === 'change' && element instanceof HTMLInputElement) element.dispatchEvent(new Event('input', { bubbles: true }))
   element.dispatchEvent(new Event(event, { bubbles: true }))
   await settle()
+  if (selector.includes('riferimenti')) await openPoint()
+}
+async function openPoint() {
+  host.querySelector<HTMLButtonElement>('.point-list button')?.click()
+  await settle()
 }
 async function mount(section = 'script', admin = true, query: Record<string, string> = {}) {
   mocks.auth.isAdmin = ref(admin)
@@ -61,12 +66,14 @@ async function mount(section = 'script', admin = true, query: Record<string, str
   app.config.warnHandler = () => {}
   app.mount(host)
   await settle()
+  if (section === 'references') await openPoint()
 }
 function writes(url: string) {
   return fetch.mock.calls.filter(([path, options]) => path === url && options?.method === 'POST')
 }
 
 beforeEach(() => {
+  localStorage.removeItem('rc.voiceLab.stale.v1')
   vi.resetAllMocks(); vi.useFakeTimers()
   host = document.createElement('div'); document.body.append(host)
   vi.stubGlobal('definePageMeta', () => {})
@@ -242,7 +249,10 @@ describe('Voice Lab user interactions', () => {
     expect(fetch).not.toHaveBeenCalledWith('/api/dev/voice-script')
     await input('.reference-row textarea', 'Frena al cartello nuovo')
     await input('.reference-row select', '1.25', 'change')
-    await input('.reference-setting--timing select', '4', 'change')
+    await click('.when', 'Anticipo e ritardo 3 s prima')
+    host.querySelector<HTMLButtonElement>('.pick')!.click(); await settle()
+    expect(host.querySelectorAll('.options button')).toHaveLength(21)
+    host.querySelector<HTMLButtonElement>('[aria-label="4 s dopo"]')!.click(); await settle()
     expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(600); await settle()
     expect(mocks.runtime.writeVoicePoints).toHaveBeenCalledOnce()
@@ -266,7 +276,7 @@ describe('Voice Lab user interactions', () => {
   it('generates both reference voices and resets timing only after confirmation', async () => {
     await mount('references')
     await input('.reference-row textarea', 'Frena al nuovo riferimento')
-    await click('.reference-global-actions', 'Aggiorna 1 riferimento')
+    await click('.reference-global-actions', 'Aggiorna audio (1)')
     expect(mocks.runtime.saveReferenceWav.mock.calls.map(([body]) => body.filename))
       .toEqual(['spa-1-if_sara.wav', 'spa-1-im_nicola.wav'])
     expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].audio_paths)
@@ -284,6 +294,46 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.readVoicePoints).toHaveBeenCalledTimes(2)
   })
 
+  it.each([-10, -8, 7.5, 10])('preserves %s seconds while editing text', async timing_offset_sec => {
+    mocks.runtime.readVoicePoints.mockResolvedValue({tracks:['Spa'], points:[{...point, timing_offset_sec}]})
+    await mount('references')
+    expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
+    await input('.reference-row textarea', 'Cambio testo')
+    await vi.advanceTimersByTimeAsync(650); await settle()
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].timing_offset_sec).toBe(timing_offset_sec)
+  })
+  it('suspends autosave during deletion and retries the edit if deletion fails', async () => {
+    await mount('references')
+    await input('.reference-row textarea', 'In attesa')
+    let fail!: (e: Error) => void
+    mocks.runtime.writeVoicePoints.mockImplementationOnce(() => new Promise((_res, reject) => { fail = reject }))
+    await click('.point-name', 'Elimina')
+    await click('dialog', 'Elimina')
+    await vi.advanceTimersByTimeAsync(800); await settle()
+    expect(mocks.runtime.writeVoicePoints).toHaveBeenCalledTimes(1)
+    fail(new Error('busy')); await settle()
+    await vi.advanceTimersByTimeAsync(610); await settle()
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].text).toBe('In attesa')
+  })
+  it('invalidates both languages after a speed change, and saves without generating', async () => {
+    await mount('references')
+    await input('.reference-row select', '1.25', 'change')
+    await vi.advanceTimersByTimeAsync(650); await settle()
+    expect(mocks.runtime.synthesize).not.toHaveBeenCalled()
+    const keys = JSON.parse(localStorage.getItem('rc.voiceLab.stale.v1')!)
+    expect(keys.map((k: string) => k.split(':')[0]).sort()).toEqual(['en', 'it'])
+    await click('.reference-global-actions', 'Aggiorna audio (1)')
+    expect(JSON.parse(localStorage.getItem('rc.voiceLab.stale.v1')!)).toHaveLength(1)
+  })
+  it.each(['', 'Frena'])('does not claim generation when the catalog write fails for "%s"', async text => {
+    mocks.runtime.readVoicePoints.mockResolvedValue({tracks:['Spa'], points:[{...point, text, audio_paths:{}}]})
+    await mount('references')
+    mocks.runtime.writeVoicePoints.mockRejectedValue(new Error('disk full'))
+    await click('.reference-global-actions', 'Aggiorna audio (1)')
+    expect(host.textContent).toContain('Generate 0/2')
+    expect(button('.reference-global-actions', 'Aggiorna audio (1)').disabled).toBe(false)
+  })
+
   it('keeps reference generation retryable after synthesis or persistence failures', async () => {
     await mount('references')
     await input('.reference-row textarea', 'Frase da rigenerare')
@@ -291,9 +341,9 @@ describe('Voice Lab user interactions', () => {
     await vi.advanceTimersByTimeAsync(600); await settle()
     expect(host.textContent).toContain('disk full')
     mocks.runtime.synthesize.mockRejectedValue(new Error('engine busy'))
-    await click('.reference-global-actions', 'Aggiorna 1 riferimento')
+    await click('.reference-global-actions', 'Aggiorna audio (1)')
     expect(host.textContent).toContain('Generate 0/2')
-    expect(button('.reference-global-actions', 'Aggiorna 1 riferimento').disabled).toBe(false)
+    expect(button('.reference-global-actions', 'Aggiorna audio (1)').disabled).toBe(false)
     mocks.runtime.readVoicePoints.mockRejectedValueOnce(new Error('read failed'))
     await click('.reference-global-actions', 'Ricarica')
     expect(host.textContent).toContain('Riferimenti non caricati: read failed')
@@ -385,7 +435,7 @@ describe('Voice Lab user interactions', () => {
 
 it('deletes only after confirmation and preserves the row on disk failure', async () => {
   await mount('references')
-  const click = async () => { host.querySelector<HTMLButtonElement>('.remove-point')!.click(); await settle() }
+  const click = async () => { host.querySelector<HTMLButtonElement>('dialog[open] .danger, .point:not(:has(dialog[open])) .remove-point')!.click(); await settle() }
   await click()
   expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
   mocks.runtime.writeVoicePoints.mockRejectedValueOnce(new Error('disk full'))

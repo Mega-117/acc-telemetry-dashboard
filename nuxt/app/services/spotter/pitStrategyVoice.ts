@@ -2,6 +2,11 @@ import type { VoiceCue } from '../audio/voicePlaybackQueue'
 import { spotterClipPath } from './spotterRadioVoice'
 import { isVoiceId } from '~/config/voiceCatalog'
 
+function playbackId(event: unknown, fallback: string) {
+  const id = (event as { voiceCheckId?: unknown }).voiceCheckId
+  return typeof id === 'string' && /^[a-zA-Z0-9._:-]{1,96}$/.test(id) ? id : fallback
+}
+
 /** Live completion from the local executor only; never feed recovered outcomes here. */
 export function pitStrategyAppliedCue(event: unknown, voice: string): VoiceCue | null {
   if (!event || typeof event !== 'object') return null
@@ -13,7 +18,7 @@ export function pitStrategyAppliedCue(event: unknown, voice: string): VoiceCue |
     id: `pitStrategyApplied:${value.orderId}`,
     path: `/voice/qualifying/pitStrategyApplied-${voice}.wav`,
     source: 'pit-strategy',
-    correlationId: value.orderId,
+    correlationId: playbackId(event, value.orderId),
     scenarioId: 'pitStrategyApplied',
   }
 }
@@ -27,7 +32,7 @@ export function setupAutomationCompletedCue(event: unknown, voice: string): Voic
     : ['fuel-session', 'fuel-minutes'].includes(String(value.operation)) ? 'setupFuelCompleted' : null
   if (!scenarioId) return null
   return { id: `setup:${value.requestId}`, path: `/voice/qualifying/${scenarioId}-${voice}.wav`,
-    source: 'setup-automation', correlationId: value.requestId, scenarioId }
+    source: 'setup-automation', correlationId: playbackId(event, value.requestId), scenarioId }
 }
 
 // User 01/12 evening ("premo ok e non succede niente, non so se è partito"): the desktop answers every OK on
@@ -50,5 +55,5 @@ export function engineerStopVoiceCue(event: unknown, voice: string): VoiceCue | 
   const clip = (ENGINEER_STOP_CLIPS as Record<string, string>)[String(value.phase)]
   if (!clip || !Number.isFinite(value.at)) return null
   return { id: `engineerStop:${String(value.phase)}:${String(value.at)}`, path: spotterClipPath(clip, voice),
-    source: 'engineer-stop', correlationId: String(value.at), scenarioId: clip }
+    source: 'engineer-stop', correlationId: playbackId(event, String(value.at)), scenarioId: clip }
 }

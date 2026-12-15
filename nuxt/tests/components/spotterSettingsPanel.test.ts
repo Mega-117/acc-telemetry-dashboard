@@ -13,6 +13,7 @@ it('the gear asks the page to open Imposta spotter; the panel switches a group a
   const w = mount(QuickPanelVoiceControls, { props: { coach: false, references: false, pressure: false, target: false, disabled: false, spotter: true } })
   await w.get('[data-overlay-wheel-action="spotter-settings"]').trigger('click')
   expect(w.emitted('open-spotter-settings')).toHaveLength(1)
+  window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
   const panel = mount(SpotterSettingsPanel)
   expect(panel.text()).toContain('Auto a destra / sinistra')
   const side = panel.get('[data-overlay-wheel-action="spotter-group-side"]')
@@ -32,6 +33,7 @@ it('every change is mirrored to the logger through the desktop app', async () =>
   window.localStorage.clear()
   const calls: string[][] = []
   ;(window as unknown as { electronAPI: unknown }).electronAPI = { spotterSetMutedKinds: async (k: string[]) => { calls.push(k) } }
+  window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
   const w = mount(SpotterSettingsPanel)
   await w.get('[data-overlay-wheel-action="spotter-group-weather"]').trigger('click')
   expect(calls.at(-1)).toEqual(expect.arrayContaining(['weather_forecast', 'weather_grip']))
@@ -42,7 +44,7 @@ describe('voice questions intro (PIP-801, owner 14/12)', () => {
   it('shown until "Ho capito", then never again', async () => {
     window.localStorage.clear()
     const panel = mount(SpotterSettingsPanel)
-    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Puoi parlare con lo spotter')
+    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
     await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
     expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
     expect(window.localStorage.getItem('acc.spotter.voiceIntroSeen')).toBe('1')
@@ -54,7 +56,7 @@ it('can reopen the short help from the wheel after dismissal', async () => {
   window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
   const panel = mount(SpotterSettingsPanel)
   await panel.get('[data-overlay-wheel-action="spotter-voice-info"]').trigger('click')
-  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Puoi parlare')
+  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
   await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
   expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
 })

@@ -25,6 +25,8 @@ export type VoiceRuntimeDiagnosticKind =
 export interface VoiceRuntimeDiagnosticInput {
   kind: VoiceRuntimeDiagnosticKind
   cueId?: string
+  previousId?: string
+  waitMs?: number
   correlationId?: string
   scenarioId?: string
   source?: VoiceCueSource
@@ -120,6 +122,8 @@ export function createVoiceRuntimeDiagnostics(options: {
       occurredAt: now().toISOString(),
       kind: input.kind,
       cueId: safeToken(input.cueId),
+      previousId: safeToken(input.previousId),
+      waitMs: Number.isSafeInteger(input.waitMs) && input.waitMs! >= 0 ? input.waitMs : undefined,
       correlationId: safeToken(input.correlationId),
       scenarioId: safeToken(input.scenarioId),
       source: input.source,

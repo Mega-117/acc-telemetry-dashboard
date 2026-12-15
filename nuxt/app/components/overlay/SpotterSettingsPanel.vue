@@ -4,6 +4,9 @@
 // inside the voice column it was cut). "box, box" and the countdown are never here.
 import { nextTick, ref } from 'vue'
 import { Info } from '@lucide/vue'
+import SpotterVoiceGuide from './SpotterVoiceGuide.vue'
+import { voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
+defineProps<{ stationary?: boolean }>()
 import ControlKViewHeader from './ControlKViewHeader.vue'
 import { useI18n } from '~/i18n'
 import { useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
@@ -19,9 +22,10 @@ const INTRO_KEY = 'acc.spotter.voiceIntroSeen'
 const introSeen = ref(typeof window !== 'undefined' && window.localStorage.getItem(INTRO_KEY) === '1')
 function showIntro() {
   introSeen.value = false
-  void nextTick(() => emit('select', 'spotter-voice-intro-ok'))
+  void nextTick(() => emit('select', 'spotter-voice-test'))
 }
 function dismissIntro() {
+  if (voiceDemo.active) { resetDemo(); return }
   void nextTick(() => emit('select', 'spotter-voice-info'))
   introSeen.value = true
   try { window.localStorage.setItem(INTRO_KEY, '1') } catch { /* private storage: shown again next time */ }
@@ -30,24 +34,15 @@ function dismissIntro() {
 
 <template>
   <section class="spotter-settings" :aria-label="t('quickPanel.spotterSettings.title')">
-    <ControlKViewHeader :title="t('quickPanel.spotterSettings.title')" action="spotter-settings-close" @back="emit('back')">
+    <ControlKViewHeader :title="t(voiceDemo.active ? 'quickPanel.spotterSettings.intro.test' : 'quickPanel.spotterSettings.title')"
+      :action="introSeen ? 'spotter-settings-close' : 'spotter-voice-intro-ok'" @back="introSeen ? emit('back') : dismissIntro()">
       <button v-if="introSeen" type="button" class="spotter-settings__info" data-overlay-wheel-action="spotter-voice-info"
         :aria-label="t('quickPanel.spotterSettings.intro.title')" :title="t('quickPanel.spotterSettings.intro.title')" @click="showIntro">
         <Info :size="18" aria-hidden="true" />
       </button>
     </ControlKViewHeader>
-    <div v-if="!introSeen" class="spotter-settings__intro" data-testid="voice-intro">
-      <strong>{{ t('quickPanel.spotterSettings.intro.title') }}</strong>
-      <p>{{ t('quickPanel.spotterSettings.intro.body') }}</p>
-      <ul class="spotter-settings__examples">
-        <li>{{ t('quickPanel.spotterSettings.intro.example1') }}</li>
-        <li>{{ t('quickPanel.spotterSettings.intro.example2') }}</li>
-        <li>{{ t('quickPanel.spotterSettings.intro.example3') }}</li>
-      </ul>
-      <p class="spotter-settings__hint">{{ t('quickPanel.spotterSettings.intro.key') }}</p>
-      <button type="button" data-overlay-wheel-action="spotter-voice-intro-ok" @click="dismissIntro">{{ t('quickPanel.spotterSettings.intro.ok') }}</button>
-    </div>
-    <ul>
+    <SpotterVoiceGuide v-if="!introSeen" :stationary="!!stationary" />
+    <ul v-if="introSeen">
       <li v-for="group in SPOTTER_GROUPS" :key="group.id">
         <span>{{ label(group.id) }}</span>
         <button type="button" role="switch" :aria-checked="spotterGroups[group.id]" :class="{ 'is-on': spotterGroups[group.id] }"
@@ -63,7 +58,7 @@ function dismissIntro() {
         </button>
       </li>
     </ul>
-    <p>{{ t('quickPanel.spotterSettings.always') }}</p>
+    <p v-if="introSeen">{{ t('quickPanel.spotterSettings.always') }}</p>
   </section>
 </template>
 

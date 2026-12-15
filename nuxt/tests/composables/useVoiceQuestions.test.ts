@@ -1,5 +1,6 @@
 // PIP-801 (owner 14/12): push-to-talk in the audio window - record on press, answer on release (Sol 14/12 cases).
 import { describe, expect, it, vi } from 'vitest'
+import { resetDemo, voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { answerDataFrom, useVoiceQuestions } from '~/composables/useVoiceQuestions'
 
 const pcm = (seconds: number) => new Int16Array(Math.round(16000 * seconds))
@@ -21,6 +22,64 @@ function setup(result: unknown, opts: { seconds?: number, fast?: unknown, standi
 }
 
 describe('useVoiceQuestions', () => {
+  it('does not assume stopped on missing or stale telemetry', () => {
+    expect(demoStationary({ cockpit: 'paused', isFresh: true, speedKmh: null })).toBe(false)
+    expect(demoStationary({ isFresh: false, speedKmh: 0 })).toBe(false)
+    expect(demoStationary({ cockpit: 'paused', isFresh: true, speedKmh: 80 })).toBe(false)
+  })
+  it('stationary demo ignores race data, does not replace Repeat and invalidates queued answers', async () => {
+    const fast = { isFresh: true, speedKmh: 0, missingMandatoryPits: 1 }
+    const result = { ok: true, intent: 'stops_left' }
+    const { vq, spoken, currents, api } = setup(result, { fast })
+    const ask = async () => {
+      await vq.onPhase({ phase: 'start' })
+      await vq.onPhase({ phase: 'stop' })
+    }
+    try {
+      await ask()
+      resetDemo(true)
+      await ask()
+      expect(spoken).toEqual(['Ne manca una.', 'Ne mancano 2.'])
+      expect(currents[1]!()).toBe(true)
+      fast.speedKmh = 15
+      expect(currents[1]!()).toBe(false)
+      await ask()
+      expect(api.voiceQuestionTranscribe).toHaveBeenCalledTimes(2)
+      fast.speedKmh = 0
+      result.intent = 'repeat'
+      await ask()
+      expect(voiceDemo.status).toBe('demo_retry')
+      resetDemo()
+      expect(currents[1]!()).toBe(false)
+      await ask()
+      expect(spoken).toEqual(['Ne manca una.', 'Ne mancano 2.', 'Ne manca una.'])
+    } finally { resetDemo() }
+  })
+  it('shows a pending mic and a disconnected wheel without contaminating a retry', async () => {
+    const stop = vi.fn(async () => pcm(1))
+    let open!: () => void
+    const vq = useVoiceQuestions({ api: () => ({}), lang: () => 'it', speak: vi.fn(), session: () => 1,
+      fast: () => ({ isFresh: true, speedKmh: 0 }), startRecording: () => new Promise(resolve => { open = () => resolve({ stop }) }) })
+    try {
+      resetDemo(true)
+      await vq.onPhase({ phase: 'start', id: 'a' })
+      await vq.onPhase({ phase: 'stop', id: 'a' })
+      expect(voiceDemo.status).toBe('mic_open_pending')
+      resetDemo(true)
+      open()
+      await Promise.resolve()
+      await vq.onPhase({ phase: 'start', id: 'b' })
+      voiceDemo.level = 0.6
+      await vq.onPhase({ phase: 'cancel', id: 'b' })
+      expect(voiceDemo.status).toBe('demo_retry')
+      expect(voiceDemo.level).toBe(0)
+      open()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(stop).toHaveBeenCalledTimes(2)
+    } finally { resetDemo() }
+  })
+
   it('closes the actual micCapture stream when getUserMedia resolves after release', async () => {
     let grant!: (value: unknown) => void
     const stop = vi.fn()

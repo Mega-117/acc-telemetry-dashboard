@@ -22,7 +22,7 @@ function cleanSpeed(value: unknown) {
 // Stessi limiti di TRACK_VOICE_TIMING_OFFSET_MIN/MAX_SEC in
 // app/services/spotter/trackVoiceReferences.ts (PIP-217).
 function cleanTimingOffsetSec(value: unknown) {
-  const offset = Math.round(Number(value) || 0)
+  const offset = Math.round((Number(value) || 0) * 2) / 2 || 0
   return Math.max(-10, Math.min(10, offset))
 }
 

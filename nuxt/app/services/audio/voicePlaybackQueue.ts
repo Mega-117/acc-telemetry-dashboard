@@ -50,6 +50,8 @@ export interface VoicePlaybackQueueEvent {
   kind: VoicePlaybackQueueEventKind
   cue: VoiceCue
   pathRole: VoiceCuePathRole
+  previousId?: string
+  waitMs?: number
   reason?: string
 }
 
@@ -104,6 +106,8 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   // runtime shutdown stops it too.
   const tails = new Set<StoppableAudio>()
   let currentCue: VoiceCue | null = null
+  let previousId: string | undefined
+  const timing = new WeakMap<VoiceCue, { at: number, waitMs?: number, previousId?: string }>()
   const protectedAudio = new WeakSet<StoppableAudio>()
 
   function remember(cueId: string) {
@@ -121,7 +125,13 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     pathRole: VoiceCuePathRole = 'primary',
     reason?: string,
   ) {
-    publish({ kind, cue, pathRole, reason })
+    const info = timing.get(cue)
+    if (info && kind !== 'queued' && info.waitMs === undefined) {
+      info.waitMs = Math.max(0, Math.round(performance.now() - info.at))
+      info.previousId = previousId
+    }
+    if (kind === 'playback_started') previousId = cue.correlationId ?? cue.id
+    publish({ kind, cue, pathRole, reason, waitMs: info?.waitMs, previousId: info?.previousId })
   }
 
   async function playPath(
@@ -181,6 +191,7 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   function enqueue(input: VoiceCue): boolean {
     const cue = normalizeCue(input)
     if (!cue) return false
+    timing.set(cue, { at: performance.now(), previousId: currentCue?.correlationId ?? currentCue?.id })
     if (rememberedCueIds.has(cue.id)) {
       emit('skipped', cue, 'primary', 'duplicate_cue')
       return false

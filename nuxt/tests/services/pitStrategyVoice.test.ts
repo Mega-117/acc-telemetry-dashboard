@@ -8,6 +8,12 @@ import { voiceScript } from '../../app/config/voiceScript'
 
 const event = { orderId: 'order-1', operation: 'strategy', outcome: { method: 'mfd-v4', status: 'applied' } }
 describe('pit strategy completion voice', () => {
+  it('uses the decision ID for setup, Box and Pitwall playback', () => {
+    const voiceCheckId = 'check-95'
+    expect(pitStrategyAppliedCue({ ...event, voiceCheckId }, 'if_sara')?.correlationId).toBe(voiceCheckId)
+    expect(engineerStopVoiceCue({ phase: 'received', at: 2, voiceCheckId }, 'if_sara')?.correlationId).toBe(voiceCheckId)
+    expect(setupAutomationCompletedCue({ requestId: 'local', operation: 'pressures', status: 'completed', voiceCheckId }, 'if_sara')?.correlationId).toBe(voiceCheckId)
+  })
   it.each(['if_sara', 'im_nicola'])('ships playable %s WAV matching the catalog', voice => {
     const cue = pitStrategyAppliedCue(event, voice)!
     expect(cue.path).toBe(`/voice/qualifying/pitStrategyApplied-${voice}.wav`)

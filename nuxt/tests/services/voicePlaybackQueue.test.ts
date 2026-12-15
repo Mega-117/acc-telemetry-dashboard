@@ -19,6 +19,18 @@ function fakeAudio(): PlayableAudio {
 }
 
 describe('VoicePlaybackQueue: clips made when their turn comes (user 28/11)', () => {
+  it('links withdrawn and completed cues to the actual preceding playback, even after reordering', async () => {
+    const events: VoicePlaybackQueueEvent[] = []
+    const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async () => 'ended', onEvent: e => events.push(e) })
+    queue.enqueue({ id: 'later', path: '/later', source: 'coach', canPlay: () => false })
+    queue.enqueue({ id: 'first', correlationId: 'radio-1', path: '/urgent', source: 'spotter', priority: 8 })
+    queue.enqueue({ id: 'last', path: '/last', source: 'lap-time' })
+    await queue.drain()
+    expect(events.find(e => e.kind === 'skipped')).toMatchObject({ previousId: 'radio-1', waitMs: expect.any(Number), reason: 'cue_no_longer_eligible' })
+    const last = events.filter(e => e.cue.id === 'last')
+    expect(last.at(-1)).toMatchObject({ previousId: 'radio-1', waitMs: last[1]?.waitMs, kind: 'playback_ended' })
+  })
+
   it('a composed cue keeps its place before a later cue, even when it is slow to make', async () => {
     const started: string[] = []
     const queue = createVoicePlaybackQueue({
