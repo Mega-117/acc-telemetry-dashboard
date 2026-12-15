@@ -15,6 +15,14 @@ const gz = (value: unknown) => new Uint8Array(gzipSync(Buffer.from(JSON.stringif
 const binary = (body: Uint8Array, headers: Record<string, string> = {}) => new Response(body as unknown as BodyInit, { status: 200, headers })
 const deps = (fetchImpl: typeof fetch) => ({ getToken: async () => 'token', fetchImpl, origin: 'https://w.example' })
 
+it.each(['evo', 'iracing', 'lmu', 'other'])('refuses remote %s laps even if labelled ACC', async game_id => {
+  const trace = lap()
+  await expect(readLapBody(binary(gz(trace), { 'X-Lap-Game': game_id }))).rejects.toBeInstanceOf(LapsArchiveError)
+  for (const schema of ['acc.laptrace.v1', 'racercore.laptrace.v1']) {
+    await expect(readLapBody(binary(gz({ ...trace, schema, meta: { ...trace.meta, game_id } })))).rejects.toBeInstanceOf(LapsArchiveError)
+  }
+})
+
 describe('lap share link', () => {
   it('builds the link with the key in the fragment and parses every pasted form', () => {
     const link = buildLapShareLink(SHARE, KEY)

@@ -2,6 +2,7 @@
 // pannello admin). Ogni giro scaricato passa dei tetti prima di essere interpretato: un file
 // costruito apposta non puo' riempire la memoria della pagina.
 import { DIAGNOSTICS_INGEST_ORIGIN, resolveDiagnosticsOrigin } from '~/repositories/diagnosticBundlesRepository'
+import { LAP_TRACE_SCHEMA, COMMON_LAP_TRACE_SCHEMA } from './lapTraceChart'
 import type { LapShareRef } from './lapShareLink'
 import { useI18n, type TranslationKey } from '~/i18n'
 
@@ -139,6 +140,12 @@ export async function readLapBody(response: Response): Promise<unknown> {
   if (entries.length > LAP_DOWNLOAD_LIMITS.channels || entries.some(v => !Array.isArray(v) || v.length > LAP_DOWNLOAD_LIMITS.samples)) {
     throw invalidLap('tooMany')
   }
+  const trace = parsed as { schema?: string, meta?: { game_id?: unknown } }
+  const header = response.headers.get('X-Lap-Game')
+  const game = trace.schema === LAP_TRACE_SCHEMA ? trace.meta?.game_id ?? 'acc'
+    : trace.schema === COMMON_LAP_TRACE_SCHEMA ? trace.meta?.game_id : undefined
+  if (!trace.meta || typeof trace.meta !== 'object' || Array.isArray(trace.meta)
+      || game !== 'acc' || (header !== null && header !== 'acc')) throw invalidLap('format')
   return decodeLapChannels(parsed as Record<string, unknown>)
 }
 
@@ -203,7 +210,7 @@ export async function listPilotLaps(pilotUid: string, sessionToken: string, deps
     const query: string = params ? `?${params}` : ''
     const body = await request(`/v1/laps/of/${encodeURIComponent(pilotUid)}/${sessionToken}${query}`, deps,
       (response) => response.json() as Promise<{ laps?: RemoteLapDescriptor[], truncated?: boolean, cursor?: string | null }>)
-    laps.push(...(body.laps ?? []))
+    laps.push(...(body.laps ?? []).filter(lap => lap.game == null || lap.game === 'acc'))
     if (!body.truncated || !body.cursor) break
     cursor = body.cursor
   }
@@ -212,9 +219,10 @@ export async function listPilotLaps(pilotUid: string, sessionToken: string, deps
 
 /** PIP-695: every lap of a driver on one track and car, from all sessions, fastest first (at most 300). */
 export async function listPilotTrackLaps(pilotUid: string, where: { game: string, track: string, car: string, variant: string | null }, deps: LapsArchiveDeps): Promise<{ laps: RemoteLapDescriptor[], truncated: boolean }> {
+  if (where.game !== 'acc') return { laps: [], truncated: false }
   const q = new URLSearchParams({ game: where.game, track: where.track, car: where.car, variant: where.variant ?? '' })
   const body = await request(`/v1/laps/of/${encodeURIComponent(pilotUid)}?${q}`, deps, (response) => response.json() as Promise<{ laps?: RemoteLapDescriptor[], truncated?: boolean }>)
-  const laps = (body.laps ?? []).filter(d => typeof d?.lapId === 'string' && /^[a-f0-9]{24}$/.test(d.lapId) && typeof d.sessionToken === 'string' && /^\d{8}_\d{6}$/.test(d.sessionToken)
+  const laps = (body.laps ?? []).filter(d => (d?.game == null || d.game === 'acc') && typeof d?.lapId === 'string' && /^[a-f0-9]{24}$/.test(d.lapId) && typeof d.sessionToken === 'string' && /^\d{8}_\d{6}$/.test(d.sessionToken)
     && Number.isFinite(d.lapTimeMs) && Number.isFinite(d.lapNumber))
   return { laps, truncated: body.truncated === true }
 }
@@ -231,6 +239,7 @@ export interface LibraryEntry { libId: string, uid: string, lapTimeMs: number, r
   band?: number | null, wet?: boolean | null }
 
 export async function listLibrary(where: { game: string, track: string, car: string, variant: string | null }, deps: LapsArchiveDeps): Promise<LibraryEntry[]> {
+  if (where.game !== 'acc') return []
   const q = new URLSearchParams({ game: where.game, track: where.track, car: where.car, variant: where.variant ?? '' })
   const body = await request(`/v1/library?${q}`, deps, (response) => response.json() as Promise<{ entries?: LibraryEntry[] }>)
   return (body.entries ?? []).filter(e => /^[a-f0-9]{24}$/.test(e?.libId ?? '') && typeof e.uid === 'string' && Number.isFinite(e.lapTimeMs))
