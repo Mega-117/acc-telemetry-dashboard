@@ -2960,6 +2960,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
       .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
+    &:has(.quick-panel-spotter-settings .guide) .ck-status:not(.ck-status--error, .ck-status--progress) { display:none; }
     &:has(.quick-panel-spotter-settings) :is(.ck-status--empty, .quick-panel-dev) { display: none; }
     .quick-panel-notifications, .quick-panel-spotter-settings {
       grid-area: 1 / 2 / 3 / -1; align-content: start; gap: 10px; min-height: 2 * $ck-cell + $ck-gap; min-width: 0;

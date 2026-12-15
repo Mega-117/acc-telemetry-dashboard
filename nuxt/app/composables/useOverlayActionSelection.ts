@@ -9,10 +9,10 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
   const selectedId = ref<string | null>(null)
   // A proposal can arrive after a spinner, or become enabled without a new id.
   // Only deliberate input cancels the request. DOM refreshes are not input.
-  let pending: { ids: string[], fallback: string } | null = null
+  let pending: { ids: string[], fallback: string, interim?: string } | null = null
   function cancelPreference() { pending = null }
-  function preferWhenAvailable(ids: string[], fallback: string) {
-    pending = { ids, fallback }
+  function preferWhenAvailable(ids: string[], fallback: string, interim?: string) {
+    pending = { ids, fallback, interim }
     refresh()
   }
   let movementRevision: number | undefined
@@ -91,6 +91,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
       const has = (id: string) => buttons.some(b => b.dataset.overlayWheelAction === id)
       const primary = pending.ids.find(has)
       if (primary) { cancelPreference(); select(primary); return }
+      if (pending.interim && has(pending.interim)) { select(pending.interim); return }
       if (has(pending.fallback)) { select(pending.fallback); return }
     }
     if (!buttons.some(button => button.dataset.overlayWheelAction === selectedId.value)) first()

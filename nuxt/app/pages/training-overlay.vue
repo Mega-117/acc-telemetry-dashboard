@@ -41,6 +41,7 @@ import {
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
+import { demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
 import { isAccGt3Car } from '~/services/overlay/accGt3Cars'
@@ -236,10 +237,14 @@ function openSpotterSettings() {
   isSpotterSettingsOpen.value = true
   void nextTick(() => {
     if (!isSpotterSettingsOpen.value) return
-    actionSelection.select(overlayRoot.value?.querySelector('[data-overlay-wheel-action="spotter-voice-intro-ok"]') ? 'spotter-voice-intro-ok' : 'spotter-group-side')
+    if (overlayRoot.value?.querySelector('[data-overlay-wheel-action="spotter-voice-intro-ok"]'))
+      actionSelection.preferWhenAvailable(['spotter-voice-test'], 'spotter-voice-intro-ok')
+    else actionSelection.select('spotter-group-side')
   })
 }
 function closeSpotterSettings() {
+  if (voiceDemo.active) { resetDemo(); return }
+  actionSelection.cancelPreference()
   if (!isSpotterSettingsOpen.value) return
   isSpotterSettingsOpen.value = false
   isVoiceViewOpen.value = true
@@ -394,7 +399,7 @@ function openEngineer() {
   isEngineerOpen.value = true
   void nextTick(() => {
     if (isEngineerOpen.value && !isStopPopup.value) {
-      actionSelection.preferWhenAvailable(['engineer-stop-confirm', 'engineer-grid-apply'], 'engineer-close')
+      actionSelection.preferWhenAvailable(['engineer-stop-confirm', 'engineer-grid-apply'], 'engineer-close', 'engineer-stop-now')
       traceNavigation('open')
     }
   })
@@ -1974,7 +1979,8 @@ onBeforeUnmount(() => {
                     </div>
                     <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-spotter-settings"
                       :aria-label="t('quickPanel.spotterSettings.title')">
-                      <SpotterSettingsPanel @back="closeSpotterSettings" @select="actionSelection.select($event)" />
+                      <SpotterSettingsPanel :stationary="demoStationary(fastState)" @back="closeSpotterSettings"
+                        @select="$event === 'spotter-voice-test' ? actionSelection.preferWhenAvailable([$event], 'spotter-voice-intro-ok') : actionSelection.select($event)" />
                     </section>
                     <!-- PIP-532: one view for everything worth reading; the buttons give way to it. -->
                     <section v-show="isNotificationsOpen && !waitingForSimulator" class="quick-panel-notifications" :aria-label="t('controlK.notifications')"

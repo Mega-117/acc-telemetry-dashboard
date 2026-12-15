@@ -96,7 +96,29 @@ export interface EngineerStopProposal {
   optionalTyreExtraS: number | null
 }
 
+export interface ActiveRacePlan {
+  stops: number[]
+  nextIndex: number
+  left: number | null
+  elapsed: number | null
+  window: [number, number] | null
+  scheduledOnly: boolean
+}
+
+function activeRacePlan(raw: unknown): ActiveRacePlan | null {
+  const plan = obj(raw)
+  if (!plan || !Array.isArray(plan.stops) || !plan.stops.length || !plan.stops.every(m => typeof m === 'number' && Number.isFinite(m) && m > 0)) return null
+  const bounds = Array.isArray(plan.window_min) ? plan.window_min.map(num) : []
+  const start = bounds[0], end = bounds[1]
+  return {
+    stops: plan.stops, nextIndex: num(plan.next_index) ?? 0,
+    elapsed: num(plan.elapsed_s), left: num(plan.left_s), scheduledOnly: plan.scheduled_only === true,
+    window: start != null && end != null && start >= 0 && end > start ? [start, end] : null,
+  }
+}
+
 export interface TyreEngineerViewModel {
+  activePlan?: ActiveRacePlan | null
   grid: EngineerGridProposal | null
   stop: EngineerStopProposal | null
   refuelRequired: boolean | null
@@ -231,6 +253,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     driverSwapRequired: obj(obj(e.pit_live)?.rules)?.driver_swap_required === true,
     stintMinutes: num(e.stint_minutes),
     raceStarted: e.race_started === true,
+    activePlan: e.race_started === true && !e.race_finished && !e.box_applying ? activeRacePlan(e.active_plan) : null,
     raceFinished: e.race_finished === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
     stopSet: e.stop_set === true,

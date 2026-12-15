@@ -13,6 +13,7 @@ import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'; im
 import { runtimeText } from '~/services/i18n/runtimeReasons'
 import { engineerEmptyText, engineerEmptyWaiting, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
+import ControlKActivePlan from './ControlKActivePlan.vue'
 import { useBoxLoadingGame } from '~/composables/useBoxLoadingGame'
 
 interface EngineerApi {
@@ -41,7 +42,13 @@ const working = ref<string | null>(null)
 const outcome = ref<{ text: string, tone: 'ok' | 'error', manual?: true } | null>(null)
 const grid = computed(() => props.engineer?.grid ?? null)
 const loadingGame = useBoxLoadingGame(() => props)       // owner 11/12: spinner while the first live data arrive
-const stop = computed(() => props.engineer?.stop ?? null)
+const activePlan = computed(() => props.engineer?.activePlan)
+const stop = computed(() => !props.popup && activePlan.value?.scheduledOnly ? null : props.engineer?.stop ?? null)
+const compactRace = computed(() => !props.popup && !grid.value && !stop.value && props.engineer?.raceStarted && !props.engineer.stopWaiting && !props.engineer.raceFinished)
+const remainingClock = computed(() => {
+  const s = activePlan.value?.left
+  return s == null || s < 0 ? null : [Math.floor(s / 60), Math.floor(s % 60)].map(n => String(n).padStart(2, '0')).join(':')
+})
 const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
 
 // Answers kept here as well: two quick clicks must not overwrite each other with the older telemetry (Codex 27/11).
@@ -500,13 +507,22 @@ async function declineStop() {
   <section class="box" :class="{ 'box--popup': popup }" :aria-label="t('box.aria')">
     <h2 v-if="popup" class="box__popup-title">{{ t('box.popupTitle') }}<small v-if="stop">{{ stopReasonText(stop.reason) }}</small></h2>
     <ControlKViewHeader v-else :title="grid ? t('box.titleGrid') : stop ? t('box.titleStop') : 'Box'"
-                        :subtitle="!grid && stop ? stopReasonText(stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')" />
+                        :subtitle="!grid && stop ? stopReasonText(stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')">
+      <template v-if="compactRace" #default>
+        <span v-if="remainingClock" class="box__clock">{{ t('box.left', { clock: remainingClock }) }}</span>
+        <strong class="box__state" :class="{ 'box__state--active': activePlan }">{{ t(activePlan ? 'box.planAccepted' : 'box.noPlan') }}</strong>
+      </template>
+    </ControlKViewHeader>
 
 
-    <p v-if="!grid && !stop" class="box__quiet" role="status">
+    <template v-if="compactRace">
+      <ControlKActivePlan v-if="activePlan" :plan="activePlan" />
+      <ControlKBoxStopNow :request="api?.engineerStopNow" />
+    </template>
+    <p v-else-if="!grid && !stop" class="box__quiet" role="status">
       <LoaderCircle v-if="engineerEmptyWaiting(engineer, loadingGame)" :size="20" class="box__spin" aria-hidden="true" />
       {{ engineerEmptyText(engineer, loadingGame) }}
-    </p><ControlKBoxStopNow v-if="!grid && !stop && engineer?.raceStarted && !engineer?.stopWaiting && !engineer?.raceFinished" :request="api?.engineerStopNow" />
+    </p>
 
     <div v-if="grid && !popup" class="box__block">
       <!-- PIP-786 (owner 06/12): while Box calculates or writes, a veil over the whole content with a big spinner and what

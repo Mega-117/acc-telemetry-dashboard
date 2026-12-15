@@ -147,4 +147,7 @@
 .box__outcome--ok { color: #7ee2a8; }
 .box__outcome--warn { color: #ffd27a; }
 /* PIP-791: "Sosta ora" under the race's quiet line, the panel's main button */
-.box__stop-now { display: grid; gap: 6px; margin-top: 10px; }
+.box__stop-now { display: grid; gap: 6px; }
+.box__clock { margin-right: clamp(4px, 2vw, 26px); font: 600 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.box__state { font-size: 13px; color: var(--box-muted); }
+.box__state--active { color: var(--box-ok); }

@@ -3,6 +3,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import Panel from '~/components/overlay/ControlKEngineerPanel.vue'
+import { normalizeTyreEngineer as normalizeCompact } from '~/services/overlay/tyreEngineerViewModel'
 
 const grid = { id: 'g1', compound: 'WET', grip: 5, pressures: { cold: [27.9, 28.3, 27.4, 27.7], expected_hot: [30.5, 30.5, 30.5, 30.5], target: 30.5 },
   ducts: { front: 0, rear: 0 }, fuel: { start_l: null, laps_left: null }, stops: [], stopsKnown: false }
@@ -10,7 +11,7 @@ const grid = { id: 'g1', compound: 'WET', grip: 5, pressures: { cold: [27.9, 28.
 it('in a running race with no stop needed it says so, not "start ACC"', async () => {
   vi.useFakeTimers()
   const wrapper = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
-  expect(wrapper.text()).toContain('Nessuna sosta necessaria per ora')
+  expect(wrapper.text()).toContain('Nessun piano')
   const before = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: false } as never, api: {} } })
   // owner 11/12: the first 3 s after opening are loading (the Suite may not have the live data yet)
   expect(before.find('.box__quiet .box__spin').exists()).toBe(true)
@@ -1004,6 +1005,21 @@ it('PIP-791: no "Sosta ora" on the grid, while waiting for the grip, or with a s
     await flushPromises()
     expect(wrapper.find('[data-overlay-wheel-action="engineer-stop-now"]').exists()).toBe(false)
   }
+})
+
+it('shows only accepted stops in a running race and switches to a real proposal', async () => {
+  const active_plan = { elapsed_s: 900, left_s: 2700, window_min: [10, 50], stops: [20, 40], next_index: 0, scheduled_only: true }
+  const raw = { race_started: true, active_plan, stop: { status: 'ready', compound: 'DRY', reason: 'mandatory', id: 'm' } }
+  const w = mount(Panel, { props: { engineer: normalizeCompact(raw), api: {} } })
+  expect(w.text()).toContain('Strategia impostata')
+  expect(w.text()).toContain('45:00')
+  expect(w.findAll('.box__tick')).toHaveLength(2)
+  expect(w.find('.box__now').attributes('style')).toContain('25%')
+  expect(w.find('[data-overlay-wheel-action="engineer-stop-now"]').exists()).toBe(true)
+  await w.setProps({ engineer: normalizeCompact({ ...raw, active_plan: { ...active_plan, scheduled_only: false } }) })
+  expect(w.find('.box__now').exists()).toBe(false)
+  expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').exists()).toBe(true)
+  w.unmount()
 })
 
 it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctrl+K; the pit chip is no wheel stop', async () => {
