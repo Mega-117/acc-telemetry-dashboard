@@ -85,7 +85,10 @@ export function useVoiceQuestions(opts: {
   record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
   startRecording?: () => Promise<MicRecording>
 }) {
-  let recording: Promise<MicRecording | null> | null = null
+  let recording: { pending: Promise<MicRecording | null>, ready: boolean } | null = null
+  const discard = (capture: typeof recording) => {
+    void capture?.pending.then(mic => mic?.stop()).catch(() => {})
+  }
   let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
   let answering = false
   let last: { lang: AnswerLang, intent: string } | null = null
@@ -107,26 +110,41 @@ export function useVoiceQuestions(opts: {
       if (recording) {
         // A missing release must not permanently disable every later question.
         if (!payload.id || payload.id === correlationId) return
-        void recording.then(mic => mic?.stop()).catch(() => {})
+        discard(recording)
       }
       correlationId = payload.id ?? 'question-' + Date.now()
       askedIn = opts.session()
-      recording = (opts.startRecording ?? startMicRecording)().catch(() => null)
+      const opening = (opts.startRecording ?? startMicRecording)()
+      const capture = { pending: opening.catch(() => null), ready: false }
+      recording = capture
+      const settled = () => { capture.ready = true }
+      void opening.then(settled, settled)
       return
     }
     if (payload.id && payload.id !== correlationId) return
     if (payload?.phase === 'cancel') {                // (Sol 14/12: button unassigned, reader or wheel gone: never sent)
       const pending = recording
       recording = null
-      void pending?.then(mic => mic?.stop()).catch(() => {})
+      discard(pending)
       return
     }
     if (payload?.phase !== 'stop' || !recording) return
-    const pending = recording
+    const capture = recording
     recording = null
+    // Never hold the next press hostage to an unanswered device request. Allow
+    // an already fulfilled promise to settle even for a same-turn press/release.
+    if (!capture.ready) {
+      const releasedId = correlationId
+      await Promise.resolve()
+      if (!capture.ready || disposed || recording || releasedId !== correlationId) {
+        discard(capture)
+        if (!disposed) opts.record?.({ kind: 'voice_question', correlationId: releasedId, outcome: 'mic_open_pending' })
+        return
+      }
+    }
     answering = true
     try {
-      const mic = await pending
+      const mic = await capture.pending
       if (!mic) {
         stage('mic_unavailable')
         if (!disposed && askedIn === opts.session()) await opts.speak(opts.lang() === 'it' ? 'Microfono non disponibile.' : 'Microphone not available.', () => !disposed, { correlationId })
@@ -184,7 +202,7 @@ export function useVoiceQuestions(opts: {
       disposed = true
       const pending = recording
       recording = null
-      void pending?.then(mic => mic?.stop()).catch(() => {})   // the page closes: the microphone too
+      discard(pending)   // the page closes: the microphone too
     }
   }
 

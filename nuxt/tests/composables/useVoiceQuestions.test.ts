@@ -21,6 +21,67 @@ function setup(result: unknown, opts: { seconds?: number, fast?: unknown, standi
 }
 
 describe('useVoiceQuestions', () => {
+  it('closes the actual micCapture stream when getUserMedia resolves after release', async () => {
+    let grant!: (value: unknown) => void
+    const stop = vi.fn()
+    const close = vi.fn(async () => {})
+    const voiceQuestionTranscribe = vi.fn()
+    const getUserMedia = vi.fn(() => new Promise(resolve => { grant = resolve }))
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+    vi.stubGlobal('AudioContext', class {
+      sampleRate = 48000
+      close = close
+      createMediaStreamSource() { return { connect: vi.fn(), disconnect: vi.fn() } }
+      createScriptProcessor() { return { connect: vi.fn(), disconnect: vi.fn() } }
+    })
+    try {
+      const vq = useVoiceQuestions({ api: () => ({ voiceQuestionTranscribe }), lang: () => 'en', session: () => 'race',
+        fast: () => ({}), speak: vi.fn() })
+      await vq.onPhase({ id: 'late', phase: 'start' })
+      await vq.onPhase({ id: 'late', phase: 'stop' })
+      grant({ getTracks: () => [{ stop }] })
+      await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
+      expect(stop).toHaveBeenCalledOnce()
+      expect(voiceQuestionTranscribe).not.toHaveBeenCalled()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('release while opening permits another press and closes the late stream without transcribing it', async () => {
+    let open!: (mic: { stop: () => Promise<Int16Array> }) => void
+    const late = vi.fn(async () => pcm(1))
+    const fresh = vi.fn(async () => pcm(1))
+    const startRecording = vi.fn().mockImplementationOnce(() => new Promise(resolve => { open = resolve }))
+      .mockResolvedValueOnce({ stop: fresh })
+    const voiceQuestionTranscribe = vi.fn(async () => ({ ok: true, intent: 'stops_left' }))
+    const record = vi.fn()
+    const vq = useVoiceQuestions({ api: () => ({ voiceQuestionTranscribe }), lang: () => 'en', session: () => 'race',
+      fast: () => ({ missingMandatoryPits: 1 }), speak: vi.fn(), startRecording, record })
+    await vq.onPhase({ id: 'old', phase: 'start' })
+    const released = vq.onPhase({ id: 'old', phase: 'stop' })
+    await vq.onPhase({ id: 'new', phase: 'start' })
+    open({ stop: late })
+    await released
+    await vq.onPhase({ id: 'new', phase: 'stop' })
+    expect(startRecording).toHaveBeenCalledTimes(2)
+    expect(late).toHaveBeenCalledOnce()
+    expect(fresh).toHaveBeenCalledOnce()
+    expect(voiceQuestionTranscribe).toHaveBeenCalledOnce()
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ correlationId: 'old', outcome: 'mic_open_pending' }))
+  })
+  it('does not answer or report a later rejection from a released microphone', async () => {
+    let reject!: () => void
+    const speak = vi.fn()
+    const record = vi.fn()
+    const vq = useVoiceQuestions({ api: () => ({}), lang: () => 'en', session: () => 'race',
+      fast: () => ({}), speak, record, startRecording: () => new Promise((_, fail) => { reject = () => fail(new Error('late')) }) })
+    await vq.onPhase({ id: 'old', phase: 'start' })
+    await vq.onPhase({ id: 'old', phase: 'stop' })
+    reject()
+    await Promise.resolve()
+    expect(speak).not.toHaveBeenCalled()
+    expect(record.mock.calls.map(([r]) => r.outcome)).toEqual(['start', 'stop', 'mic_open_pending'])
+  })
+
   it('press records, release answers the question with the race data', async () => {
     const { vq, api, spoken } = setup({ ok: true, intent: 'penalty_status' })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
