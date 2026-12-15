@@ -1,0 +1,11 @@
+@mixin backdrop {
+  background: #000000a6; backdrop-filter: blur(10px);
+}
+@mixin panel {
+  border-radius: 0; border-color: var(--rc-section-line);
+  background: #0a0a0da6;
+  box-shadow: none;
+}
+@mixin title {
+  font: italic 700 28px/1.2 'Racer Display', sans-serif; text-transform: uppercase;
+}

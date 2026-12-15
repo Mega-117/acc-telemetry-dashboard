@@ -17,6 +17,7 @@ export type VoiceRuntimeDiagnosticKind =
   | 'spotter_decision'
   /** Iniziativa 29/11: how a spoken call was played - whole sentence (cached / fresh) or the clips (why). */
   | 'spotter_sentence'
+  | 'lab_apply'
   | 'voice_question'
   /** Owner 05/12: a spotter call the player did not start, and why (withdrawn / gone / expired). */
   | 'spotter_dropped'

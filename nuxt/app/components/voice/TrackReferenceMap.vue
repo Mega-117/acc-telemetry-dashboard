@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReferenceNumber from './ReferenceNumber.vue'
 // Owner 14/12 (PIP-801): audio references on the track map - a click on the road places one, a drag moves it along the
 // track, a click off the road does nothing. Positions are ACC's lap positions (trackReferenceGeometry.ts); the map is
 // drawn as ACC shows it (the track map's own rotation).
@@ -41,8 +42,12 @@ const frame = computed(() => {
 const zoom = ref(1)
 const focus = ref<[number, number]>([W / 2, H / 2])
 const viewBox = computed(() => {
-  const w = W / zoom.value, h = H / zoom.value
-  const x = Math.min(Math.max(focus.value[0] - w / 2, 0), W - w), y = Math.min(Math.max(focus.value[1] - h / 2, 0), H - h)
+  // Fit the actual circuit bounds with room for the markers, even on a wide panel.
+  const insetX = Math.max(0, (frame.value?.ox ?? PAD) - 32)
+  const insetY = Math.max(0, (frame.value?.oy ?? PAD) - 32)
+  const w = (W - 2 * insetX) / zoom.value, h = (H - 2 * insetY) / zoom.value
+  const x = Math.min(Math.max(focus.value[0] - w / 2, insetX), W - w - insetX)
+  const y = Math.min(Math.max(focus.value[1] - h / 2, insetY), H - h - insetY)
   return `${x} ${y} ${w} ${h}`
 })
 
@@ -174,7 +179,7 @@ defineExpose({ toScreen, toWorld })
       <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected, muted: dot.muted }"
         :data-ref-id="dot.id" @pointerdown="startDrag($event, dot)" @click.stop>
         <circle :cx="dot.xy[0]" :cy="dot.xy[1]" :r="(dot.selected ? 11 : 9) / zoom" />
-        <text :x="dot.xy[0]" :y="dot.xy[1] + 3.5 / zoom" :font-size="10 / zoom">{{ dot.n }}</text>
+        <ReferenceNumber :number="dot.n" :transform="`translate(${dot.xy[0]} ${dot.xy[1]}) scale(${0.68 / zoom})`" />
       </g>
     </svg>
     <div class="track-ref-map__tools">
@@ -196,7 +201,7 @@ defineExpose({ toScreen, toWorld })
 .track-ref-map__centre--road { stroke: #2b2b2b; stroke-width: 9; stroke-dasharray: none; stroke-linecap: round; }
 .track-ref-map__dot { cursor: grab; }
 .track-ref-map__dot circle { fill: #1b1b1b; stroke: #ff0024; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.track-ref-map__dot text { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.track-ref-map__dot { color: #fff; }
 .track-ref-map__dot.is-selected circle { fill: #ff0024; stroke: #fff; }
 .track-ref-map__tools { display: flex; gap: 6px; margin-top: 8px; }
 .track-ref-map__tools button { border: 1px solid #333; background: #181818; color: #ddd; padding: 4px 10px; cursor: pointer; }

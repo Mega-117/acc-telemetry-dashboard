@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref } from 'vue'
+import { setLocale } from '~/i18n'
 import { useGameContext } from '~/composables/useGameContext'
 import VoiceLab from '~/pages/dev-voice-lab.vue'
 import script from '~/config/voiceScript.json'
@@ -71,6 +72,15 @@ async function openPoint() {
   host.querySelector<HTMLButtonElement>('.point-list button')?.click()
   await settle()
 }
+function mockPairWrite() {
+  const paths = { if_sara:'acc-voice://references/spa/a.wav', im_nicola:'acc-voice://references/spa/b.wav' }
+  mocks.runtime.writeVoicePoints.mockImplementation(async ({pair,points}) => {
+    if (!pair) return {ok:true}
+    mocks.runtime.readVoicePoints.mockResolvedValue({tracks:['Spa'],points:[{...point,...points[0],audio_paths:paths}]})
+    return {ok:true,updated:1,appliedPaths:paths,appliedVoices:Object.keys(paths)}
+  })
+}
+
 async function mount(section = 'script', admin = true, query: Record<string, string> = {}) {
   mocks.auth.isAdmin = ref(admin)
   vi.stubGlobal('useRoute', () => ({ query: { section, ...query } }))
@@ -87,6 +97,7 @@ function writes(url: string) {
 beforeEach(() => {
   useGameContext().selectGame('acc')
   localStorage.removeItem('rc.voiceLab.stale.v1')
+  localStorage.removeItem('rc.voiceLab.pending.v1')
   vi.resetAllMocks(); vi.useFakeTimers()
   host = document.createElement('div'); document.body.append(host)
   vi.stubGlobal('definePageMeta', () => {})
@@ -287,8 +298,9 @@ describe('Voice Lab user interactions', () => {
     // PIP-801 (Astra 14/12): a text save never carries the lap position (the map owns it)
     expect(mocks.runtime.writeVoicePoints.mock.calls[0]![0].points[0]).not.toHaveProperty('normalized_car_position')
     expect(mocks.runtime.writeVoicePoints.mock.calls[0]![0].points[0]).toMatchObject({
-      text: 'Frena al cartello nuovo', speed: 1.25, timing_offset_sec: 4, audio_paths: point.audio_paths,
+      text: 'Frena al cartello nuovo', speed: 1.25, timing_offset_sec: 4,
     })
+    expect(mocks.runtime.writeVoicePoints.mock.calls[0]![0].points[0]).not.toHaveProperty('audio_paths')
     expect(mocks.publish).toHaveBeenCalledOnce()
     await click('.reference-track-select', 'Nicola')
     await click('.reference-row', 'Ascolta')
@@ -304,11 +316,10 @@ describe('Voice Lab user interactions', () => {
   it('generates both reference voices and resets timing only after confirmation', async () => {
     await mount('references')
     await input('.reference-row textarea', 'Frena al nuovo riferimento')
+    mockPairWrite()
     await click('.reference-global-actions', 'Aggiorna audio (1)')
-    expect(mocks.runtime.saveReferenceWav.mock.calls.map(([body]) => body.filename))
-      .toEqual(['spa-1-if_sara.wav', 'spa-1-im_nicola.wav'])
-    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].audio_paths)
-      .toEqual({ if_sara: '/references/spa-1-if_sara.wav', im_nicola: '/references/spa-1-im_nicola.wav' })
+    expect(Object.keys(mocks.runtime.writeVoicePoints.mock.lastCall![0].pair.clips)).toEqual(['if_sara','im_nicola'])
+    expect(mocks.runtime.saveReferenceWav).not.toHaveBeenCalled()
     expect(button('.reference-global-actions', 'Audio aggiornato').disabled).toBe(true)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const count = mocks.runtime.writeVoicePoints.mock.calls.length
@@ -316,10 +327,11 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.writeVoicePoints).toHaveBeenCalledTimes(count)
     confirm.mockReturnValue(true)
     await click('.reference-global-actions', 'Azzera anticipi/ritardi')
-    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]).toMatchObject({ timing_offset_sec: 0, text: 'Frena al nuovo riferimento' })
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]).toMatchObject({ timing_offset_sec: 0 })
+    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]).not.toHaveProperty('text')
     expect(host.textContent).toContain('Timing ripristinato su 1/1 riferimenti')
     await click('.reference-global-actions', 'Ricarica')
-    expect(mocks.runtime.readVoicePoints).toHaveBeenCalledTimes(2)
+    expect(mocks.runtime.readVoicePoints).toHaveBeenCalledTimes(3) // mount, pair verification, reload
   })
 
   it.each([-10, -8, 7.5, 10])('preserves %s seconds while editing text', async timing_offset_sec => {
@@ -328,7 +340,9 @@ describe('Voice Lab user interactions', () => {
     expect(mocks.runtime.writeVoicePoints).not.toHaveBeenCalled()
     await input('.reference-row textarea', 'Cambio testo')
     await vi.advanceTimersByTimeAsync(650); await settle()
-    expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0].timing_offset_sec).toBe(timing_offset_sec)
+    const patch = mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]
+    expect(patch).not.toHaveProperty('timing_offset_sec')
+    expect({...point,timing_offset_sec,...patch}.timing_offset_sec).toBe(timing_offset_sec)
   })
   it('suspends autosave during deletion and retries the edit if deletion fails', async () => {
     await mount('references')
@@ -349,6 +363,7 @@ describe('Voice Lab user interactions', () => {
     await vi.advanceTimersByTimeAsync(650); await settle()
     expect(mocks.runtime.synthesize).not.toHaveBeenCalled()
     const keys = JSON.parse(localStorage.getItem('rc.voiceLab.stale.v1')!)
+    mockPairWrite()
     expect(keys.map((k: string) => k.split(':')[0]).sort()).toEqual(['en', 'it'])
     await click('.reference-global-actions', 'Aggiorna audio (1)')
     expect(JSON.parse(localStorage.getItem('rc.voiceLab.stale.v1')!)).toHaveLength(1)
@@ -473,4 +488,122 @@ it('deletes only after confirmation and preserves the row on disk failure', asyn
   await click()
   expect(mocks.runtime.writeVoicePoints).toHaveBeenLastCalledWith({ points: [], remove: expect.objectContaining({ id: point.id, track: point.track }) })
   expect(host.querySelector('.reference-row')).toBeNull()
+})
+
+it('accepts only a read-back pair, leaves muted points off, and protects dirty edits on exit', async () => {
+  await mount('references')
+  const leave = () => window.dispatchEvent(new Event('beforeunload',{cancelable:true}))
+  expect(leave()).toBe(true)
+  await clickToggle(); await clickToggle()
+  async function clickToggle() { host.querySelector<HTMLButtonElement>('.point-nav .racing-switch')!.click(); await settle() }
+  await vi.advanceTimersByTimeAsync(650); await settle()
+  expect(leave()).toBe(true)
+  await input('.point textarea','Frena qui')
+  host.querySelector<HTMLButtonElement>('.point-nav .racing-switch')!.click()
+  await settle()
+  expect(leave()).toBe(false)
+  mockPairWrite()
+  await click('.point','Salva')
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salvato')
+  expect(leave()).toBe(true)
+  expect(mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]).toMatchObject({text:'Frena qui',enabled:false})
+  await input('.point textarea','Nuova bozza')
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+  expect(leave()).toBe(false)
+})
+it('refuses partial synthesis, missing acknowledgements and edits during generation', async () => {
+  await mount('references')
+  mocks.runtime.synthesize.mockResolvedValueOnce(new Blob(['first'])).mockRejectedValueOnce(new Error('second'))
+  await click('.point','Salva')
+  expect(mocks.runtime.writeVoicePoints.mock.calls.some(([p])=>p.pair)).toBe(false)
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Riprova')
+  await click('.point','Riprova')
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Riprova')
+  let resolve!: (blob: Blob)=>void
+  mocks.runtime.synthesize.mockImplementationOnce(()=>new Promise(r=>{resolve=r}))
+  await click('.point','Riprova')
+  await input('.point textarea','Cambio durante generazione')
+  resolve(new Blob(['late'])); await settle()
+  expect(mocks.runtime.writeVoicePoints.mock.calls.filter(([p])=>p.pair)).toHaveLength(1)
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+})
+
+it('serializes draft writes and flushes before apply, without reintroducing older paths', async () => {
+  await mount('references')
+  let release!: (v: unknown) => void
+  mocks.runtime.writeVoicePoints.mockImplementationOnce(()=>new Promise(r=>{release=r}))
+  await input('.point textarea','Bozza A')
+  await vi.advanceTimersByTimeAsync(650)
+  await input('.point textarea','Bozza B')
+  await vi.advanceTimersByTimeAsync(650)
+  expect(mocks.runtime.writeVoicePoints).toHaveBeenCalledTimes(1)
+  mockPairWrite()
+  await click('.point','Salva')
+  expect(mocks.runtime.synthesize).not.toHaveBeenCalled()
+  release({ok:true}); await settle(); await settle()
+  expect(mocks.runtime.writeVoicePoints.mock.calls.map(([p])=>p.points[0].text)).toEqual(['Bozza A','Bozza B','Bozza B'])
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salvato')
+  await click('.reference-global-actions','Ricarica')
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+})
+
+it('retains the last A timer when A resolves with B queued', async () => {
+  await mount('references')
+  let release!: (v: unknown) => void
+  mocks.runtime.writeVoicePoints.mockImplementationOnce(()=>new Promise(r=>{release=r}))
+  await input('.point textarea','A')
+  await vi.advanceTimersByTimeAsync(650)
+  await input('.point textarea','B')
+  await vi.advanceTimersByTimeAsync(650)
+  await input('.point textarea','A')
+  release({ok:true}); await settle()
+  await vi.advanceTimersByTimeAsync(650)
+  expect(mocks.runtime.writeVoicePoints.mock.calls.map(([p])=>p.points[0].text)).toEqual(['A','B','A'])
+})
+
+it('writes just the edited language and keeps a revert pending while verifying the new pair', async () => {
+  mocks.runtime.readVoicePoints.mockResolvedValue({tracks:['Spa'], points:[{...point,text_en:'Old English'}]})
+  await mount('references')
+  await input('.point textarea','Nuovo testo')
+  await vi.advanceTimersByTimeAsync(650)
+  const draft=mocks.runtime.writeVoicePoints.mock.lastCall![0].points[0]
+  expect(draft.text).toBe('Nuovo testo')
+  for (const key of ['text_en','enabled','timing_offset_sec','speed','audio_paths']) expect(draft).not.toHaveProperty(key)
+  mockPairWrite()
+  let release!: (v: unknown)=>void
+  mocks.runtime.readVoicePoints.mockImplementationOnce(()=>new Promise(r=>{release=r}))
+  await click('.point','Salva')
+  await input('.point textarea',point.text)
+  await vi.advanceTimersByTimeAsync(650)
+  release({tracks:['Spa'],points:[point]}); await settle()
+  expect(window.dispatchEvent(new Event('beforeunload',{cancelable:true}))).toBe(false)
+  expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+})
+
+it('does not invent an edit if an unchanged pair is acknowledged while returning to the list', async () => {
+  await mount('references')
+  mockPairWrite()
+  let release!: (v: unknown)=>void
+  mocks.runtime.readVoicePoints.mockImplementationOnce(()=>new Promise(r=>{release=r}))
+  await click('.point','Salva')
+  await click('.point-nav','Tutti i punti')
+  release({tracks:['Spa'],points:[point]}); await settle()
+  expect(window.dispatchEvent(new Event('beforeunload',{cancelable:true}))).toBe(true)
+  expect(JSON.parse(localStorage.getItem('rc.voiceLab.pending.v1')!)).toEqual([])
+})
+
+it('keeps the submitted locale through an IT to EN switch during the pair acknowledgement',async()=>{
+  mocks.runtime.readVoicePoints.mockResolvedValue({tracks:['Spa'],points:[{...point,text_en:'Brake now'}]})
+  await mount('references')
+  let release!: (v: unknown)=>void
+  mocks.runtime.writeVoicePoints.mockImplementationOnce(()=>new Promise(r=>{release=r}))
+  await click('.point','Salva')
+  try {
+    setLocale('en'); await settle()
+    release({updated:1,appliedVoices:['if_sara','im_nicola'],appliedPaths:{if_sara:'s.wav',im_nicola:'n.wav'}})
+    await settle()
+    expect(host.querySelector<HTMLTextAreaElement>('.point textarea')?.value).toBe('Brake now')
+    expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+    expect(window.dispatchEvent(new Event('beforeunload',{cancelable:true}))).toBe(true)
+  } finally { setLocale('it'); await settle() }
 })

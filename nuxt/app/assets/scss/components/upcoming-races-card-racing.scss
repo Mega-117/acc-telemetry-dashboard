@@ -1,3 +1,4 @@
+@use '@/assets/scss/racing-modal' as modal;
 // Racing look of the race calendar card and its modal (moved out of UpcomingRacesCard.vue, PIP-641).
 @use '@/assets/scss/racing-settings' as controls;
 .race-modal-motion-enter-active { transition: opacity 220ms ease; }
@@ -22,16 +23,14 @@
 .field-optional { margin-left: 8px; color: #888; font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 // Overview look: the page behind is dimmed and blurred, the modal itself is a see-through panel with the
 // sections' light edge (no solid black box).
-.race-modal-backdrop--racing { background: #000000a6; backdrop-filter: blur(10px); }
+.race-modal-backdrop--racing { @include modal.backdrop; }
 :global(body:has(.electron-titlebar) .race-modal-backdrop--racing) { top: 36px; }
 .race-modal--racing {
   width: min(680px, 100%); max-height: calc(100dvh - 84px); padding: 28px; gap: 20px;
-  border-radius: 0; border-color: var(--rc-section-line);
-  background: #0a0a0da6;
-  box-shadow: none;
+  @include modal.panel;
   header { align-items: flex-start; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
   .eyebrow { display: block; margin-bottom: 7px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; }
-  h2 { font: italic 700 28px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+  h2 { @include modal.title; }
   .modal-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); border-radius: 0; background: transparent; }
   // Hover: the white gets brighter (no red: red is for actions and errors).
   .modal-close { color: #ffffffc7; transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }

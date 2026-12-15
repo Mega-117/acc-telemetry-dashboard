@@ -147,6 +147,7 @@ export default defineConfig({
         'app/components/overlay/ControlKActivePlan.vue',
         'app/components/overlay/SpotterVoiceGuide.vue',
         'app/components/voice/ReferenceTiming.vue',
+        'app/components/voice/ReferenceNumber.vue',
         'app/components/voice/TrackReferenceMap.vue',
         'app/components/voice/VoiceReferenceMapPanel.vue',
         'app/services/spotter/voiceAnswers.ts',

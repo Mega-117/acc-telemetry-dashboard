@@ -20,6 +20,7 @@ defineProps<{
 const emit = defineEmits<{ back: [] }>()
 
 const route = useRoute()
+const pageTitle = computed(() => typeof route.meta?.navigationTitle === 'string' ? route.meta.navigationTitle : '')
 const { t } = useI18n()
 const { openHome: openPitwallHome } = usePitwallConceptMode()
 const { canAccess } = useFeatureAccess()
@@ -63,7 +64,7 @@ function observeTabs() {
   resizeObserver.observe(inner.value)
   inner.value.querySelectorAll('.tab').forEach(tab => resizeObserver!.observe(tab))
 }
-watch([() => route.path, tabs], () => nextTick(() => { observeTabs(); placeIndicator() }))
+watch([() => route.path, tabs, pageTitle], () => nextTick(() => { observeTabs(); placeIndicator() }))
 onMounted(() => {
   placeIndicator()
   resizeObserver = new ResizeObserver(placeIndicator)
@@ -87,8 +88,9 @@ function onTabClick(tab: { id: string }) {
     </button>
     <div ref="inner" class="tabsbar__inner">
       <span v-if="indicator" class="tabsbar__indicator" aria-hidden="true" :style="{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }" />
+      <span v-if="pageTitle" class="tab tab--active tab--title" aria-current="page">{{ pageTitle }}</span>
       <NuxtLink
-        v-for="tab in tabs"
+        v-for="tab in pageTitle ? [] : tabs"
         :key="tab.id"
         :to="tab.to"
         :prefetch-on="{ interaction: true, visibility: false }"
@@ -142,6 +144,8 @@ function onTabClick(tab: { id: string }) {
 // Con la linea che scorre, quella fissa sotto la voce attiva non serve piu'.
 .tabsbar--sliding .tab--active::after { display: none; }
 
+.tabsbar__inner:has(.tab--title) { margin-inline: auto; justify-content: center; }
+.tab.tab--title { cursor: default; text-transform: uppercase; }
 .tabsbar__inner {
   position: relative;
   display: flex;

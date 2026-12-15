@@ -138,7 +138,7 @@ export function useVoiceLabRuntime() {
   }
 
   // PIP-801: `create` = references placed on the track map (track and lap position)
-  async function writeVoicePoints(payload: { points: any[], create?: unknown[], remove?: { id: string, track: string, game_id?: string, track_variant?: string | null } }) {
+  async function writeVoicePoints(payload: { points: any[], pair?: { language: string, correlationId: string, clips: Record<string, string> }, create?: unknown[], remove?: { id: string, track: string, game_id?: string, track_variant?: string | null } }) {
     const api = desktopApi()
     if (api?.voiceLabWriteVoicePoints) {
       const result = await api.voiceLabWriteVoicePoints(payload)
@@ -149,7 +149,7 @@ export function useVoiceLabRuntime() {
       const result = await localBridgeJson<any>('/voice-lab/voice-points', {
         method: 'POST',
         body: JSON.stringify(payload),
-        keepalive: true,
+        keepalive: !payload.pair,
       })
       if (!result?.ok) throw new Error(result?.error || 'Salvataggio riferimenti fallito')
       return result
