@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { useVoiceLabRuntime } from '../../app/composables/useVoiceLabRuntime'
 
 const stopRoute = readFileSync(resolve(process.cwd(), 'server/api/dev/kokoro-stop.post.ts'), 'utf8')
 const voiceLab = readFileSync(resolve(process.cwd(), 'app/pages/dev-voice-lab.vue'), 'utf8')
 const app = readFileSync(resolve(process.cwd(), 'app/app.vue'), 'utf8')
 const lifecycle = readFileSync(resolve(process.cwd(), 'app/composables/useKokoroVoiceLabLifecycle.ts'), 'utf8')
-const voiceLabRuntime = readFileSync(resolve(process.cwd(), 'app/composables/useVoiceLabRuntime.ts'), 'utf8')
 const spotterRuntime = readFileSync(resolve(process.cwd(), 'app/pages/spotter-audio-runtime.vue'), 'utf8')
 const spotterPage = readFileSync(resolve(process.cwd(), 'app/pages/spotter.vue'), 'utf8')
 
@@ -58,7 +58,24 @@ describe('kokoro VoiceLab lifecycle', () => {
     expect(voiceLab).toContain('referencesNeedingAudioUpdate')
     expect(voiceLab).toContain('flushReferenceAutoSaves()')
     expect(voiceLab).toContain("window.addEventListener('pagehide', handleVoiceLabPageHide)")
-    expect(voiceLabRuntime).toContain('keepalive: true')
+  })
+
+  it('keeps outgoing draft writes alive and sends the audio pair as a normal request', async () => {
+    const post = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }))
+    try {
+      const runtime = useVoiceLabRuntime()
+      const draft = { points: [{ id: 'ref', text: 'Frena' }] }
+      const pair = { ...draft, pair: { language: 'it', correlationId: 'qa', clips: { if_sara: 'a', im_nicola: 'b' } } }
+      await runtime.writeVoicePoints(draft)
+      await runtime.writeVoicePoints(pair)
+      expect(post).toHaveBeenCalledTimes(2)
+      expect(post).toHaveBeenNthCalledWith(1, expect.stringMatching(/voice-lab\/voice-points$/),
+        expect.objectContaining({ method: 'POST', keepalive: true, body: JSON.stringify(draft) }))
+      expect(post).toHaveBeenNthCalledWith(2, expect.stringMatching(/voice-lab\/voice-points$/),
+        expect.objectContaining({ method: 'POST', keepalive: false, body: JSON.stringify(pair) }))
+    } finally {
+      post.mockRestore()
+    }
   })
 
   it('ricarica i riferimenti senza azzerare il giro gia pronunciato', () => {
