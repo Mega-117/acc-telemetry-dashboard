@@ -265,6 +265,7 @@ export interface FastOverlayState {
 }
 
 export interface SpotterEpisode {
+  previousPenaltyId?: string
   id: string
   kind: string
   /** Clip ids played one after the other (spotterRadio.json, or a pressureLoss* voice-script clip). */

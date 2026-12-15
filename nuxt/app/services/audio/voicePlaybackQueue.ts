@@ -10,6 +10,7 @@ export type VoiceCuePathRole = 'primary' | 'fallback'
 export interface VoiceCue {
   /** Higher values run first between sentences. Equal priorities preserve arrival order. */
   priority?: number
+  refreshAfterPriority?: boolean
   id: string
   path: string
   source: VoiceCueSource
@@ -72,6 +73,7 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
   return {
     id,
     priority: cue.priority,
+    refreshAfterPriority: cue.refreshAfterPriority,
     path,
     source: cue.source,
     canPlay: cue.canPlay,
@@ -192,7 +194,7 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     return true
   }
 
-  async function run(cue: VoiceCue, queuedGeneration: number) {
+  async function run(cue: VoiceCue, queuedGeneration: number): Promise<void> {
     try {
       if (cue.resolvePaths) {
         // Codex 28/11: a cue no longer wanted is skipped before it is made, and making it is bounded,
@@ -213,10 +215,14 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
         if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
         // A more urgent sentence may have arrived during decoding. No audio has started yet.
+        let overtaken = false
         while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0)) {
+          overtaken = true
           await run(pending.shift()!, queuedGeneration)
           if (generation !== queuedGeneration) break
         }
+        // The standings snapshot predates the urgent call. Rebuild before speaking.
+        if (overtaken && cue.refreshAfterPriority) return await run(cue, queuedGeneration)
         let continuing = false
         for (const path of paths) {
           const outcome = await playPath(cue, path, 'primary', queuedGeneration, continuing)

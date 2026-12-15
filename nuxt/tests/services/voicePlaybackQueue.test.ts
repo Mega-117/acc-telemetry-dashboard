@@ -245,3 +245,20 @@ it('rechecks after decoding, then finishes even the fallback pieces', async () =
   await queue.drain()
   expect(starts).toEqual(['box', 'a', 'b'])
 })
+
+it('refreshes a prepared ranking after a priority call overtakes it', async () => {
+  let position = 'P2'
+  const starts: string[] = []
+  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) => {
+    starts.push(path)
+    if (path === 'box') position = 'P3'
+    return 'ended'
+  } })
+  queue.enqueue({ id: 'rank', source: 'spotter', path: 'rank', refreshAfterPriority: true,
+    resolvePaths: async () => {
+      queue.enqueue({ id: '62', source: 'spotter', path: 'box', priority: 2 })
+      return [position]
+    } })
+  await queue.drain()
+  expect(starts).toEqual(['box', 'P3'])
+})

@@ -53,7 +53,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSidePlaybackState, createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
+import { createPenaltyPlaybackState, createSidePlaybackState, createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
 import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
@@ -101,10 +101,13 @@ let cueSequence = 0
 const usageVoiceRun = crypto.randomUUID()
 
 const voiceRuntimeDiagnostics = createVoiceRuntimeDiagnostics()
+const penaltyPlayback = createPenaltyPlaybackState()
 const sidePlayback = createSidePlaybackState()
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
+    if (event.kind === 'playback_ended' && event.cue.scenarioId?.startsWith('spPen') && event.cue.correlationId)
+      penaltyPlayback.completed(event.cue.correlationId)
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
     }
@@ -245,6 +248,7 @@ function enqueueAudioPathWithFallback(primaryPath: string, fallbackPath: string)
 }
 
 function stopSpotterAudio() {
+  penaltyPlayback.reset()
   sidePlayback.reset()
   voiceQueue.cancelAll()
 }
@@ -463,6 +467,7 @@ const voiceQuestions = useVoiceQuestions({
     const initial = playableVoiceAnswer(text, voice)
     const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
     const queued = voiceQueue.enqueue({
+      refreshAfterPriority: !!refresh,
       id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
       canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
       resolvePaths: async () => {
@@ -530,7 +535,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
       ...first,
       id: `${episode.id}:sentence`,
       canPlay: () => {
-        if (!sentence(0)) return false
+        if (!sentence(0) || !penaltyPlayback.allowed(episode.previousPenaltyId)) return false
         if (episode.kind !== 'side_by_side' || sidePlayback.allowed(episode.parts[0] ?? '')) return true
         recordSpotterDrop(episode.id, episode.kind, 'unheard')
         return false

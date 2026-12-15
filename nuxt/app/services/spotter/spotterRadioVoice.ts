@@ -24,6 +24,16 @@ export interface SpotterDecision {
   voice: string
 }
 
+/** A replacement at the line is needed unless the original finished playing. */
+export function createPenaltyPlaybackState() {
+  let last: string | undefined
+  return {
+    completed(id: string) { last = id },
+    allowed(previous?: string) { return !previous || previous !== last },
+    reset() { last = undefined },
+  }
+}
+
 export const SPOTTER_VOICE = 'if_sara'
 // Iniziativa 29/11 (user): every voice of the app speaks the spotter (voiceCatalog.ts).
 export const SPOTTER_VOICES = ['if_sara', 'im_nicola', 'af_heart', 'am_michael'] as const

@@ -5,6 +5,7 @@ import {
   RECAP_CLIP_OVERLAP_S,
   createSpotterVoiceState,
   createSidePlaybackState,
+  createPenaltyPlaybackState,
   decideSpotterEpisodes,
   spotterClipPath,
   spotterCutsIn,
@@ -14,6 +15,17 @@ import {
   spotterSentenceGate,
   spotterStillPlayable,
 } from '../../app/services/spotter/spotterRadioVoice'
+
+it('allows a two-lap replacement unless the previous DT was actually played', () => {
+  const playback = createPenaltyPlaybackState()
+  expect(playback.allowed('spotter-a-10')).toBe(true)
+  const [replacement] = episodes(wire({ kind: 'penalty', previous_penalty_id: 'spotter-a-10', parts: ['spPenDtPit'] }))
+  expect(replacement?.previousPenaltyId).toBe('spotter-a-10')
+  playback.completed('spotter-a-10')
+  expect(playback.allowed('spotter-a-10')).toBe(false)
+  expect(playback.allowed('spotter-a-11')).toBe(true)
+  expect(playback.allowed(undefined)).toBe(true)
+})
 import { normalizeSpotterEpisodes, normalizeSpotterWithdrawn, refusedSpotterEpisodes, SPOTTER_MAX_PARTS } from '../../app/services/sim/acc/fastStateAdapter'
 import spotterRadio from '../../app/config/spotterRadio.json'
 import { voiceScript } from '../../app/config/voiceScript'
