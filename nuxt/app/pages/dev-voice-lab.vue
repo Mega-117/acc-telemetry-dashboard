@@ -444,8 +444,8 @@ async function addReferenceAt(position: number) {
     referenceCatalog.value = { ...referenceCatalog.value, tracks: fresh.tracks, points: [...referenceCatalog.value.points, ...added] }
     const made = referenceRows.value.find(entry => !before.has(pointScopedId(entry)))
     if (made) selectReference(pointScopedId(made))
-  } catch (error: any) {
-    referencesError.value = `Riferimento non creato: ${error?.message || 'errore'}`
+  } catch (error) {
+    referencesError.value = `Riferimento non creato: ${(error as Error | null)?.message || 'errore'}`
   } finally {
     addingReference = false
   }
@@ -474,10 +474,10 @@ async function moveReference(id: string, position: number) {
     if (ticket > (savedReferenceTicket.get(id) ?? 0)) { savedReferencePositions.set(id, position); savedReferenceTicket.set(id, ticket) }
     if (latest() && rawReferencePoint(id)?.normalized_car_position !== position) patchReferenceRow(entry, { normalized_car_position: position })
     publishTrackVoiceReferencesChanged()
-  } catch (error: any) {
+  } catch (error) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
     if (latest()) patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
-    referencesError.value = `Riferimento non spostato: ${error?.message || 'errore'}`
+    referencesError.value = `Riferimento non spostato: ${(error as Error | null)?.message || 'errore'}`
   } finally {
     pendingReferenceMoves.delete(write)
   }
@@ -500,8 +500,8 @@ async function removeReference(entry: TrackVoicePoint) {
     if (selectedReferenceId.value === key) selectedReferenceId.value = null
     publishTrackVoiceReferencesChanged()
     referencesStatus.value = 'Punto eliminato.'
-  } catch (error: any) {
-    referencesError.value = `Eliminazione fallita: ${error?.message || 'errore'}`
+  } catch (error) {
+    referencesError.value = `Eliminazione fallita: ${(error as Error | null)?.message || 'errore'}`
   } finally {
     confirmRemoval.value = null
     referencesBusy.value = false
@@ -586,7 +586,7 @@ async function saveReference(entry: TrackVoicePoint, voice: SpotterVoiceId = ref
     // (Sol 14/12: what the user changed while this save was in flight stays - its own autosave is already scheduled)
     const now = latestReferenceRow(pointScopedId(entry))
     const edited = (['text', 'text_en', 'label', 'speed', 'timing_offset_sec', 'enabled'] as const)
-      .filter(key => now && (now as any)[key] !== (entry as any)[key])
+      .filter(key => now && now[key] !== entry[key])
     const settled: Record<string, unknown> = { ...withoutPosition }
     for (const key of edited) delete settled[key]
     patchReferenceRow(entry, settled as Partial<TrackVoicePoint>)

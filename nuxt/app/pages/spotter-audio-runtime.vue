@@ -17,37 +17,13 @@ import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } f
 import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/voiceAnswerClips'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
-import {
-  createVoicePlaybackQueue,
-  type VoiceCue,
-  type VoiceCueSource,
-} from '~/services/audio/voicePlaybackQueue'
+import { createVoicePlaybackQueue, type VoiceCue, type VoiceCueSource } from '~/services/audio/voicePlaybackQueue'
 import { createVoiceRuntimeDiagnostics } from '~/services/monitoring/voiceRuntimeDiagnostics'
-import {
-  filterPlayableTrackVoiceReferences,
-  referenceMatchesContext,
-  type TrackVoiceReference,
-} from '~/services/spotter/trackVoiceReferences'
-import {
-  advanceTrackVoiceReferenceRuntime,
-  createTrackVoiceReferenceRuntimeState, forgetMovedReferences,
-} from '~/services/spotter/trackVoiceReferenceRuntime'
+import { filterPlayableTrackVoiceReferences, referenceMatchesContext, type TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
+import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences } from '~/services/spotter/trackVoiceReferenceRuntime'
 import { subscribeTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
-import {
-  isSpotterFeatureAllowed,
-  resolveSpotterSessionMode,
-  voiceSessionType,
-  isSpotterSessionChange,
-} from '~/services/spotter/spotterSessionPolicy'
-import {
-  advancePostCorner,
-  advancePreCorner,
-  createPostCornerState,
-  createPreCornerState,
-  resolveCoachOverride,
-  resolveCoachOverrides,
-  coachMatchesContext,
-} from '~/services/spotter/coachVoiceController'
+import { isSpotterFeatureAllowed, resolveSpotterSessionMode, voiceSessionType, isSpotterSessionChange } from '~/services/spotter/spotterSessionPolicy'
+import { advancePostCorner, advancePreCorner, createPostCornerState, createPreCornerState, resolveCoachOverride, resolveCoachOverrides, coachMatchesContext } from '~/services/spotter/coachVoiceController'
 import { useCoachStatePoller } from '~/composables/useCoachStatePoller'
 import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRuntime'
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
@@ -67,20 +43,11 @@ useHead({
 
 const { getPublicPath } = usePublicPath()
 const {
-  selectedVoice,
-  targetLapVoiceEnabled,
-  targetLapSessionModes,
-  pressureWarningsEnabled,
-  pressureWarningSessionModes,
+  selectedVoice, targetLapVoiceEnabled, targetLapSessionModes,
+  pressureWarningsEnabled, pressureWarningSessionModes,
   spotterRadioEnabled, spotterGroups, boxProposalsEnabled,
-  referencesEnabled,
-  coachEnabled: lapTimeAnnouncementsEnabled,
-  referenceSessionModes,
-  lapTimeSessionModes,
-  adaptiveCoachEnabled,
-  adaptiveCoachSessionModes,
-  adaptiveCoachMode,
-  load: loadSpotterVoiceSettings,
+  referencesEnabled, referenceSessionModes, coachEnabled: lapTimeAnnouncementsEnabled, lapTimeSessionModes,
+  adaptiveCoachEnabled, adaptiveCoachSessionModes, adaptiveCoachMode, load: loadSpotterVoiceSettings,
 } = useSpotterVoiceSettings()
 const { canEnterApp, isSecondaryLocalRuntime, isLocalRuntimeAttested } = useFirebaseAuth()
 const canRunSpotterAudio = computed(() => resolveLocalRuntimeCapability({
@@ -115,14 +82,11 @@ const voiceQueue = createVoicePlaybackQueue({
       : ['playback_error', 'playback_timeout'].includes(event.kind) ? 'failed' : null
     if (phase) recordUsage({ feature, event: phase, id: `${usageVoiceRun}:${event.cue.id}` })
     voiceRuntimeDiagnostics.record({
-    kind: event.kind,
-    cueId: event.cue.id,
-    correlationId: event.cue.correlationId,
-    scenarioId: event.cue.scenarioId,
-    source: event.cue.source,
-    outcome: event.kind.startsWith('playback_') ? event.kind.slice('playback_'.length) : undefined,
-    reason: event.kind === 'playback_started' && event.cue.source === 'spotter'
-      && !sidePlayback.allowed(event.cue.scenarioId ?? '') ? 'orphan_clear' : event.reason,
+      kind: event.kind, cueId: event.cue.id, correlationId: event.cue.correlationId,
+      scenarioId: event.cue.scenarioId, source: event.cue.source,
+      outcome: event.kind.startsWith('playback_') ? event.kind.slice('playback_'.length) : undefined,
+      reason: event.kind === 'playback_started' && event.cue.source === 'spotter'
+        && !sidePlayback.allowed(event.cue.scenarioId ?? '') ? 'orphan_clear' : event.reason,
     })
   },
 })
@@ -130,9 +94,7 @@ const voiceQueue = createVoicePlaybackQueue({
 const pressureVoiceRuntime = createPressureRecommendationVoiceRuntime({
   getVoice: () => selectedVoice.value,
   canAnnounce: () => canRunSpotterAudio.value && audioFeatureAvailable(fastState.value, 'pressureRecommendation') && isSpotterFeatureAllowed(
-    pressureWarningsEnabled.value,
-    pressureWarningSessionModes.value,
-    audioSessionType.value,
+    pressureWarningsEnabled.value, pressureWarningSessionModes.value, audioSessionType.value,
   ),
   enqueue: cue => voiceQueue.enqueue(bindAudioCue(cue, () => fastState.value)),
   onEvent: event => voiceRuntimeDiagnostics.record({
@@ -159,9 +121,7 @@ const { coachState, startCoachStatePolling, stopCoachStatePolling } = useCoachSt
 let postCornerState = createPostCornerState()
 let preCornerState = createPreCornerState()
 const coachAllowedForSession = computed(() => ADAPTIVE_COACH_AVAILABLE && audioFeatureAvailable(fastState.value, 'adaptiveCoach') && isSpotterFeatureAllowed(
-  adaptiveCoachEnabled.value,
-  adaptiveCoachSessionModes.value,
-  audioSessionType.value,
+  adaptiveCoachEnabled.value, adaptiveCoachSessionModes.value, audioSessionType.value,
 ))
 const coachTrackMatches = computed(() => coachMatchesContext(coachState.value, {
   gameId: fastState.value.commonLive?.gameId ?? 'acc',
@@ -181,14 +141,10 @@ const activeCoachAdvices = computed(() => {
   return activeCoachFocus.value ? [activeCoachFocus.value] : []
 })
 const referencesAllowedForSession = computed(() => audioFeatureAvailable(fastState.value, 'trackReferences') && isSpotterFeatureAllowed(
-  referencesEnabled.value,
-  referenceSessionModes.value,
-  audioSessionType.value,
+  referencesEnabled.value, referenceSessionModes.value, audioSessionType.value,
 ))
 const lapTimesAllowedForSession = computed(() => audioFeatureAvailable(fastState.value, 'lapAnnouncement') && isSpotterFeatureAllowed(
-  lapTimeAnnouncementsEnabled.value,
-  lapTimeSessionModes.value,
-  audioSessionType.value,
+  lapTimeAnnouncementsEnabled.value, lapTimeSessionModes.value, audioSessionType.value,
 ))
 
 const usagePressureAllowed = computed(() => audioFeatureAvailable(fastState.value, 'pressureRecommendation') && isSpotterFeatureAllowed(pressureWarningsEnabled.value, pressureWarningSessionModes.value, audioSessionType.value))
@@ -639,10 +595,8 @@ watch(() => fastState.value.sessionType, (sessionType, previousSessionType) => {
 
 watch(
   () => [
-    fastState.value.normalizedCarPosition,
-    fastState.value.trackReferencePhase,
-    fastState.value.trackReferencesEligible,
-    liveLap.value.track,
+    fastState.value.normalizedCarPosition, fastState.value.trackReferencePhase,
+    fastState.value.trackReferencesEligible, liveLap.value.track,
   ],
   () => tickTrackVoiceReferences(),
 )
@@ -663,17 +617,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main
-    class="spotter-audio-runtime"
-    aria-hidden="true"
-  ></main>
+  <main class="spotter-audio-runtime" aria-hidden="true"></main>
 </template>
 
 <style scoped>
 .spotter-audio-runtime {
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  background: transparent;
+  width: 1px; height: 1px; overflow: hidden; background: transparent;
 }
 </style>

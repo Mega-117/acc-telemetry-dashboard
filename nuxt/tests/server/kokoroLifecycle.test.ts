@@ -38,7 +38,7 @@ describe('kokoro VoiceLab lifecycle', () => {
 
   it('rende espliciti autosave, anteprima e azioni globali per il pilota', () => {
     expect(voiceLab).toContain('Voce anteprima')
-expect(voiceLab).toContain('Testo condiviso tra {{ labVoiceNames }} · salvataggio automatico')
+    expect(voiceLab).toContain('<span>Salvataggio automatico</span>')
     expect(voiceLab).toContain('reference-copy-field')
     expect(voiceLab).toContain('reference-switch')
     expect(voiceLab).toContain('reference-listen')
