@@ -85,6 +85,31 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host)
   app = createApp(SpotterAudio); app.mount(host)
 })
+
+it.each([true, false])('repeats a DT at the line only when a fragment failed (%s)', async (fail) => {
+  vi.stubGlobal('Audio', class {
+    duration = 0.01; onended: (() => void) | null = null; onerror = null; ondurationchange = null
+    constructor(public path: string) {}
+    async play() {
+      mocks.played.push(this.path)
+      if (fail && this.path.includes('spNum44')) throw new Error('missing fragment')
+      queueMicrotask(() => this.onended?.())
+    }
+    pause() {}
+  })
+  const frame = (id: string, parts: string[], previousPenaltyId?: string) => ({
+    isFresh: true, isLive: true, sessionType: 2, lapsCompleted: 4,
+    context: { sessionUid: 'R', track: 'Spa', sessionType: 2, sessionIndex: 0 },
+    info: { lapsCompleted: 4, lastLapTimeMs: null, lastLapValid: true }, lastLapTimeMs: null,
+    tyreSetup: { pressureRecommendation: null },
+    spotterEpisodes: [{ id, kind: 'penalty', previousPenaltyId, parts, at: Date.now() / 1000 - 1,
+      ttlS: 8, session: 'race', decision: 'announce', reason: 'race' }],
+  })
+  mocks.fast.value = frame('dt-1', ['spPenDtPit', 'spNum44']); await settle()
+  expect(mocks.played).toHaveLength(2)
+  mocks.fast.value = frame('dt-2', ['spPenDtPit'], 'dt-1'); await settle()
+  expect(mocks.played).toHaveLength(fail ? 3 : 2)
+})
 afterEach(() => { app.unmount(); expect(removeTargetListener).toHaveBeenCalledOnce(); delete (window as any).electronAPI; host.remove(); vi.unstubAllGlobals() })
 
 it('plays each lap and then third-lap pressure across server/track changes without live-state crossings', async () => {

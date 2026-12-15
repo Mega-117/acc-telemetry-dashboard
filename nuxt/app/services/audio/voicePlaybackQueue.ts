@@ -18,6 +18,10 @@ export interface VoiceCue {
   scenarioId?: string
   fallbackPath?: string
   canPlay?: () => boolean
+  /** Refreshable answers may be prepared while their previous snapshot is obsolete. */
+  canResolve?: () => boolean
+  /** All resolved paths ended successfully, including a fragmented fallback. */
+  onSentenceEnded?: () => void
   /**
    * User 28/11: a clip made when its turn comes (a composed lap time). The cue keeps its place in the
    * queue from enqueue; when it is its turn this gives the paths to play, in order (one composed clip,
@@ -77,6 +81,8 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
     path,
     source: cue.source,
     canPlay: cue.canPlay,
+    canResolve: cue.canResolve,
+    onSentenceEnded: cue.onSentenceEnded,
     resolvePaths: typeof cue.resolvePaths === 'function' ? cue.resolvePaths : undefined,
     correlationId: cue.correlationId ? String(cue.correlationId).slice(0, 120) : undefined,
     scenarioId: cue.scenarioId ? String(cue.scenarioId).slice(0, 120) : undefined,
@@ -200,7 +206,8 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         // Codex 28/11: a cue no longer wanted is skipped before it is made, and making it is bounded,
         // so one stuck fetch never holds every later voice.
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
-        if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
+        const eligible = cue.canResolve ?? cue.canPlay
+        if (eligible && !eligible()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
         let paths: string[] = []
         let timer: ReturnType<typeof setTimeout> | undefined
         try {
@@ -212,8 +219,6 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         // Codex 28/11 (round 2): a cue cancelled or no longer wanted while it was being made is that,
         // not a failure (the diary would count a lap time that was never owed).
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
-        if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
-        if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
         // A more urgent sentence may have arrived during decoding. No audio has started yet.
         let overtaken = false
         while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0)) {
@@ -223,13 +228,19 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         }
         // The standings snapshot predates the urgent call. Rebuild before speaking.
         if (overtaken && cue.refreshAfterPriority) return await run(cue, queuedGeneration)
+        if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
+        if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
+        if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
         let continuing = false
+        let complete = true
         for (const path of paths) {
           const outcome = await playPath(cue, path, 'primary', queuedGeneration, continuing)
+          if (outcome !== 'ended') complete = false
           // Fallback fragments form one sentence. Eligibility is settled at its first audible clip.
           if (cue.source === 'spotter' && outcome === 'ended') continuing = true
           if (outcome === 'cancelled') return
         }
+        if (complete && queuedGeneration === generation) cue.onSentenceEnded?.()
         return
       }
       const outcome = await playPath(cue, cue.path, 'primary', queuedGeneration)

@@ -78,7 +78,7 @@ export function useVoiceQuestions(opts: {
   fast: () => unknown
   session: () => unknown
   /** Resolve the answer at the head of the queue, then recheck eligibility before playback. */
-  speak: (text: string, current: () => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
+  speak: (text: string, current: (phase?: 'prepare') => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
   record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
   startRecording?: () => Promise<MicRecording>
 }) {
@@ -156,9 +156,9 @@ export function useVoiceQuestions(opts: {
       // Queue admission only tests the session. Refresh when selected, then veto a stale decode.
       let resolved = false
       const traceId = correlationId
-      const current = () => {
+      const current = (phase?: 'prepare') => {
         if (!sameSession()) return false
-        if (!resolved || answer() === text) return true
+        if (phase === 'prepare' || !resolved || answer() === text) return true
         opts.record?.({ kind: 'voice_question', correlationId: traceId, scenarioId, outcome: 'answer_stale' })
         return false
       }

@@ -106,8 +106,6 @@ const sidePlayback = createSidePlaybackState()
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
-    if (event.kind === 'playback_ended' && event.cue.scenarioId?.startsWith('spPen') && event.cue.correlationId)
-      penaltyPlayback.completed(event.cue.correlationId)
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
     }
@@ -468,6 +466,7 @@ const voiceQuestions = useVoiceQuestions({
     const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
     const queued = voiceQueue.enqueue({
       refreshAfterPriority: !!refresh,
+      canResolve: () => current('prepare') && canRunSpotterAudio.value && selectedVoice.value === voice,
       id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
       canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
       resolvePaths: async () => {
@@ -534,6 +533,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
+      onSentenceEnded: episode.kind === 'penalty' ? () => penaltyPlayback.completed(episode.id) : undefined,
       canPlay: () => {
         if (!sentence(0) || !penaltyPlayback.allowed(episode.previousPenaltyId)) return false
         if (episode.kind !== 'side_by_side' || sidePlayback.allowed(episode.parts[0] ?? '')) return true

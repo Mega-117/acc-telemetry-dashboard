@@ -1,3 +1,5 @@
+import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
+import { createPenaltyPlaybackState } from '~/services/spotter/spotterRadioVoice'
 import { describe, expect, it, vi } from 'vitest'
 import {
   createVoicePlaybackQueue,
@@ -261,4 +263,50 @@ it('refreshes a prepared ranking after a priority call overtakes it', async () =
     } })
   await queue.drain()
   expect(starts).toEqual(['box', 'P3'])
+})
+
+it('refreshes an expired P2 after six seconds and again after a second priority', async () => {
+  let position = 2, clock = Date.now()
+  const now = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+  const played: string[] = []
+  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) => {
+    played.push(path)
+    if (path.startsWith('box')) { clock += 6000; position++ }
+    return 'ended'
+  } })
+  try {
+    const questions = useVoiceQuestions({
+      api: () => ({ voiceQuestionTranscribe: async () => ({ ok: true, intent: 'race_status' }),
+        getStandingsState: async () => ({ status: 'available', snapshot: { session: { local_car_index: 1 },
+          cars: [{ car_index: 1, position, laps: 2, spline_position: .5, realtime_updated_at_ms: clock }] } }) }),
+      lang: () => 'it', session: () => 'same', fast: () => ({}),
+      startRecording: async () => ({ stop: async () => new Int16Array(16000) }),
+      speak: (_, current, _trace, refresh) => {
+        queue.enqueue({ id: 'rank', source: 'spotter', path: 'rank', refreshAfterPriority: true,
+          canResolve: () => current('prepare'), canPlay: current, resolvePaths: async () => {
+            const text = await refresh!()
+            if (position < 4) queue.enqueue({ id: 'box' + position, source: 'spotter', path: 'box' + position, priority: 2 })
+            return [text]
+          } })
+      },
+    })
+    await questions.onPhase({ phase: 'start' })
+    await questions.onPhase({ phase: 'stop' })
+    await queue.drain()
+    expect(played).toEqual(['box2', 'box3', 'Sei P4.'])
+  } finally { now.mockRestore() }
+})
+
+it.each([
+  { paths: ['dt', 'error'], allowed: true }, { paths: ['error', 'laps'], allowed: true },
+  { paths: ['dt', 'timeout'], allowed: true }, { paths: [], allowed: true },
+  { paths: ['whole'], allowed: false }, { paths: ['dt', 'laps'], allowed: false },
+])('deduplicates only a complete penalty sentence $paths', async ({ paths, allowed }) => {
+  const state = createPenaltyPlaybackState()
+  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) =>
+    path === 'error' || path === 'timeout' ? path : 'ended' })
+  queue.enqueue({ id: 'dt', path: 'dt', source: 'spotter', resolvePaths: async () => paths,
+    onSentenceEnded: () => state.completed('dt') })
+  await queue.drain()
+  expect(state.allowed('dt')).toBe(allowed)
 })
