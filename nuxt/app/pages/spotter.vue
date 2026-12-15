@@ -96,6 +96,7 @@ const referenceStatusLabel = computed(() => {
   if (missingReferences.value === 0) return t('spotter.audioReady')
   return t('spotter.audioToRegenerate')
 })
+const labAvailable = import.meta.env.DEV
 const referenceVoiceLabLink = computed(() => `/dev-voice-lab?section=references&game=${encodeURIComponent(consultedGame.value)}&variant=${encodeURIComponent(selectedVariant.value)}&track=${encodeURIComponent(selectedTrack.value)}`)
 
 
@@ -131,7 +132,8 @@ async function checkRuntime() {
 }
 
 onMounted(() => {
-  void Promise.all([loadCatalog(), checkRuntime()])
+  void loadCatalog()
+  if (labAvailable) void checkRuntime()
 })
 </script>
 
@@ -303,6 +305,7 @@ onMounted(() => {
           </div>
           <NuxtLink
             class="rc-btn rc-btn--primary"
+            v-if="labAvailable"
             :to="referenceVoiceLabLink"
           >
             {{ t('spotter.manageVoiceLab') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" />
@@ -310,7 +313,7 @@ onMounted(() => {
         </section>
       </div>
           <p
-            v-if="isAdmin"
+            v-if="labAvailable && isAdmin"
             class="runtime-status"
             role="status"
             :class="{ 'is-warning': runtimeState !== 'online' }"
@@ -318,7 +321,7 @@ onMounted(() => {
             {{ runtimeMessage }}
           </p>
           <nav
-            v-if="isAdmin"
+            v-if="labAvailable && isAdmin"
             class="admin-links"
             :aria-label="t('spotter.toolsAria')"
           >

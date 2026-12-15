@@ -1,6 +1,6 @@
 // PIP-801 (owner 14/12): push-to-talk in the spotter's audio window - press: record; release: the desktop app turns the
 // recording into a question (local Whisper); the answer is built from the race data here and spoken by the spotter.
-// Sol 14/12: one question at a time; the standings are read at the question (the hidden window pauses their feed);
+// Sol 14/12: one question at a time; the standings are read at the question and again at playback (the hidden window pauses their feed);
 // the microphone always closes (release, time cap, page closed).
 import { answerQuestion, type AnswerData, type AnswerLang, type RivalView } from '~/services/spotter/voiceAnswers'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
@@ -77,15 +77,15 @@ export function useVoiceQuestions(opts: {
   lang: () => AnswerLang
   fast: () => unknown
   session: () => unknown
-  /** Recheck the session when the queue reaches this answer. */
-  speak: (text: string, current: () => boolean, trace: QuestionTrace) => void | Promise<void>
+  /** Resolve the answer at the head of the queue, then recheck eligibility before playback. */
+  speak: (text: string, current: () => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
   record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
   startRecording?: () => Promise<MicRecording>
 }) {
   let recording: Promise<MicRecording | null> | null = null
   let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
   let answering = false
-  let last: { text: string, lang: AnswerLang } | null = null
+  let last: { lang: AnswerLang, intent: string } | null = null
   let correlationId = ''
   const stage = (outcome: string, scenarioId?: string) =>
     opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome })
@@ -140,18 +140,33 @@ export function useVoiceQuestions(opts: {
       if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
       stage(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
-      let text: string
-      if (!res?.ok) text = failureAnswer(res?.error, lang)
-      else if (res.intent === 'repeat') text = last && last.lang === lang ? last.text : failureAnswer(undefined, lang)
-      else {
+      const intent = res?.intent === 'repeat' ? (last?.lang === lang ? last.intent : null) : res?.intent
+      let standings: unknown = null
+      const sameSession = () => !disposed && opts.session() === session && opts.lang() === lang
+      const answer = () => answerQuestion(intent ?? null, answerDataFrom(opts.fast(), standings), lang)
+      const refresh = async () => {
         const envelope = await api?.getStandingsState?.().catch(() => null)
-        if (disposed || opts.session() !== session) { last = null; return }
-        const standings = envelope?.status === 'available' ? envelope.snapshot : null
-        text = answerQuestion(res.intent ?? null, answerDataFrom(opts.fast(), standings), lang)
-        if (res.intent) last = { text, lang }
+        standings = envelope?.status === 'available' ? envelope.snapshot : null
+        return answer()
       }
-      // (Sol 14/12: awaited - the next question waits until this answer is in the queue, answers never swap)
-      if (!disposed) await opts.speak(text, () => !disposed && opts.session() === session, { correlationId, scenarioId })
+      const live = res?.ok && !!intent
+      let text = live ? await refresh() : failureAnswer(res?.error, lang)
+      if (!sameSession()) return
+      if (live && intent) last = { lang, intent }
+      // Queue admission only tests the session. Refresh when selected, then veto a stale decode.
+      let resolved = false
+      const traceId = correlationId
+      const current = () => {
+        if (!sameSession()) return false
+        if (!resolved || answer() === text) return true
+        opts.record?.({ kind: 'voice_question', correlationId: traceId, scenarioId, outcome: 'answer_stale' })
+        return false
+      }
+      await opts.speak(text, current, { correlationId, scenarioId }, live ? async () => {
+        text = await refresh()
+        resolved = true
+        return text
+      } : undefined)
     } catch {
       stage('failed')
     } finally {

@@ -277,6 +277,7 @@ export interface SpotterEpisode {
   session: 'race' | 'qualify' | 'practice' | null
   decision: 'announce' | 'silent'
   reason: string
-  /** PIP-776: urgent (grave damage, a stopped car within 300 m, the pit exit): it cuts in on whatever plays. */
+  /** Lower director ranks are served first. Immediate calls lead only waiting sentences. */
+  priority?: number
   immediate?: boolean
 }

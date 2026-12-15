@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   RECAP_CLIP_OVERLAP_S,
   createSpotterVoiceState,
+  createSidePlaybackState,
   decideSpotterEpisodes,
   spotterClipPath,
   spotterCutsIn,
@@ -244,4 +245,63 @@ it('RC13 converts Donington 61 and 62 and a side warning into queue ranks', () =
   )
   const decisions = decideSpotterEpisodes(createSpotterVoiceState(null), calls, context)
   expect(decisions.map(d => d.cues[0]?.priority)).toEqual([0, 2, 1])
+})
+
+it('finishes the lap audio then serves a valid final DT before traffic', async () => {
+  const { createVoicePlaybackQueue } = await import('~/services/audio/voicePlaybackQueue')
+  const decisions = decideSpotterEpisodes(createSpotterVoiceState(null), episodes(
+    wire({ id: 's', kind: 'side_by_side', priority: 2, parts: ['spMacchinaDestra'] }),
+    wire({ id: 'dt', kind: 'penalty', priority: 1, immediate: false, parts: ['spBoxBox'] }),
+  ), context)
+  const played: string[] = []
+  let finish!: () => void
+  const queue = createVoicePlaybackQueue({ createAudio: () => ({} as any), play: async (_, path) => {
+    if (path === 'lap') await new Promise<void>(r => { finish = r })
+    played.push(path)
+    return 'ended'
+  } })
+  queue.enqueue({ id: 'lap', source: 'lap-time', path: 'lap' })
+  await Promise.resolve()
+  for (const d of decisions) queue.enqueue(d.cues[0]!)
+  finish()
+  await queue.drain()
+  expect(played.map(p => p.split('/').pop()?.split('-')[0])).toEqual(['lap', 'spBoxBox', 'spMacchinaDestra'])
+})
+
+it('only a completed side call authorizes its own clear', () => {
+  const side = createSidePlaybackState()
+  expect(side.allowed('spLiberaDestra')).toBe(false)
+  side.completed('spMacchinaSinistra')
+  expect(side.allowed('spLiberaDestra')).toBe(false)
+  expect(side.allowed('spLiberaSinistra')).toBe(true)
+  side.completed('spLiberaSinistra')
+  expect(side.allowed('spLiberaSinistra')).toBe(false)
+  side.completed('spTreAffiancati')
+  expect(side.allowed('spLiberaDestra')).toBe(true)
+  side.reset()
+  expect(side.allowed('spLiberaDestra')).toBe(false)
+})
+
+it('five seconds of busy radio, a withdrawn pass and its clear stay silent', async () => {
+  const { createVoicePlaybackQueue } = await import('~/services/audio/voicePlaybackQueue')
+  const state = createSidePlaybackState()
+  const heard: string[] = []
+  vi.useFakeTimers()
+  try {
+    let present = true
+    const queue = createVoicePlaybackQueue({ createAudio: () => ({} as any), play: async (_, path) => {
+      heard.push(path)
+      if (path === 'lap') await new Promise(r => setTimeout(r, 5000))
+      return 'ended'
+    }, onEvent: e => { if (e.kind === 'playback_ended') state.completed(e.cue.path) } })
+    queue.enqueue({ id: 'lap', source: 'lap-time', path: 'lap' })
+    await vi.advanceTimersByTimeAsync(100)
+    queue.enqueue({ id: 'car', source: 'spotter', path: 'spMacchinaDestra', canPlay: () => present })
+    await vi.advanceTimersByTimeAsync(500)
+    present = false
+    queue.enqueue({ id: 'clear', source: 'spotter', path: 'spLiberaDestra', canPlay: () => state.allowed('spLiberaDestra') })
+    await vi.advanceTimersByTimeAsync(4400)
+    await queue.drain()
+    expect(heard).toEqual(['lap'])
+  } finally { vi.useRealTimers() }
 })

@@ -152,7 +152,7 @@ export function decideSpotterEpisodes(
       source: 'spotter',
       correlationId: episode.id,
       scenarioId: clip,
-      priority: spotterCutsIn(episode) ? 2 : episode.kind === 'side_by_side' ? 1 : 0,
+      priority: radioRank(episode),
       ...(recap ? { earlyEndS: RECAP_CLIP_OVERLAP_S } : {}),
     }))
     decisions.push({ episode, outcome, cues, voice })
@@ -173,5 +173,28 @@ export function createSpotterDropRecorder(record: (row: SpotterDropRow) => void)
     if (seen.has(id)) return
     seen.add(id)
     record({ kind: 'spotter_dropped', correlationId: id, source: 'spotter', scenarioId: kind, outcome })
+  }
+}
+
+// Logger P_GRAVE=0 and P_DEADLINE=1 precede P_TRAFFIC=2 even without immediate.
+function radioRank(episode: SpotterEpisode) {
+  if (spotterCutsIn(episode)) return 2
+  if (episode.priority !== undefined && episode.priority < 2) return 1.5
+  return episode.kind === 'side_by_side' ? 1 : 0
+}
+
+/** A publication can be withdrawn before playback. Only completed audio earns a clear. */
+export function createSidePlaybackState() {
+  const heard = new Set<string>()
+  return {
+    reset: () => heard.clear(),
+    allowed: (clip: string) => !clip.startsWith('spLibera') || heard.has(clip.slice('spLibera'.length)),
+    completed(clip: string) {
+      if (clip === 'spTreAffiancati') {
+        heard.add('Sinistra')
+        heard.add('Destra')
+      } else if (clip.startsWith('spMacchina')) heard.add(clip.slice('spMacchina'.length))
+      else if (clip.startsWith('spLibera')) heard.delete(clip.slice('spLibera'.length))
+    },
   }
 }

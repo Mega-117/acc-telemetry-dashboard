@@ -106,3 +106,13 @@ it('06/11: with the switch off (the shipped value) the Feedback coach row is not
   expect(wrapper.find('select[aria-label="Modalità feedback coach"]').exists()).toBe(false)
   fake.coachOn = true
 })
+
+it('keeps reference metrics without a Voice Lab link outside development', async () => {
+  vi.stubEnv('DEV', false)
+  try {
+    wrapper = mount(Spotter, { global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' }, NuxtLink: { template: '<a><slot /></a>' } } } })
+    await flushPromises()
+    expect(wrapper.find('.reference-panel a').exists()).toBe(false)
+    expect(wrapper.find('.reference-metrics').exists()).toBe(true)
+  } finally { vi.unstubAllEnvs() }
+})

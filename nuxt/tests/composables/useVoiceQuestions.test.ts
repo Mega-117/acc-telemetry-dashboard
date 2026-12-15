@@ -205,3 +205,22 @@ it('recovers a lost release, ignores late stop and repeats in English', async ()
   expect(stop).toHaveBeenCalledTimes(3)
   expect(speak.mock.calls.map(args => args[0])).toEqual(['One to go.', 'One to go.'])
 })
+
+it('refreshes stops at the head of the queue, rejects a change during decoding', async () => {
+  let stops = 1
+  let refresh!: () => Promise<string>
+  let eligible!: () => boolean
+  const vq = useVoiceQuestions({
+    api: () => ({ voiceQuestionTranscribe: async () => ({ ok: true, intent: 'stops_left' }) }),
+    lang: () => 'it', session: () => 'same', fast: () => ({ missingMandatoryPits: stops }),
+    startRecording: async () => ({ stop: async () => pcm(1) }),
+    speak: (_, current, _trace, update) => { eligible = current; refresh = update! },
+  })
+  await vq.onPhase({ phase: 'start' })
+  await vq.onPhase({ phase: 'stop' })
+  stops = 0
+  expect(await refresh()).toBe('Soste obbligatorie fatte.')
+  expect(eligible()).toBe(true)
+  stops = 1
+  expect(eligible()).toBe(false)
+})

@@ -53,7 +53,7 @@ import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRu
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
-import { createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
+import { createSidePlaybackState, createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
 import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
 import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
 import spotterRadio from '~/config/spotterRadio.json'
@@ -101,9 +101,13 @@ let cueSequence = 0
 const usageVoiceRun = crypto.randomUUID()
 
 const voiceRuntimeDiagnostics = createVoiceRuntimeDiagnostics()
+const sidePlayback = createSidePlaybackState()
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   onEvent: event => {
+    if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
+      sidePlayback.completed(event.cue.scenarioId ?? '')
+    }
     const feature = ({ 'lap-time': 'voice.laps', 'target-lap': 'voice.target', 'pressure-warning': 'voice.pressure', spotter: 'voice.spotter',
       'track-reference': 'voice.coach', coach: 'voice.coach', 'pit-strategy': 'voice.coach', 'setup-automation': 'voice.coach', 'engineer-stop': 'voice.spotter' } as const)[event.cue.source]
     const phase = event.kind === 'playback_started' ? 'played' : event.kind === 'playback_ended' ? 'completed'
@@ -116,7 +120,8 @@ const voiceQueue = createVoicePlaybackQueue({
     scenarioId: event.cue.scenarioId,
     source: event.cue.source,
     outcome: event.kind.startsWith('playback_') ? event.kind.slice('playback_'.length) : undefined,
-    reason: event.reason,
+    reason: event.kind === 'playback_started' && event.cue.source === 'spotter'
+      && !sidePlayback.allowed(event.cue.scenarioId ?? '') ? 'orphan_clear' : event.reason,
     })
   },
 })
@@ -240,6 +245,7 @@ function enqueueAudioPathWithFallback(primaryPath: string, fallbackPath: string)
 }
 
 function stopSpotterAudio() {
+  sidePlayback.reset()
   voiceQueue.cancelAll()
 }
 
@@ -452,21 +458,24 @@ const voiceQuestions = useVoiceQuestions({
   fast: () => fastState.value,
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' }),
-  speak: (text, current, trace) => {
+  speak: (text, current, trace, refresh) => {
     const voice = selectedVoice.value
-    const { parts, missing } = playableVoiceAnswer(text, voice)
+    const initial = playableVoiceAnswer(text, voice)
     const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
-    if (missing) stage('missing_phrase')
     const queued = voiceQueue.enqueue({
-      id: trace.correlationId, ...trace, source: 'spotter', path: parts[0]!.path,
+      id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
       canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
       resolvePaths: async () => {
         try {
+          const latest = refresh ? await refresh() : text
+          if (latest !== text) stage('answer_updated')
+          const { parts, missing } = playableVoiceAnswer(latest, voice)
+          if (missing) stage('missing_phrase')
           const audio = await composeSpotterSentence(parts.map(p => getPublicPath(p.path)), parts.map(p => p.endsClause), decodeSpotterAudio)
           return [temporaryAudioUrl(audio)]
         } catch {
           stage('clip_error')
-          return missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
+          return initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
         }
       },
     })
@@ -520,7 +529,12 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
-      canPlay: () => sentence(0),
+      canPlay: () => {
+        if (!sentence(0)) return false
+        if (episode.kind !== 'side_by_side' || sidePlayback.allowed(episode.parts[0] ?? '')) return true
+        recordSpotterDrop(episode.id, episode.kind, 'unheard')
+        return false
+      },
       resolvePaths: async () => {
         const radio = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
         const table = spotterIsEnglish(decision.voice) ? radio.clipsEn : radio.clips

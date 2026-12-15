@@ -80,6 +80,7 @@ const devTools: Array<{
     category: 'local'
   }
 ]
+const visibleTools = import.meta.dev ? devTools : devTools.filter(tool => tool.to !== '/dev-voice-lab')
 </script>
 
 <template>
@@ -96,7 +97,7 @@ const devTools: Array<{
 
       <div class="dev-grid">
         <NuxtLink
-          v-for="tool in devTools"
+          v-for="tool in visibleTools"
           :key="tool.to"
           :to="tool.to"
           class="dev-card"

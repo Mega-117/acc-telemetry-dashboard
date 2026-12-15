@@ -367,6 +367,7 @@ export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
     return [{
       id: item.id, kind: typeof item.kind === 'string' ? item.kind.slice(0, 40) : 'unknown', parts,
       at: toNumber(item.at), ttlS: toNumber(item.ttl_s), session, decision: item.decision,
+      priority: typeof item.priority === 'number' && Number.isInteger(item.priority) && item.priority >= 0 ? item.priority : undefined,
       immediate: item.immediate === true,
       reason: typeof item.reason === 'string' ? item.reason.slice(0, 40) : '',
     }]

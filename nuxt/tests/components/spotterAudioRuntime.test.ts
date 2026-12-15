@@ -181,7 +181,7 @@ it('PIP-774: the real audio window plays a spotter call clip by clip, once; mute
   ])
   expect(decisions.every(event => event.source === 'spotter')).toBe(true)
 })
-it('PIP-774: a call the logger withdraws is never played; grave damage stops the voice that is speaking', async () => {
+it('PIP-774: a call the logger withdraws is never played; grave damage waits for the entire active sentence', async () => {
   const frame = (episodes: Record<string, unknown>[], withdrawn: string[] = []) => ({
     isFresh: true, isLive: true, sessionType: 2, lapsCompleted: 4,
     context: { sessionUid: 'R', track: 'Spa', sessionType: 2, sessionIndex: 0 },
@@ -193,13 +193,44 @@ it('PIP-774: a call the logger withdraws is never played; grave damage stops the
   mocks.fast.value = frame([{ id: 'w-1' }], ['w-1']); await settle()
   expect(mocks.played).toEqual([])
   const paused: string[] = []
+  let finish!: () => void
   vi.stubGlobal('Audio', class {
     duration = 5; onended: (() => void) | null = null; onerror = null; ondurationchange = null
     constructor(public path: string) {}
-    async play() { mocks.played.push(this.path) }                     // a long voice that does not end by itself
+    async play() { mocks.played.push(this.path); finish = () => this.onended?.() }
     pause() { paused.push(this.path) }
   })
   mocks.fast.value = frame([{ id: 'w-2', kind: 'slow_sector', parts: ['spPerdiNel', 'spSettore2'] }]); await settle()
   mocks.fast.value = frame([{ id: 'w-3', kind: 'damage_grave', parts: ['spDannoGraveSosp'] }]); await settle()
-  expect(paused).toEqual(['/voice/spotter-radio/spPerdiNel-if_sara.ogg'])
+  expect(paused).toEqual([])
+  expect(mocks.played).toEqual(['/voice/spotter-radio/spPerdiNel-if_sara.ogg'])
+  finish(); await settle()
+  expect(mocks.played.at(-1)).toBe('/voice/spotter-radio/spSettore2-if_sara.ogg')
+  finish(); await settle()
+  expect(mocks.played.at(-1)).toBe('/voice/spotter-radio/spDannoGraveSosp-if_sara.ogg')
+  finish(); await settle()
+})
+
+it('RC13 mounted player drops an orphan clear, accepts a matching one and resets on session change', async () => {
+  mocks.settings.spotterGroups.value.side = true
+  const send = async (id: string, clip: string, sessionUid = 'R') => {
+    mocks.fast.value = {
+      isFresh: true, isLive: true, sessionType: 2, lapsCompleted: 4,
+      context: { sessionUid, track: 'Spa', sessionType: 2, sessionIndex: 0 },
+      info: { lapsCompleted: 4, lastLapTimeMs: null, lastLapValid: true }, lastLapTimeMs: null,
+      tyreSetup: { pressureRecommendation: null },
+      spotterEpisodes: [{ id, kind: 'side_by_side', parts: [clip], at: Date.now() / 1000 - 1,
+        ttlS: 8, session: 'race', decision: 'announce', reason: 'race' }],
+    }
+    await settle()
+  }
+  await send('orphan', 'spLiberaDestra')
+  expect(mocks.played).toEqual([])
+  expect(JSON.parse(localStorage.getItem('acc.voice-runtime-diagnostics.v1') || '[]'))
+    .toContainEqual(expect.objectContaining({ kind: 'spotter_dropped', outcome: 'unheard' }))
+  await send('car', 'spMacchinaDestra')
+  await send('clear', 'spLiberaDestra')
+  await send('car2', 'spMacchinaDestra')
+  await send('new', 'spLiberaDestra', 'Q')
+  expect(mocks.played.map(p => p.split('/').pop()?.split('-')[0])).toEqual(['spMacchinaDestra', 'spLiberaDestra', 'spMacchinaDestra'])
 })
