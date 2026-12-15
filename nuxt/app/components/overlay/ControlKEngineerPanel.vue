@@ -5,30 +5,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleX, Fuel, LoaderCircle, RotateCcw, Wrench, X } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
-import type { BoxPressures, TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
-import type { GridApplyResult } from '~/services/overlay/tyreEngineerViewModel'
+import type { EngineerApi } from '~/services/overlay/engineerApi'
 import { moveStop, nearestStop, tickPositions, windowLateZone } from '~/services/overlay/boxTimeline'
-import type { BoxFuelChoice, BoxFuelPreview } from '~/services/overlay/boxFuelChoice'
+import type { BoxFuelChoice } from '~/services/overlay/boxFuelChoice'
 import ControlKBoxFuelRow from '~/components/overlay/ControlKBoxFuelRow.vue'; import ControlKBoxStopNow from '~/components/overlay/ControlKBoxStopNow.vue'
 import { runtimeText } from '~/services/i18n/runtimeReasons'
-import { engineerEmptyText, engineerEmptyWaiting, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
+import { type BoxPressures, type TyreEngineerViewModel, remainingRaceClock, engineerEmptyText, engineerEmptyWaiting, gridApplyOutcome, normalizeBoxPressures, psiText, startFuelForStop, stopReasonText } from '~/services/overlay/tyreEngineerViewModel'
 import { useI18n } from '~/i18n'
 import ControlKActivePlan from './ControlKActivePlan.vue'
 import { useBoxLoadingGame } from '~/composables/useBoxLoadingGame'
 
-interface EngineerApi {
-  engineerSetRules?: (rules: Record<string, boolean | null>) => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerApplyStop?: (request: { proposalId: string, withTyres: boolean | null, parts?: { tyres: boolean, fuel: boolean, repair: boolean } | null, cold: number[] | null,
-    seen?: { compound: string, tyres: boolean, repair: boolean, fuelAddL: number | null } }) => Promise<{ status?: string, reason?: string, code?: string } | undefined>
-  engineerStopNow?: () => Promise<{ ok: boolean } | undefined>; engineerAutomationBusy?: () => Promise<{ busy: boolean } | undefined>; engineerApplyGrid?: (request: { proposalId: string, cold: number[] | null, keepDucts?: boolean, startFuelL?: number, planStopsMin?: number[], ductsTarget?: { front: number, rear: number } | null, fuelChoice?: BoxFuelChoice, seenCompound?: string, seenNotRace?: boolean, seenStartL?: number | null }) => Promise<(GridApplyResult & { code?: string }) | undefined>
-  engineerFuelChoice?: (o: { mode: 'auto' | 'minutes', minutes: number }) => Promise<BoxFuelPreview | undefined>
-  engineerDucts?: () => Promise<{ ok?: boolean, advice?: unknown, reason?: string, box?: { grid?: unknown, gridKeep?: unknown, stop?: unknown, base?: unknown } } | undefined>
-  engineerSetupKnown?: () => Promise<{ ok?: boolean, ducts?: { front?: number, rear?: number } | null, ductsSource?: string | null,
-    pads?: { front?: number, rear?: number } | null } | undefined>
-  engineerReadDucts?: () => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerDeclineStop?: (request: { proposalId: string }) => Promise<{ ok?: boolean, reason?: string } | undefined>
-  engineerStopShown?: (request: { proposalId: string }) => Promise<{ ok?: boolean } | undefined>
-}
+
 // popup (user 01/12 evening): opened by Sara's stop proposal over whatever Ctrl+K showed; only the stop, with
 // Conferma / No, and `done` brings the previous screen back.
 // gameLive (owner 11/12): ACC is in a session - an empty screen is still loading, not "start ACC".
@@ -45,10 +32,7 @@ const loadingGame = useBoxLoadingGame(() => props)       // owner 11/12: spinner
 const activePlan = computed(() => props.engineer?.activePlan)
 const stop = computed(() => !props.popup && activePlan.value?.scheduledOnly ? null : props.engineer?.stop ?? null)
 const compactRace = computed(() => !props.popup && !grid.value && !stop.value && props.engineer?.raceStarted && !props.engineer.stopWaiting && !props.engineer.raceFinished)
-const remainingClock = computed(() => {
-  const s = activePlan.value?.left
-  return s == null || s < 0 ? null : [Math.floor(s / 60), Math.floor(s % 60)].map(n => String(n).padStart(2, '0')).join(':')
-})
+const remainingClock = computed(() => remainingRaceClock(activePlan.value?.left))
 const compoundText = (c: string) => (c === 'WET' ? 'BAGNATO' : 'ASCIUTTO')
 
 // Answers kept here as well: two quick clicks must not overwrite each other with the older telemetry (Codex 27/11).

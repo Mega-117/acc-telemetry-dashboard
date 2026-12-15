@@ -18,7 +18,7 @@ import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/
 import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
-import { createVoicePlaybackQueue, type VoiceCue, type VoiceCueSource } from '~/services/audio/voicePlaybackQueue'
+import { createVoicePlaybackQueue, type VoiceCue } from '~/services/audio/voicePlaybackQueue'
 import { createVoiceRuntimeDiagnostics } from '~/services/monitoring/voiceRuntimeDiagnostics'
 import { filterPlayableTrackVoiceReferences, referenceMatchesContext, type TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
 import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences } from '~/services/spotter/trackVoiceReferenceRuntime'
@@ -162,12 +162,13 @@ watch([canRunSpotterAudio, coachAllowedForSession, referencesAllowedForSession, 
   }, { immediate: true })
 onBeforeUnmount(() => { for (const feature of ['voice.coach', 'voice.laps', 'voice.pressure', 'voice.target']) recordUsage({ feature, active: false }) })
 
-function enqueueAudioPath(path: string, metadata: {
-  source?: VoiceCueSource
-  id?: string
-  correlationId?: string
-  scenarioId?: string
-} = {}, resolvePaths?: () => Promise<string[]>) {
+function enqueueRuntimeCue(cue: VoiceCue) {
+  const { id: cueId, correlationId, scenarioId, source } = cue
+  voiceRuntimeDiagnostics.record({ kind: 'cue_created', cueId, correlationId, scenarioId, source })
+  voiceQueue.enqueue(bindAudioCue(cue, () => fastState.value))
+}
+
+function enqueueAudioPath(path: string, metadata: Partial<Pick<VoiceCue, 'source' | 'id' | 'correlationId' | 'scenarioId'>> = {}, resolvePaths?: () => Promise<string[]>) {
   if (!path || !canRunSpotterAudio.value) return
   const source = metadata.source ?? 'track-reference'
   const cue: VoiceCue = {
@@ -178,14 +179,7 @@ function enqueueAudioPath(path: string, metadata: {
     correlationId: metadata.correlationId,
     scenarioId: metadata.scenarioId,
   }
-  voiceRuntimeDiagnostics.record({
-    kind: 'cue_created',
-    cueId: cue.id,
-    correlationId: cue.correlationId,
-    scenarioId: cue.scenarioId,
-    source: cue.source,
-  })
-  voiceQueue.enqueue(bindAudioCue(cue, () => fastState.value))
+  enqueueRuntimeCue(cue)
 }
 
 /** PIP-256: prova la correzione coach; se il WAV manca/fallisce suona il
@@ -198,12 +192,7 @@ function enqueueAudioPathWithFallback(primaryPath: string, fallbackPath: string)
     fallbackPath,
     source: 'coach',
   }
-  voiceRuntimeDiagnostics.record({
-    kind: 'cue_created',
-    cueId: cue.id,
-    source: cue.source,
-  })
-  voiceQueue.enqueue(bindAudioCue(cue, () => fastState.value))
+  enqueueRuntimeCue(cue)
 }
 
 function stopSpotterAudio() {

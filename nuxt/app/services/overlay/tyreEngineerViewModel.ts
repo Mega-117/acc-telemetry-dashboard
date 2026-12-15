@@ -117,6 +117,10 @@ function activeRacePlan(raw: unknown): ActiveRacePlan | null {
   }
 }
 
+export function remainingRaceClock(s?: number | null) {
+  return s == null || s < 0 ? null : [Math.floor(s / 60), Math.floor(s % 60)].map(n => String(n).padStart(2, '0')).join(':')
+}
+
 export interface TyreEngineerViewModel {
   activePlan?: ActiveRacePlan | null
   grid: EngineerGridProposal | null

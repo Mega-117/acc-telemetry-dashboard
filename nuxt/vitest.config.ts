@@ -142,6 +142,12 @@ export default defineConfig({
         // PIP-774: the race/qualifying spotter's audio side (announce / muted / silent / expired / stale / off).
         'app/services/spotter/spotterRadioVoice.ts',
         'app/services/spotter/voiceAnswerClips.ts',
+        // RC15: stationary demo, accepted plan and Voice Lab timing.
+        'app/services/spotter/voiceDemo.ts',
+        'app/composables/useVoiceQuestions.ts',
+        'app/components/overlay/ControlKActivePlan.vue',
+        'app/components/overlay/SpotterVoiceGuide.vue',
+        'app/components/voice/ReferenceTiming.vue',
         'app/services/spotter/voiceAnswers.ts',
         'app/composables/useVoiceQuestions.ts',
         'app/components/electron/LocalProfileStatus.vue',

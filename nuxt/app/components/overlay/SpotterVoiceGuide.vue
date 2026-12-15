@@ -12,7 +12,9 @@ const button = computed(() => binding.value?.key || String(binding.value?.number
 const canTest = computed(() => props.stationary && demo.available && !!binding.value)
 const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retry','mic_open_pending','cancelled','skipped','playback_error','playback_timeout','missing_phrase','session_changed'].includes(demo.status))
 onMounted(async () => {
-  binding.value = await (window as any).electronAPI?.voiceQuestionBinding?.().catch(() => null)
+  binding.value = await (window as Window & {
+    electronAPI?: { voiceQuestionBinding?: () => Promise<typeof binding.value> }
+  }).electronAPI?.voiceQuestionBinding?.().catch(() => null)
 })
 watch(canTest, ok => { if (!ok && demo.active) resetDemo() })
 onBeforeUnmount(() => { if (demo.active) resetDemo() })

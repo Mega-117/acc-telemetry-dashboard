@@ -34,7 +34,9 @@ it('with the interface in English the grid and the proposed stop read in English
   expect(pop.text()).not.toMatch(ITALIAN)
 
   const quiet = mount(Panel, { props: { engineer: { grid: null, stop: null, raceStarted: true } as never, api: {} } })
-  expect(quiet.find('.box__quiet').text()).toBe('No stop needed for now: right compound and enough fuel.')
+  expect(quiet.text()).toContain('No plan')
+  expect(quiet.get('[data-overlay-wheel-action="engineer-stop-now"]').text()).toBe('Pit now')
+  expect(quiet.text()).not.toMatch(ITALIAN)
 })
 
 it('Codex 09/12: in English the "set the fuel by hand" outcome stays as a warning, never green', async () => {
