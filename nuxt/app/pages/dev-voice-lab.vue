@@ -3064,7 +3064,8 @@ button:not(:where(.rc-switch button)) {
 .voice-lab:has(.track-editor) {gap:14px}
 .lab-nav {
   height:56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:auto;max-width:var(--app-content-max-width,1400px);padding:0 24px;
-  h1 {margin:0;font:italic 700 34px 'Racer Display',sans-serif;text-transform:uppercase}
+  h1 {margin:0;font:italic 700 16px 'Racer Display',sans-serif;text-transform:uppercase}
+  @media (max-width:1000px) { h1 {font-size:15px} }
   button {border-radius:0;width:40px;height:40px;background:#ffffff08;color:white;border:1px solid #ffffff44;display:grid;place-items:center;cursor:pointer}
   button:focus-visible {outline:2px solid white}
 }
