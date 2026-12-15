@@ -1700,7 +1700,11 @@ onBeforeUnmount(() => {
             <button type="button" class="reference-listen rc-btn rc-btn--primary" :disabled="previewPhase === 'idle' && (selectedReference.enabled === false || !referenceText(selectedReference).trim() || serverState !== 'online')" @click="playReference(selectedReference)"
               :aria-label="previewPhase === 'pending' ? 'Annulla preparazione' : undefined">
               <i v-if="previewPhase === 'playing'" aria-hidden="true"><i /><i /><i /></i>
-              {{ previewPhase === 'playing' ? 'Ferma' : previewPhase === 'pending' ? 'Preparazione…' : '▶ Ascolta' }}
+              <template v-if="previewPhase === 'idle'">
+                <svg aria-hidden="true" width="9" height="9" viewBox="0 0 9 9"><path fill="currentColor" d="M0 0 9 4.5 0 9Z" /></svg>
+                Ascolta
+              </template>
+              <template v-else>{{ previewPhase === 'playing' ? 'Ferma' : 'Preparazione…' }}</template>
             </button>
           </div>
           <div class="listen-error" role="alert">{{ listenError }}</div>
@@ -3090,6 +3094,7 @@ $lab-inset: 24px;
   .listen-error {height:16px;margin-block:-8px;color:#ff9799;font-size:12px}
   .reference-listen {display:flex;align-items:center;justify-content:center;gap:10px;padding:0 6px;min-width:0}
   .reference-listen:focus-visible {outline-offset:-4px}
+  .reference-listen:has(> svg) {gap:4px}
   .reference-listen > i {height:16px;display:flex;gap:3px;align-items:center}
   .reference-listen i i {background:currentColor;width:3px;height:14px;animation:lab-bars .45s ease-in-out infinite alternate}
   .reference-listen i i:nth-child(2) {animation-delay:-.3s;height:19px}
