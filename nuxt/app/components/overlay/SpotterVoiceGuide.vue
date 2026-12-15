@@ -14,7 +14,7 @@ const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retr
 onMounted(async () => {
   binding.value = await (window as Window & {
     electronAPI?: { voiceQuestionBinding?: () => Promise<typeof binding.value> }
-  }).electronAPI?.voiceQuestionBinding?.().catch(() => null)
+  }).electronAPI?.voiceQuestionBinding?.().catch(() => null) ?? null
 })
 watch(canTest, ok => { if (!ok && demo.active) resetDemo() })
 onBeforeUnmount(() => { if (demo.active) resetDemo() })
