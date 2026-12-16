@@ -57,6 +57,9 @@ async function load() {
 }
 watch(() => [props.track, props.game, props.variant], load, { immediate: true })
 
+// PIP-807 phase 4 (owner 16/12): no reference right after the line - the lap time (2.6 s) plus a margin, at a typical
+// line speed of 250 km/h, about 210 m. A point there is placed before the line instead.
+const LINE_ZONE_M = (2.6 + 0.4) * 250 / 3.6
 const dots = computed<MapReference[]>(() => props.references.map((r, index) => ({
   id: r.id, muted: r.muted, n: index + 1, position: r.position, selected: r.id === props.selectedId,
 })))
@@ -65,7 +68,7 @@ const dots = computed<MapReference[]>(() => props.references.map((r, index) => (
 <template>
   <section class="reference-map" data-testid="voice-reference-map">
     <TrackReferenceMap v-if="geometry" :centre="geometry.centre" :edges="geometry.edges" :offset-m="geometry.offsetM"
-      :rotation-deg="geometry.rotationDeg" :references="dots"
+      :rotation-deg="geometry.rotationDeg" :references="dots" :line-zone-m="LINE_ZONE_M"
       @select="id => emit('select', id)" @add="pos => emit('add', pos)" @move="(id, pos) => emit('move', id, pos)" />
     <p v-if="message" class="reference-map__note">{{ message }}</p>
   </section>

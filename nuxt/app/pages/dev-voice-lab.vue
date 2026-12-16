@@ -464,6 +464,10 @@ let listOffset = 0
 let fromList = false
 
 // The live panel takes focus immediately. The outgoing panel only paints.
+// PIP-807 phase 4 (owner 16/12): from one reference to another the panel stays put - the content fades out and the
+// new one fades in, never a slide from the right (it looked like a glitch). The slide stays for list <-> detail.
+let detailSwap = false
+watch(() => selectedReferenceId.value, (next, previous) => { detailSwap = !!next && !!previous && next !== previous }, { flush: 'sync' })
 function slidePanel(el: Element, done: () => void, entering: boolean) {
   const panel = el as HTMLElement
   const list = panel.classList.contains('point-list')
@@ -472,6 +476,12 @@ function slidePanel(el: Element, done: () => void, entering: boolean) {
     panel.classList.add('panel-out')
   }
   if (!panel.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+  if (detailSwap && !list) {
+    const fade = panel.animate(entering ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+      { duration: entering ? 160 : 110, easing: 'ease-out' })
+    fade.finished.then(done, done)
+    return
+  }
   const aside = { opacity: 0, transform: 'translateX(' + (list ? -18 : 18) + 'px)' }
   const center = { opacity: 1, transform: 'translateX(0)' }
   const animation = panel.animate(entering ? [aside, center] : [center, aside], {
@@ -809,11 +819,26 @@ function warnOnClose(event: BeforeUnloadEvent) {
   event.preventDefault()
   event.returnValue = true
 }
+// PIP-807 phase 4 (owner 16/12): leaving with tracks not updated asks inside the app - save them all and leave,
+// leave without saving, or stay - never the system "OK / Annulla" box.
+const leavePrompt = ref<{ count: number, resolve: (leave: boolean) => void } | null>(null)
+const leaveSaving = ref(false)
+function pendingCount() { return Math.max(pendingApplications.size, referencesNeedingAudioUpdate.value.length) }
 onBeforeRouteLeave(async () => {
   await flushReferenceAutoSaves()
   if (!pendingApplications.size && !unsavedReferences.size) return true
-  return window.confirm(leaveMessage)
+  return new Promise<boolean>(resolve => { leavePrompt.value = { count: pendingCount(), resolve } })
 })
+async function leaveSavingAll() {
+  const prompt = leavePrompt.value
+  if (!prompt || leaveSaving.value) return
+  leaveSaving.value = true
+  try { await generateAllReferences() } finally { leaveSaving.value = false }
+  leavePrompt.value = null
+  prompt.resolve(true)
+}
+function leaveWithoutSaving() { const p = leavePrompt.value; leavePrompt.value = null; p?.resolve(true) }
+function stayOnLab() { const p = leavePrompt.value; leavePrompt.value = null; p?.resolve(false) }
 
 const labDiagnostics = createVoiceRuntimeDiagnostics()
 let applySequence = 0
@@ -1655,7 +1680,7 @@ onBeforeUnmount(() => {
     <section class="voice-lab">
       <Teleport :to="pageNav || 'body'" :disabled="!pageNav">
           <div class="lab-engine" :data-state="serverState" data-testid="voice-lab-server-card">
-            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Motore vocale online' : serverState === 'offline' ? 'Motore vocale offline' : serverState === 'error' ? 'Errore motore vocale' : 'Avvio motore vocale…' }}</strong>
+            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Motore vocale pronto' : serverState === 'offline' ? 'Motore vocale spento' : serverState === 'error' ? 'Errore motore vocale' : 'Avvio motore vocale…' }}</strong>
             <template v-if="serverState === 'offline' || serverState === 'error'">
               <small id="lab-engine-error">{{ serverMessage }}</small>
               <button type="button" aria-describedby="lab-engine-error" :title="serverMessage" @click="ensureKokoro">Riprova avvio</button>
@@ -2098,6 +2123,19 @@ onBeforeUnmount(() => {
         <p v-if="statusMessage" class="status-message">{{ statusMessage }}</p>
       </section>
 
+      <div v-if="leavePrompt" class="lab-leave" role="dialog" aria-modal="true" aria-labelledby="lab-leave-title"
+        data-testid="voice-lab-leave" @keydown.esc="stayOnLab">
+        <div class="lab-leave__box">
+          <h2 id="lab-leave-title">Tracce non aggiornate</h2>
+          <p>{{ leavePrompt.count === 1 ? 'Un riferimento ha modifiche' : `${leavePrompt.count} riferimenti hanno modifiche` }} senza la traccia audio aggiornata.</p>
+          <div class="lab-leave__actions">
+            <button type="button" class="lab-leave__primary" data-testid="voice-lab-leave-save" :disabled="leaveSaving || serverState !== 'online'"
+              @click="leaveSavingAll">{{ leaveSaving ? 'Salvo…' : 'Salva tutte ed esci' }}</button>
+            <button type="button" data-testid="voice-lab-leave-discard" :disabled="leaveSaving" @click="leaveWithoutSaving">Esci senza salvare</button>
+            <button type="button" data-testid="voice-lab-leave-stay" :disabled="leaveSaving" @click="stayOnLab">Resta</button>
+          </div>
+        </div>
+      </div>
       <transition-group name="toast" tag="div" class="toast-container">
         <div v-for="t in toasts" :key="t.id" class="toast" :class="`toast--${t.type}`">{{ t.text }}</div>
       </transition-group>
@@ -2106,6 +2144,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
+.lab-leave { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .6); }
+.lab-leave__box { width: min(440px, calc(100vw - 48px)); padding: 22px 24px; background: #111; border: 1px solid #ffffff26; color: #eee; }
+.lab-leave__box h2 { margin: 0 0 8px; font-size: 18px; text-transform: uppercase; font-style: italic; }
+.lab-leave__box p { margin: 0 0 18px; color: #c8c8c8; font-size: 14px; }
+.lab-leave__actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.lab-leave__actions button { padding: 9px 14px; border: 1px solid #ffffff33; background: #1d1d1d; color: #eee; cursor: pointer; font: inherit; font-size: 13px; }
+.lab-leave__actions button:disabled { opacity: .5; cursor: default; }
+.lab-leave__primary { background: #e10600 !important; border-color: #e10600 !important; color: #fff !important; font-weight: 700; }
 @use '@/assets/scss/racing-modal' as modal;
 @use '@/assets/scss/variables' as *;
 @use '@/assets/scss/racing-settings' as controls;

@@ -16,13 +16,18 @@ const props = withDefaults(defineProps<{
   references: ReadonlyArray<MapReference>
   /** Screen -> SVG coordinates; the browser's own by default (tests give a plain one: no layout there). */
   clientToSvg?: ((x: number, y: number, svg: SVGSVGElement) => [number, number] | null) | null
-}>(), { edges: null, offsetM: 0, rotationDeg: 270, clientToSvg: null })
+  /** PIP-807 phase 4 (owner 16/12): metres after the finish line where no reference may be placed - one there would
+   * be said over the lap time; placed before the line it is said, then the line, then the lap time. 0 = none. */
+  lineZoneM?: number
+}>(), { edges: null, offsetM: 0, rotationDeg: 270, clientToSvg: null, lineZoneM: 0 })
 
-const emit = defineEmits<{ select: [id: string], add: [position: number], move: [id: string, position: number] }>()
+const emit = defineEmits<{ select: [id: string], add: [position: number], move: [id: string, position: number], blocked: [] }>()
 
 const W = 560, H = 520, PAD = 16
 // Without edges a click counts within this distance of the centre line.
 const NO_EDGES_HALF_WIDTH_M = 7
+// PIP-807 phase 4 (owner 16/12): the road is thin on the map - a click this many screen pixels off it still counts
+const HIT_EXTRA_PX = 12
 
 function turn(p: WorldPoint, deg: number): WorldPoint {
   const r = (deg * Math.PI) / 180
@@ -99,10 +104,38 @@ function svgPoint(event: PointerEvent | MouseEvent): [number, number] | null {
 }
 
 function onRoad(world: WorldPoint): number | null {
-  if (props.edges) return lapPositionOnRoad(world, props.centre, props.edges, props.offsetM)
+  const exact = props.edges ? lapPositionOnRoad(world, props.centre, props.edges, props.offsetM) : null
+  if (exact !== null) return exact
   const p = projectOnLap(world, props.centre, props.offsetM)
-  return p && p.distance <= NO_EDGES_HALF_WIDTH_M ? p.position : null
+  if (!p || !frame.value) return null
+  // a wider invisible band around the road: half its drawn width plus HIT_EXTRA_PX on screen
+  const halfM = props.edges ? roadWidthPx.value / frame.value.scale / 2 : NO_EDGES_HALF_WIDTH_M
+  return p.distance <= halfM + HIT_EXTRA_PX / (frame.value.scale * zoom.value) ? p.position : null
 }
+
+const lapLengthM = computed(() => {
+  let total = 0
+  const c = props.centre
+  for (let i = 1; i < c.length; i++) total += Math.hypot(c[i]![0] - c[i - 1]![0], c[i]![1] - c[i - 1]![1])
+  return total
+})
+/** The zone after the line as a lap fraction (0 = none). */
+const lineZone = computed(() => (props.lineZoneM > 0 && lapLengthM.value > 0 ? Math.min(0.2, props.lineZoneM / lapLengthM.value) : 0))
+const inLineZone = (position: number) => lineZone.value > 0 && position >= 0 && position < lineZone.value
+const lineZonePath = computed(() => {
+  if (!lineZone.value || !frame.value) return ''
+  const pts: WorldPoint[] = []
+  for (let i = 0; i <= 24; i++) {
+    const at = pointAtLap((lineZone.value * i) / 24, props.centre, props.offsetM)
+    if (at) pts.push(at)
+  }
+  return line(pts, false)
+})
+const hover = ref<'road' | 'blocked' | 'off'>('off')
+/** Points already placed inside the zone (before the rule): said before the line automatically until moved. */
+const dotsInZone = computed(() => props.references.filter(r => inLineZone(r.position)).map(r => r.n))
+const zoneNotice = ref(false)
+let zoneNoticeTimer: ReturnType<typeof setTimeout> | undefined
 
 // (Codex 14/12: the click that ends a drag is swallowed once - and only for a moment, never the next real click)
 let swallowClickUntil = 0
@@ -111,7 +144,15 @@ function onMapClick(event: MouseEvent) {
   const s = svgPoint(event)
   if (!s || !frame.value) return
   const position = onRoad(toWorld(s[0], s[1]))
-  if (position !== null) emit('add', position)   // off the road: nothing (owner 14/12)
+  if (position === null) return                   // off the road: nothing (owner 14/12)
+  if (inLineZone(position)) {                     // PIP-807 phase 4: right after the line - place it before the line
+    emit('blocked')
+    zoneNotice.value = true
+    clearTimeout(zoneNoticeTimer)
+    zoneNoticeTimer = setTimeout(() => { zoneNotice.value = false }, 3500)
+    return
+  }
+  emit('add', position)
 }
 
 let dragMoved = false
@@ -129,6 +170,12 @@ function startDrag(event: PointerEvent, ref: MapReference) {
   grab = s && at ? { client: [event.clientX, event.clientY], lap: at.position, from: ref.position } : null
   ;(event.target as Element).setPointerCapture?.(event.pointerId)
 }
+function onPointerMove(event: PointerEvent) {
+  if (dragging.value) return onDrag(event)
+  const s = svgPoint(event)
+  const position = s && frame.value ? onRoad(toWorld(s[0], s[1])) : null
+  hover.value = position === null ? 'off' : inLineZone(position) ? 'blocked' : 'road'
+}
 function onDrag(event: PointerEvent) {
   if (!dragging.value || !grab) return
   const s = svgPoint(event)
@@ -139,7 +186,9 @@ function onDrag(event: PointerEvent) {
   const p = projectOnLap(toWorld(s[0], s[1]), props.centre, props.offsetM, grab.lap, 150)
   if (!p) return
   const delta = ((p.position - grab.lap + 1.5) % 1) - 0.5
-  dragging.value = { ...dragging.value, position: (((grab.from + delta) % 1) + 1) % 1 }
+  const next = (((grab.from + delta) % 1) + 1) % 1
+  // a dragged point never ends inside the zone after the line: it stops at its edge (or before the line)
+  dragging.value = { ...dragging.value, position: inLineZone(next) ? (next < lineZone.value / 2 ? 0.999 : lineZone.value) : next }
   dragMoved = true
 }
 function endDrag() {
@@ -172,10 +221,13 @@ defineExpose({ toScreen, toWorld })
 
 <template>
   <div class="track-ref-map">
-    <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" @click="onMapClick" @pointermove="onDrag" @pointerup="endDrag" @pointercancel="cancelDrag">
+    <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" :class="`is-${hover}`" @click="onMapClick" @pointermove="onPointerMove"
+      @pointerleave="hover = 'off'" @pointerup="endDrag" @pointercancel="cancelDrag">
       <path v-if="road" class="track-ref-map__band" :d="centreLine" :stroke-width="roadWidthPx" />
       <path v-if="road" class="track-ref-map__road" :d="road" />
       <path class="track-ref-map__centre" :class="{ 'track-ref-map__centre--road': !road }" :d="centreLine" />
+      <path v-if="lineZonePath" class="track-ref-map__line-zone" data-testid="track-ref-line-zone" :d="lineZonePath"
+        :stroke-width="Math.max(4, roadWidthPx)" />
       <g v-for="dot in dots" :key="dot.id" class="track-ref-map__dot" :class="{ 'is-selected': dot.selected, muted: dot.muted }"
         :data-ref-id="dot.id" @pointerdown="startDrag($event, dot)" @mousedown.prevent @click.stop>
         <circle :cx="dot.xy[0]" :cy="dot.xy[1]" :r="(dot.selected ? 11 : 9) / zoom" />
@@ -187,6 +239,10 @@ defineExpose({ toScreen, toWorld })
       <button type="button" aria-label="Zoom indietro" @click="zoomBy(1 / 1.5)">－</button>
       <button type="button" @click="recentre">Centra</button>
     </div>
+    <p v-if="zoneNotice" class="track-ref-map__zone-notice" role="status">Troppo vicino al traguardo: mettilo prima della linea.</p>
+    <p v-else-if="dotsInZone.length" class="track-ref-map__zone-notice" role="status" data-testid="track-ref-zone-dots">
+      {{ dotsInZone.length === 1 ? `Il punto ${dotsInZone[0]} è` : `I punti ${dotsInZone.join(', ')} sono` }} troppo vicini al traguardo: spostali prima della linea.
+    </p>
     <p class="track-ref-map__hint">
       <span>Clic sull'asfalto: nuovo punto</span><span>Trascina: sposta lungo la pista</span><span>Fuori pista: niente</span>
     </p>
@@ -194,7 +250,11 @@ defineExpose({ toScreen, toWorld })
 </template>
 
 <style scoped>
-.track-ref-map svg { display: block; width: 100%; max-width: 100%; aspect-ratio: 560 / 520; background: #101010; cursor: crosshair; touch-action: none; }
+.track-ref-map svg { display: block; width: 100%; max-width: 100%; aspect-ratio: 560 / 520; background: #101010; cursor: default; touch-action: none; }
+.track-ref-map svg.is-road { cursor: pointer; }
+.track-ref-map svg.is-blocked { cursor: not-allowed; }
+.track-ref-map__line-zone { fill: none; stroke: #ff002433; stroke-linecap: butt; pointer-events: none; }
+.track-ref-map__zone-notice { margin: 6px 0 0; color: #ffb3bd; font-size: 12px; }
 .track-ref-map__road { fill: #2b2b2b; fill-rule: evenodd; stroke: #4a4a4a; stroke-width: 1; }
 .track-ref-map__band { fill: none; stroke: #2b2b2b; stroke-linejoin: round; stroke-linecap: round; }
 .track-ref-map__centre { fill: none; stroke: #3a3a3a; stroke-width: 1; stroke-dasharray: 3 4; }

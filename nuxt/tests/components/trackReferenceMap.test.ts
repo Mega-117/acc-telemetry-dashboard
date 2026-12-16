@@ -87,3 +87,35 @@ describe('track reference map', () => {
     expect(moved - 0.5).toBeCloseTo(10 / (2 * Math.PI * 100), 2)      // by the drag only, not jumped to the pointer
   })
 })
+
+// PIP-807 phase 4 (owner 16/12): a wider band to click, a pointer where a point can go, no point right after the line
+describe('easier clicks and the zone after the line', () => {
+  it('a click just off the drawn road still adds a point; far off, nothing', async () => {
+    const w = make()
+    const vm = w.vm as unknown as { toScreen: (p: readonly [number, number]) => [number, number] }
+    const [sx, sy] = vm.toScreen([0, 108])                        // 2 m outside the edge
+    await w.get('[data-testid="track-ref-map"]').trigger('click', { clientX: sx, clientY: sy })
+    expect(w.emitted('add')).toHaveLength(1)
+    const [fx, fy] = vm.toScreen([0, 140])
+    await w.get('[data-testid="track-ref-map"]').trigger('click', { clientX: fx, clientY: fy })
+    expect(w.emitted('add')).toHaveLength(1)
+  })
+  it('right after the line a point is refused with a notice; before the line it is placed', async () => {
+    const w = mount(TrackReferenceMap, { props: { centre, edges, rotationDeg: 0, references: [], clientToSvg: identity, lineZoneM: 60 } })
+    const vm = w.vm as unknown as { toScreen: (p: readonly [number, number]) => [number, number] }
+    expect(w.find('[data-testid="track-ref-line-zone"]').exists()).toBe(true)
+    const after = vm.toScreen([100 * Math.cos(0.3), 100 * Math.sin(0.3)])   // 30 m after the line (lap 628 m)
+    await w.get('[data-testid="track-ref-map"]').trigger('click', { clientX: after[0], clientY: after[1] })
+    expect(w.emitted('add')).toBeUndefined()
+    expect(w.emitted('blocked')).toHaveLength(1)
+    expect(w.text()).toContain('Troppo vicino al traguardo')
+    const before = vm.toScreen([100 * Math.cos(-0.3), 100 * Math.sin(-0.3)])
+    await w.get('[data-testid="track-ref-map"]').trigger('click', { clientX: before[0], clientY: before[1] })
+    expect(w.emitted('add')).toHaveLength(1)
+  })
+  it('a point already inside the zone is named so it can be moved', () => {
+    const w = mount(TrackReferenceMap, { props: { centre, edges, rotationDeg: 0, clientToSvg: identity, lineZoneM: 60,
+      references: [{ id: 'a', n: 1, position: 0.05 }, { id: 'b', n: 2, position: 0.5 }] } })
+    expect(w.get('[data-testid="track-ref-zone-dots"]').text()).toContain('Il punto 1')
+  })
+})
