@@ -322,3 +322,20 @@ it.each([
   await queue.drain()
   expect(state.allowed('dt')).toBe(allowed)
 })
+
+// PIP-807 (Astra 16/12): a track reference must not wait for an answer still being made while nothing is playing.
+describe('VoicePlaybackQueue: an urgent cue does not wait for a slow one being made (PIP-807)', () => {
+  it('plays the urgent cue at once, then the slow one when it is ready', async () => {
+    const started: string[] = []
+    const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_a, label) => { started.push(label); return 'ended' } })
+    let release!: (paths: string[]) => void
+    queue.enqueue({ id: 'answer', path: '/answer', source: 'spotter', resolvePaths: () => new Promise(r => { release = r }) })
+    await Promise.resolve(); await Promise.resolve()
+    queue.enqueue({ id: 'reference', path: '/reference', source: 'track-reference', priority: 1.8 })
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    expect(started).toEqual(['/reference'])            // said while the answer is still being made
+    release(['/answer-made'])
+    await queue.drain()
+    expect(started).toEqual(['/reference', '/answer-made'])
+  })
+})

@@ -109,6 +109,8 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   let previousId: string | undefined
   const timing = new WeakMap<VoiceCue, { at: number, waitMs?: number, previousId?: string }>()
   const protectedAudio = new WeakSet<StoppableAudio>()
+  // PIP-807 (Astra 16/12): while a cue is being made nothing plays; a more urgent cue arriving then wakes the queue.
+  let resolving: { priority: number, wake: () => void } | null = null
 
   function remember(cueId: string) {
     rememberedCueIds.add(cueId)
@@ -204,6 +206,7 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
     waiting.push(cue)
     waiting.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
     emit('queued', cue)
+    if (resolving && (cue.priority ?? 0) > resolving.priority) resolving.wake()
     tail = tail.then(async () => {
       const next = waiting.shift()
       if (next) await run(next, queuedGeneration)
@@ -219,24 +222,32 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
         const eligible = cue.canResolve ?? cue.canPlay
         if (eligible && !eligible()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
-        let paths: string[] = []
         let timer: ReturnType<typeof setTimeout> | undefined
-        try {
-          paths = await Promise.race([
-            cue.resolvePaths(),
-            new Promise<string[]>((_, reject) => { timer = setTimeout(() => reject(new Error('resolve timeout')), RESOLVE_TIMEOUT_MS) }),
-          ])
-        } catch { paths = [] } finally { if (timer) clearTimeout(timer) }
+        const made = Promise.race([
+          cue.resolvePaths(),
+          new Promise<string[]>((_, reject) => { timer = setTimeout(() => reject(new Error('resolve timeout')), RESOLVE_TIMEOUT_MS) }),
+        ]).catch(() => [] as string[]).finally(() => { if (timer) clearTimeout(timer) })
+        let overtaken = false
+        const playUrgent = async () => {
+          // A more urgent sentence arrived while this one is made. No audio of this cue has started yet.
+          while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0) && generation === queuedGeneration) {
+            overtaken = true
+            await run(pending.shift()!, queuedGeneration)
+          }
+        }
+        let paths: string[] | null = null
+        while (paths === null) {
+          // PIP-807 (Astra 16/12): an urgent cue (a track reference) never waits for this one to be made.
+          const woken = new Promise<'urgent'>(resolve => { resolving = { priority: cue.priority ?? 0, wake: () => resolve('urgent') } })
+          const first = await Promise.race([made.then(value => ({ value })), woken])
+          resolving = null
+          if (first === 'urgent') await playUrgent()
+          else paths = first.value
+        }
         // Codex 28/11 (round 2): a cue cancelled or no longer wanted while it was being made is that,
         // not a failure (the diary would count a lap time that was never owed).
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
-        // A more urgent sentence may have arrived during decoding. No audio has started yet.
-        let overtaken = false
-        while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0)) {
-          overtaken = true
-          await run(pending.shift()!, queuedGeneration)
-          if (generation !== queuedGeneration) break
-        }
+        await playUrgent()
         // The standings snapshot predates the urgent call. Rebuild before speaking.
         if (overtaken && cue.refreshAfterPriority) return await run(cue, queuedGeneration)
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
