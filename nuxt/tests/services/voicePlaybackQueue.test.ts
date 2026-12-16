@@ -441,6 +441,19 @@ describe('quiet zone before a track reference', () => {
       expect(played).toEqual(['ask'])
     } finally { spy.mockRestore() }
   })
+  it('a short cue that fits before the reference plays while a long one waits (Sol 16/12)', async () => {
+    const played: string[] = []
+    let rounds = 0
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio, sleep: async () => { rounds++ },
+      play: async (_, p) => { played.push(p); return 'ended' },
+      startGate: cue => Promise.resolve(cue.id === 'ask' && rounds < 2 ? 800 : 0),
+    })
+    queue.enqueue({ id: 'ask', source: 'spotter', path: 'ask', noHoldExpiry: true })
+    queue.enqueue({ id: 'short', source: 'spotter', path: 'short' })
+    await queue.drain()
+    expect(played).toEqual(['short', 'ask'])
+  })
   it('without a gate nothing changes', async () => {
     const played: string[] = []
     const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, p) => { played.push(p); return 'ended' } })

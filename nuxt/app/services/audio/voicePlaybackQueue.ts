@@ -166,6 +166,19 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       let wait = 0
       try { wait = await (reuse ?? options.startGate(cue, paths)) } catch { wait = 0 }
       reuse = null
+      // (Sol 16/12) while this one waits, a shorter cue that fits before the reference plays (asked to the gate too)
+      if (wait > 0) {
+        for (let i = 0; i < pending.length && generation === queuedGeneration; i++) {
+          const other = pending[i]!
+          let fits = 0
+          try { fits = await options.startGate(other, [other.path]) } catch { fits = 1 }
+          if (!(fits > 0) && pending[i] === other) {
+            pending.splice(i, 1)
+            await run(other, queuedGeneration)
+            i = -1
+          }
+        }
+      }
       // something urgent arrived while the gate was read: it goes first (Astra 16/12)
       // (Sol 16/12: an exempt cue of the same rank - the lap time - too)
       if (pending.some(p => (p.priority ?? 0) > (cue.priority ?? 0) || startsAtOnce(p))) continue
