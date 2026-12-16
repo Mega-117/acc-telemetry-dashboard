@@ -492,7 +492,7 @@ it('live 01/12 + review: Imposta stays selectable (busy, never disabled) until B
   await confirm().trigger('click')
   await flushPromises()
   expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ proposalId: 's1', cold: [27.8, 28.2, 27.3, 27.6],
-    seen: { compound: 'WET', tyres: true, repair: false, fuelAddL: 27 } }))
+    seen: { compound: 'WET', tyres: true, repair: false, fuelAddL: 27, reason: 'compound' } }))   // (Sol P1.1: the reason seen)
 })
 
 it('review: pressures held by the MFD minimum are said', async () => {
