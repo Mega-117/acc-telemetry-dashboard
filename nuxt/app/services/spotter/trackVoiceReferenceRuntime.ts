@@ -196,8 +196,10 @@ export function secondsToNextReference(
   if (!state.armed || position === null || !speed || speed <= 0 || !references.length) return null
   let best: number | null = null
   // a late reference already passed and waiting for its delay (Astra 16/12): its own clock, not the next lap
+  // (Sol 16/12: a delay that would run past the line is played at the line - whichever comes first)
+  const toLine = (1 - position) / speed
   for (const fireAtMs of state.pendingDelayed.values()) {
-    const seconds = Math.max(0, (fireAtMs - nowMs) / 1000)
+    const seconds = Math.max(0, Math.min((fireAtMs - nowMs) / 1000, toLine))
     if (best === null || seconds < best) best = seconds
   }
   for (const point of references) {

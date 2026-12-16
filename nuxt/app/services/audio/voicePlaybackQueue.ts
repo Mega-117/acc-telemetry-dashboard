@@ -163,7 +163,8 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       try { wait = await (reuse ?? options.startGate(cue, paths)) } catch { wait = 0 }
       reuse = null
       // something urgent arrived while the gate was read: it goes first (Astra 16/12)
-      if (pending.some(p => (p.priority ?? 0) > (cue.priority ?? 0))) continue
+      // (Sol 16/12: an exempt cue of the same rank - the lap time - too)
+      if (pending.some(p => (p.priority ?? 0) > (cue.priority ?? 0) || startsAtOnce(p))) continue
       if (!(wait > 0)) return true
       if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return false }
       if (performance.now() - started > maxHoldMs) { emit('skipped', cue, 'primary', 'quiet_zone_expired'); return false }

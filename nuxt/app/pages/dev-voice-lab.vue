@@ -821,7 +821,7 @@ function warnOnClose(event: BeforeUnloadEvent) {
 }
 // PIP-807 phase 4 (owner 16/12): leaving with tracks not updated asks inside the app - save them all and leave,
 // leave without saving, or stay - never the system "OK / Annulla" box.
-const leavePrompt = ref<{ count: number, resolve: (leave: boolean) => void } | null>(null)
+const leavePrompt = ref<{ count: number, resolve: (leave: boolean) => void, elsewhere?: boolean } | null>(null)
 const leaveSaving = ref(false)
 function pendingCount() { return Math.max(pendingApplications.size, referencesNeedingAudioUpdate.value.length) }
 onBeforeRouteLeave(async () => {
@@ -837,6 +837,11 @@ async function leaveSavingAll() {
   try { saved = await generateAllReferences() } finally { leaveSaving.value = false }
   // (Astra 16/12) a save that failed or stopped keeps the driver here, with the toast saying which rows
   if (!saved) return
+  // (Sol 16/12) the save covers this track and language: changes left elsewhere keep the dialog, with what is left
+  if (pendingApplications.size || unsavedReferences.size) {
+    leavePrompt.value = { count: pendingCount(), resolve: prompt.resolve, elsewhere: true }
+    return
+  }
   leavePrompt.value = null
   prompt.resolve(true)
 }
@@ -2132,7 +2137,8 @@ onBeforeUnmount(() => {
         data-testid="voice-lab-leave" @keydown.esc="stayOnLab">
         <div class="lab-leave__box">
           <h2 id="lab-leave-title">Tracce non aggiornate</h2>
-          <p>{{ leavePrompt.count === 1 ? 'Un riferimento ha modifiche' : `${leavePrompt.count} riferimenti hanno modifiche` }} senza la traccia audio aggiornata.</p>
+          <p v-if="leavePrompt.elsewhere">Restano modifiche su altre piste o lingue: aprile per salvarle, oppure esci senza salvarle.</p>
+          <p v-else>{{ leavePrompt.count === 1 ? 'Un riferimento ha modifiche' : `${leavePrompt.count} riferimenti hanno modifiche` }} senza la traccia audio aggiornata.</p>
           <div class="lab-leave__actions">
             <button type="button" class="lab-leave__primary" data-testid="voice-lab-leave-save" :disabled="leaveSaving || serverState !== 'online'"
               @click="leaveSavingAll">{{ leaveSaving ? 'Salvo…' : 'Salva tutte ed esci' }}</button>

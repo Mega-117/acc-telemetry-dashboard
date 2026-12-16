@@ -117,14 +117,6 @@ const voiceQueue = createVoicePlaybackQueue({
     if (voiceDemo.active && event.cue.scenarioId === 'demo_stops_left' && voiceDemo.id === event.cue.id) {
       voiceDemo.status = event.kind
     }
-    // PIP-807 phase 3: the stop question's 25 s start when it is really heard (main keeps the time) - its first clip
-    // has played to its end (Astra 16/12: "started" is published before play() and a refused play is not heard)
-    if (event.kind === 'playback_ended' && event.cue.source === 'spotter' && event.cue.correlationId
-        && boxAskEpisodes.has(event.cue.correlationId)) {
-      boxAskEpisodes.delete(event.cue.correlationId)
-      const api = getRuntimeApi() as { spotterAskHeard?: (id: string) => Promise<unknown> } | null
-      void api?.spotterAskHeard?.(event.cue.correlationId)?.catch?.(() => {})
-    }
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
     }
@@ -570,7 +562,14 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
-      onSentenceEnded: episode.kind === 'penalty' ? () => penaltyPlayback.completed(episode.id) : undefined,
+      onSentenceEnded: episode.kind === 'penalty' ? () => penaltyPlayback.completed(episode.id)
+        // PIP-807 phase 3 (Astra/Sol 16/12): the stop question counts as heard only once the WHOLE sentence played -
+        // never its first clip (the reason) nor a play that was refused; main starts its 25 s then
+        : episode.kind === 'box_ask' ? () => {
+          boxAskEpisodes.delete(episode.id)
+          const api = getRuntimeApi() as { spotterAskHeard?: (id: string) => Promise<unknown> } | null
+          void api?.spotterAskHeard?.(episode.id)?.catch?.(() => {})
+        } : undefined,
       canPlay: () => {
         if (!sentence(0) || !penaltyPlayback.allowed(episode.previousPenaltyId)) return false
         if (episode.kind !== 'side_by_side' || sidePlayback.allowed(episode.parts[0] ?? '')) return true
