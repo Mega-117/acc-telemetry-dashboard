@@ -415,7 +415,8 @@ const stopPopupHold = ref<string | null>(null)
 const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
   : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,
     stopPopupHandled.value, Date.now() / 1000, fastState.value.tyreEngineer?.declinedAtMs ?? null,
-    spotterRadioEnabled.value && boxProposalsEnabled.value)   // PIP-800
+    spotterRadioEnabled.value && boxProposalsEnabled.value,   // PIP-800
+    fastState.value.isInPitLane === true)                     // SARA-SOSTA-12
     ?? (stopPopupHold.value && fastState.value.tyreEngineer?.stop ? stopPopupHold.value : null))
 function onStopPopupPending(on: boolean) { stopPopupHold.value = on ? stopPopupId.value : null }
 const isStopPopup = computed(() => stopPopupId.value !== null)

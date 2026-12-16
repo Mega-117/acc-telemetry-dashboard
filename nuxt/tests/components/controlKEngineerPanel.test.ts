@@ -1048,3 +1048,31 @@ it('PIP-792 (owner 12/12): Imposta done - the panel goes back to the compact Ctr
     expect(wrapper.emitted('cancel')).toHaveLength(1)
   } finally { vi.useRealTimers() }
 })
+
+it('SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still; a new cause shows what changed', async () => {
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(async () => ({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })),
+    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'fuel', compound: 'DRY', tyres: false, tyresRequired: false,
+    pressures: null, fuelAddL: 20, repair: false, rientra: false, optionalTyreExtraS: null }
+  const wrapper = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  expect(wrapper.text()).toContain('+20 L')
+  await wrapper.setProps({ engineer: { stop: { ...stop, id: 's2', fuelAddL: 21.5 } } as never })   // fuel burnt meanwhile
+  await flushPromises()
+  expect(wrapper.text()).toContain('+20 L')                                                        // the version shown
+  await wrapper.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
+  await flushPromises()
+  expect(api.engineerApplyStop).toHaveBeenCalledWith(expect.objectContaining({ seen: expect.objectContaining({ fuelAddL: 20 }) }))
+  const other = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  await other.setProps({ engineer: { stop: { ...stop, id: 's3', tyres: true, compound: 'WET', reason: 'compound' } } as never })
+  await flushPromises()
+  expect(other.text()).toContain('Cambiata: gomme da bagnato.')
+  await other.setProps({ engineer: { stop: { ...stop, id: 's4', fuelAddL: 24 } } as never })    // drifted past 2 L
+  await flushPromises()
+  expect(other.text()).toContain('+24 L')
+  wrapper.unmount(); other.unmount()
+})

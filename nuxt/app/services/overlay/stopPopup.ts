@@ -22,6 +22,8 @@ export function stopPopupAsk(
   declinedAtMs: number | null = null,
   /** PIP-800 (owner 13/12): the spotter on and Box's proposals on - otherwise it never opens by itself. */
   proposalsOn = true,
+  /** SARA-SOSTA-12 (logic-first 16/12): in the pit lane the question is over - the pop-up goes. */
+  inPitLane = false,
 ): string | null {
   if (!proposalsOn || !stopReady || !episodes?.length) return null
   let ask: SpotterEpisode | null = null
@@ -29,7 +31,9 @@ export function stopPopupAsk(
     const e = episodes[i]!
     if (e.kind === 'box_ask' && e.decision === 'announce') { ask = e; break }
   }
-  if (!ask || ask.at === null || handled.has(ask.id) || (withdrawn ?? []).includes(ask.id)) return null
+  // SARA-SOSTA-12 (logic-first 16/12): a question withdrawn because its stop changed keeps the pop-up - it shows the new
+  // version with what changed (ControlKEngineerPanel), and only that one can be confirmed; the pit lane closes it
+  if (!ask || ask.at === null || handled.has(ask.id) || ((withdrawn ?? []).includes(ask.id) && inPitLane)) return null
   if (nowSec - ask.at > STOP_POPUP_MAX_AGE_S || ask.at - nowSec > 2) return null
   if (declinedAtMs !== null && declinedAtMs >= ask.at * 1000) return null
   const setUp = episodes.some(e => e.kind === 'box_ready' && e.at !== null && e.at >= ask!.at!)

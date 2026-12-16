@@ -298,6 +298,7 @@ const stopVeil = computed(() => (veil.value && veil.value.kind === 'busy' && !wo
 const stopMessage = computed<{ text: string, tone: 'busy' | 'ok' | 'error' | 'note' } | null>(() => {
   const st = props.engineer?.stop
   if (!st) return null
+  if (changeNote.value) return { text: changeNote.value, tone: 'note' }
   if (fuelUnknownMandatory.value) return { text: t('box.fuelUnknownMandatory'), tone: 'note' }
   if (st.stopOnly && !(['tyres', 'fuel', 'repair'] as const).some(k => offered.value[k] && keep.value[k])) {
     return { text: t('box.stopOnly'), tone: 'note' }
@@ -425,6 +426,28 @@ const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_M
 let pendingSeen: string | null = null
 const stopContent = (s: typeof stop.value) => (s
   ? `${s.tyres ? s.compound : '-'}|${s.tyresRequired ? 1 : 0}|${(s.fuelAddL ?? 0) > 0 ? 1 : 0}|${s.repair ? 1 : 0}|${s.tyresMandatory ? 1 : 0}${s.fuelMandatory ? 1 : 0}` : null)
+// SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still while the panel is open - the litres follow the
+// fuel burnt only beyond FUEL_DRIFT_L (main's currentStop writes the litres shown within it); a new cause (other tyres,
+// compound, repair, fuel added or gone) shows the new version with what changed, and only that one can be confirmed.
+const FUEL_DRIFT_L = 2
+const shown = ref<{ content: string, litres: number | null } | null>(null)
+const changeNote = ref<string | null>(null)
+watch(() => [stopContent(stop.value), stop.value?.fuelAddL ?? null] as const, ([content, litres]) => {
+  if (!content) { shown.value = null; changeNote.value = null; return }
+  const before = shown.value
+  if (before && before.content !== content) changeNote.value = describeChange(before.content, content)
+  const drifted = before?.content === content && litres !== null && before.litres !== null && Math.abs(litres - before.litres) > FUEL_DRIFT_L
+  if (!before || before.content !== content || drifted || before.litres === null) shown.value = { content, litres }
+}, { immediate: true })
+function describeChange(before: string, now: string): string {
+  const [bt, , bf, br] = before.split('|'), [nt, , nf, nr] = now.split('|')
+  const parts: string[] = []
+  if (bt !== nt) parts.push(nt === '-' ? t('box.changeNoTyres') : nt === 'WET' ? t('box.changeWet') : t('box.changeDry'))
+  if (bf !== nf) parts.push(nf === '1' ? t('box.changeFuelAdded') : t('box.changeFuelGone'))
+  if (br !== nr) parts.push(nr === '1' ? t('box.changeRepairAdded') : t('box.changeRepairGone'))
+  return parts.length ? t('box.changed', { list: parts.join(', ') }) : t('box.changed', { list: t('box.changeRules') })
+}
+const shownLitres = computed(() => shown.value?.litres ?? stop.value?.fuelAddL ?? null)
 watch(stopReady, (ready) => {
   if (!ready || !applyPending.value) return
   applyPending.value = false
@@ -454,7 +477,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
   outcome.value = null
   try {
     // (what the driver saw: a stop whose litres moved a little meanwhile is still his - main currentStop)
-    const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: stop.value.fuelAddL }
+    const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: shownLitres.value }
     const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null, seen })
     wrote = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'; const ok = wrote
     outcome.value = { text: ok ? t('box.stopSetInMfd') : (runtimeText(r?.reason) || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }
@@ -638,7 +661,7 @@ async function declineStop() {
           <b><Fuel :size="14" aria-hidden="true" />{{ t('box.fuel') }}<em v-if="locked.fuel">{{ t('box.required') }}</em></b>
           <Check v-if="offered.fuel && keep.fuel" :size="16" class="box__yes" :aria-label="t('box.doIt')" />
           <X v-else :size="14" class="box__no" :aria-label="t('box.skipIt')" />
-          <span>{{ offered.fuel ? `+${stop.fuelAddL} L` : t('box.no') }}</span>
+          <span>{{ offered.fuel ? `+${shownLitres} L` : t('box.no') }}</span>
         </component>
         <!-- Night 07/12 (live, server): the repair line was there only with damage, so the pop-up changed height and
              Applica moved ~50 px between two stops; owner 06/12 (panels never push elements, newer than the 01/12

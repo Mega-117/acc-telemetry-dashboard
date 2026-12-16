@@ -14,7 +14,9 @@ describe('Box pop-up for Sara\'s stop question (user 01/12 evening)', () => {
   it('not when the stop is gone, the question was silent, withdrawn, handled or too old', () => {
     expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], false, new Set(), now)).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', 990, 'silent')], [], true, new Set(), now)).toBeNull()
-    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now)).toBeNull()
+    // SARA-SOSTA-12 (16/12): withdrawn because its stop changed - the pop-up stays with the new version; the pit lane ends it
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now)).toBe('a')
+    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now, null, true, true)).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(['a']), now)).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', now - STOP_POPUP_MAX_AGE_S - 1)], [], true, new Set(), now)).toBeNull()
   })
