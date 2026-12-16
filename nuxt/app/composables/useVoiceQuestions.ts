@@ -163,7 +163,7 @@ export function useVoiceQuestions(opts: {
       void opening.then(mic => {
         settled()
         // The squelch says "speak now": only when the microphone is open and this press is still held.
-        if (mic && !disposed && recording === capture && correlationId === id) { capture.opened = true; opts.radioCue?.('open') }
+        if (mic && !disposed && recording === capture && correlationId === id) { capture.opened = true; opts.radioCue?.('open'); opts.record?.({ kind: 'voice_question', correlationId: id, outcome: 'squelch_open' }) }
       }, settled)
       return
     }
@@ -178,7 +178,8 @@ export function useVoiceQuestions(opts: {
     if (payload?.phase !== 'stop' || !recording) return
     const capture = recording
     recording = null
-    if (capture.opened) opts.radioCue?.('close')
+    // PIP-807: the squelch counted in the diary (how often the radio is opened and closed)
+    if (capture.opened) { opts.radioCue?.('close'); opts.record?.({ kind: 'voice_question', correlationId, outcome: 'squelch_close' }) }
     // Never hold the next press hostage to an unanswered device request. Allow
     // an already fulfilled promise to settle even for a same-turn press/release.
     if (!capture.ready) {
