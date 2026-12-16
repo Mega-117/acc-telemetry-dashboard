@@ -123,26 +123,47 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)))
   const maxHoldMs = options.maxHoldMs ?? 20000
 
-  /** A gate that answers 0 at once lets the sentence start in the same tick (no added await). */
+  /** A gate that answers 0 at once lets the sentence start in the same tick (no added await). The first answer is
+   * kept for the hold, so the gate (and its duration reads) runs once (Astra 16/12). */
+  let firstGate: { cue: VoiceCue, answer: number | Promise<number> } | null = null
   function mustHold(cue: VoiceCue, paths: string[]): boolean {
     if (!options.startGate) return false
     let first: number | Promise<number>
     try { first = options.startGate(cue, paths) } catch { return false }
-    return !(typeof first === 'number' && !(first > 0))
+    if (typeof first === 'number' && !(first > 0)) return false
+    firstGate = { cue, answer: first }
+    return true
+  }
+  /** A cue that would start at once (exempt: references, lap time, "box, box"…). */
+  function startsAtOnce(cue: VoiceCue): boolean {
+    if (!options.startGate) return true
+    try {
+      const answer = options.startGate(cue, [cue.path])
+      return typeof answer === 'number' && !(answer > 0)
+    } catch { return true }
   }
 
   /** PIP-807 phase 3: true when the sentence may start; false when it waited too long or is no longer wanted. */
   async function holdForQuietZone(cue: VoiceCue, paths: string[], queuedGeneration: number): Promise<boolean> {
     if (!options.startGate) return true
     const started = performance.now()
+    let reuse = firstGate?.cue === cue ? firstGate.answer : null
+    firstGate = null
     for (;;) {
       if (queuedGeneration !== generation) return false
-      // what is more urgent (a reference, "box, box") plays while this one waits
-      while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0) && generation === queuedGeneration) {
-        await run(pending.shift()!, queuedGeneration)
+      // what is more urgent (a reference, "box, box") plays while this one waits - and so does what is exempt from the
+      // zone even at the same rank (the lap time, Astra 16/12)
+      for (;;) {
+        if (generation !== queuedGeneration) return false
+        const i = pending.findIndex(p => (p.priority ?? 0) > (cue.priority ?? 0) || startsAtOnce(p))
+        if (i < 0) break
+        await run(pending.splice(i, 1)[0]!, queuedGeneration)
       }
       let wait = 0
-      try { wait = await options.startGate(cue, paths) } catch { wait = 0 }
+      try { wait = await (reuse ?? options.startGate(cue, paths)) } catch { wait = 0 }
+      reuse = null
+      // something urgent arrived while the gate was read: it goes first (Astra 16/12)
+      if (pending.some(p => (p.priority ?? 0) > (cue.priority ?? 0))) continue
       if (!(wait > 0)) return true
       if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return false }
       if (performance.now() - started > maxHoldMs) { emit('skipped', cue, 'primary', 'quiet_zone_expired'); return false }

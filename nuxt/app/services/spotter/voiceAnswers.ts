@@ -259,7 +259,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       return F.radioCheck
     case 'fuel_laps': {
       if (data.fuelLapsLeft === null) return unknown(lang)
-      return piece.fuelFor(Math.max(1, Math.floor(data.fuelLapsLeft)), lang)
+      if (data.fuelLapsLeft < 1) return F.fuelUnderLap                    // (Astra 16/12: never "one lap" with 0.3)
+      return piece.fuelFor(Math.floor(data.fuelLapsLeft), lang)
     }
     case 'weather': {
       const r = data.rain

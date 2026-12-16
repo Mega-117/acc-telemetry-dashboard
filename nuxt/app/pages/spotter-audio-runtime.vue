@@ -94,8 +94,10 @@ function clipDurationSec(path: string): Promise<number> {
 }
 /** Owner 16/12 evening: "box, box", pit exit and heavy damage (rank 2) speak over a reference; side-by-side and the
  * rest wait. The references, the coach's positional cues and the lap time (its own line rule) are never held. */
-function quietZoneGate(cue: { source: string, priority?: number }, paths: string[]): number | Promise<number> {
+function quietZoneGate(cue: { source: string, priority?: number, correlationId?: string }, paths: string[]): number | Promise<number> {
   if (cue.source === 'track-reference' || cue.source === 'coach' || cue.source === 'lap-time') return 0
+  // Box's stop question is Box (owner 16/12: Box before the reference) - never held or dropped by the zone
+  if (cue.correlationId && boxAskEpisodes.has(cue.correlationId)) return 0
   if ((cue.priority ?? 0) >= 2) return 0
   if (!canRunSpotterAudio.value || !referencesAllowedForSession.value || !fastState.value.trackReferencesEligible) return 0
   const seconds = secondsToNextReference(trackVoiceReferenceRuntimeState.value, fastState.value.normalizedCarPosition,
@@ -115,8 +117,9 @@ const voiceQueue = createVoicePlaybackQueue({
     if (voiceDemo.active && event.cue.scenarioId === 'demo_stops_left' && voiceDemo.id === event.cue.id) {
       voiceDemo.status = event.kind
     }
-    // PIP-807 phase 3: the stop question's 25 s start when it is really heard (main keeps the time)
-    if (event.kind === 'playback_started' && event.cue.source === 'spotter' && event.cue.correlationId
+    // PIP-807 phase 3: the stop question's 25 s start when it is really heard (main keeps the time) - its first clip
+    // has played to its end (Astra 16/12: "started" is published before play() and a refused play is not heard)
+    if (event.kind === 'playback_ended' && event.cue.source === 'spotter' && event.cue.correlationId
         && boxAskEpisodes.has(event.cue.correlationId)) {
       boxAskEpisodes.delete(event.cue.correlationId)
       const api = getRuntimeApi() as { spotterAskHeard?: (id: string) => Promise<unknown> } | null

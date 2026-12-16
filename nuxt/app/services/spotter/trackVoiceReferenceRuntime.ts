@@ -190,12 +190,19 @@ export function secondsToNextReference(
   position: number | null,
   references: ReadonlyArray<TrackVoiceReference>,
   lineBudget?: LineBudget,
+  nowMs: number = Date.now(),
 ): number | null {
   const speed = state.smoothedSpeedPerSecond
   if (!state.armed || position === null || !speed || speed <= 0 || !references.length) return null
   let best: number | null = null
+  // a late reference already passed and waiting for its delay (Astra 16/12): its own clock, not the next lap
+  for (const fireAtMs of state.pendingDelayed.values()) {
+    const seconds = Math.max(0, (fireAtMs - nowMs) / 1000)
+    if (best === null || seconds < best) best = seconds
+  }
   for (const point of references) {
     const base = wrapNormalizedPosition(point.normalized_car_position)
+    if (state.pendingDelayed.has(point.id)) continue
     let seconds: number
     if (saidBeforeLineNeeded(point, speed, lineBudget)) {
       // said so that it ends at the line: it starts (duration + margin) before the line

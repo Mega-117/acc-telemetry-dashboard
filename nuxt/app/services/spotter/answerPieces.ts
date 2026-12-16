@@ -40,7 +40,7 @@ export const FIXED = {
     boxNoTyres: 'senza cambiare gomme.', boxReadyNow: 'La sosta è già pronta.', boxInOneMinute: 'Ti fermi tra un minuto.',
     boxOverHour: "Ti fermi tra più di un'ora.",
     // PIP-807 phase 2
-    radioCheck: 'Ti sento forte e chiaro.', weatherSame: 'e non cambia niente.',
+    radioCheck: 'Ti sento forte e chiaro.', weatherSame: 'e non cambia niente.', fuelUnderLap: 'Hai benzina per meno di un giro.',
   },
   en: {
     unknown: "I don't know yet.", repeat: "Didn't catch that, say again.", loading: 'One moment, listening is starting.',
@@ -70,7 +70,7 @@ export const FIXED = {
     boxTyresRepair: 'new tyres and repairs.', boxTyres: 'and new tyres.', boxRepair: 'and the repairs.',
     boxNoTyres: 'no tyre change.', boxReadyNow: 'The stop is ready now.', boxInOneMinute: 'You stop in one minute.',
     boxOverHour: 'You stop in over an hour.',
-    radioCheck: 'Loud and clear.', weatherSame: 'and no change coming.',
+    radioCheck: 'Loud and clear.', weatherSame: 'and no change coming.', fuelUnderLap: 'You have fuel for less than a lap.',
   },
 } as const
 

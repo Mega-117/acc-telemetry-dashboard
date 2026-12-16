@@ -398,6 +398,35 @@ describe('quiet zone before a track reference', () => {
       expect(events.some(e => e.startsWith('playback_started'))).toBe(false)
     } finally { spy.mockRestore() }
   })
+  it('an exempt cue of the same rank (the lap time) plays while a sentence waits (Astra 16/12)', async () => {
+    const played: string[] = []
+    let holding = true
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio, sleep: async () => { holding = false },
+      play: async (_, path) => { played.push(path); return 'ended' },
+      startGate: cue => (cue.source === 'lap-time' || !holding ? 0 : 1000),
+    })
+    queue.enqueue({ id: 'answer', source: 'spotter', path: 'answer' })
+    queue.enqueue({ id: 'lap', source: 'lap-time', path: 'lap' })
+    await queue.drain()
+    expect(played).toEqual(['lap', 'answer'])
+  })
+  it('something urgent arriving while the gate is read goes first (Astra 16/12)', async () => {
+    const played: string[] = []
+    let enqueueUrgent: (() => void) | null = null
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio, sleep: async () => {},
+      play: async (_, path) => { played.push(path); return 'ended' },
+      startGate: cue => {
+        if (cue.id === 'answer' && enqueueUrgent) { const f = enqueueUrgent; enqueueUrgent = null; return Promise.resolve().then(() => { f(); return 0 }) }
+        return cue.id === 'answer' ? Promise.resolve(0) : 0
+      },
+    })
+    enqueueUrgent = () => queue.enqueue({ id: 'box', source: 'spotter', path: 'box', priority: 2 })
+    queue.enqueue({ id: 'answer', source: 'spotter', path: 'answer' })
+    await queue.drain()
+    expect(played).toEqual(['box', 'answer'])
+  })
   it('without a gate nothing changes', async () => {
     const played: string[] = []
     const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, p) => { played.push(p); return 'ended' } })

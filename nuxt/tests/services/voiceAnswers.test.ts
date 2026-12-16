@@ -232,6 +232,7 @@ describe('radio check, fuel laps, weather', () => {
     expect(answerQuestion('radio_check', data(), 'it')).toBe('Ti sento forte e chiaro.')
     expect(answerQuestion('fuel_laps', data({ fuelLapsLeft: 7.6 }), 'it')).toBe('Hai benzina per sette giri.')
     expect(answerQuestion('fuel_laps', data({ fuelLapsLeft: null }), 'it')).toBe('Ancora non lo so.')
+    expect(answerQuestion('fuel_laps', data({ fuelLapsLeft: 0.3 }), 'it')).toBe('Hai benzina per meno di un giro.')
     expect(answerQuestion('weather', data({ rain: { now: 0, in10: 2, in30: 3 } }), 'it')).toBe('Adesso non piove, fra dieci minuti arriva pioggia leggera.')
     expect(answerQuestion('weather', data({ rain: { now: 3, in10: 3, in30: 0 } }), 'it')).toBe("Adesso c'è pioggia media, fra mezz'ora smette di piovere.")
     expect(answerQuestion('weather', data({ rain: { now: 1, in10: 1, in30: 1 } }), 'en')).toBe("It's drizzling right now, and no change coming.")

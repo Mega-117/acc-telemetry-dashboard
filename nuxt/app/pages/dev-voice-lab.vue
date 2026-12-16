@@ -833,7 +833,10 @@ async function leaveSavingAll() {
   const prompt = leavePrompt.value
   if (!prompt || leaveSaving.value) return
   leaveSaving.value = true
-  try { await generateAllReferences() } finally { leaveSaving.value = false }
+  let saved = false
+  try { saved = await generateAllReferences() } finally { leaveSaving.value = false }
+  // (Astra 16/12) a save that failed or stopped keeps the driver here, with the toast saying which rows
+  if (!saved) return
   leavePrompt.value = null
   prompt.resolve(true)
 }
@@ -950,10 +953,11 @@ async function resetAllReferenceTimingOffsets() {
   }
 }
 
-async function generateAllReferences() {
+async function generateAllReferences(): Promise<boolean> {
   invalidateApplication()
-  if (serverState.value !== 'online' || referencesBatchBusy.value || !referencesNeedingAudioUpdate.value.length) return
-  if (applying.value) return
+  if (serverState.value !== 'online' || referencesBatchBusy.value) return false
+  if (!referencesNeedingAudioUpdate.value.length) return true
+  if (applying.value) return false
   referencesBatchBusy.value = true
   referencesError.value = ''
   let ok = 0
@@ -967,16 +971,17 @@ async function generateAllReferences() {
     for (let i = 0; i < rowsToGenerate.length; i += 1) {
       const rowId = pointScopedId(rowsToGenerate[i]!)
       markReferenceAudioStale(rowId)
-      if (!voiceLabMounted || revision !== scopeRevision) return
+      if (!voiceLabMounted || revision !== scopeRevision) return false
       const current = latestReferenceRow(rowId)
       referencesStatus.value = `Genero riferimenti ${i + 1}/${rowsToGenerate.length}...`
       if (current && current.enabled !== false && await applyReference(current, true)) ok += voices.length
       else if (current && !referenceText(current).trim()) referencesError.value = 'Frase vuota: tracce non generate.'
-      if (!voiceLabMounted || revision !== scopeRevision) return
+      if (!voiceLabMounted || revision !== scopeRevision) return false
     }
     referencesStatus.value = `Generate ${ok}/${total} tracce ${names} per ${selectedReferenceTrack.value}.`
     if (ok === total) pushToast(`Riferimenti ${selectedReferenceTrack.value}: WAV ${names} generati`, 'success')
     else pushToast(`Generate ${ok}/${total}: controlla le righe in errore`, 'error')
+    return ok === total
   } finally {
     if (voiceLabMounted && revision !== scopeRevision) referencesStatus.value = 'Aggiornamento interrotto per cambio di contesto.'
     referencesBatchBusy.value = false
@@ -2144,6 +2149,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/racing-modal' as modal;
+@use '@/assets/scss/variables' as *;
+@use '@/assets/scss/racing-settings' as controls;
+
+// PIP-807 phase 4: the in-app leave dialog
 .lab-leave { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .6); }
 .lab-leave__box { width: min(440px, calc(100vw - 48px)); padding: 22px 24px; background: #111; border: 1px solid #ffffff26; color: #eee; }
 .lab-leave__box h2 { margin: 0 0 8px; font-size: 18px; text-transform: uppercase; font-style: italic; }
@@ -2152,9 +2162,6 @@ onBeforeUnmount(() => {
 .lab-leave__actions button { padding: 9px 14px; border: 1px solid #ffffff33; background: #1d1d1d; color: #eee; cursor: pointer; font: inherit; font-size: 13px; }
 .lab-leave__actions button:disabled { opacity: .5; cursor: default; }
 .lab-leave__primary { background: #e10600 !important; border-color: #e10600 !important; color: #fff !important; font-weight: 700; }
-@use '@/assets/scss/racing-modal' as modal;
-@use '@/assets/scss/variables' as *;
-@use '@/assets/scss/racing-settings' as controls;
 
 .voice-lab {
   display: grid;
