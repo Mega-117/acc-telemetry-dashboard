@@ -371,7 +371,14 @@ export function normalizeSpotterEpisodes(raw: unknown): SpotterEpisode[] {
       priority: typeof item.priority === 'number' && Number.isInteger(item.priority) && item.priority >= 0 ? item.priority : undefined,
       immediate: item.immediate === true,
       reason: typeof item.reason === 'string' ? item.reason.slice(0, 40) : '',
+      // (Astra round 3 P1-B) the stop version the question asked about - the pop-up tells a new version from a decay
+      ...(item.kind === 'box_ask' && item.ask && typeof item.ask === 'object' ? { ask: normalizeAsk(item.ask as Record<string, unknown>) } : {}),
     }]
   })
+}
+
+function normalizeAsk(a: Record<string, unknown>): NonNullable<SpotterEpisode['ask']> {
+  return { tyres: a.tyres === true, compound: typeof a.compound === 'string' ? a.compound : null, repair: a.repair === true,
+    reason: typeof a.reason === 'string' ? a.reason.slice(0, 20) : null }
 }
 

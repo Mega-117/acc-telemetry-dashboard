@@ -53,3 +53,16 @@ describe('PIP-800: Proposte di Box', () => {
     expect(stopPopupAsk(ask, [], true, new Set(), now, null, false)).toBeNull()
   })
 })
+
+describe('SARA-SOSTA-12 (Astra round 3 P1-B): from the raw logger episode to the pop-up', () => {
+  it('the version asked survives the adapter: a new version keeps the pop-up, a decay closes it', async () => {
+    const { normalizeSpotterEpisodes } = await import('~/services/sim/acc/fastStateAdapter')
+    const raw = { episodes: [{ id: 'spotter-1-9', kind: 'box_ask', decision: 'announce', session: 'race', at: 990, ttl_s: 120,
+      parts: ['spPreparoLaSosta'], reason: 'race', ask: { tyres: false, compound: null, repair: true, reason: 'repair' } }] }
+    const episodes = normalizeSpotterEpisodes(raw)
+    expect(episodes[0]!.ask).toEqual({ tyres: false, compound: null, repair: true, reason: 'repair' })
+    const wets = { tyres: true, compound: 'WET', repair: true, reason: 'compound' }
+    expect(stopPopupAsk(episodes, ['spotter-1-9'], true, new Set(), 1000, null, true, false, wets)).toBe('spotter-1-9')
+    expect(stopPopupAsk(episodes, ['spotter-1-9'], true, new Set(), 1000, null, true, false, { tyres: false, repair: true, reason: 'repair' })).toBeNull()
+  })
+})

@@ -278,6 +278,8 @@ export interface SpotterEpisode {
   session: 'race' | 'qualify' | 'practice' | null
   decision: 'announce' | 'silent'
   reason: string
+  /** box_ask only (SARA-SOSTA-12): the version of the stop the question asked about. */
+  ask?: { tyres: boolean, compound: string | null, repair: boolean, reason: string | null }
   /** Lower director ranks are served first. Immediate calls lead only waiting sentences. */
   priority?: number
   immediate?: boolean
