@@ -339,3 +339,24 @@ describe('VoicePlaybackQueue: an urgent cue does not wait for a slow one being m
     expect(started).toEqual(['/reference', '/answer-made'])
   })
 })
+
+describe('VoicePlaybackQueue: a cancelled cue being made never blocks the next generation (Sol 16/12)', () => {
+  it('an urgent cue of the new generation still jumps ahead of a slow one', async () => {
+    const started: string[] = []
+    const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_a, label) => { started.push(label); return 'ended' } })
+    let releaseA!: (paths: string[]) => void, releaseB!: (paths: string[]) => void
+    queue.enqueue({ id: 'A', path: '/a', source: 'spotter', resolvePaths: () => new Promise(r => { releaseA = r }) })
+    await Promise.resolve(); await Promise.resolve()
+    queue.cancelAll()
+    queue.enqueue({ id: 'B', path: '/b', source: 'spotter', resolvePaths: () => new Promise(r => { releaseB = r }) })
+    await Promise.resolve(); await Promise.resolve()
+    releaseA(['/a-made'])
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    queue.enqueue({ id: 'ref', path: '/ref', source: 'track-reference', priority: 1.8 })
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    expect(started).toEqual(['/ref'])
+    releaseB(['/b-made'])
+    await queue.drain()
+    expect(started).toEqual(['/ref', '/b-made'])
+  })
+})

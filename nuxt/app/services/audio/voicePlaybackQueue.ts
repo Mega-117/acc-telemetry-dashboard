@@ -238,15 +238,19 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         let paths: string[] | null = null
         while (paths === null) {
           // PIP-807 (Astra 16/12): an urgent cue (a track reference) never waits for this one to be made.
-          const woken = new Promise<'urgent'>(resolve => { resolving = { priority: cue.priority ?? 0, wake: () => resolve('urgent') } })
+          let mine!: { priority: number, wake: () => void }
+          const woken = new Promise<'urgent'>(resolve => { mine = { priority: cue.priority ?? 0, wake: () => resolve('urgent') } })
+          resolving = mine
           const first = await Promise.race([made.then(value => ({ value })), woken])
-          resolving = null
+          // (Sol 16/12: only its own waiter - a cue of a cancelled generation must not clear the new one's)
+          if (resolving === mine) resolving = null
+          if (queuedGeneration !== generation) break
           if (first === 'urgent') await playUrgent()
           else paths = first.value
         }
         // Codex 28/11 (round 2): a cue cancelled or no longer wanted while it was being made is that,
         // not a failure (the diary would count a lap time that was never owed).
-        if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
+        if (queuedGeneration !== generation || paths === null) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
         await playUrgent()
         // The standings snapshot predates the urgent call. Rebuild before speaking.
         if (overtaken && cue.refreshAfterPriority) return await run(cue, queuedGeneration)
@@ -280,6 +284,7 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
 
   function cancelAll(reason = 'runtime_stopped') {
     generation += 1
+    resolving?.wake()                       // a cue being made in the old generation stops waiting at once
     pending = []
     for (const audio of tails) {
       try { audio.pause() } catch { /* best effort */ }
