@@ -425,23 +425,23 @@ const stopAtMinimum = computed(() => !!boxStop.value?.cold?.some(p => p <= MFD_M
 // tyres, fuel added or gone, a repair added or gone) cancels it: the button says "Calcolo…" again and Sara asks again)
 let pendingSeen: string | null = null
 const stopContent = (s: typeof stop.value) => (s
-  ? `${s.tyres ? s.compound : '-'}|${s.tyresRequired ? 1 : 0}|${(s.fuelAddL ?? 0) > 0 ? 1 : 0}|${s.repair ? 1 : 0}|${s.tyresMandatory ? 1 : 0}${s.fuelMandatory ? 1 : 0}` : null)
-// SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still while the panel is open - the litres follow the
-// fuel burnt only beyond FUEL_DRIFT_L (main's currentStop writes the litres shown within it); a new cause (other tyres,
-// compound, repair, fuel added or gone) shows the new version with what changed, and only that one can be confirmed.
-const FUEL_DRIFT_L = 2
+  ? `${s.tyres ? s.compound : '-'}|${s.tyresRequired ? 1 : 0}|${(s.fuelAddL ?? 0) > 0 ? 1 : 0}|${s.repair ? 1 : 0}|${s.tyresMandatory ? 1 : 0}${s.fuelMandatory ? 1 : 0}|${s.reason ?? ''}` : null)
+// SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still while the panel is open (main's currentStop
+// writes the litres shown); a new cause (other tyres, compound, repair, fuel added or gone, another reason) shows the new
+// version with what changed, and only that one can be confirmed.
 const shown = ref<{ content: string, litres: number | null } | null>(null)
 const changeNote = ref<string | null>(null)
 watch(() => [stopContent(stop.value), stop.value?.fuelAddL ?? null] as const, ([content, litres]) => {
   if (!content) { shown.value = null; changeNote.value = null; return }
   const before = shown.value
   if (before && before.content !== content) changeNote.value = describeChange(before.content, content)
-  const drifted = before?.content === content && litres !== null && before.litres !== null && Math.abs(litres - before.litres) > FUEL_DRIFT_L
-  if (!before || before.content !== content || drifted || before.litres === null) shown.value = { content, litres }
+  // (Astra review P1-02) still until a NEW cause - the litres moved by the fuel burnt never change the version shown
+  if (!before || before.content !== content || before.litres === null) shown.value = { content, litres }
 }, { immediate: true })
 function describeChange(before: string, now: string): string {
-  const [bt, , bf, br] = before.split('|'), [nt, , nf, nr] = now.split('|')
+  const [bt, , bf, br, , breason] = before.split('|'), [nt, , nf, nr, , nreason] = now.split('|')
   const parts: string[] = []
+  if (breason !== nreason && nreason) parts.push(stopReasonText(nreason as never).toLowerCase())
   if (bt !== nt) parts.push(nt === '-' ? t('box.changeNoTyres') : nt === 'WET' ? t('box.changeWet') : t('box.changeDry'))
   if (bf !== nf) parts.push(nf === '1' ? t('box.changeFuelAdded') : t('box.changeFuelGone'))
   if (br !== nr) parts.push(nr === '1' ? t('box.changeRepairAdded') : t('box.changeRepairGone'))

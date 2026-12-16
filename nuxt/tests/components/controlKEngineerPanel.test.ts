@@ -1070,9 +1070,13 @@ it('SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still; a new c
   await flushPromises()
   await other.setProps({ engineer: { stop: { ...stop, id: 's3', tyres: true, compound: 'WET', reason: 'compound' } } as never })
   await flushPromises()
-  expect(other.text()).toContain('Cambiata: gomme da bagnato.')
-  await other.setProps({ engineer: { stop: { ...stop, id: 's4', fuelAddL: 24 } } as never })    // drifted past 2 L
+  expect(other.text()).toMatch(/Cambiata: .*gomme da bagnato\./)
+  // (Astra P1-02) the litres moved further by the fuel burnt, no new cause: the version shown stays
+  const third = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
   await flushPromises()
-  expect(other.text()).toContain('+24 L')
+  await third.setProps({ engineer: { stop: { ...stop, id: 's4', fuelAddL: 24 } } as never })
+  await flushPromises()
+  expect(third.text()).toContain('+20 L')
+  third.unmount()
   wrapper.unmount(); other.unmount()
 })

@@ -408,7 +408,7 @@ describe('SARA-RISPOSTA-01 (owner 16/12 night): the diary keeps the answer said 
     let fast: unknown = { missingMandatoryPits: 1 }
     const api = { voiceQuestionTranscribe: vi.fn(async () => result), getStandingsState: vi.fn(async () => null) }
     const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', session: () => 'A', fast: () => fast, record,
-      speak: async (_t, _current, _trace, refresh) => { await refresh?.() },
+      speak: async (t, _current, _trace, refresh, played) => { const said = refresh ? await refresh() : t; played?.(said, false) },
       startRecording: async () => ({ stop: async () => pcm(1) }) })
     const answered = () => record.mock.calls.map(([r]) => r).filter(r => r.outcome === 'answered')
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })

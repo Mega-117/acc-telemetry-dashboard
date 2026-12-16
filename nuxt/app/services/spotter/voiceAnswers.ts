@@ -323,7 +323,8 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const isAhead = intent === 'catching_ahead'
       const rival = isAhead ? ahead : behind
       const faster = rivalFaster(data, rival)
-      if (!rival || faster === null) return unknown(lang, 'lap_times')
+      if (!rival) return unknown(lang, rival === undefined ? 'rival' : 'no_rival')       // (Astra P2-05: the datum)
+      if (faster === null) return unknown(lang, 'lap_times')
       if (Math.abs(faster) < 100) return F.samePace
       const per = piece.perLap(paceWords(faster, lang), lang)
       if (isAhead) return `${faster < 0 ? F.catchYesAhead : F.catchNoAhead} ${per}`   // am I catching the car ahead?
@@ -355,7 +356,12 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       // (Sol 14/12: "nothing changes" only on a usable gap - lap times alone say nothing about who is close)
       // (Astra 14/12: both sides known - no car there, or a measured gap and pace; an unknown threat is never "nothing changes")
       const known = (r: RivalView | null | undefined, f: number | null) => r === null || (measured(r) && f !== null)
-      if (range === null || !known(ahead, fa) || !known(behind, fb)) return unknown(lang, 'race_end')
+      // (Astra P2-05) the datum that is missing, not one name for all
+      const missingSide = (r: RivalView | null | undefined, f: number | null) => r === undefined ? 'rival'
+        : r && !measured(r) ? 'gap' : 'lap_times'
+      if (range === null) return unknown(lang, 'race_end')
+      if (!known(ahead, fa)) return unknown(lang, missingSide(ahead, fa))
+      if (!known(behind, fb)) return unknown(lang, missingSide(behind, fb))
       // a catch ahead possible only in the extra laps: not known, never "nothing changes"
       if (ahead && fa !== null && -fa > 100 && Math.abs(ahead.gapMs!) / -fa <= range.high) return unknown(lang, 'race_end')
       return F.manageNothing

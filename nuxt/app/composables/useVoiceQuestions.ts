@@ -123,7 +123,9 @@ export function useVoiceQuestions(opts: {
   fast: () => unknown
   session: () => unknown
   /** Resolve the answer at the head of the queue, then recheck eligibility before playback. */
-  speak: (text: string, current: (phase?: 'prepare') => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
+  speak: (text: string, current: (phase?: 'prepare') => boolean, trace: QuestionTrace, refresh?: () => Promise<string>,
+    /** SARA-RISPOSTA-01 (Astra P2-04): told once the answer PLAYED - its words, and whether it was a fallback clip */
+    played?: (said: string, fallback: boolean) => void) => void | Promise<void>
   record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string, reason?: string, answer?: string }) => void
   startRecording?: () => Promise<MicRecording>
   /** PIP-807 (owner 16/12): radio squelch when the microphone is really open, and when it closes on release. */
@@ -242,10 +244,15 @@ export function useVoiceQuestions(opts: {
         await opts.speak(fixed, current, { correlationId, scenarioId: 'demo_stops_left' })
         return
       }
+      // SARA-RISPOSTA-01 (owner 16/12 night): the diary keeps the sentence said and, for "ancora non lo so", the datum
+      // that was missing - recorded when it PLAYED (Astra P2-04: a prepared answer can still be replaced or dropped)
+      const answered = (said: string, why: string) => opts.record?.({ kind: 'voice_question', correlationId,
+        scenarioId, outcome: 'answered', reason: why, answer: said })
       // PIP-807: a Box command was run by main; the answer is its outcome, said once ("ripeti" never runs it again)
       if (res?.ok && res.intent && BOX_COMMANDS.has(res.intent)) {
         const said = boxCommandAnswer(res.box, lang)
-        if (said) await opts.speak(said, () => !disposed && opts.session() === session, { correlationId, scenarioId })
+        if (said) await opts.speak(said, () => !disposed && opts.session() === session, { correlationId, scenarioId }, undefined,
+          (spoken, fallback) => answered(spoken, fallback ? 'clip_error' : `box:${res.box?.outcome ?? 'none'}`))
         return
       }
       const intent = res?.intent === 'repeat' ? (last?.lang === lang ? last.intent : null) : res?.intent
@@ -257,10 +264,7 @@ export function useVoiceQuestions(opts: {
         missing = out.missing
         return out.text
       }
-      // SARA-RISPOSTA-01 (owner 16/12 night): the diary keeps the sentence said and, for "ancora non lo so", the datum
-      // that was missing
-      const answered = (said: string, why: string) => opts.record?.({ kind: 'voice_question', correlationId,
-        scenarioId, outcome: 'answered', reason: why, answer: said })
+
       const refresh = async () => {
         const envelope = await api?.getStandingsState?.().catch(() => null)
         standings = envelope?.status === 'available' ? envelope.snapshot : null
@@ -269,7 +273,7 @@ export function useVoiceQuestions(opts: {
       const live = res?.ok && !!intent
       let text = live ? await refresh() : failureAnswer(res?.error, lang)
       if (!sameSession()) return
-      if (!live) answered(text, res?.ok ? 'not_understood' : `failed:${res?.error ?? 'unknown'}`)
+
       if (live && intent) last = { lang, intent }
       // Queue admission only tests the session. Refresh when selected, then veto a stale decode.
       let resolved = false
@@ -283,9 +287,10 @@ export function useVoiceQuestions(opts: {
       await opts.speak(text, current, { correlationId, scenarioId }, live ? async () => {
         text = await refresh()
         resolved = true
-        answered(text, missing ? `unknown:${missing}` : 'ok')
         return text
-      } : undefined)
+      } : undefined, (spoken, fallback) => answered(spoken, fallback ? 'clip_error'
+        : !live ? (res?.ok ? 'not_understood' : `failed:${res?.error ?? 'unknown'}`)
+          : missing && spoken === text ? `unknown:${missing}` : 'ok'))
     } catch {
       stage('failed')
     } finally {

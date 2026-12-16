@@ -480,8 +480,10 @@ const voiceQuestions = useVoiceQuestions({
   fast: () => fastState.value,
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' }),
-  speak: (text, current, trace, refresh) => {
+  speak: (text, current, trace, refresh, played) => {
     const voice = selectedVoice.value
+    // SARA-RISPOSTA-01 (Astra P2-04): what is actually played, told when it ends
+    let playing = text, fallback = false
     const initial = playableVoiceAnswer(text, voice)
     const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
     const demo = trace.scenarioId === 'demo_stops_left'
@@ -491,9 +493,11 @@ const voiceQuestions = useVoiceQuestions({
       canResolve: () => current('prepare') && canRunSpotterAudio.value && selectedVoice.value === voice,
       id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
       canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
+      onSentenceEnded: () => played?.(playing, fallback),
       resolvePaths: async () => {
         try {
           const latest = refresh ? await refresh() : text
+          playing = latest
           if (latest !== text) stage('answer_updated')
           const { parts, missing } = playableVoiceAnswer(latest, voice)
           if (missing) stage('missing_phrase')
@@ -501,6 +505,7 @@ const voiceQuestions = useVoiceQuestions({
           return [temporaryAudioUrl(audio)]
         } catch {
           stage('clip_error')
+          fallback = true
           return demo || initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
         }
       },
@@ -518,7 +523,17 @@ function decodeSpotterAudio(buffer: ArrayBuffer) {
 
 // PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
 const spotterVoiceState = createSpotterVoiceState()
-const recordSpotterDrop = createSpotterDropRecorder(row => voiceRuntimeDiagnostics.record(row))
+const recordDropRow = createSpotterDropRecorder(row => voiceRuntimeDiagnostics.record(row))
+// SARA-SOSTA-04 (Astra review P2-01): a stop question this window drops is reported at once - the logger asks it once
+// more as soon as possible instead of waiting for its two-minute watch to end
+const recordSpotterDrop: typeof recordDropRow = (id, kind, reason) => {
+  if (kind === 'box_ask' && id) {
+    boxAskEpisodes.delete(id)
+    const api = getRuntimeApi() as { spotterAskDropped?: (id: string) => Promise<unknown> } | null
+    void api?.spotterAskDropped?.(id)?.catch?.(() => {})
+  }
+  return recordDropRow(id, kind, reason)
+}
 function handleSpotterEpisodes(frame: typeof fastState.value) {
   // 08/12: a call the logger decided to say and this window cannot (see refusedSpotterEpisodes) leaves its line.
   for (const refused of frame.spotterRefused ?? []) recordSpotterDrop(refused.id, refused.kind, 'malformed')
