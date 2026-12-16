@@ -151,6 +151,8 @@ export default defineConfig({
         'app/components/voice/TrackReferenceMap.vue',
         'app/components/voice/VoiceReferenceMapPanel.vue',
         'app/services/spotter/voiceAnswers.ts',
+        'app/services/spotter/answerPieces.ts',
+        'app/services/spotter/spokenPieces.ts',
         'app/composables/useVoiceQuestions.ts',
         'app/components/electron/LocalProfileStatus.vue',
         'app/services/runtime/desktopUiCompatibility.ts',
