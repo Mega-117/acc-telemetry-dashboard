@@ -21,7 +21,7 @@ import { composeWav } from '~/services/audio/wavConcat'
 import { createVoicePlaybackQueue, type VoiceCue } from '~/services/audio/voicePlaybackQueue'
 import { createVoiceRuntimeDiagnostics } from '~/services/monitoring/voiceRuntimeDiagnostics'
 import { filterPlayableTrackVoiceReferences, referenceMatchesContext, type TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
-import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences } from '~/services/spotter/trackVoiceReferenceRuntime'
+import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences, referenceDurationEstimateSec, LAP_TIME_SPOKEN_SEC } from '~/services/spotter/trackVoiceReferenceRuntime'
 import { subscribeTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
 import { isSpotterFeatureAllowed, resolveSpotterSessionMode, voiceSessionType, isSpotterSessionChange } from '~/services/spotter/spotterSessionPolicy'
 import { advancePostCorner, advancePreCorner, createPostCornerState, createPreCornerState, resolveCoachOverride, resolveCoachOverrides, coachMatchesContext } from '~/services/spotter/coachVoiceController'
@@ -121,6 +121,23 @@ const matchingReferences = computed(() => trackVoiceReferences.value.filter(poin
   point, fastState.value.commonLive?.gameId ?? 'acc', fastState.value.context?.track ?? liveLap.value.track,
   fastState.value.commonLive?.identity?.variant ?? null,
 )))
+// PIP-807: how long each reference really lasts (read from its audio file once), for the "before the line" rule.
+const referenceDurations = new Map<string, number>()
+watch(matchingReferences, points => {
+  for (const point of points) {
+    const path = point.audio_path
+    if (!path || referenceDurations.has(path)) continue
+    referenceDurations.set(path, referenceDurationEstimateSec(point))
+    try {
+      const audio = new Audio()
+      audio.preload = 'metadata'
+      audio.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) referenceDurations.set(path, audio.duration)
+      }, { once: true })
+      audio.src = getPublicPath(path)
+    } catch { /* the estimate stays */ }
+  }
+}, { immediate: true })
 // PIP-256/260: coach adattivo solo se pista coach = pista corrente e la voce "Feedback coach" lo consente
 const { coachState, startCoachStatePolling, stopCoachStatePolling } = useCoachStatePoller(getRuntimeApi)
 let postCornerState = createPostCornerState()
@@ -168,6 +185,10 @@ function enqueueRuntimeCue(cue: VoiceCue) {
   voiceQueue.enqueue(bindAudioCue(cue, () => fastState.value))
 }
 
+// PIP-807 (owner 16/12): a voice tied to a point on the track goes before whatever waits (lap time, answers); a
+// sentence already playing is never cut. Spotter safety calls ranked 2 stay above.
+const POSITIONAL_PRIORITY = 1.8
+
 function enqueueAudioPath(path: string, metadata: Partial<Pick<VoiceCue, 'source' | 'id' | 'correlationId' | 'scenarioId'>> = {}, resolvePaths?: () => Promise<string[]>) {
   if (!path || !canRunSpotterAudio.value) return
   const source = metadata.source ?? 'track-reference'
@@ -176,6 +197,7 @@ function enqueueAudioPath(path: string, metadata: Partial<Pick<VoiceCue, 'source
     path,
     resolvePaths,
     source,
+    ...(source === 'track-reference' || source === 'coach' ? { priority: POSITIONAL_PRIORITY } : {}),
     correlationId: metadata.correlationId,
     scenarioId: metadata.scenarioId,
   }
@@ -191,6 +213,7 @@ function enqueueAudioPathWithFallback(primaryPath: string, fallbackPath: string)
     path: primaryPath,
     fallbackPath,
     source: 'coach',
+    priority: POSITIONAL_PRIORITY,
   }
   enqueueRuntimeCue(cue)
 }
@@ -240,6 +263,12 @@ function tickTrackVoiceReferences() {
     position: fastState.value.trackReferencesEligible ? currentPosition : null,
     now: Date.now(),
     references: matchingReferences.value,
+    // PIP-807 (owner 16/12): with the lap time on, a reference just after the line is said before it if needed.
+    lineBudget: {
+      lapTimeOn: lapTimesAllowedForSession.value,
+      lapTimeSec: LAP_TIME_SPOKEN_SEC,
+      durationSec: point => referenceDurations.get(point.audio_path ?? '') ?? referenceDurationEstimateSec(point),
+    },
   })
   trackVoiceReferenceRuntimeState.value = outcome.state
   // PIP-256/260: sui marker delle curve con verdetto suona la correzione

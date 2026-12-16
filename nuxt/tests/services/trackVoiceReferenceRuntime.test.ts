@@ -144,3 +144,48 @@ describe('a reference moved on the track map (PIP-801, Codex 14/12)', () => {
     expect(forgetMovedReferences(state, references, references)).toBe(state)
   })
 })
+
+// PIP-807 (owner 16/12): a reference just after the line and the lap time both on. If the lap time and then the
+// reference fit between the line and the point, nothing changes; if not, the reference is said BEFORE the line so it
+// ends at the line, and not again at its point in the next lap. Lap time off: always on its point.
+describe('a reference close after the finish line, with the lap time on (PIP-807)', () => {
+  const misano: TrackVoiceReference = { id: 'misano-t1', track: 'misano', normalized_car_position: 0.03135 }
+  const drive = (lineBudget: TrackVoiceReferenceRuntimeInput['lineBudget'], point = misano) => {
+    let state = createTrackVoiceReferenceRuntimeState()
+    const said: Array<{ position: number }> = []
+    // ~0.012 of a lap per second (about 84 s a lap): the point is ~2.6 s after the line
+    let position = 0.80
+    let now = 0
+    state = advanceTrackVoiceReferenceRuntime(state, step({ position, now, references: [point], lineBudget })).state
+    for (let i = 0; i < 90; i++) {
+      position = (position + 0.003) % 1
+      now += 250
+      const out = advanceTrackVoiceReferenceRuntime(state, step({ position, now, references: [point], lineBudget }))
+      state = out.state
+      for (const _ of out.toAnnounce) said.push({ position })
+    }
+    return said
+  }
+
+  it('is said before the line, ending at the line, when the lap time would leave no room', () => {
+    const said = drive({ lapTimeOn: true, lapTimeSec: 2.6, durationSec: () => 1.1 })
+    expect(said).toHaveLength(1)
+    // started ~1.1 s (0.013 of a lap) before the line, never after it
+    expect(said[0]!.position).toBeGreaterThan(0.97)
+    expect(said[0]!.position).toBeLessThan(1)
+  })
+
+  it('stays on its point when the lap time is off', () => {
+    const said = drive({ lapTimeOn: false, lapTimeSec: 2.6, durationSec: () => 1.1 })
+    expect(said).toHaveLength(1)
+    expect(said[0]!.position).toBeGreaterThanOrEqual(0.03135)
+    expect(said[0]!.position).toBeLessThan(0.04)
+  })
+
+  it('stays on its point when there is room for the lap time first', () => {
+    const later: TrackVoiceReference = { ...misano, id: 'later', normalized_car_position: 0.06 }  // ~5 s after the line
+    const said = drive({ lapTimeOn: true, lapTimeSec: 2.6, durationSec: () => 1.1 }, later)
+    expect(said).toHaveLength(1)
+    expect(said[0]!.position).toBeGreaterThanOrEqual(0.06)
+  })
+})

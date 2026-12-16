@@ -1,5 +1,7 @@
 import {
   advanceTrackVoiceReferenceTick,
+  clampTimingOffsetSec,
+  wrapNormalizedPosition,
   shouldArmTrackVoiceReferences,
   shouldDisarmTrackVoiceReferences,
   type TrackVoiceReference,
@@ -13,6 +15,45 @@ export interface TrackVoiceReferenceRuntimeState {
   previousTs: number | null
   smoothedSpeedPerSecond: number | null
   pendingDelayed: Map<string, number>
+  /** PIP-807: references said before the line for the coming lap; skipped at their point until passed. */
+  saidBeforeLine?: Set<string>
+}
+
+/**
+ * PIP-807 (owner 16/12): the lap time is said at the line; a reference just after it would wait behind it. With both
+ * on, if the lap time and then the reference do not fit between the line and the point, the reference is said before
+ * the line, ending at the line.
+ */
+export interface LineBudget {
+  lapTimeOn: boolean
+  /** How long the lap time sentence lasts, silences included. */
+  lapTimeSec: number
+  /** How long a reference's own audio lasts. */
+  durationSec: (point: TrackVoiceReference) => number
+}
+
+/** The lap time sentence ("uno, ventitré, punto quattro") with 0.3 s of silence at both ends (user 01/12). */
+export const LAP_TIME_SPOKEN_SEC = 2.6
+
+/** Before its audio file is read: about 15 characters a second at the reference's speed, plus its silences. */
+export function referenceDurationEstimateSec(point: TrackVoiceReference & { speed?: number | null }) {
+  const chars = (point.text ?? point.label ?? '').length || 16
+  const speed = Number(point.speed) > 0 ? Number(point.speed) : 1.25
+  return Math.max(0.6, chars / 15 / speed + 0.2)
+}
+
+/** Room left after the lap time before the reference may start. */
+export const LINE_BUDGET_GAP_SEC = 0.3
+/** The early reference ends this much before the line (the lap time starts at the line). */
+export const LINE_BUDGET_END_MARGIN_SEC = 0.1
+
+export function saidBeforeLineNeeded(point: TrackVoiceReference, speedPerSecond: number | null, budget: LineBudget | undefined) {
+  if (!budget?.lapTimeOn || !speedPerSecond || speedPerSecond <= 0) return false
+  const base = wrapNormalizedPosition(point.normalized_car_position)
+  if (base >= 0.5) return false
+  const lead = Math.max(0, -clampTimingOffsetSec(point.timing_offset_sec))
+  const startAfterLineSec = base / speedPerSecond - lead
+  return startAfterLineSec < budget.lapTimeSec + LINE_BUDGET_GAP_SEC
 }
 
 export interface TrackVoiceReferenceRuntimeInput {
@@ -22,6 +63,7 @@ export interface TrackVoiceReferenceRuntimeInput {
   position: number | null
   now: number
   references: TrackVoiceReference[]
+  lineBudget?: LineBudget
 }
 
 export interface TrackVoiceReferenceRuntimeResult {
@@ -99,6 +141,7 @@ export function advanceTrackVoiceReferenceRuntime(
     }
   }
 
+  const saidBeforeLine = new Set(state.saidBeforeLine ?? [])
   const outcome = advanceTrackVoiceReferenceTick({
     previous: state.previousPosition,
     current: input.position,
@@ -107,8 +150,22 @@ export function advanceTrackVoiceReferenceRuntime(
     playedIds: state.playedIds,
     smoothedSpeedPerSecond: state.smoothedSpeedPerSecond,
     pendingDelayed: state.pendingDelayed,
-    references: input.references,
+    references: input.references.filter(point => !saidBeforeLine.has(point.id)),
   })
+  const toAnnounce = [...outcome.toAnnounce]
+  const speed = outcome.smoothedSpeedPerSecond
+  const position = input.position
+  for (const point of input.references) {
+    const base = wrapNormalizedPosition(point.normalized_car_position)
+    // Said before the line and now passed on track in the new lap: back to normal for the laps after.
+    if (saidBeforeLine.has(point.id) && position < 0.5 && position >= base) { saidBeforeLine.delete(point.id); continue }
+    if (saidBeforeLine.has(point.id) || position < 0.5 || !saidBeforeLineNeeded(point, speed, input.lineBudget)) continue
+    const secondsToLine = (1 - position) / speed!
+    if (secondsToLine <= input.lineBudget!.durationSec(point) + LINE_BUDGET_END_MARGIN_SEC) {
+      toAnnounce.push(point)
+      saidBeforeLine.add(point.id)
+    }
+  }
   return {
     state: {
       armed: true,
@@ -117,7 +174,8 @@ export function advanceTrackVoiceReferenceRuntime(
       previousTs: outcome.acceptCurrentPosition ? input.now : state.previousTs,
       smoothedSpeedPerSecond: outcome.smoothedSpeedPerSecond,
       pendingDelayed: outcome.pendingDelayed,
+      saidBeforeLine,
     },
-    toAnnounce: outcome.toAnnounce,
+    toAnnounce,
   }
 }
