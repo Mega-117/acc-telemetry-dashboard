@@ -437,6 +437,7 @@ export default defineConfig({
         'app/services/overlay/standingsHighlightTracker.ts',
         'app/services/audio/audioPlayback.ts',
         'app/services/audio/voicePlaybackQueue.ts',
+        'app/services/audio/radioSquelch.ts',
         'app/services/audio/wavConcat.ts',
         'app/services/spotter/spotterSentenceAudio.ts',
       'app/services/spotter/lapTimePrefetch.ts',

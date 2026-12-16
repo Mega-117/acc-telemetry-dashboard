@@ -85,8 +85,10 @@ export function useVoiceQuestions(opts: {
   speak: (text: string, current: (phase?: 'prepare') => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
   record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
   startRecording?: () => Promise<MicRecording>
+  /** PIP-807 (owner 16/12): radio squelch when the microphone is really open, and when it closes on release. */
+  radioCue?: (kind: 'open' | 'close') => void
 }) {
-  let recording: { pending: Promise<MicRecording | null>, ready: boolean } | null = null
+  let recording: { pending: Promise<MicRecording | null>, ready: boolean, opened?: boolean } | null = null
   const discard = (capture: typeof recording) => {
     void capture?.pending.then(mic => mic?.stop()).catch(() => {})
   }
@@ -134,10 +136,14 @@ export function useVoiceQuestions(opts: {
       const opening = opts.startRecording ? opts.startRecording() : startMicRecording(15, token === null ? undefined : level => {
         if (demoCurrent(token) && recording && correlationId === id) voiceDemo.level = level
       })
-      const capture = { pending: opening.catch(() => null), ready: false }
+      const capture = { pending: opening.catch(() => null), ready: false, opened: false }
       recording = capture
       const settled = () => { capture.ready = true }
-      void opening.then(settled, settled)
+      void opening.then(mic => {
+        settled()
+        // The squelch says "speak now": only when the microphone is open and this press is still held.
+        if (mic && !disposed && recording === capture && correlationId === id) { capture.opened = true; opts.radioCue?.('open') }
+      }, settled)
       return
     }
     if (payload.id && payload.id !== correlationId) return
@@ -151,6 +157,7 @@ export function useVoiceQuestions(opts: {
     if (payload?.phase !== 'stop' || !recording) return
     const capture = recording
     recording = null
+    if (capture.opened) opts.radioCue?.('close')
     // Never hold the next press hostage to an unanswered device request. Allow
     // an already fulfilled promise to settle even for a same-turn press/release.
     if (!capture.ready) {

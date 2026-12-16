@@ -344,3 +344,31 @@ it('refreshes stops at the head of the queue, rejects a change during decoding',
   stops = 1
   expect(eligible()).toBe(false)
 })
+
+// PIP-807 (owner 16/12): a radio squelch when the microphone is really open, another when the question is closed.
+describe('radio squelch on the talk button (PIP-807)', () => {
+  const make = (opening: () => Promise<{ stop: () => Promise<Int16Array> }>) => {
+    const cues: string[] = []
+    const vq = useVoiceQuestions({ api: () => ({ voiceQuestionTranscribe: vi.fn(async () => ({ ok: true, intent: null })) }), lang: () => 'it',
+      speak: () => {}, session: () => 'A', fast: () => ({}), startRecording: opening, radioCue: kind => cues.push(kind) })
+    return { vq, cues }
+  }
+  it('opens only when the microphone is open, and closes on release', async () => {
+    let open!: (mic: { stop: () => Promise<Int16Array> }) => void
+    const { vq, cues } = make(() => new Promise(resolve => { open = resolve }))
+    await vq.onPhase({ phase: 'start', id: 'question-1' })
+    expect(cues).toEqual([])                          // pressed, microphone not open yet: no "speak now"
+    open({ stop: async () => pcm(1) })
+    await Promise.resolve(); await Promise.resolve()
+    expect(cues).toEqual(['open'])
+    await vq.onPhase({ phase: 'stop', id: 'question-1' })
+    expect(cues).toEqual(['open', 'close'])
+  })
+  it('no squelch when the microphone never opened', async () => {
+    const { vq, cues } = make(() => Promise.reject(new Error('denied')))
+    await vq.onPhase({ phase: 'start', id: 'question-2' })
+    await Promise.resolve(); await Promise.resolve()
+    await vq.onPhase({ phase: 'stop', id: 'question-2' })
+    expect(cues).toEqual([])
+  })
+})
