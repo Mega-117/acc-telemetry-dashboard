@@ -24,6 +24,8 @@ export function stopPopupAsk(
   proposalsOn = true,
   /** SARA-SOSTA-12 (logic-first 16/12): in the pit lane the question is over - the pop-up goes. */
   inPitLane = false,
+  /** Box's stop now (tyres, compound, repair, reason): a withdrawn question stays only for a DIFFERENT stop. */
+  stopNow: { tyres?: boolean, compound?: string | null, repair?: boolean, reason?: string | null } | null = null,
 ): string | null {
   if (!proposalsOn || !stopReady || !episodes?.length) return null
   let ask: SpotterEpisode | null = null
@@ -33,7 +35,13 @@ export function stopPopupAsk(
   }
   // SARA-SOSTA-12 (logic-first 16/12): a question withdrawn because its stop changed keeps the pop-up - it shows the new
   // version with what changed (ControlKEngineerPanel), and only that one can be confirmed; the pit lane closes it
-  if (!ask || ask.at === null || handled.has(ask.id) || ((withdrawn ?? []).includes(ask.id) && inPitLane)) return null
+  // (Sol review P1.9) withdrawn with no new version (the repair ticked, the stop set up elsewhere): the question decayed
+  const asked = (ask as { ask?: { tyres?: boolean, compound?: string | null, repair?: boolean, reason?: string | null } } | null)?.ask
+  const same = (a: typeof stopNow, b: typeof stopNow) => !!a && !!b && !!a.tyres === !!b.tyres && !!a.repair === !!b.repair
+    && (!a.tyres || a.compound === b.compound) && (a.reason ?? null) === (b.reason ?? null)
+  const replaced = !!stopNow && !!asked && !same(asked, stopNow)
+  if (!ask || ask.at === null || handled.has(ask.id)
+    || ((withdrawn ?? []).includes(ask.id) && (inPitLane || !replaced))) return null
   if (nowSec - ask.at > STOP_POPUP_MAX_AGE_S || ask.at - nowSec > 2) return null
   if (declinedAtMs !== null && declinedAtMs >= ask.at * 1000) return null
   const setUp = episodes.some(e => e.kind === 'box_ready' && e.at !== null && e.at >= ask!.at!)

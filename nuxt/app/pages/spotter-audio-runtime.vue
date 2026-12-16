@@ -15,7 +15,7 @@ import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBrid
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { playRadioSquelchFile } from '~/services/audio/radioSquelch'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
-import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/voiceAnswerClips'
+import { playableVoiceAnswer, unknownVoiceAnswerPath, unknownVoiceAnswerText } from '~/services/spotter/voiceAnswerClips'
 import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
@@ -117,6 +117,11 @@ const voiceQueue = createVoicePlaybackQueue({
     }
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
+    }
+    // (Sol review P2.1) SARA-SOSTA-04: a stop question the player could not finish was not heard - said at once
+    const askId = event.cue.id.endsWith(':sentence') ? event.cue.id.slice(0, -':sentence'.length) : ''
+    if (askId && boxAskEpisodes.has(askId) && ['playback_error', 'playback_timeout', 'skipped', 'cancelled'].includes(event.kind)) {
+      recordSpotterDrop(askId, 'box_ask', event.kind)
     }
     const feature = ({ 'lap-time': 'voice.laps', 'target-lap': 'voice.target', 'pressure-warning': 'voice.pressure', spotter: 'voice.spotter',
       'track-reference': 'voice.coach', coach: 'voice.coach', 'pit-strategy': 'voice.coach', 'setup-automation': 'voice.coach', 'engineer-stop': 'voice.spotter' } as const)[event.cue.source]
@@ -500,12 +505,13 @@ const voiceQuestions = useVoiceQuestions({
           playing = latest
           if (latest !== text) stage('answer_updated')
           const { parts, missing } = playableVoiceAnswer(latest, voice)
-          if (missing) stage('missing_phrase')
+          if (missing) { stage('missing_phrase'); fallback = true; playing = unknownVoiceAnswerText(voice) }   // (Sol P2.4)
           const audio = await composeSpotterSentence(parts.map(p => getPublicPath(p.path)), parts.map(p => p.endsClause), decodeSpotterAudio)
           return [temporaryAudioUrl(audio)]
         } catch {
           stage('clip_error')
           fallback = true
+          playing = unknownVoiceAnswerText(voice)                  // (Sol P2.4: the words of the clip played)
           return demo || initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
         }
       },
@@ -560,7 +566,10 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // Played piece by piece each <audio> added 0-950 ms of start-up delay: the voice came "a tratti".
     // If joining fails, the pieces are played one by one as before: never a silent call.
     const first = decision.cues[0]
-    if (!first) continue
+    if (!first) {
+      if (episode.kind === 'box_ask') recordSpotterDrop(episode.id, episode.kind, 'no_audio')   // (Sol P2.1)
+      continue
+    }
     const pieces = decision.cues.map(cue => getPublicPath(cue.path))
     // Prova 01/12 evening: 13 of 20 sentences fell back to pieces (Kokoro takes 1.7-2.2 s, the synthesis was asked
     // only when the call reached the head of the queue). Asked now, at the decision: while the call waits its

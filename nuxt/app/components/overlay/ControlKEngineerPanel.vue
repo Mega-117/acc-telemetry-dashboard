@@ -477,7 +477,7 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
   outcome.value = null
   try {
     // (what the driver saw: a stop whose litres moved a little meanwhile is still his - main currentStop)
-    const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: shownLitres.value }
+    const seen = { compound: stop.value.compound, tyres: stop.value.tyres, repair: stop.value.repair, fuelAddL: shownLitres.value, reason: stop.value.reason ?? null }
     const r = await props.api?.engineerApplyStop?.({ proposalId: stop.value.id, withTyres, parts, cold: stopCold.value ? [...stopCold.value] : null, seen })
     wrote = r?.status === 'applied' || r?.status === 'verified' || r?.status === 'completed'; const ok = wrote
     outcome.value = { text: ok ? t('box.stopSetInMfd') : (runtimeText(r?.reason) || t('box.stopNotSet')), tone: ok ? 'ok' : 'error' }

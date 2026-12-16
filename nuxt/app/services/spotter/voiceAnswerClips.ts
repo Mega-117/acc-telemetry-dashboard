@@ -43,6 +43,11 @@ export function unknownVoiceAnswerPath(selected: string): string {
   return '/voice/answers/' + UNKNOWN_ID[spotterIsEnglish(voice) ? 'en' : 'it'] + '-' + voice + '.ogg'
 }
 
+/** SARA-RISPOSTA-01: the words of the fallback clip ("ancora non lo so"), for the diary. */
+export function unknownVoiceAnswerText(selected: string): string {
+  return FIXED[spotterIsEnglish(spotterVoiceFor(selected)) ? 'en' : 'it'].unknown
+}
+
 /** Keep an unrepresentable result audible without ever saying a partial number. */
 export function playableVoiceAnswer(text: string, selected: string) {
   const parts = voiceAnswerParts(text, selected)

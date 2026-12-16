@@ -416,8 +416,10 @@ const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
   : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,
     stopPopupHandled.value, Date.now() / 1000, fastState.value.tyreEngineer?.declinedAtMs ?? null,
     spotterRadioEnabled.value && boxProposalsEnabled.value,   // PIP-800
-    fastState.value.isInPitLane === true)                     // SARA-SOSTA-12
-    ?? (stopPopupHold.value && fastState.value.tyreEngineer?.stop ? stopPopupHold.value : null))
+    fastState.value.isInPitLane === true,                     // SARA-SOSTA-12
+    fastState.value.tyreEngineer?.stop ?? null)
+    // (Sol P1.9) a press still being written keeps it - never into the pit lane
+    ?? (stopPopupHold.value && fastState.value.tyreEngineer?.stop && fastState.value.isInPitLane !== true ? stopPopupHold.value : null))
 function onStopPopupPending(on: boolean) { stopPopupHold.value = on ? stopPopupId.value : null }
 const isStopPopup = computed(() => stopPopupId.value !== null)
 let selectionBeforeStopPopup: string | null = null

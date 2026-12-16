@@ -14,9 +14,12 @@ describe('Box pop-up for Sara\'s stop question (user 01/12 evening)', () => {
   it('not when the stop is gone, the question was silent, withdrawn, handled or too old', () => {
     expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], false, new Set(), now)).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', 990, 'silent')], [], true, new Set(), now)).toBeNull()
-    // SARA-SOSTA-12 (16/12): withdrawn because its stop changed - the pop-up stays with the new version; the pit lane ends it
-    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now)).toBe('a')
-    expect(stopPopupAsk([ep('a', 'box_ask', 990)], ['a'], true, new Set(), now, null, true, true)).toBeNull()
+    // SARA-SOSTA-12 (16/12): withdrawn because its stop changed - the pop-up stays with the new version; withdrawn with no
+    // new version (Sol P1.9) or in the pit lane - it goes
+    const asked = { ...ep('a', 'box_ask', 990), ask: { tyres: false, repair: true, reason: 'repair' } }
+    expect(stopPopupAsk([asked], ['a'], true, new Set(), now, null, true, false, { tyres: true, compound: 'WET', repair: true, reason: 'compound' })).toBe('a')
+    expect(stopPopupAsk([asked], ['a'], true, new Set(), now, null, true, false, { tyres: false, repair: true, reason: 'repair' })).toBeNull()
+    expect(stopPopupAsk([asked], ['a'], true, new Set(), now, null, true, true, { tyres: true, compound: 'WET', repair: true, reason: 'compound' })).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', 990)], [], true, new Set(['a']), now)).toBeNull()
     expect(stopPopupAsk([ep('a', 'box_ask', now - STOP_POPUP_MAX_AGE_S - 1)], [], true, new Set(), now)).toBeNull()
   })
