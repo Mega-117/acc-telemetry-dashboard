@@ -39,6 +39,8 @@ export const FIXED = {
     boxTyresRepair: 'gomme nuove e riparazione.', boxTyres: 'e le gomme nuove.', boxRepair: 'e la riparazione.',
     boxNoTyres: 'senza cambiare gomme.', boxReadyNow: 'La sosta è già pronta.', boxInOneMinute: 'Ti fermi tra un minuto.',
     boxOverHour: "Ti fermi tra più di un'ora.",
+    // PIP-807 phase 2
+    radioCheck: 'Ti sento forte e chiaro.', weatherSame: 'e non cambia niente.',
   },
   en: {
     unknown: "I don't know yet.", repeat: "Didn't catch that, say again.", loading: 'One moment, listening is starting.',
@@ -68,6 +70,7 @@ export const FIXED = {
     boxTyresRepair: 'new tyres and repairs.', boxTyres: 'and new tyres.', boxRepair: 'and the repairs.',
     boxNoTyres: 'no tyre change.', boxReadyNow: 'The stop is ready now.', boxInOneMinute: 'You stop in one minute.',
     boxOverHour: 'You stop in over an hour.',
+    radioCheck: 'Loud and clear.', weatherSame: 'and no change coming.',
   },
 } as const
 
@@ -140,6 +143,30 @@ export function stopInPiece(m: number, lang: SpokenLang): string {
   return it(lang) ? `Ti fermi tra ${numberWords(n, 'it')} minuti.` : `You stop in ${numberWords(n, 'en')} minutes.`
 }
 
+// PIP-807 phase 2: the weather now (ACC rain levels 0-5) and the next change, like the radio forecast
+const RAIN_NOW = {
+  it: ['Adesso non piove,', 'Adesso sta piovigginando,', "Adesso c'è pioggia leggera,", "Adesso c'è pioggia media,",
+    "Adesso c'è pioggia forte,", "Adesso c'è un temporale,"],
+  en: ["It's dry right now,", "It's drizzling right now,", 'Light rain right now,', 'Medium rain right now,',
+    'Heavy rain right now,', 'A storm right now,'],
+} as const
+const RAIN_UP = {
+  it: ['', "un po' di pioviggine", 'pioggia leggera', 'pioggia media', 'pioggia forte', 'un temporale'],
+  en: ['', 'some drizzle', 'light rain', 'medium rain', 'heavy rain', 'a storm'],
+} as const
+const RAIN_DOWN = {
+  it: ['smette di piovere', 'cala a pioviggine', 'cala a pioggia leggera', 'cala a pioggia media', 'cala a pioggia forte', ''],
+  en: ['the rain stops', 'it eases to drizzle', 'it eases to light rain', 'it eases to medium rain', 'it eases to heavy rain', ''],
+} as const
+
+export function rainNowPiece(level: number, lang: SpokenLang): string { return RAIN_NOW[lang][level]! }
+
+export function rainChangePiece(now: number, next: number, minutes: 10 | 30, lang: SpokenLang): string {
+  const when = it(lang) ? (minutes === 10 ? 'fra dieci minuti' : "fra mezz'ora") : (minutes === 10 ? 'in ten minutes' : 'in half an hour')
+  if (next > now) return it(lang) ? `${when} arriva ${RAIN_UP.it[next]}.` : `${when}, ${RAIN_UP.en[next]} coming.`
+  return it(lang) ? `${when} ${RAIN_DOWN.it[next]}.` : `${when}, ${RAIN_DOWN.en[next]}.`
+}
+
 /** Minutes as said: one by one to 20, then by five; over an hour one piece. */
 export function minutesPiece(m: number, lang: SpokenLang): string {
   if (m <= 1) return FIXED[lang].oneMinute
@@ -177,6 +204,10 @@ export function answerVocabulary(lang: SpokenLang): string[] {
   for (let n = 1; n <= 6; n++) out.add(stopsPiece(n, lang))
   for (let l = 0; l <= 101; l++) out.add(fuelAddPiece(l, lang))
   for (let m = 1; m <= 61; m++) out.add(stopInPiece(m, lang))
+  for (let now = 0; now <= 5; now++) {
+    out.add(rainNowPiece(now, lang))
+    for (let next = 0; next <= 5; next++) if (next !== now) for (const m of [10, 30] as const) out.add(rainChangePiece(now, next, m, lang))
+  }
   return [...out]
 }
 

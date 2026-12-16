@@ -290,7 +290,10 @@ it('refreshes an expired P2 after six seconds and again after a second priority'
     const questions = useVoiceQuestions({
       api: () => ({ voiceQuestionTranscribe: async () => ({ ok: true, intent: 'race_status' }),
         getStandingsState: async () => ({ status: 'available', snapshot: { session: { local_car_index: 1 },
-          cars: [{ car_index: 1, position, laps: 2, spline_position: .5, realtime_updated_at_ms: clock }] } }) }),
+          cars: [{ car_index: 1, position, laps: 2, spline_position: .5, realtime_updated_at_ms: clock },
+            // PIP-807: race_status needs both neighbours known (answers in whole pieces)
+            { car_index: 2, position: position - 1, laps: 2, spline_position: .55, realtime_updated_at_ms: clock, relative_gap_kind: 'time', relative_gap_ms: 1500 },
+            { car_index: 3, position: position + 1, laps: 2, spline_position: .45, realtime_updated_at_ms: clock, relative_gap_kind: 'time', relative_gap_ms: -2000 }] } }) }),
       lang: () => 'it', session: () => 'same', fast: () => ({}),
       startRecording: async () => ({ stop: async () => new Int16Array(16000) }),
       speak: (_, current, _trace, refresh) => {
@@ -305,7 +308,8 @@ it('refreshes an expired P2 after six seconds and again after a second priority'
     await questions.onPhase({ phase: 'start' })
     await questions.onPhase({ phase: 'stop' })
     await queue.drain()
-    expect(played).toEqual(['box2', 'box3', 'Sei P4.'])
+    expect(played.slice(0, 2)).toEqual(['box2', 'box3'])
+    expect(played[2]).toMatch(/^Adesso sei quarto,/)          // refreshed after the second priority: P4, not P2
   } finally { now.mockRestore() }
 })
 
@@ -358,5 +362,47 @@ describe('VoicePlaybackQueue: a cancelled cue being made never blocks the next g
     releaseB(['/b-made'])
     await queue.drain()
     expect(started).toEqual(['/ref', '/b-made'])
+  })
+})
+
+// PIP-807 phase 3 (owner 16/12): a sentence never starts if it would cover a track reference; it waits, the
+// reference plays on time, then the sentence; past the hold limit it is dropped, never started inside the zone.
+describe('quiet zone before a track reference', () => {
+  it('a long sentence waits, the reference arriving meanwhile plays first, then the sentence', async () => {
+    const played: string[] = []
+    let refDue = true
+    const queue = createVoicePlaybackQueue({
+      createAudio: fakeAudio, sleep: async () => { await Promise.resolve() },
+      play: async (_, path) => { played.push(path); if (path === 'ref') refDue = false; return 'ended' },
+      startGate: cue => (cue.source === 'track-reference' || !refDue ? 0 : 1000),
+    })
+    queue.enqueue({ id: 'answer', source: 'spotter', path: 'answer' })
+    await Promise.resolve(); await Promise.resolve()
+    queue.enqueue({ id: 'ref', source: 'track-reference', path: 'ref', priority: 1.8 })
+    await queue.drain()
+    expect(played).toEqual(['ref', 'answer'])
+  })
+  it('past the hold limit the sentence is dropped, never started inside the zone', async () => {
+    const events: string[] = []
+    let clock = 0
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    try {
+      const queue = createVoicePlaybackQueue({
+        createAudio: fakeAudio, maxHoldMs: 1000, sleep: async ms => { clock += ms },
+        play: async () => 'ended', startGate: () => 500,
+        onEvent: e => events.push(`${e.kind}:${e.reason ?? ''}`),
+      })
+      queue.enqueue({ id: 'long', source: 'spotter', path: 'long' })
+      await queue.drain()
+      expect(events).toContain('skipped:quiet_zone_expired')
+      expect(events.some(e => e.startsWith('playback_started'))).toBe(false)
+    } finally { spy.mockRestore() }
+  })
+  it('without a gate nothing changes', async () => {
+    const played: string[] = []
+    const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, p) => { played.push(p); return 'ended' } })
+    queue.enqueue({ id: 'a', source: 'spotter', path: 'a' })
+    await queue.drain()
+    expect(played).toEqual(['a'])
   })
 })

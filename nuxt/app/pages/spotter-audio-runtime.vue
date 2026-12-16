@@ -22,7 +22,7 @@ import { composeWav } from '~/services/audio/wavConcat'
 import { createVoicePlaybackQueue, type VoiceCue } from '~/services/audio/voicePlaybackQueue'
 import { createVoiceRuntimeDiagnostics } from '~/services/monitoring/voiceRuntimeDiagnostics'
 import { filterPlayableTrackVoiceReferences, referenceMatchesContext, type TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
-import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences, referenceDurationEstimateSec, LAP_TIME_SPOKEN_SEC } from '~/services/spotter/trackVoiceReferenceRuntime'
+import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences, quietZoneWaitMs, referenceDurationEstimateSec, secondsToNextReference, LAP_TIME_SPOKEN_SEC } from '~/services/spotter/trackVoiceReferenceRuntime'
 import { subscribeTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
 import { isSpotterFeatureAllowed, resolveSpotterSessionMode, voiceSessionType, isSpotterSessionChange } from '~/services/spotter/spotterSessionPolicy'
 import { advancePostCorner, advancePreCorner, createPostCornerState, createPreCornerState, resolveCoachOverride, resolveCoachOverrides, coachMatchesContext } from '~/services/spotter/coachVoiceController'
@@ -72,11 +72,55 @@ const usageVoiceRun = crypto.randomUUID()
 const voiceRuntimeDiagnostics = createVoiceRuntimeDiagnostics()
 const penaltyPlayback = createPenaltyPlaybackState()
 const sidePlayback = createSidePlaybackState()
+const boxAskEpisodes = new Set<string>()
+// PIP-807 phase 3 (owner 16/12): how long each clip lasts, read once from the file (estimate until known)
+const clipDurations = new Map<string, number>()
+function clipDurationSec(path: string): Promise<number> {
+  const known = clipDurations.get(path)
+  if (known !== undefined) return Promise.resolve(known)
+  return new Promise<number>(resolve => {
+    const fallback = 1.8
+    const timer = setTimeout(() => resolve(fallback), 300)
+    try {
+      const audio = new Audio(getPublicPath(path))
+      audio.preload = 'metadata'
+      audio.addEventListener('loadedmetadata', () => {
+        const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallback
+        clipDurations.set(path, d); clearTimeout(timer); resolve(d)
+      }, { once: true })
+      audio.addEventListener('error', () => { clearTimeout(timer); resolve(fallback) }, { once: true })
+    } catch { clearTimeout(timer); resolve(fallback) }
+  })
+}
+/** Owner 16/12 evening: "box, box", pit exit and heavy damage (rank 2) speak over a reference; side-by-side and the
+ * rest wait. The references, the coach's positional cues and the lap time (its own line rule) are never held. */
+function quietZoneGate(cue: { source: string, priority?: number }, paths: string[]): number | Promise<number> {
+  if (cue.source === 'track-reference' || cue.source === 'coach' || cue.source === 'lap-time') return 0
+  if ((cue.priority ?? 0) >= 2) return 0
+  if (!canRunSpotterAudio.value || !referencesAllowedForSession.value || !fastState.value.trackReferencesEligible) return 0
+  const seconds = secondsToNextReference(trackVoiceReferenceRuntimeState.value, fastState.value.normalizedCarPosition,
+    matchingReferences.value, {
+      lapTimeOn: lapTimesAllowedForSession.value, lapTimeSec: LAP_TIME_SPOKEN_SEC,
+      durationSec: point => referenceDurations.get(point.audio_path ?? '') ?? referenceDurationEstimateSec(point),
+    })
+  if (seconds === null) return 0
+  return Promise.all(paths.map(path => clipDurationSec(path))).then(durations =>
+    quietZoneWaitMs({ secondsToReference: seconds, durationSec: durations.reduce((a, b) => a + b, 0) }))
+}
+
 const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
+  startGate: (cue, paths) => quietZoneGate(cue, paths),
   onEvent: event => {
     if (voiceDemo.active && event.cue.scenarioId === 'demo_stops_left' && voiceDemo.id === event.cue.id) {
       voiceDemo.status = event.kind
+    }
+    // PIP-807 phase 3: the stop question's 25 s start when it is really heard (main keeps the time)
+    if (event.kind === 'playback_started' && event.cue.source === 'spotter' && event.cue.correlationId
+        && boxAskEpisodes.has(event.cue.correlationId)) {
+      boxAskEpisodes.delete(event.cue.correlationId)
+      const api = getRuntimeApi() as { spotterAskHeard?: (id: string) => Promise<unknown> } | null
+      void api?.spotterAskHeard?.(event.cue.correlationId)?.catch?.(() => {})
     }
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {
       sidePlayback.completed(event.cue.scenarioId ?? '')
@@ -519,6 +563,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     const early = earlyText && kokoroSentence && episode.parts.length > 1
       ? kokoroSentence({ text: earlyText, voice: decision.voice, speed: radioTable.speed ?? 1.15 }).catch(() => ({ ok: false, error: 'ipc' }))
       : null
+    if (episode.kind === 'box_ask') boxAskEpisodes.add(episode.id)
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,

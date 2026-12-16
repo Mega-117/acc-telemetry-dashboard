@@ -1,5 +1,5 @@
 import {
-  FIXED, PENALTY_PIECES, fuelAddPiece, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopInPiece,
+  FIXED, PENALTY_PIECES, fuelAddPiece, rainChangePiece, rainNowPiece, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopInPiece,
   stopPartsPiece, stopsPiece,
 } from './answerPieces'
 
@@ -44,6 +44,8 @@ export interface AnswerData {
     brakeTempC?: number | null, padLifePct?: number | null }>
   penalty: number | null               // ACC's penalty type (0 = none, null = not known)
   missingStops: number | null          // mandatory stops still owed (255 = none in this race, null = not known)
+  /** PIP-807 phase 2: ACC rain levels 0-5 now, in 10 and in 30 minutes (null = not known). */
+  rain?: { now: number | null, in10: number | null, in30: number | null } | null
   /** PIP-807: Box - the stop proposed, whether it is set in the game (the tracker's stop_set) and what, the next planned stop. */
   box?: {
     stop: { fuelAddL: number | null, tyres: boolean, repair: boolean } | null
@@ -252,6 +254,19 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         return laps ? `${head} ${piece.aboutLaps(laps, lang)}` : head.replace(/,$/, '.')
       }
       return unknown(lang)
+    }
+    case 'radio_check':
+      return F.radioCheck
+    case 'fuel_laps': {
+      if (data.fuelLapsLeft === null) return unknown(lang)
+      return piece.fuelFor(Math.max(1, Math.floor(data.fuelLapsLeft)), lang)
+    }
+    case 'weather': {
+      const r = data.rain
+      if (!r || r.now === null) return unknown(lang)
+      if (r.in10 !== null && r.in10 !== r.now) return `${rainNowPiece(r.now, lang)} ${rainChangePiece(r.now, r.in10, 10, lang)}`
+      if (r.in30 !== null && r.in30 !== r.now) return `${rainNowPiece(r.now, lang)} ${rainChangePiece(r.now, r.in30, 30, lang)}`
+      return `${rainNowPiece(r.now, lang)} ${F.weatherSame}`
     }
     case 'fuel_status': {
       if (data.fuelLapsLeft === null) return unknown(lang)

@@ -69,7 +69,13 @@ export function answerDataFrom(frame: unknown, snapshot: unknown, nowMs: number 
     penalty: num(fast?.penalty),
     missingStops: num(fast?.missingMandatoryPits),
     box: boxData(fast?.tyreEngineer),
+    rain: { now: rainLevel(fast?.rainIntensity), in10: rainLevel(fast?.rainIntensity10Min), in30: rainLevel(fast?.rainIntensity30Min) },
   }
+}
+
+/** ACC rain level 0-5; anything else is not known (never "dry"). */
+function rainLevel(v: unknown): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 5 ? v : null
 }
 
 /** PIP-807: Box for the spoken answers, from the fast state's tyre engineer (tyreEngineerViewModel). */

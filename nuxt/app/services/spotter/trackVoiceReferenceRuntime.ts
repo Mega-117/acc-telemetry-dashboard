@@ -179,3 +179,58 @@ export function advanceTrackVoiceReferenceRuntime(
     toAnnounce,
   }
 }
+
+/**
+ * PIP-807 phase 3 (owner 16/12, plan of Astra + Fable): seconds until the next track reference starts speaking, from
+ * where the car is now - its point, its timing offset (early or late) and, for one said before the line, the moment
+ * it must start so it ends at the line. null when not known (not armed, no speed, no references): then nothing waits.
+ */
+export function secondsToNextReference(
+  state: TrackVoiceReferenceRuntimeState,
+  position: number | null,
+  references: ReadonlyArray<TrackVoiceReference>,
+  lineBudget?: LineBudget,
+): number | null {
+  const speed = state.smoothedSpeedPerSecond
+  if (!state.armed || position === null || !speed || speed <= 0 || !references.length) return null
+  let best: number | null = null
+  for (const point of references) {
+    const base = wrapNormalizedPosition(point.normalized_car_position)
+    let seconds: number
+    if (saidBeforeLineNeeded(point, speed, lineBudget)) {
+      // said so that it ends at the line: it starts (duration + margin) before the line
+      const toLine = (position <= 0 ? 0 : (1 - position)) / speed
+      seconds = toLine - lineBudget!.durationSec(point) - LINE_BUDGET_END_MARGIN_SEC
+      if (seconds < 0) seconds += 1 / speed
+    } else {
+      const ahead = ((base - position) % 1 + 1) % 1
+      seconds = ahead / speed + clampTimingOffsetSec(point.timing_offset_sec)
+      if (seconds < 0) seconds += 1 / speed
+    }
+    if (best === null || seconds < best) best = seconds
+  }
+  return best
+}
+
+/** Owner 16/12 evening: what may speak over the zone before a reference. Exempt: the references themselves (and the
+ * coach's positional cues), the lap time (its own line rule), "box, box", pit exit and heavy damage (rank 2).
+ * Side-by-side calls and everything else wait. */
+export const QUIET_ZONE_EXEMPT_PRIORITY = 1.8
+
+export interface QuietZoneInput {
+  secondsToReference: number | null
+  /** The whole sentence about to start, silences included. */
+  durationSec: number
+  /** Audio start latency and a margin so it ends clearly before the reference. */
+  latencySec?: number
+  marginSec?: number
+}
+
+/** 0 = may start now; otherwise how long to wait (ms) - until the reference has started and had time to be said. */
+export function quietZoneWaitMs(input: QuietZoneInput, referenceSec = 2.5): number {
+  const t = input.secondsToReference
+  if (t === null || !Number.isFinite(t)) return 0
+  const needed = input.durationSec + (input.latencySec ?? 0.15) + (input.marginSec ?? 0.5)
+  if (needed <= t) return 0
+  return Math.round((Math.max(0, t) + referenceSec) * 1000)
+}

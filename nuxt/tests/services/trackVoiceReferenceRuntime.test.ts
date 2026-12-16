@@ -3,6 +3,8 @@ import {
   advanceTrackVoiceReferenceRuntime,
   createTrackVoiceReferenceRuntimeState,
   forgetMovedReferences,
+  quietZoneWaitMs,
+  secondsToNextReference,
   type TrackVoiceReferenceRuntimeInput,
 } from '~/services/spotter/trackVoiceReferenceRuntime'
 import type { TrackVoiceReference } from '~/services/spotter/trackVoiceReferences'
@@ -187,5 +189,23 @@ describe('a reference close after the finish line, with the lap time on (PIP-807
     const said = drive({ lapTimeOn: true, lapTimeSec: 2.6, durationSec: () => 1.1 }, later)
     expect(said).toHaveLength(1)
     expect(said[0]!.position).toBeGreaterThanOrEqual(0.06)
+  })
+})
+
+// PIP-807 phase 3: seconds to the next reference and the quiet zone
+describe('seconds to the next reference and the quiet zone', () => {
+  const armed = (speed: number) => ({ ...createTrackVoiceReferenceRuntimeState(), armed: true, smoothedSpeedPerSecond: speed })
+  const ref = (id: string, at: number, offset = 0) => ({ id, normalized_car_position: at, timing_offset_sec: offset, label: id, text: id }) as never
+  it('the nearest reference ahead, its early offset included; wraps the line', () => {
+    expect(secondsToNextReference(armed(0.01), 0.40, [ref('a', 0.50), ref('b', 0.45)])).toBeCloseTo(5)
+    expect(secondsToNextReference(armed(0.01), 0.40, [ref('a', 0.50, -2)])).toBeCloseTo(8)
+    expect(secondsToNextReference(armed(0.01), 0.95, [ref('a', 0.05)])).toBeCloseTo(10)
+    expect(secondsToNextReference(createTrackVoiceReferenceRuntimeState(), 0.4, [ref('a', 0.5)])).toBeNull()
+    expect(secondsToNextReference(armed(0.01), 0.4, [])).toBeNull()
+  })
+  it('a sentence waits only if it would not end before the reference', () => {
+    expect(quietZoneWaitMs({ secondsToReference: 10, durationSec: 4 })).toBe(0)
+    expect(quietZoneWaitMs({ secondsToReference: 3, durationSec: 4 })).toBe(5500)
+    expect(quietZoneWaitMs({ secondsToReference: null, durationSec: 9 })).toBe(0)
   })
 })

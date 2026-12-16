@@ -70,6 +70,15 @@ export interface VoicePlaybackQueueOptions {
   play?: (audio: PlayableAudio, label: string, cue?: VoiceCue) => Promise<AudioPlaybackOutcome>
   onEvent?: (event: VoicePlaybackQueueEvent) => void
   maxRememberedCueIds?: number
+  /**
+   * PIP-807 phase 3 (owner 16/12): asked before a sentence starts, with the clips it will play - how long it must
+   * wait (ms) so it does not cover a track reference; 0 = start now. More urgent cues play meanwhile; a sentence is
+   * never cut. Past `maxHoldMs` it is dropped (diary: quiet_zone_expired), never started inside the zone.
+   */
+  startGate?: (cue: VoiceCue, paths: string[]) => number | Promise<number>
+  maxHoldMs?: number
+  /** Test seam: waiting between two gate checks. */
+  sleep?: (ms: number) => Promise<void>
 }
 
 function normalizeCue(cue: VoiceCue): VoiceCue | null {
@@ -111,6 +120,35 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
   const protectedAudio = new WeakSet<StoppableAudio>()
   // PIP-807 (Astra 16/12): while a cue is being made nothing plays; a more urgent cue arriving then wakes the queue.
   let resolving: { priority: number, wake: () => void } | null = null
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)))
+  const maxHoldMs = options.maxHoldMs ?? 20000
+
+  /** A gate that answers 0 at once lets the sentence start in the same tick (no added await). */
+  function mustHold(cue: VoiceCue, paths: string[]): boolean {
+    if (!options.startGate) return false
+    let first: number | Promise<number>
+    try { first = options.startGate(cue, paths) } catch { return false }
+    return !(typeof first === 'number' && !(first > 0))
+  }
+
+  /** PIP-807 phase 3: true when the sentence may start; false when it waited too long or is no longer wanted. */
+  async function holdForQuietZone(cue: VoiceCue, paths: string[], queuedGeneration: number): Promise<boolean> {
+    if (!options.startGate) return true
+    const started = performance.now()
+    for (;;) {
+      if (queuedGeneration !== generation) return false
+      // what is more urgent (a reference, "box, box") plays while this one waits
+      while (pending.length && (pending[0]!.priority ?? 0) > (cue.priority ?? 0) && generation === queuedGeneration) {
+        await run(pending.shift()!, queuedGeneration)
+      }
+      let wait = 0
+      try { wait = await options.startGate(cue, paths) } catch { wait = 0 }
+      if (!(wait > 0)) return true
+      if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return false }
+      if (performance.now() - started > maxHoldMs) { emit('skipped', cue, 'primary', 'quiet_zone_expired'); return false }
+      await sleep(Math.min(wait, 250))
+    }
+  }
 
   function remember(cueId: string) {
     rememberedCueIds.add(cueId)
@@ -257,6 +295,10 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
         if (queuedGeneration !== generation) { emit('cancelled', cue, 'primary', 'generation_changed'); return }
         if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return }
         if (paths.length === 0) { emit('playback_error', cue, 'primary', 'resolve_failed'); return }
+        if (mustHold(cue, paths) && !(await holdForQuietZone(cue, paths, queuedGeneration))) {
+          if (queuedGeneration !== generation) emit('cancelled', cue, 'primary', 'generation_changed')
+          return
+        }
         let continuing = false
         let complete = true
         for (const path of paths) {
@@ -267,6 +309,10 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
           if (outcome === 'cancelled') return
         }
         if (complete && queuedGeneration === generation) cue.onSentenceEnded?.()
+        return
+      }
+      if (mustHold(cue, [cue.path]) && !(await holdForQuietZone(cue, [cue.path], queuedGeneration))) {
+        if (queuedGeneration !== generation) emit('cancelled', cue, 'primary', 'generation_changed')
         return
       }
       const outcome = await playPath(cue, cue.path, 'primary', queuedGeneration)
