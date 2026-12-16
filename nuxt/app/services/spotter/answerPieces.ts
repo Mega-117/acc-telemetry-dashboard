@@ -121,7 +121,8 @@ export function fuelAddPiece(litres: number, lang: SpokenLang): string {
   const l = Math.round(litres)
   if (l <= 0) return FIXED[lang].boxNoFuel
   if (l === 1) return FIXED[lang].boxOneLitre
-  if (l >= 100) return FIXED[lang].boxLotsOfFuel
+  if (l > 100) return FIXED[lang].boxLotsOfFuel
+  if (l === 100) return it(lang) ? 'cento litri di benzina,' : 'a hundred litres of fuel,'
   return it(lang) ? `${numberWords(l, 'it')} litri di benzina,` : `${numberWords(l, 'en')} litres of fuel,`
 }
 
@@ -174,7 +175,7 @@ export function answerVocabulary(lang: SpokenLang): string[] {
   for (let n = 1; n <= 61; n++) { out.add(lapsLeftPiece(n, lang)); out.add(piece.aboutLaps(n, lang)) }
   for (let m = 1; m <= 61; m++) out.add(minutesPiece(m, lang))
   for (let n = 1; n <= 6; n++) out.add(stopsPiece(n, lang))
-  for (let l = 0; l <= 100; l++) out.add(fuelAddPiece(l, lang))
+  for (let l = 0; l <= 101; l++) out.add(fuelAddPiece(l, lang))
   for (let m = 1; m <= 61; m++) out.add(stopInPiece(m, lang))
   return [...out]
 }

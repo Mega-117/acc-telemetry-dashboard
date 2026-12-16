@@ -48,6 +48,8 @@ export interface AnswerData {
   box?: {
     stop: { fuelAddL: number | null, tyres: boolean, repair: boolean } | null
     stopSet: boolean
+    /** a stop written for this proposal, maybe changed by the driver (tracker stop_written, Codex Astra 16/12) */
+    stopWritten?: boolean
     applied: { fuelL: number, tyres: boolean, repair: boolean } | null
     nextStopInMin: number | null
   } | null
@@ -225,11 +227,12 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     case 'box_plan': {
       const box = data.box
       if (!box) return unknown(lang)
-      if (box.stopSet) return box.applied
+      if (box.stopSet || box.stopWritten) return box.applied
         ? `${F.boxPlanSet} ${fuelAddPiece(box.applied.fuelL, lang)} ${stopPartsPiece(box.applied.tyres, box.applied.repair, lang)}`
         : F.boxAlreadySet
-      if (box.stop && box.stop.fuelAddL !== null)
-        return `${F.boxPlanNext} ${fuelAddPiece(box.stop.fuelAddL, lang)} ${stopPartsPiece(box.stop.tyres, box.stop.repair, lang)}`
+      if (box.stop) return box.stop.fuelAddL === null
+        ? F.boxReadyNow                          // (Codex Astra 16/12: litres not known - never "no stop planned")
+        : `${F.boxPlanNext} ${fuelAddPiece(box.stop.fuelAddL, lang)} ${stopPartsPiece(box.stop.tyres, box.stop.repair, lang)}`
       if (box.nextStopInMin !== null) return `${F.boxNoStop} ${stopInPiece(box.nextStopInMin, lang)}`
       return F.boxNone
     }

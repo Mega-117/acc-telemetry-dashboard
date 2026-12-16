@@ -140,6 +140,7 @@ export interface TyreEngineerViewModel {
   declinedAtMs?: number | null
   /** Owner 04/12: the stop proposed now is already written in the game (logger tracker stop_is_set). */
   stopSet?: boolean
+  stopWritten?: boolean
   /** What the game accepted for the last stop written (box_applied, stop kind): shown read-only once set. */
   applied?: { tyres: boolean, compound: EngineerCompound | null, fuelL: number, repair: boolean } | null
   /** Review 01/12 late: the race attempt (survives a Suite restart, new with Riavvia): the driver's draft lives with it. */
@@ -261,6 +262,8 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     raceFinished: e.race_finished === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
     stopSet: e.stop_set === true,
+    // PIP-807: a stop was written for this proposal, possibly changed by the driver ("solo benzina")
+    stopWritten: e.stop_written === true,
     applied: obj(e.box_applied)?.kind === 'stop'
       ? { tyres: obj(e.box_applied)!.tyres === true, compound: compound(obj(e.box_applied)!.compound),
           fuelL: num(obj(e.box_applied)!.fuel_l) ?? 0, repair: obj(e.box_applied)!.repair === true }

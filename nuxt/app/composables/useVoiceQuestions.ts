@@ -85,6 +85,7 @@ function boxData(raw: unknown): AnswerData['box'] {
   return {
     stop: e.stop ? { fuelAddL: e.stop.fuelAddL, tyres: e.stop.tyres, repair: e.stop.repair } : null,
     stopSet: e.stopSet === true,
+    stopWritten: e.stopWritten === true,
     applied: e.applied ? { fuelL: e.applied.fuelL, tyres: e.applied.tyres, repair: e.applied.repair } : null,
     nextStopInMin,
   }

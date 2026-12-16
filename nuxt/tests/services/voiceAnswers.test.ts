@@ -203,6 +203,12 @@ describe('Box answers', () => {
     expect(answerQuestion('box_plan', box({ nextStopInMin: 25 }), 'it')).toBe("Non c'è nessuna sosta pronta. Ti fermi tra venticinque minuti.")
     expect(answerQuestion('box_plan', box(), 'it')).toBe('Nessuna sosta in programma.')
     expect(answerQuestion('box_plan', data(), 'it')).toBe('Ancora non lo so.')
+    // Codex Astra 16/12: after "solo benzina" what was written, not the proposal; litres unknown is still a stop
+    expect(answerQuestion('box_plan', box({ stopWritten: true, stop: { fuelAddL: 20, tyres: true, repair: false },
+      applied: { fuelL: 20, tyres: false, repair: false } }), 'it')).toBe('La sosta è impostata: venti litri di benzina, senza cambiare gomme.')
+    expect(answerQuestion('box_plan', box({ stop: { fuelAddL: null, tyres: true, repair: false } }), 'it')).toBe('La sosta è già pronta.')
+    expect(answerQuestion('box_plan', box({ stopSet: true, applied: { fuelL: 100, tyres: false, repair: false } }), 'it'))
+      .toBe('La sosta è impostata: cento litri di benzina, senza cambiare gomme.')
   })
   it('when we stop', () => {
     expect(answerQuestion('box_when', box({ nextStopInMin: 1 }), 'it')).toBe('Ti fermi tra un minuto.')
