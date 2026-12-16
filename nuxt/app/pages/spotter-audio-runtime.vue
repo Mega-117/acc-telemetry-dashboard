@@ -96,8 +96,6 @@ function clipDurationSec(path: string): Promise<number> {
  * rest wait. The references, the coach's positional cues and the lap time (its own line rule) are never held. */
 function quietZoneGate(cue: { source: string, priority?: number, correlationId?: string }, paths: string[]): number | Promise<number> {
   if (cue.source === 'track-reference' || cue.source === 'coach' || cue.source === 'lap-time') return 0
-  // Box's stop question is Box (owner 16/12: Box before the reference) - never held or dropped by the zone
-  if (cue.correlationId && boxAskEpisodes.has(cue.correlationId)) return 0
   if ((cue.priority ?? 0) >= 2) return 0
   if (!canRunSpotterAudio.value || !referencesAllowedForSession.value || !fastState.value.trackReferencesEligible) return 0
   const seconds = secondsToNextReference(trackVoiceReferenceRuntimeState.value, fastState.value.normalizedCarPosition,
@@ -562,6 +560,8 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     voiceQueue.enqueue(bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
+      // (Astra 16/12) the stop question waits for the reference like the rest, but is never dropped by the wait
+      noHoldExpiry: episode.kind === 'box_ask' ? true : undefined,
       onSentenceEnded: episode.kind === 'penalty' ? () => penaltyPlayback.completed(episode.id)
         // PIP-807 phase 3 (Astra/Sol 16/12): the stop question counts as heard only once the WHOLE sentence played -
         // never its first clip (the reason) nor a play that was refused; main starts its 25 s then

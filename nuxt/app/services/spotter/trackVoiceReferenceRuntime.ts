@@ -213,7 +213,10 @@ export function secondsToNextReference(
       if (seconds < 0) seconds += 1 / speed
     } else {
       const ahead = ((base - position) % 1 + 1) % 1
-      seconds = ahead / speed + clampTimingOffsetSec(point.timing_offset_sec)
+      const offset = clampTimingOffsetSec(point.timing_offset_sec)
+      seconds = ahead / speed + offset
+      // (Astra 16/12) a late point just before the line whose delay runs past it is played at the line
+      if (offset > 0 && base >= position) seconds = Math.min(seconds, (1 - position) / speed)
       if (seconds < 0) seconds += 1 / speed
     }
     if (best === null || seconds < best) best = seconds

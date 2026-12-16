@@ -427,6 +427,20 @@ describe('quiet zone before a track reference', () => {
     await queue.drain()
     expect(played).toEqual(['box', 'answer'])
   })
+  it('the stop question waits like the rest but is never dropped by the hold limit (Astra 16/12)', async () => {
+    let clock = 0
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    try {
+      const played: string[] = []
+      const queue = createVoicePlaybackQueue({
+        createAudio: fakeAudio, maxHoldMs: 1000, sleep: async ms => { clock += ms },
+        play: async (_, p) => { played.push(p); return 'ended' }, startGate: () => (clock < 3000 ? 500 : 0),
+      })
+      queue.enqueue({ id: 'ask', source: 'spotter', path: 'ask', noHoldExpiry: true })
+      await queue.drain()
+      expect(played).toEqual(['ask'])
+    } finally { spy.mockRestore() }
+  })
   it('without a gate nothing changes', async () => {
     const played: string[] = []
     const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, p) => { played.push(p); return 'ended' } })

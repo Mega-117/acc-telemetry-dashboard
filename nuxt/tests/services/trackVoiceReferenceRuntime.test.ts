@@ -205,6 +205,7 @@ describe('seconds to the next reference and the quiet zone', () => {
     // a late reference already passed and waiting for its delay: its own clock (Astra 16/12)
     const waiting = { ...armed(0.01), pendingDelayed: new Map([['a', 11_000]]) }
     expect(secondsToNextReference(waiting, 0.52, [ref('a', 0.50, 2)], undefined, 10_000)).toBeCloseTo(1)
+    expect(secondsToNextReference(armed(0.01), 0.990, [ref('a', 0.995, 3)])).toBeCloseTo(1)     // played at the line
   })
   it('a sentence waits only if it would not end before the reference', () => {
     expect(quietZoneWaitMs({ secondsToReference: 10, durationSec: 4 })).toBe(0)

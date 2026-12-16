@@ -30,6 +30,9 @@ export interface VoiceCue {
   resolvePaths?: () => Promise<string[]>
   /** Owner 09/12 (session recap only): the next cue starts this many seconds before this one ends. */
   earlyEndS?: number
+  /** PIP-807 (Astra 16/12): waits for the quiet zone like the rest but is never dropped by the hold limit (Box's
+   * stop question: it must be heard, after the reference). */
+  noHoldExpiry?: boolean
 }
 
 /** Longest wait to make a composed clip (a few small local files): beyond it the cue is dropped. */
@@ -99,6 +102,7 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
     scenarioId: cue.scenarioId ? String(cue.scenarioId).slice(0, 120) : undefined,
     fallbackPath: cue.fallbackPath ? String(cue.fallbackPath).trim() : undefined,
     earlyEndS: typeof cue.earlyEndS === 'number' && cue.earlyEndS > 0 && cue.earlyEndS < 1 ? cue.earlyEndS : undefined,
+    noHoldExpiry: cue.noHoldExpiry === true ? true : undefined,
   }
 }
 
@@ -165,9 +169,11 @@ export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): Vo
       // something urgent arrived while the gate was read: it goes first (Astra 16/12)
       // (Sol 16/12: an exempt cue of the same rank - the lap time - too)
       if (pending.some(p => (p.priority ?? 0) > (cue.priority ?? 0) || startsAtOnce(p))) continue
-      if (!(wait > 0)) return true
+      // (Astra 16/12) past the limit it never starts, even if the gate opens now
+      const expired = !cue.noHoldExpiry && performance.now() - started > maxHoldMs
+      if (!(wait > 0) && !expired) return true
       if (cue.canPlay && !cue.canPlay()) { emit('skipped', cue, 'primary', 'cue_no_longer_eligible'); return false }
-      if (performance.now() - started > maxHoldMs) { emit('skipped', cue, 'primary', 'quiet_zone_expired'); return false }
+      if (expired) { emit('skipped', cue, 'primary', 'quiet_zone_expired'); return false }
       await sleep(Math.min(wait, 250))
     }
   }
