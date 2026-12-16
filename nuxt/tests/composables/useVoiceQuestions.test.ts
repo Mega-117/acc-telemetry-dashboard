@@ -400,3 +400,24 @@ describe('radio squelch on the talk button (PIP-807)', () => {
     expect(cues).toEqual([])
   })
 })
+
+describe('SARA-RISPOSTA-01 (owner 16/12 night): the diary keeps the answer said and the datum missing', () => {
+  it('a known answer is "ok"; "ancora non lo so" names the datum; a question not understood says so', async () => {
+    const record = vi.fn()
+    let result: unknown = { ok: true, intent: 'stops_left' }
+    let fast: unknown = { missingMandatoryPits: 1 }
+    const api = { voiceQuestionTranscribe: vi.fn(async () => result), getStandingsState: vi.fn(async () => null) }
+    const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', session: () => 'A', fast: () => fast, record,
+      speak: async (_t, _current, _trace, refresh) => { await refresh?.() },
+      startRecording: async () => ({ stop: async () => pcm(1) }) })
+    const answered = () => record.mock.calls.map(([r]) => r).filter(r => r.outcome === 'answered')
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(answered().at(-1)).toEqual(expect.objectContaining({ reason: 'ok', answer: 'Ti manca una sosta obbligatoria.' }))
+    fast = { missingMandatoryPits: null }
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(answered().at(-1)).toEqual(expect.objectContaining({ reason: 'unknown:mandatory_stops', answer: 'Ancora non lo so.' }))
+    result = { ok: true, intent: null }
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(answered().at(-1)).toEqual(expect.objectContaining({ reason: 'not_understood', answer: 'Non ho capito, ripeti.' }))
+  })
+})

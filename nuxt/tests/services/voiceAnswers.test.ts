@@ -239,3 +239,20 @@ describe('radio check, fuel laps, weather', () => {
     expect(answerQuestion('weather', data({ rain: { now: null, in10: 2, in30: 2 } }), 'it')).toBe('Ancora non lo so.')
   })
 })
+
+describe('SARA-RISPOSTA-01/02 (owner 16/12 night)', () => {
+  it('"ancora non lo so" carries the datum that was missing; the game data not fresh is said as such', async () => {
+    const { answerWithReason } = await import('~/services/spotter/voiceAnswers')
+    expect(answerWithReason('stops_left', data({ missingStops: null }), 'it')).toEqual({ text: 'Ancora non lo so.', missing: 'mandatory_stops' })
+    expect(answerWithReason('penalty_status', data({ penalty: null }), 'it').missing).toBe('penalty')
+    expect(answerWithReason('stops_left', data({ missingStops: null, stale: true }), 'it').missing).toBe('game_data_stale')
+    expect(answerWithReason('stops_left', data({ missingStops: 1 }), 'it').missing).toBeNull()
+  })
+  it('"come sta la macchina?" - the damage ACC reports now', () => {
+    expect(answerQuestion('car_status', data({ damage: { body: 0, suspension: 0 } }), 'it')).toBe('La macchina è a posto, nessun danno.')
+    expect(answerQuestion('car_status', data({ damage: { body: 12, suspension: 0 } }), 'it')).toBe('Hai danni alla carrozzeria.')
+    expect(answerQuestion('car_status', data({ damage: { body: 0, suspension: 3 } }), 'it')).toBe('Hai danni alle sospensioni.')
+    expect(answerQuestion('car_status', data({ damage: { body: 4, suspension: 3 } }), 'en')).toBe('You have bodywork and suspension damage.')
+    expect(answerQuestion('car_status', data({ damage: null }), 'it')).toBe('Ancora non lo so.')
+  })
+})

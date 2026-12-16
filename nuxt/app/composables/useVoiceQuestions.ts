@@ -2,7 +2,7 @@
 // recording into a question (local Whisper); the answer is built from the race data here and spoken by the spotter.
 // Sol 14/12: one question at a time; the standings are read at the question and again at playback (the hidden window pauses their feed);
 // the microphone always closes (release, time cap, page closed).
-import { answerQuestion, BOX_COMMANDS, boxCommandAnswer, type AnswerData, type AnswerLang, type BoxOutcome, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerQuestion, answerWithReason, BOX_COMMANDS, boxCommandAnswer, type AnswerData, type AnswerLang, type BoxOutcome, type RivalView } from '~/services/spotter/voiceAnswers'
 import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
@@ -24,7 +24,8 @@ type QuestionCar = Record<string, unknown> & { last_lap?: Record<string, unknown
 export function answerDataFrom(frame: unknown, snapshot: unknown, nowMs: number = Date.now()): AnswerData {
   let fast = frame as Record<string, unknown> | null
   const standings = snapshot as { session?: Record<string, unknown>, cars?: QuestionCar[] } | null
-  if (fast?.isFresh === false) fast = null
+  const gameStale = fast?.isFresh === false
+  if (gameStale) fast = null
   const cars: QuestionCar[] = Array.isArray(standings?.cars) ? standings.cars : []
   const local = num(standings?.session?.local_car_index)
   // (Astra 14/12: a car silent for more than 5 s - like the logger's freshness - keeps its place in the standings but
@@ -56,6 +57,7 @@ export function answerDataFrom(frame: unknown, snapshot: unknown, nowMs: number 
   const me = meCar && !stale(meCar) ? view(meCar) : null
   const others = cars.filter(c => c !== meCar).map(view).filter((c): c is RivalView => c !== null)
   return {
+    stale: gameStale,
     me, cars: others, carCount: cars.length || null,
     leaderFinished: typeof standings?.session?.leader_finished === 'boolean' ? standings.session.leader_finished : null,
     isRace: num(standings?.session?.session_type) === null ? null : num(standings?.session?.session_type) === 10,   // ACC broadcasting: 10 = race
@@ -69,8 +71,20 @@ export function answerDataFrom(frame: unknown, snapshot: unknown, nowMs: number 
     penalty: num(fast?.penalty),
     missingStops: num(fast?.missingMandatoryPits),
     box: boxData(fast?.tyreEngineer),
+    damage: damageData(fast?.damage),
     rain: { now: rainLevel(fast?.rainIntensity), in10: rainLevel(fast?.rainIntensity10Min), in30: rainLevel(fast?.rainIntensity30Min) },
   }
+}
+
+/** SARA-RISPOSTA-02: the worst body zone and suspension corner (fast state's damage block), null when not read. */
+function damageData(raw: unknown): AnswerData['damage'] {
+  const d = raw as { body?: Record<string, { percentage?: unknown }>, suspension?: Record<string, { percentage?: unknown }> } | null
+  if (!d || typeof d !== 'object') return null
+  const worst = (zones: Record<string, { percentage?: unknown }> | undefined, ids: string[]) => {
+    const values = ids.map(id => num(zones?.[id]?.percentage)).filter((v): v is number => v !== null)
+    return values.length === ids.length ? Math.max(...values) : null
+  }
+  return { body: worst(d.body, ['front', 'rear', 'left', 'right']), suspension: worst(d.suspension, ['FL', 'FR', 'RL', 'RR']) }
 }
 
 /** ACC rain level 0-5; anything else is not known (never "dry"). */
@@ -110,7 +124,7 @@ export function useVoiceQuestions(opts: {
   session: () => unknown
   /** Resolve the answer at the head of the queue, then recheck eligibility before playback. */
   speak: (text: string, current: (phase?: 'prepare') => boolean, trace: QuestionTrace, refresh?: () => Promise<string>) => void | Promise<void>
-  record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string }) => void
+  record?: (row: QuestionTrace & { kind: 'voice_question', outcome: string, reason?: string, answer?: string }) => void
   startRecording?: () => Promise<MicRecording>
   /** PIP-807 (owner 16/12): radio squelch when the microphone is really open, and when it closes on release. */
   radioCue?: (kind: 'open' | 'close') => void
@@ -237,7 +251,16 @@ export function useVoiceQuestions(opts: {
       const intent = res?.intent === 'repeat' ? (last?.lang === lang ? last.intent : null) : res?.intent
       let standings: unknown = null
       const sameSession = () => !disposed && opts.session() === session && opts.lang() === lang
-      const answer = () => answerQuestion(intent ?? null, answerDataFrom(opts.fast(), standings), lang)
+      let missing: string | null = null
+      const answer = () => {
+        const out = answerWithReason(intent ?? null, answerDataFrom(opts.fast(), standings), lang)
+        missing = out.missing
+        return out.text
+      }
+      // SARA-RISPOSTA-01 (owner 16/12 night): the diary keeps the sentence said and, for "ancora non lo so", the datum
+      // that was missing
+      const answered = (said: string, why: string) => opts.record?.({ kind: 'voice_question', correlationId,
+        scenarioId, outcome: 'answered', reason: why, answer: said })
       const refresh = async () => {
         const envelope = await api?.getStandingsState?.().catch(() => null)
         standings = envelope?.status === 'available' ? envelope.snapshot : null
@@ -246,6 +269,7 @@ export function useVoiceQuestions(opts: {
       const live = res?.ok && !!intent
       let text = live ? await refresh() : failureAnswer(res?.error, lang)
       if (!sameSession()) return
+      if (!live) answered(text, res?.ok ? 'not_understood' : `failed:${res?.error ?? 'unknown'}`)
       if (live && intent) last = { lang, intent }
       // Queue admission only tests the session. Refresh when selected, then veto a stale decode.
       let resolved = false
@@ -259,6 +283,7 @@ export function useVoiceQuestions(opts: {
       await opts.speak(text, current, { correlationId, scenarioId }, live ? async () => {
         text = await refresh()
         resolved = true
+        answered(text, missing ? `unknown:${missing}` : 'ok')
         return text
       } : undefined)
     } catch {

@@ -44,6 +44,10 @@ export interface AnswerData {
     brakeTempC?: number | null, padLifePct?: number | null }>
   penalty: number | null               // ACC's penalty type (0 = none, null = not known)
   missingStops: number | null          // mandatory stops still owed (255 = none in this race, null = not known)
+  /** SARA-RISPOSTA-01: the game's live data was not fresh when the question was answered (every datum unknown). */
+  stale?: boolean
+  /** SARA-RISPOSTA-02: the worst body zone and suspension corner, percent (null = not known). */
+  damage?: { body: number | null, suspension: number | null } | null
   /** PIP-807 phase 2: ACC rain levels 0-5 now, in 10 and in 30 minutes (null = not known). */
   rain?: { now: number | null, in10: number | null, in30: number | null } | null
   /** PIP-807: Box - the stop proposed, whether it is set in the game (the tracker's stop_set) and what, the next planned stop. */
@@ -85,7 +89,9 @@ export function boxCommandAnswer(box: BoxOutcome | null | undefined, lang: Answe
 // PIP-807 (owner 16/12): every answer is made of whole pieces with the numbers in words (answerPieces.ts); positions
 // as words ("quinto", never "P5"); tyre and brake questions removed.
 const say = (lang: AnswerLang, it: string, en: string) => lang === 'it' ? it : en
-const unknown = (lang: AnswerLang) => FIXED[lang].unknown
+// SARA-RISPOSTA-01 (owner 16/12 night): "ancora non lo so" always says, in the diary, which datum was missing
+let missingDatum: string | null = null
+const unknown = (lang: AnswerLang, why: string) => { missingDatum = why; return FIXED[lang].unknown }
 
 /** The standings neighbour; null when I am first/last - undefined when it should be there but is not known. */
 function neighbour(data: AnswerData, offset: -1 | 1): RivalView | null | undefined {
@@ -211,6 +217,16 @@ function lapsRange(data: AnswerData): { low: number, high: number } | null {
   return { low: Math.min(...fewest), high: Math.max(...own, ...fewest, ...worst) }   // (Astra 14/12: never inverted)
 }
 
+/** The answer and, when it is "ancora non lo so", the datum that was missing (SARA-RISPOSTA-01). With the game's
+ * data not fresh every datum is missing: said as such. */
+export function answerWithReason(intent: string | null, data: AnswerData, lang: AnswerLang): { text: string, missing: string | null } {
+  missingDatum = null
+  const text = answerQuestion(intent, data, lang)
+  const missing = missingDatum && data.stale ? 'game_data_stale' : missingDatum
+  missingDatum = null
+  return { text, missing }
+}
+
 export function answerQuestion(intent: string | null, data: AnswerData, lang: AnswerLang): string {
   const ahead = neighbour(data, -1), behind = neighbour(data, 1)
   const F = FIXED[lang]
@@ -218,9 +234,9 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     case null:
       return F.repeat
     case 'race_status': {
-      if (!data.me || ahead === undefined || behind === undefined) return unknown(lang)
+      if (!data.me || ahead === undefined || behind === undefined) return unknown(lang, 'standings')
       const ga = ahead ? rivalGap(ahead, lang) : null, gb = behind ? rivalGap(behind, lang) : null
-      if ((ahead && ga === undefined) || (behind && gb === undefined)) return unknown(lang)
+      if ((ahead && ga === undefined) || (behind && gb === undefined)) return unknown(lang, 'gap')
       const parts = [piece.youAre(Math.min(data.me.position, 60), lang)]
       if (ahead) parts.push(piece.aheadGap(ga as string | null, lang))
       parts.push(behind ? piece.behindGap(gb as string | null, lang) : F.nobodyBehind)
@@ -228,7 +244,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'box_plan': {
       const box = data.box
-      if (!box) return unknown(lang)
+      if (!box) return unknown(lang, 'box')
       if (box.stopSet || box.stopWritten) return box.applied
         ? `${F.boxPlanSet} ${fuelAddPiece(box.applied.fuelL, lang)} ${stopPartsPiece(box.applied.tyres, box.applied.repair, lang)}`
         : F.boxAlreadySet
@@ -240,7 +256,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
     }
     case 'box_when': {
       const box = data.box
-      if (!box) return unknown(lang)
+      if (!box) return unknown(lang, 'box')
       if (box.stop) return F.boxReadyNow
       if (box.nextStopInMin !== null) return stopInPiece(box.nextStopInMin, lang)
       return F.boxNone
@@ -253,24 +269,24 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         const head = minutesPiece(min, lang)
         return laps ? `${head} ${piece.aboutLaps(laps, lang)}` : head.replace(/,$/, '.')
       }
-      return unknown(lang)
+      return unknown(lang, 'race_clock')
     }
     case 'radio_check':
       return F.radioCheck
     case 'fuel_laps': {
-      if (data.fuelLapsLeft === null) return unknown(lang)
+      if (data.fuelLapsLeft === null) return unknown(lang, 'fuel_laps')
       if (data.fuelLapsLeft < 1) return F.fuelUnderLap                    // (Astra 16/12: never "one lap" with 0.3)
       return piece.fuelFor(Math.floor(data.fuelLapsLeft), lang)
     }
     case 'weather': {
       const r = data.rain
-      if (!r || r.now === null) return unknown(lang)
+      if (!r || r.now === null) return unknown(lang, 'rain')
       if (r.in10 !== null && r.in10 !== r.now) return `${rainNowPiece(r.now, lang)} ${rainChangePiece(r.now, r.in10, 10, lang)}`
       if (r.in30 !== null && r.in30 !== r.now) return `${rainNowPiece(r.now, lang)} ${rainChangePiece(r.now, r.in30, 30, lang)}`
       return `${rainNowPiece(r.now, lang)} ${F.weatherSame}`
     }
     case 'fuel_status': {
-      if (data.fuelLapsLeft === null) return unknown(lang)
+      if (data.fuelLapsLeft === null) return unknown(lang, 'fuel_laps')
       const range = lapsRange(data)                        // (Sol 14/12: a lap counter at 0 in a timed race is not "nothing to go")
       const laps = Math.floor(data.fuelLapsLeft)
       if (range === null) return piece.fuelFor(Math.max(1, laps), lang)
@@ -279,26 +295,26 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
         const margin = Math.floor(data.fuelLapsLeft - range.high)
         return margin < 1 ? F.justEnough : `${F.arrive} ${piece.margin(margin, lang)}`
       }
-      if (data.fuelLapsLeft >= range.low) return unknown(lang)
+      if (data.fuelLapsLeft >= range.low) return unknown(lang, 'fuel_vs_race')
       return `${F.short} ${piece.shortBy(Math.ceil(range.low - data.fuelLapsLeft), lang)}`
     }
     case 'gap_ahead': case 'gap_behind': {
       const isAhead = intent === 'gap_ahead'
       const rival = isAhead ? ahead : behind
-      if (rival === undefined) return unknown(lang)
+      if (rival === undefined) return unknown(lang, 'rival')
       if (rival === null) return isAhead ? F.leading : F.noneBehind
       const gap = rivalGap(rival, lang)
-      if (gap === undefined) return unknown(lang)
+      if (gap === undefined) return unknown(lang, 'gap')
       if (gap === null) return isAhead ? F.attachedAhead : F.attachedBehind
       return isAhead ? piece.gapAhead(gap, lang) : piece.gapBehind(gap, lang)
     }
     case 'pace_ahead': case 'pace_behind': {
       const isAhead = intent === 'pace_ahead'
       const rival = isAhead ? ahead : behind
-      if (rival === undefined) return unknown(lang)
+      if (rival === undefined) return unknown(lang, 'rival')
       if (rival === null) return isAhead ? F.leading : F.noneBehind
       const faster = rivalFaster(data, rival)                // owner 16/12: the difference with me, never his lap time
-      if (faster === null) return unknown(lang)
+      if (faster === null) return unknown(lang, 'lap_times')
       if (Math.abs(faster) < 100) return F.paceSame
       const pace = paceWords(faster, lang)
       return `${F.paceIntro} ${faster > 0 ? piece.faster(pace, lang) : piece.slower(pace, lang)}`
@@ -307,7 +323,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const isAhead = intent === 'catching_ahead'
       const rival = isAhead ? ahead : behind
       const faster = rivalFaster(data, rival)
-      if (!rival || faster === null) return unknown(lang)
+      if (!rival || faster === null) return unknown(lang, 'lap_times')
       if (Math.abs(faster) < 100) return F.samePace
       const per = piece.perLap(paceWords(faster, lang), lang)
       if (isAhead) return `${faster < 0 ? F.catchYesAhead : F.catchNoAhead} ${per}`   // am I catching the car ahead?
@@ -317,7 +333,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const range = lapsRange(data)                       // (Astra, Sol 14/12: the same laps as "quanta benzina")
       if (data.fuelLapsLeft !== null && range !== null && data.fuelLapsLeft < range.high) {
         // short for the fewest laps, or for a known most: tight; only an unbounded most (leader not known): not known
-        if (data.fuelLapsLeft >= range.low && !Number.isFinite(range.high)) return unknown(lang)
+        if (data.fuelLapsLeft >= range.low && !Number.isFinite(range.high)) return unknown(lang, 'fuel_vs_race')
         // (Sol 14/12: the same verdict as "quanta benzina" - short even for the fewest laps is "non arrivi")
         if (data.fuelLapsLeft < range.low) return F.manageShort
         return F.manageTight
@@ -327,7 +343,7 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const fb = rivalFaster(data, behind), fa = rivalFaster(data, ahead)
       // a threat behind counted over the most laps, a catch ahead promised only within the fewest
       const caughtIn = (fb !== null && fb > 100 && measured(behind)) ? Math.abs(behind!.gapMs!) / fb : null
-      if (range !== null && caughtIn !== null && caughtIn > range.low && !Number.isFinite(range.high)) return unknown(lang)
+      if (range !== null && caughtIn !== null && caughtIn > range.low && !Number.isFinite(range.high)) return unknown(lang, 'race_end')
       if (range !== null && caughtIn !== null && caughtIn <= range.high) {
         const n = Math.ceil(caughtIn)
         return `${F.pushBehind} ${piece.inLaps(n, lang)}`
@@ -339,13 +355,13 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       // (Sol 14/12: "nothing changes" only on a usable gap - lap times alone say nothing about who is close)
       // (Astra 14/12: both sides known - no car there, or a measured gap and pace; an unknown threat is never "nothing changes")
       const known = (r: RivalView | null | undefined, f: number | null) => r === null || (measured(r) && f !== null)
-      if (range === null || !known(ahead, fa) || !known(behind, fb)) return unknown(lang)
+      if (range === null || !known(ahead, fa) || !known(behind, fb)) return unknown(lang, 'race_end')
       // a catch ahead possible only in the extra laps: not known, never "nothing changes"
-      if (ahead && fa !== null && -fa > 100 && Math.abs(ahead.gapMs!) / -fa <= range.high) return unknown(lang)
+      if (ahead && fa !== null && -fa > 100 && Math.abs(ahead.gapMs!) / -fa <= range.high) return unknown(lang, 'race_end')
       return F.manageNothing
     }
     case 'backmarkers_ahead': case 'being_lapped': case 'ahead_on_track': {
-      if (!data.me) return unknown(lang)
+      if (!data.me) return unknown(lang, 'my_position')
       const me = data.me
       const behindLap = (c: RivalView) => c.laps + c.spline < me.laps + me.spline - 0.5
       const aheadLap = (c: RivalView) => c.laps + c.spline > me.laps + me.spline + 0.5
@@ -354,10 +370,10 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       // same-lap time gap, else the track estimate as "circa". A car whose gap is unavailable (stale, Astra 14/12) and
       // that the track puts in or near range makes the answer unknown - never "nobody", a wrong count or a wrong nearest.
       const lapMs = data.myLapMs
-      if (!lapMs) return unknown(lang)
+      if (!lapMs) return unknown(lang, 'lap_time')
       // (Astra 14/12: outside a race more laps done is not a lap ahead - like the logger, no doubling then)
       if (intent !== 'ahead_on_track' && data.isRace !== true) {
-        return data.isRace === false ? F.notRace : unknown(lang)
+        return data.isRace === false ? F.notRace : unknown(lang, 'session')
       }
       const pos = (c: RivalView): number => {
         const ahead = (((c.spline - me.spline) % 1) + 1) % 1 * lapMs
@@ -370,10 +386,10 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       const close = candidates.filter(x => known(x.c) && x.ms > lo && x.ms < hi).sort((a, b) => Math.abs(a.ms) - Math.abs(b.ms))
       const unsure = candidates.some(x => !known(x.c) && x.ms > lo - 2000 && x.ms < hi + 2000
         && (!close.length || intent === 'backmarkers_ahead' || Math.abs(x.ms) <= Math.abs(close[0]!.ms) + 3000))
-      if (unsure) return unknown(lang)
+      if (unsure) return unknown(lang, 'standings')
       if (intent === 'ahead_on_track') {
         const first = close[0]
-        if (!first) return unknown(lang)
+        if (!first) return unknown(lang, 'standings')
         const pos = Math.min(first.c.position, 60)
         if (data.isRace !== true) return piece.trackAheadPractice(pos, lang)
         const same = !behindLap(first.c) && !aheadLap(first.c)
@@ -390,12 +406,19 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       return `${piece.backmarkers(close.length, lang)} ${piece.firstAt(words, lang)}`
     }
     case 'penalty_status': {
-      if (data.penalty === null) return unknown(lang)
+      if (data.penalty === null) return unknown(lang, 'penalty')
       if (!data.penalty) return F.noPenalty
       return PENALTY_PIECES[data.penalty]?.[lang] ?? F.somePenalty
     }
+    case 'car_status': {
+      // SARA-RISPOSTA-02: the damage ACC reports now (a corner or zone at 0 % is no damage)
+      const d = data.damage
+      if (!d || d.body === null || d.suspension === null) return unknown(lang, 'damage')
+      const body = d.body > 0, susp = d.suspension > 0
+      return body && susp ? F.carBoth : body ? F.carBody : susp ? F.carSusp : F.carOk
+    }
     case 'stops_left': {
-      if (data.missingStops === null) return unknown(lang)
+      if (data.missingStops === null) return unknown(lang, 'mandatory_stops')
       if (data.missingStops === 255) return F.noStops
       if (data.missingStops === 0) return F.stopsDone
       return stopsPiece(data.missingStops, lang)

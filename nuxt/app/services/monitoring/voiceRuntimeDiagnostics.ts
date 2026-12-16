@@ -33,6 +33,8 @@ export interface VoiceRuntimeDiagnosticInput {
   source?: VoiceCueSource
   outcome?: string
   reason?: string
+  /** SARA-RISPOSTA-01: the sentence Sara answered with (a spotter phrase, no personal data). */
+  answer?: string
 }
 
 export interface VoiceRuntimeDiagnosticEvent extends VoiceRuntimeDiagnosticInput {
@@ -130,6 +132,7 @@ export function createVoiceRuntimeDiagnostics(options: {
       source: input.source,
       outcome: safeToken(input.outcome),
       reason: safeToken(input.reason, 160),
+      answer: typeof input.answer === 'string' && input.answer ? input.answer.replace(/[^\p{L}\p{N} ,.;:'?!-]/gu, '').slice(0, 240) : undefined,
     }
     write([...previous, event])
     try { forward?.(event) } catch { /* the diary never blocks the voice */ }

@@ -24,6 +24,9 @@ export const FIXED = {
     arrive: 'Arrivi in fondo,', justEnough: 'Arrivi in fondo, giusto giusto.', short: 'Non arrivi in fondo,',
     noPenalty: 'Nessuna penalità.', somePenalty: 'Sì, hai una penalità.',
     noStops: 'Nessuna sosta obbligatoria.', stopsDone: 'Soste obbligatorie fatte.', oneStop: 'Ti manca una sosta obbligatoria.',
+    // SARA-RISPOSTA-02 (owner 16/12 night): "come sta la macchina?"
+    carOk: 'La macchina è a posto, nessun danno.', carBody: 'Hai danni alla carrozzeria.',
+    carSusp: 'Hai danni alle sospensioni.', carBoth: 'Hai danni alla carrozzeria e alle sospensioni.',
     manyStops: 'Ti mancano ancora più soste obbligatorie.', notRace: 'Non sei in gara.',
     forPosition: 'ed è per la posizione.', notForPosition: 'ma non è per la posizione.',
     notLapped: 'No, nessuno ti sta doppiando.', noBackmarkers: 'Nessun doppiato vicino.',
@@ -56,6 +59,8 @@ export const FIXED = {
     arrive: 'You make the finish,', justEnough: 'You make the finish, just about.', short: "You won't make the finish,",
     noPenalty: 'No penalty.', somePenalty: 'Yes, you have a penalty.',
     noStops: 'No mandatory stops.', stopsDone: 'Mandatory stops done.', oneStop: 'One mandatory stop to go.',
+    carOk: 'The car is fine, no damage.', carBody: 'You have bodywork damage.',
+    carSusp: 'You have suspension damage.', carBoth: 'You have bodywork and suspension damage.',
     manyStops: 'Several mandatory stops to go.', notRace: 'Not a race.',
     forPosition: 'and it is for position.', notForPosition: 'but not for position.',
     notLapped: 'No, nobody is lapping you.', noBackmarkers: 'No backmarkers close.',
