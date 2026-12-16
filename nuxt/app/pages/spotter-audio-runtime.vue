@@ -288,7 +288,8 @@ function tickTrackVoiceReferences() {
       if (import.meta.dev) console.debug('[spotter-audio-runtime] correzione coach', reference.label || reference.id)
       continue
     }
-    enqueueAudioPath(reference.audio_path)
+    // PIP-807: the point's id in the diary row, so a late cue can be matched to the point that fired it
+    enqueueAudioPath(reference.audio_path, { scenarioId: reference.id })
     if (import.meta.dev) console.debug('[spotter-audio-runtime] riferimento vocale', reference.label || reference.id)
   }
   // Fallback pre-curva (QA 2026-07-20): curva-focus senza marker in finestra -> correzione posizionale.
