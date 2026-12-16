@@ -35,3 +35,18 @@ export function playRadioSquelch(kind: SquelchKind, makeContext: () => AudioCont
   source.start()
   return { seconds: shape.seconds }
 }
+
+/**
+ * PIP-807 phase 6 (owner 16/12: "il rumore della radio fa un po' cagare"): a real radio open/close sound - recorded
+ * clips from CrewChief (MIT, sounds/fx/listen_start_sound, listen_end_sound; licence to be rechecked before a
+ * distributed build). The synthetic one stays as the fallback when the file cannot play.
+ */
+export const SQUELCH_FILES: Record<SquelchKind, string> = { open: '/voice/fx/radio-open.ogg', close: '/voice/fx/radio-close.ogg' }
+
+export function playRadioSquelchFile(kind: SquelchKind, makeAudio: (path: string) => HTMLAudioElement,
+  fallback: (kind: SquelchKind) => unknown = playRadioSquelch) {
+  let audio: HTMLAudioElement
+  try { audio = makeAudio(SQUELCH_FILES[kind]) } catch { fallback(kind); return }
+  audio.volume = 0.8
+  void audio.play().catch(() => { try { fallback(kind) } catch { /* no audio device: silent */ } })
+}

@@ -13,7 +13,7 @@ import { ADAPTIVE_COACH_AVAILABLE, useSpotterVoiceSettings } from '~/composables
 import { useVoiceLabRuntime } from '~/composables/useVoiceLabRuntime'
 import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBridge'
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
-import { playRadioSquelch } from '~/services/audio/radioSquelch'
+import { playRadioSquelchFile } from '~/services/audio/radioSquelch'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
 import { playableVoiceAnswer, unknownVoiceAnswerPath } from '~/services/spotter/voiceAnswerClips'
 import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
@@ -481,7 +481,7 @@ onMounted(async () => {
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
 const voiceQuestions = useVoiceQuestions({
-  radioCue: kind => { if (canRunSpotterAudio.value) { try { playRadioSquelch(kind) } catch { /* no audio device: silent */ } } },
+  radioCue: kind => { if (canRunSpotterAudio.value) { try { playRadioSquelchFile(kind, path => new Audio(getPublicPath(path))) } catch { /* no audio device: silent */ } } },
   api: () => getRuntimeApi(),
   lang: () => spotterIsEnglish(selectedVoice.value) ? 'en' : 'it',
   fast: () => fastState.value,

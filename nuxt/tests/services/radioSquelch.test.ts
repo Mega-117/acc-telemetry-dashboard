@@ -1,6 +1,6 @@
 // PIP-807: the squelch is short, quiet and plays straight to the output (never through the voice queue).
 import { describe, expect, it, vi } from 'vitest'
-import { playRadioSquelch, SQUELCH_SHAPE } from '~/services/audio/radioSquelch'
+import { playRadioSquelch, playRadioSquelchFile, SQUELCH_SHAPE } from '~/services/audio/radioSquelch'
 
 function fakeContext() {
   const node = () => ({ connect: vi.fn(function (this: unknown, next: unknown) { return next }) })
@@ -27,5 +27,20 @@ describe('radio squelch (PIP-807)', () => {
     expect(ctx.createBuffer.mock.calls[0]![1]).toBe(Math.round(48000 * SQUELCH_SHAPE[kind].seconds))
     source.onended?.()
     expect(ctx.close).toHaveBeenCalled()
+  })
+})
+
+// PIP-807 phase 6: a real recorded radio sound; the synthetic one only if the file cannot play
+describe('recorded squelch', () => {
+  it('plays the file for open and close, falls back on failure', async () => {
+    const played: string[] = []
+    const fallback = vi.fn()
+    playRadioSquelchFile('open', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
+    playRadioSquelchFile('close', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
+    await Promise.resolve()
+    expect(played).toEqual(['/voice/fx/radio-open.ogg', '/voice/fx/radio-close.ogg'])
+    playRadioSquelchFile('open', () => ({ play: () => Promise.reject(new Error('x')), volume: 1 }) as unknown as HTMLAudioElement, fallback)
+    await Promise.resolve(); await Promise.resolve()
+    expect(fallback).toHaveBeenCalledWith('open')
   })
 })
