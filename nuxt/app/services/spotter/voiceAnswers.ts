@@ -1,4 +1,7 @@
-import { FIXED, PENALTY_PIECES, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopsPiece } from './answerPieces'
+import {
+  FIXED, PENALTY_PIECES, fuelAddPiece, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopInPiece,
+  stopPartsPiece, stopsPiece,
+} from './answerPieces'
 
 // PIP-801 (owner 14/12): the spotter's answer to a question the driver asked by voice (push-to-talk).
 // Pure: the question (logger_core/voice_commands/intents.py ids) + what the audio window knows (fast state, standings)
@@ -41,6 +44,38 @@ export interface AnswerData {
     brakeTempC?: number | null, padLifePct?: number | null }>
   penalty: number | null               // ACC's penalty type (0 = none, null = not known)
   missingStops: number | null          // mandatory stops still owed (255 = none in this race, null = not known)
+  /** PIP-807: Box - the stop proposed, whether it is set in the game (the tracker's stop_set) and what, the next planned stop. */
+  box?: {
+    stop: { fuelAddL: number | null, tyres: boolean, repair: boolean } | null
+    stopSet: boolean
+    applied: { fuelL: number, tyres: boolean, repair: boolean } | null
+    nextStopInMin: number | null
+  } | null
+}
+
+/** PIP-807: the commands that act in the game (main runs them; the answer is the outcome, never "ripeti"-able). */
+export const BOX_COMMANDS = new Set(['box_set', 'box_decline', 'box_no_tyres', 'box_fuel_only', 'box_repair', 'box_no_repair',
+  'box_now', 'box_yes', 'box_no'])
+
+/** PIP-807: what main answered to a Box command (desktop-app main.js runVoiceBoxCommand). */
+export interface BoxOutcome { outcome: string, code?: string }
+
+const BOX_REFUSALS: Record<string, keyof typeof FIXED.it> = {
+  'no-stop': 'boxNoStop', 'already-set': 'boxAlreadySet', 'mandatory-tyres': 'boxTyresMandatory',
+  'nothing-to-repair': 'boxNothingToRepair', 'no-question': 'boxNoQuestion', stale: 'boxStale', busy: 'boxBusy',
+  'not-race': 'boxNotRace',
+}
+
+/** The spoken answer to a Box command; '' when Sara already speaks (the stop being set says "ricevuto" and the outcome). */
+export function boxCommandAnswer(box: BoxOutcome | null | undefined, lang: AnswerLang): string {
+  const F = FIXED[lang]
+  switch (box?.outcome) {
+    case 'applying': return ''
+    case 'declined': return F.boxDeclined
+    case 'stop-now': return F.boxStopNow
+    case 'refused': return F[BOX_REFUSALS[box.code ?? ''] ?? 'boxFailed']
+    default: return F.boxFailed
+  }
 }
 
 // PIP-807 (owner 16/12): every answer is made of whole pieces with the numbers in words (answerPieces.ts); positions
@@ -186,6 +221,24 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       if (ahead) parts.push(piece.aheadGap(ga as string | null, lang))
       parts.push(behind ? piece.behindGap(gb as string | null, lang) : F.nobodyBehind)
       return parts.join(' ')
+    }
+    case 'box_plan': {
+      const box = data.box
+      if (!box) return unknown(lang)
+      if (box.stopSet) return box.applied
+        ? `${F.boxPlanSet} ${fuelAddPiece(box.applied.fuelL, lang)} ${stopPartsPiece(box.applied.tyres, box.applied.repair, lang)}`
+        : F.boxAlreadySet
+      if (box.stop && box.stop.fuelAddL !== null)
+        return `${F.boxPlanNext} ${fuelAddPiece(box.stop.fuelAddL, lang)} ${stopPartsPiece(box.stop.tyres, box.stop.repair, lang)}`
+      if (box.nextStopInMin !== null) return `${F.boxNoStop} ${stopInPiece(box.nextStopInMin, lang)}`
+      return F.boxNone
+    }
+    case 'box_when': {
+      const box = data.box
+      if (!box) return unknown(lang)
+      if (box.stop) return F.boxReadyNow
+      if (box.nextStopInMin !== null) return stopInPiece(box.nextStopInMin, lang)
+      return F.boxNone
     }
     case 'time_left': {
       if (data.lapsLeft !== null && data.lapsLeft > 0) return lapsLeftPiece(data.lapsLeft, lang)

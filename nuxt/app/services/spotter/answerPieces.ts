@@ -28,6 +28,17 @@ export const FIXED = {
     forPosition: 'ed è per la posizione.', notForPosition: 'ma non è per la posizione.',
     notLapped: 'No, nessuno ti sta doppiando.', noBackmarkers: 'Nessun doppiato vicino.',
     overHour: "Manca più di un'ora,", oneMinute: 'Manca un minuto,', oneLapLeft: 'Manca un giro.',
+    // PIP-807 (owner 16/12): Box by voice
+    boxNoStop: "Non c'è nessuna sosta pronta.", boxAlreadySet: 'La sosta è già impostata.',
+    boxTyresMandatory: 'Le gomme sono obbligatorie, restano.', boxNothingToRepair: "Non c'è niente da riparare.",
+    boxNoQuestion: "Non c'è nessuna domanda aperta.", boxStale: 'La sosta è cambiata, riprova.',
+    boxBusy: 'Sto già impostando la sosta.', boxNotRace: 'Solo in gara, non adesso.', boxFailed: 'Non sono riuscita a farlo.',
+    boxDeclined: 'Va bene, niente sosta.', boxStopNow: 'Ricevuto, ti propongo la sosta.', boxNone: 'Nessuna sosta in programma.',
+    boxPlanSet: 'La sosta è impostata:', boxPlanNext: 'Alla prossima sosta:', boxNoFuel: 'senza mettere benzina,',
+    boxLotsOfFuel: 'più di cento litri di benzina,', boxOneLitre: 'un litro di benzina,',
+    boxTyresRepair: 'gomme nuove e riparazione.', boxTyres: 'e le gomme nuove.', boxRepair: 'e la riparazione.',
+    boxNoTyres: 'senza cambiare gomme.', boxReadyNow: 'La sosta è già pronta.', boxInOneMinute: 'Ti fermi tra un minuto.',
+    boxOverHour: "Ti fermi tra più di un'ora.",
   },
   en: {
     unknown: "I don't know yet.", repeat: "Didn't catch that, say again.", loading: 'One moment, listening is starting.',
@@ -47,6 +58,16 @@ export const FIXED = {
     forPosition: 'and it is for position.', notForPosition: 'but not for position.',
     notLapped: 'No, nobody is lapping you.', noBackmarkers: 'No backmarkers close.',
     overHour: 'More than an hour left,', oneMinute: 'One minute left,', oneLapLeft: 'One lap to go.',
+    boxNoStop: "There's no stop ready yet.", boxAlreadySet: 'The stop is already set.',
+    boxTyresMandatory: 'The tyres are mandatory, they stay.', boxNothingToRepair: "There's nothing to repair.",
+    boxNoQuestion: "There's no open question.", boxStale: 'The stop changed, try again.',
+    boxBusy: "I'm already setting the stop.", boxNotRace: 'Only in the race, not now.', boxFailed: "I couldn't do that.",
+    boxDeclined: 'Okay, no stop then.', boxStopNow: "Copy, I'll propose the stop.", boxNone: 'No stop planned.',
+    boxPlanSet: 'The stop is set:', boxPlanNext: 'At the next stop:', boxNoFuel: 'no fuel added,',
+    boxLotsOfFuel: 'over a hundred litres of fuel,', boxOneLitre: 'one litre of fuel,',
+    boxTyresRepair: 'new tyres and repairs.', boxTyres: 'and new tyres.', boxRepair: 'and the repairs.',
+    boxNoTyres: 'no tyre change.', boxReadyNow: 'The stop is ready now.', boxInOneMinute: 'You stop in one minute.',
+    boxOverHour: 'You stop in over an hour.',
   },
 } as const
 
@@ -95,6 +116,29 @@ export const piece = {
     ? (gap === null ? 'il primo è attaccato.' : `il primo è a ${gap}.`) : (gap === null ? 'the first right ahead.' : `the first ${gap} ahead.`),
 }
 
+/** PIP-807: the litres of a stop, whole litres in words. */
+export function fuelAddPiece(litres: number, lang: SpokenLang): string {
+  const l = Math.round(litres)
+  if (l <= 0) return FIXED[lang].boxNoFuel
+  if (l === 1) return FIXED[lang].boxOneLitre
+  if (l >= 100) return FIXED[lang].boxLotsOfFuel
+  return it(lang) ? `${numberWords(l, 'it')} litri di benzina,` : `${numberWords(l, 'en')} litres of fuel,`
+}
+
+/** The end of "what's in the stop": tyres and repair. */
+export function stopPartsPiece(tyres: boolean, repair: boolean, lang: SpokenLang): string {
+  const F = FIXED[lang]
+  return tyres && repair ? F.boxTyresRepair : tyres ? F.boxTyres : repair ? F.boxRepair : F.boxNoTyres
+}
+
+/** "Ti fermi tra dodici minuti." - like the time left: one by one to 20, then by five. */
+export function stopInPiece(m: number, lang: SpokenLang): string {
+  if (m <= 1) return FIXED[lang].boxInOneMinute
+  if (m > 60) return FIXED[lang].boxOverHour
+  const n = m <= 20 ? m : Math.round(m / 5) * 5
+  return it(lang) ? `Ti fermi tra ${numberWords(n, 'it')} minuti.` : `You stop in ${numberWords(n, 'en')} minutes.`
+}
+
 /** Minutes as said: one by one to 20, then by five; over an hour one piece. */
 export function minutesPiece(m: number, lang: SpokenLang): string {
   if (m <= 1) return FIXED[lang].oneMinute
@@ -130,6 +174,8 @@ export function answerVocabulary(lang: SpokenLang): string[] {
   for (let n = 1; n <= 61; n++) { out.add(lapsLeftPiece(n, lang)); out.add(piece.aboutLaps(n, lang)) }
   for (let m = 1; m <= 61; m++) out.add(minutesPiece(m, lang))
   for (let n = 1; n <= 6; n++) out.add(stopsPiece(n, lang))
+  for (let l = 0; l <= 100; l++) out.add(fuelAddPiece(l, lang))
+  for (let m = 1; m <= 61; m++) out.add(stopInPiece(m, lang))
   return [...out]
 }
 

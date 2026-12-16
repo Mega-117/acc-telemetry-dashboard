@@ -1,6 +1,6 @@
 // PIP-801 (owner 14/12): the spotter's answers to voice questions; never an invented number (Sol 14/12 cases).
 import { describe, expect, it } from 'vitest'
-import { answerQuestion, type AnswerData, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerQuestion, boxCommandAnswer, type AnswerData, type RivalView } from '~/services/spotter/voiceAnswers'
 
 const car = (position: number, laps: number, spline: number, lastLapMs: number | null, gapMs: number | null,
   extra: Partial<RivalView> = {}): RivalView => ({ position, laps, spline, lastLapMs, inPit: false, gapMs, ...extra })
@@ -188,5 +188,34 @@ describe('voice answers', () => {
 
   it('pace is the difference with me, never his lap time (owner 16/12)', () => {
     expect(answerQuestion('pace_ahead', data(), 'it')).toBe("Nell'ultimo giro è andato mezzo secondo più piano di te.")
+  })
+})
+
+
+// PIP-807 (owner 16/12): Box by voice - what the stop has, when we stop, and the outcome of a command.
+describe('Box answers', () => {
+  const box = (over: Partial<NonNullable<AnswerData['box']>> = {}) => data({ box: { stop: null, stopSet: false, applied: null, nextStopInMin: null, ...over } })
+  it('what is in the stop: set in the game first, else the one proposed, else when', () => {
+    expect(answerQuestion('box_plan', box({ stopSet: true, applied: { fuelL: 31.6, tyres: true, repair: true } }), 'it'))
+      .toBe('La sosta è impostata: trentadue litri di benzina, gomme nuove e riparazione.')
+    expect(answerQuestion('box_plan', box({ stopSet: true }), 'it')).toBe('La sosta è già impostata.')
+    expect(answerQuestion('box_plan', box({ stop: { fuelAddL: 0, tyres: false, repair: false } }), 'en')).toBe('At the next stop: no fuel added, no tyre change.')
+    expect(answerQuestion('box_plan', box({ nextStopInMin: 25 }), 'it')).toBe("Non c'è nessuna sosta pronta. Ti fermi tra venticinque minuti.")
+    expect(answerQuestion('box_plan', box(), 'it')).toBe('Nessuna sosta in programma.')
+    expect(answerQuestion('box_plan', data(), 'it')).toBe('Ancora non lo so.')
+  })
+  it('when we stop', () => {
+    expect(answerQuestion('box_when', box({ nextStopInMin: 1 }), 'it')).toBe('Ti fermi tra un minuto.')
+    expect(answerQuestion('box_when', box({ nextStopInMin: 23 }), 'en')).toBe('You stop in twenty-five minutes.')
+    expect(answerQuestion('box_when', box({ nextStopInMin: 90 }), 'it')).toBe("Ti fermi tra più di un'ora.")
+    expect(answerQuestion('box_when', box({ stop: { fuelAddL: 5, tyres: true, repair: false }, nextStopInMin: 3 }), 'it')).toBe('La sosta è già pronta.')
+  })
+  it('the outcome of a command: silent while Sara sets it, a reason for every refusal', () => {
+    expect(boxCommandAnswer({ outcome: 'applying' }, 'it')).toBe('')
+    expect(boxCommandAnswer({ outcome: 'declined' }, 'it')).toBe('Va bene, niente sosta.')
+    expect(boxCommandAnswer({ outcome: 'stop-now' }, 'en')).toBe("Copy, I'll propose the stop.")
+    expect(boxCommandAnswer({ outcome: 'refused', code: 'no-question' }, 'it')).toBe("Non c'è nessuna domanda aperta.")
+    expect(boxCommandAnswer({ outcome: 'refused', code: 'no-press' }, 'it')).toBe('Non sono riuscita a farlo.')
+    expect(boxCommandAnswer(undefined, 'it')).toBe('Non sono riuscita a farlo.')
   })
 })

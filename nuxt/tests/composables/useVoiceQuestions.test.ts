@@ -159,6 +159,31 @@ describe('useVoiceQuestions', () => {
     expect(spoken).toEqual(['Ti manca una sosta obbligatoria.', 'Ti manca una sosta obbligatoria.', "Un attimo, sto preparando l'ascolto."])
   })
 
+  // PIP-807 (owner 16/12): Box by voice - main runs the command, the page says its outcome once
+  it('a Box command says its outcome, nothing while Sara sets the stop, and "ripeti" never runs it again', async () => {
+    const { vq, api, spoken } = setup({ ok: true, intent: 'box_decline', box: { outcome: 'declined' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(api.voiceQuestionTranscribe).toHaveBeenCalledWith(expect.objectContaining({ demo: false }))
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'box_set', box: { outcome: 'applying' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'box_no_tyres', box: { outcome: 'refused', code: 'mandatory-tyres' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'repeat' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(spoken).toEqual(['Va bene, niente sosta.', 'Le gomme sono obbligatorie, restano.', 'Non ho capito, ripeti.'])
+  })
+
+  it('Box questions read the stop from the fast state', async () => {
+    const fast = { tyreEngineer: { stop: { fuelAddL: 26.4, tyres: true, repair: false }, stopSet: false, applied: null,
+      activePlan: { stops: [40], nextIndex: 0, elapsed: 28 * 60 + 10, left: null, window: null, scheduledOnly: false } } }
+    const { vq, api, spoken } = setup({ ok: true, intent: 'box_plan' }, { fast })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'box_when' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(spoken).toEqual(['Alla prossima sosta: ventisei litri di benzina, e le gomme nuove.', 'La sosta è già pronta.'])
+    expect(answerDataFrom({ tyreEngineer: { ...fast.tyreEngineer, stop: null } }, null).box?.nextStopInMin).toBe(12)
+  })
+
   it('a second question while one is being answered is ignored; a session change drops the answer', async () => {
     const { vq, api, spoken, setSession } = setup({ ok: true, intent: 'stops_left' })
     let release!: (v: unknown) => void

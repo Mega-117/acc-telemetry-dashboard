@@ -2,7 +2,8 @@
 // recording into a question (local Whisper); the answer is built from the race data here and spoken by the spotter.
 // Sol 14/12: one question at a time; the standings are read at the question and again at playback (the hidden window pauses their feed);
 // the microphone always closes (release, time cap, page closed).
-import { answerQuestion, type AnswerData, type AnswerLang, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerQuestion, BOX_COMMANDS, boxCommandAnswer, type AnswerData, type AnswerLang, type BoxOutcome, type RivalView } from '~/services/spotter/voiceAnswers'
+import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
@@ -10,7 +11,7 @@ interface QuestionPhase { phase?: string, id?: string, at?: number }
 interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string }) => Promise<{ ok: boolean, intent?: string | null, error?: string }>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, error?: string, box?: BoxOutcome }>
   getStandingsState?: () => Promise<{ status?: string, snapshot?: unknown } | null>
 }
 
@@ -67,6 +68,25 @@ export function answerDataFrom(frame: unknown, snapshot: unknown, nowMs: number 
     tyres: Array.isArray(fast?.tyres) ? fast.tyres : [],
     penalty: num(fast?.penalty),
     missingStops: num(fast?.missingMandatoryPits),
+    box: boxData(fast?.tyreEngineer),
+  }
+}
+
+/** PIP-807: Box for the spoken answers, from the fast state's tyre engineer (tyreEngineerViewModel). */
+function boxData(raw: unknown): AnswerData['box'] {
+  const e = raw as TyreEngineerViewModel | null | undefined
+  if (!e || typeof e !== 'object') return null
+  const plan = e.activePlan
+  let nextStopInMin: number | null = null
+  if (plan && plan.elapsed !== null && plan.nextIndex < plan.stops.length) {
+    const left = plan.stops[plan.nextIndex]! * 60 - plan.elapsed
+    if (left > 0) nextStopInMin = Math.ceil(left / 60)
+  }
+  return {
+    stop: e.stop ? { fuelAddL: e.stop.fuelAddL, tyres: e.stop.tyres, repair: e.stop.repair } : null,
+    stopSet: e.stopSet === true,
+    applied: e.applied ? { fuelL: e.applied.fuelL, tyres: e.applied.tyres, repair: e.applied.repair } : null,
+    nextStopInMin,
   }
 }
 
@@ -186,7 +206,8 @@ export function useVoiceQuestions(opts: {
       const lang = opts.lang(), session = opts.session()
       if (session !== askedIn) { stage('session_changed'); return }                   // asked in one session, released in the next: not answered
       if (lastSession !== session) { last = null; lastSession = session }   // "ripeti" never repeats another session
-      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: correlationId }).catch(() => null)
+      // PIP-807 (Codex Sol 16/12): the demo never acts on Box - main is told, and acts only after a real press
+      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: correlationId, demo: demo !== null }).catch(() => null)
       if (disposed || opts.session() !== session) { last = null; return }  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
       stage(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
@@ -197,6 +218,12 @@ export function useVoiceQuestions(opts: {
         if (!res?.ok || res.intent !== 'stops_left') { stage('demo_retry'); return }
         const fixed = answerQuestion('stops_left', answerDataFrom({ missingMandatoryPits: 2 }, null), lang)
         await opts.speak(fixed, current, { correlationId, scenarioId: 'demo_stops_left' })
+        return
+      }
+      // PIP-807: a Box command was run by main; the answer is its outcome, said once ("ripeti" never runs it again)
+      if (res?.ok && res.intent && BOX_COMMANDS.has(res.intent)) {
+        const said = boxCommandAnswer(res.box, lang)
+        if (said) await opts.speak(said, () => !disposed && opts.session() === session, { correlationId, scenarioId })
         return
       }
       const intent = res?.intent === 'repeat' ? (last?.lang === lang ? last.intent : null) : res?.intent
