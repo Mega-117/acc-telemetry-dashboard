@@ -1,0 +1,136 @@
+// PIP-807 (owner 16/12): every piece an answer is made of. A piece is a whole stretch of speech (at least three words),
+// numbers inside it in words; an answer joins pieces only where speech pauses. answerVocabulary() enumerates every
+// piece for the clip generator (scripts/spotter/generate_voice_answers.py reads app/config/voiceAnswerClips.json).
+import {
+  allGapWords, allPaceWords, gapWords, lapsWords, MAX_POSITION, numberWords, ordinalWords, paceWords, type SpokenLang,
+} from './spokenPieces'
+
+const it = (lang: SpokenLang) => lang === 'it'
+/** "il quinto" / "l'ottavo". */
+const theOrdinal = (n: number) => { const w = ordinalWords(n, 'it'); return /^[aeiou]/.test(w) ? `l'${w}` : `il ${w}` }
+
+export const FIXED = {
+  it: {
+    unknown: 'Ancora non lo so.', repeat: 'Non ho capito, ripeti.', loading: "Un attimo, sto preparando l'ascolto.",
+    offline: 'I comandi vocali non sono disponibili su questo PC.', mic: 'Microfono non disponibile.',
+    nobodyBehind: 'e nessuno dietro.', leading: 'Sei in testa, nessuno davanti.', noneBehind: 'Nessuno dietro di te.',
+    attachedAhead: 'Sei attaccato a quello davanti.', attachedBehind: 'Hai quello dietro attaccato.',
+    paceIntro: "Nell'ultimo giro è andato", paceSame: "Nell'ultimo giro ha girato come te.",
+    catchYesAhead: 'Sì, gli prendi', catchNoAhead: 'No, ti prende lui', catchYesBehind: 'Sì, ti prende',
+    catchNoBehind: 'No, gli prendi tu', samePace: 'No, avete lo stesso passo.',
+    pushBehind: 'Spingi, quello dietro ti prende', pushAhead: 'Spingi, lo prendi',
+    manageShort: 'Gestisci, con questa benzina non arrivi.', manageTight: 'Gestisci, sei al limite con la benzina.',
+    manageNothing: 'Gestisci, con questo passo non cambia niente.',
+    arrive: 'Arrivi in fondo,', justEnough: 'Arrivi in fondo, giusto giusto.', short: 'Non arrivi in fondo,',
+    noPenalty: 'Nessuna penalità.', somePenalty: 'Sì, hai una penalità.',
+    noStops: 'Nessuna sosta obbligatoria.', stopsDone: 'Soste obbligatorie fatte.', oneStop: 'Ti manca una sosta obbligatoria.',
+    manyStops: 'Ti mancano ancora più soste obbligatorie.', notRace: 'Non sei in gara.',
+    forPosition: 'ed è per la posizione.', notForPosition: 'ma non è per la posizione.',
+    notLapped: 'No, nessuno ti sta doppiando.', noBackmarkers: 'Nessun doppiato vicino.',
+    overHour: "Manca più di un'ora,", oneMinute: 'Manca un minuto,', oneLapLeft: 'Manca un giro.',
+  },
+  en: {
+    unknown: "I don't know yet.", repeat: "Didn't catch that, say again.", loading: 'One moment, listening is starting.',
+    offline: 'Voice commands are not available on this PC.', mic: 'Microphone not available.',
+    nobodyBehind: 'and nobody behind.', leading: "You're leading, nobody ahead.", noneBehind: 'Nobody behind you.',
+    attachedAhead: "You're right on the car ahead.", attachedBehind: 'The car behind is right on you.',
+    paceIntro: 'Last lap he was', paceSame: 'Last lap he matched your pace.',
+    catchYesAhead: 'Yes, you gain', catchNoAhead: 'No, he gains', catchYesBehind: 'Yes, he gains',
+    catchNoBehind: 'No, you gain', samePace: 'No, same pace as you.',
+    pushBehind: 'Push, the car behind catches you', pushAhead: 'Push, you catch him',
+    manageShort: "Manage, you won't make it on this fuel.", manageTight: "Manage, you're tight on fuel.",
+    manageNothing: 'Manage, at this pace nothing changes.',
+    arrive: 'You make the finish,', justEnough: 'You make the finish, just about.', short: "You won't make the finish,",
+    noPenalty: 'No penalty.', somePenalty: 'Yes, you have a penalty.',
+    noStops: 'No mandatory stops.', stopsDone: 'Mandatory stops done.', oneStop: 'One mandatory stop to go.',
+    manyStops: 'Several mandatory stops to go.', notRace: 'Not a race.',
+    forPosition: 'and it is for position.', notForPosition: 'but not for position.',
+    notLapped: 'No, nobody is lapping you.', noBackmarkers: 'No backmarkers close.',
+    overHour: 'More than an hour left,', oneMinute: 'One minute left,', oneLapLeft: 'One lap to go.',
+  },
+} as const
+
+export const PENALTY_PIECES: Record<number, { it: string, en: string }> = {
+  1: { it: 'Sì, hai un drive-through.', en: 'Yes, you have a drive-through.' },
+  2: { it: 'Sì, hai uno stop and go di dieci secondi.', en: 'Yes, a ten second stop and go.' },
+  3: { it: 'Sì, hai uno stop and go di venti secondi.', en: 'Yes, a twenty second stop and go.' },
+  4: { it: 'Sì, hai uno stop and go di trenta secondi.', en: 'Yes, a thirty second stop and go.' },
+  14: { it: 'Sì, tempo aggiunto a fine gara.', en: 'Yes, time added at the end.' },
+}
+for (const [alias, to] of [[7, 1], [19, 1], [8, 2], [9, 3], [10, 4]] as const) PENALTY_PIECES[alias] = PENALTY_PIECES[to]!
+
+/** Pieces with a value inside. gap null = "attaccato" (under 0.3 s). */
+export const piece = {
+  youAre: (pos: number, lang: SpokenLang) => it(lang) ? `Adesso sei ${ordinalWords(pos, 'it')},` : `You're running ${ordinalWords(pos, 'en')},`,
+  aheadGap: (gap: string | null, lang: SpokenLang) => it(lang)
+    ? (gap === null ? 'attaccato a quello davanti,' : `a ${gap} da quello davanti,`)
+    : (gap === null ? 'right on the car ahead,' : `${gap} off the car ahead,`),
+  behindGap: (gap: string | null, lang: SpokenLang) => it(lang)
+    ? (gap === null ? 'e con quello dietro attaccato.' : `e a ${gap} da quello dietro.`)
+    : (gap === null ? 'and the car behind right on you.' : `and ${gap} clear of the car behind.`),
+  gapAhead: (gap: string, lang: SpokenLang) => it(lang) ? `Quello davanti è a ${gap}.` : `The car ahead is ${gap} away.`,
+  gapBehind: (gap: string, lang: SpokenLang) => it(lang) ? `Quello dietro è a ${gap}.` : `The car behind is ${gap} back.`,
+  faster: (pace: string, lang: SpokenLang) => it(lang) ? `${pace} più forte di te.` : `${pace} quicker than you.`,
+  slower: (pace: string, lang: SpokenLang) => it(lang) ? `${pace} più piano di te.` : `${pace} slower than you.`,
+  perLap: (pace: string, lang: SpokenLang) => it(lang) ? `${pace} al giro.` : `${pace} a lap.`,
+  inLaps: (n: number, lang: SpokenLang) => it(lang) ? `in ${lapsWords(n, 'it')}.` : `in ${lapsWords(n, 'en')}.`,
+  fuelFor: (n: number, lang: SpokenLang) => it(lang) ? `Hai benzina per ${lapsWords(n, 'it', 30)}.` : `You have fuel for ${lapsWords(n, 'en', 30)}.`,
+  margin: (n: number, lang: SpokenLang) => it(lang) ? `con ${lapsWords(n, 'it')} di margine.` : `with ${lapsWords(n, 'en')} to spare.`,
+  shortBy: (n: number, lang: SpokenLang) => it(lang)
+    ? (n === 1 ? 'ti manca un giro di benzina.' : `ti mancano ${lapsWords(n, 'it')} di benzina.`)
+    : `you're ${lapsWords(n, 'en')} short.`,
+  lapsLeft: (n: number, lang: SpokenLang) => it(lang) ? `Mancano ${lapsWords(n, 'it', 60)}.` : `${lapsWords(n, 'en', 60)} to go.`.replace(/^./, c => c.toUpperCase()),
+  minutesLeft: (m: number, lang: SpokenLang) => it(lang) ? `Mancano ${numberWords(m, 'it')} minuti,` : `${numberWords(m, 'en')} minutes left,`.replace(/^./, c => c.toUpperCase()),
+  aboutLaps: (n: number, lang: SpokenLang) => it(lang) ? `circa ${lapsWords(n, 'it', 60)}.` : `about ${lapsWords(n, 'en', 60)}.`,
+  stops: (n: number, lang: SpokenLang) => it(lang) ? `Ti mancano ${numberWords(n, 'it')} soste obbligatorie.` : `${numberWords(n, 'en')} mandatory stops to go.`.replace(/^./, c => c.toUpperCase()),
+  trackAheadRace: (pos: number, lang: SpokenLang) => it(lang) ? `Davanti in pista c'è ${theOrdinal(pos)},` : `On track ahead is the car in ${ordinalWords(pos, 'en')},`,
+  trackAheadPractice: (pos: number, lang: SpokenLang) => it(lang) ? `In pista davanti hai ${theOrdinal(pos)}.` : `On track ahead you have the car in ${ordinalWords(pos, 'en')}.`,
+  lappedBy: (pos: number, lang: SpokenLang) => it(lang) ? `Sì, ti sta doppiando ${theOrdinal(pos)},` : `Yes, the car in ${ordinalWords(pos, 'en')} is lapping you,`,
+  lapperAt: (gap: string | null, lang: SpokenLang) => it(lang)
+    ? (gap === null ? 'ed è attaccato.' : `ed è a ${gap}.`) : (gap === null ? 'right behind you.' : `${gap} back.`),
+  backmarkers: (n: number, lang: SpokenLang) => it(lang)
+    ? (n === 1 ? 'Sì, hai un doppiato davanti,' : n > 10 ? 'Sì, hai più di dieci doppiati davanti,' : `Sì, hai ${numberWords(n, 'it')} doppiati davanti,`)
+    : (n === 1 ? 'Yes, one backmarker ahead,' : n > 10 ? 'Yes, more than ten backmarkers ahead,' : `Yes, ${numberWords(n, 'en')} backmarkers ahead,`),
+  firstAt: (gap: string | null, lang: SpokenLang) => it(lang)
+    ? (gap === null ? 'il primo è attaccato.' : `il primo è a ${gap}.`) : (gap === null ? 'the first right ahead.' : `the first ${gap} ahead.`),
+}
+
+/** Minutes as said: one by one to 20, then by five; over an hour one piece. */
+export function minutesPiece(m: number, lang: SpokenLang): string {
+  if (m <= 1) return FIXED[lang].oneMinute
+  if (m > 60) return FIXED[lang].overHour
+  return piece.minutesLeft(m <= 20 ? m : Math.round(m / 5) * 5, lang)
+}
+
+export function lapsLeftPiece(n: number, lang: SpokenLang): string {
+  return n === 1 ? FIXED[lang].oneLapLeft : piece.lapsLeft(n, lang)
+}
+
+export function stopsPiece(n: number, lang: SpokenLang): string {
+  return n === 1 ? FIXED[lang].oneStop : n > 5 ? FIXED[lang].manyStops : piece.stops(n, lang)
+}
+
+/** Every piece, for the clip generator. */
+export function answerVocabulary(lang: SpokenLang): string[] {
+  const out = new Set<string>(Object.values(FIXED[lang]))
+  for (const p of Object.values(PENALTY_PIECES)) out.add(p[lang])
+  const gaps: Array<string | null> = [null, ...allGapWords(lang), ...[1, 2, 3].map(n => lapsWords(n, lang, 2))]
+  const paces = allPaceWords(lang)
+  for (let pos = 1; pos <= MAX_POSITION; pos++) {
+    out.add(piece.youAre(pos, lang)); out.add(piece.trackAheadRace(pos, lang)); out.add(piece.trackAheadPractice(pos, lang))
+    out.add(piece.lappedBy(pos, lang))
+  }
+  for (const gap of gaps) {
+    out.add(piece.aheadGap(gap, lang)); out.add(piece.behindGap(gap, lang)); out.add(piece.lapperAt(gap, lang)); out.add(piece.firstAt(gap, lang))
+    if (gap !== null) { out.add(piece.gapAhead(gap, lang)); out.add(piece.gapBehind(gap, lang)) }
+  }
+  for (const pace of paces) { out.add(piece.faster(pace, lang)); out.add(piece.slower(pace, lang)); out.add(piece.perLap(pace, lang)) }
+  for (let n = 1; n <= 11; n++) { out.add(piece.inLaps(n, lang)); out.add(piece.margin(n, lang)); out.add(piece.shortBy(n, lang)); out.add(piece.backmarkers(n, lang)) }
+  for (let n = 1; n <= 31; n++) out.add(piece.fuelFor(n, lang))
+  for (let n = 1; n <= 61; n++) { out.add(lapsLeftPiece(n, lang)); out.add(piece.aboutLaps(n, lang)) }
+  for (let m = 1; m <= 61; m++) out.add(minutesPiece(m, lang))
+  for (let n = 1; n <= 6; n++) out.add(stopsPiece(n, lang))
+  return [...out]
+}
+
+export { gapWords, paceWords }

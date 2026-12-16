@@ -1,10 +1,10 @@
 import vocabulary from '~/config/voiceAnswerClips.json'
 import { spotterIsEnglish, spotterVoiceFor } from './spotterRadioVoice'
+import { FIXED } from './answerPieces'
 
 interface AnswerPiece { path: string, endsClause: boolean }
 
-// Token boundaries keep P12, lap 1 05 and pressure 26.5 distinct. Only the closed
-// vocabulary emitted by voiceAnswers is playable. Never read a partial number.
+// Only the closed vocabulary of whole pieces (answerPieces.ts) is playable. Never read a partial answer.
 function words(text: string): string[] {
   return text.toLowerCase().replace(/(\d)\.(?=\d)/g, '$1 point ')
     .replace(/p(?=\d)/g, 'p ').replace(/[.,:]/g, ' ').trim().split(/\s+/)
@@ -15,16 +15,6 @@ const dictionary = (clips: Record<string, string>) => Object.entries(clips)
   .sort((a, b) => b.tokens.length - a.tokens.length)
 const tables = { it: dictionary(vocabulary.it), en: dictionary(vocabulary.en) }
 
-function numberIds(raw: string): string[] {
-  if (raw.length > 4) return []
-  if (raw.startsWith('0') && raw.length > 1) return [...raw].map(c => 'n' + c)
-  const n = Number(raw)
-  if (n < 100) return ['n' + n]
-  if (n >= 2000) return []
-  const rest = n % 100
-  return rest ? ['n' + (n - rest), 'n' + rest] : ['n' + n]
-}
-
 export function voiceAnswerParts(text: string, selected: string): AnswerPiece[] {
   const voice = spotterVoiceFor(selected)
   const table = spotterIsEnglish(voice) ? tables.en : tables.it
@@ -33,13 +23,8 @@ export function voiceAnswerParts(text: string, selected: string): AnswerPiece[] 
   const add = (id: string, endsClause: boolean) => parts.push({ path: '/voice/answers/' + id + '-' + voice + '.ogg', endsClause })
   for (let i = 0; i < tokens.length;) {
     const token = tokens[i]!
-    if (/^\d+$/.test(token)) {
-      const ids = numberIds(token)
-      if (!ids.length) return []
-      ids.forEach(id => add(id, false))
-      i++
-      continue
-    }
+    // PIP-807 (owner 16/12): numbers are inside the pieces, in words - a digit is never played on its own
+    if (/\d/.test(token)) return []
     const match = table.find(entry => entry.tokens.every((word, j) => word === tokens[i + j]))
     if (!match) return []
     add(match.id, match.endsClause)
@@ -48,8 +33,14 @@ export function voiceAnswerParts(text: string, selected: string): AnswerPiece[] 
   return parts
 }
 
+const UNKNOWN_ID = {
+  it: Object.entries(vocabulary.it).find(([, text]) => text === FIXED.it.unknown)?.[0] ?? 'unknown',
+  en: Object.entries(vocabulary.en).find(([, text]) => text === FIXED.en.unknown)?.[0] ?? 'unknown',
+}
+
 export function unknownVoiceAnswerPath(selected: string): string {
-  return '/voice/answers/unknown-' + spotterVoiceFor(selected) + '.ogg'
+  const voice = spotterVoiceFor(selected)
+  return '/voice/answers/' + UNKNOWN_ID[spotterIsEnglish(voice) ? 'en' : 'it'] + '-' + voice + '.ogg'
 }
 
 /** Keep an unrepresentable result audible without ever saying a partial number. */

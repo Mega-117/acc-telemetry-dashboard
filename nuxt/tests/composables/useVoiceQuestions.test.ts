@@ -39,7 +39,7 @@ describe('useVoiceQuestions', () => {
       await ask()
       resetDemo(true)
       await ask()
-      expect(spoken).toEqual(['Ne manca una.', 'Ne mancano 2.'])
+      expect(spoken).toEqual(['Ti manca una sosta obbligatoria.', 'Ti mancano due soste obbligatorie.'])
       expect(currents[1]!()).toBe(true)
       fast.speedKmh = 15
       expect(currents[1]!()).toBe(false)
@@ -52,7 +52,7 @@ describe('useVoiceQuestions', () => {
       resetDemo()
       expect(currents[1]!()).toBe(false)
       await ask()
-      expect(spoken).toEqual(['Ne manca una.', 'Ne mancano 2.', 'Ne manca una.'])
+      expect(spoken).toEqual(['Ti manca una sosta obbligatoria.', 'Ti mancano due soste obbligatorie.', 'Ti manca una sosta obbligatoria.'])
     } finally { resetDemo() }
   })
   it('shows a pending mic and a disconnected wheel without contaminating a retry', async () => {
@@ -146,7 +146,7 @@ describe('useVoiceQuestions', () => {
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     expect(api.voiceQuestionTranscribe).toHaveBeenCalledWith(expect.objectContaining({ lang: 'it' }))
     expect(api.kokoroStart).not.toHaveBeenCalled()
-    expect(spoken).toEqual(['Sì, drive-through.'])
+    expect(spoken).toEqual(['Sì, hai un drive-through.'])
   })
 
   it('"ripeti" says the last answer; a failure says why', async () => {
@@ -156,7 +156,7 @@ describe('useVoiceQuestions', () => {
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: false, error: 'loading' })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
-    expect(spoken).toEqual(['Ne manca una.', 'Ne manca una.', "Un attimo, sto preparando l'ascolto."])
+    expect(spoken).toEqual(['Ti manca una sosta obbligatoria.', 'Ti manca una sosta obbligatoria.', "Un attimo, sto preparando l'ascolto."])
   })
 
   it('a second question while one is being answered is ignored; a session change drops the answer', async () => {
@@ -229,7 +229,7 @@ describe('useVoiceQuestions', () => {
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })   // refused: the first answer is still being made
     expect(api.voiceQuestionTranscribe).toHaveBeenCalledOnce()
     release(); await first
-    expect(order).toEqual(['Ne manca una.'])
+    expect(order).toEqual(['Ti manca una sosta obbligatoria.'])
   })
 
   it('a cancelled question closes the microphone and is never sent (Sol 14/12)', async () => {
@@ -323,7 +323,7 @@ it('recovers a lost release, ignores late stop and repeats in English', async ()
   await vq.onPhase({ id: 'three', phase: 'start' })
   await vq.onPhase({ id: 'three', phase: 'stop' })
   expect(stop).toHaveBeenCalledTimes(3)
-  expect(speak.mock.calls.map(args => args[0])).toEqual(['One to go.', 'One to go.'])
+  expect(speak.mock.calls.map(args => args[0])).toEqual(['One mandatory stop to go.', 'One mandatory stop to go.'])
 })
 
 it('refreshes stops at the head of the queue, rejects a change during decoding', async () => {
