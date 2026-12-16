@@ -60,3 +60,21 @@ it('can reopen the short help from the wheel after dismissal', async () => {
   await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
   expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
 })
+
+// PIP-807 (owner 16/12): the radio key mode lives in Impostazioni spotter and is kept by the desktop app.
+it('the radio key switch reads and writes the talk mode', async () => {
+  window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
+  const sent: string[] = []
+  ;(window as unknown as { electronAPI: unknown }).electronAPI = {
+    spotterGetTalkMode: async () => ({ talkMode: 'hold' }),
+    spotterSetTalkMode: async (mode: string) => { sent.push(mode); return { talkMode: mode } },
+  }
+  const w = mount(SpotterSettingsPanel)
+  await new Promise(r => setTimeout(r, 0))
+  const sw = w.get('[data-overlay-wheel-action="spotter-talk-toggle"]')
+  expect(sw.attributes('aria-checked')).toBe('false')
+  await sw.trigger('click'); await new Promise(r => setTimeout(r, 0))
+  expect(sent).toEqual(['toggle'])
+  expect(w.get('[data-overlay-wheel-action="spotter-talk-toggle"]').attributes('aria-checked')).toBe('true')
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI
+})

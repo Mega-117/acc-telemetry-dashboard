@@ -2,7 +2,7 @@
 // PIP-800 (owner 13/12): "Imposta spotter" - what Sara says, by group, and whether Box proposes the stops.
 // Opened by the gear on the Spotter button (Ctrl+K → Avvisi vocali) as a whole-panel view, like Notifiche (owner 14/12:
 // inside the voice column it was cut). "box, box" and the countdown are never here.
-import { nextTick, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { Info } from '@lucide/vue'
 import SpotterVoiceGuide from './SpotterVoiceGuide.vue'
 import { voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
@@ -18,6 +18,15 @@ const { spotterGroups, setSpotterGroup, boxProposalsEnabled, setBoxProposalsEnab
 const label = (id: SpotterGroupId) => t(`quickPanel.spotterSettings.groups.${id}` as never)
 // PIP-801 (owner 14/12): the voice questions presented once - here, and this page opens by itself the first time the
 // spotter is switched on (training-overlay). "Ho capito" hides it on later visits until the info button is pressed.
+// PIP-807 (owner 16/12): the radio key - held while asking (default) or press to open, press to close.
+type TalkModeApi = { spotterGetTalkMode?: () => Promise<{ talkMode?: string }>, spotterSetTalkMode?: (mode: string) => Promise<{ talkMode?: string }> }
+const talkApi = () => (typeof window === 'undefined' ? undefined : (window as Window & { electronAPI?: TalkModeApi }).electronAPI)
+const talkToggle = ref(false)
+onMounted(() => { void talkApi()?.spotterGetTalkMode?.().then(r => { talkToggle.value = r?.talkMode === 'toggle' }).catch(() => {}) })
+async function setTalkToggle(on: boolean) {
+  const result = await talkApi()?.spotterSetTalkMode?.(on ? 'toggle' : 'hold').catch(() => null)
+  talkToggle.value = (result?.talkMode ?? (on ? 'toggle' : 'hold')) === 'toggle'
+}
 const INTRO_KEY = 'acc.spotter.voiceIntroSeen'
 const introSeen = ref(typeof window !== 'undefined' && window.localStorage.getItem(INTRO_KEY) === '1')
 function showIntro() {
@@ -55,6 +64,13 @@ function dismissIntro() {
         <button type="button" role="switch" :aria-checked="boxProposalsEnabled" :class="{ 'is-on': boxProposalsEnabled }"
           data-overlay-wheel-action="spotter-box-proposals" @click="setBoxProposalsEnabled(!boxProposalsEnabled)">
           {{ boxProposalsEnabled ? 'ON' : 'OFF' }}
+        </button>
+      </li>
+      <li>
+        <span>{{ t('quickPanel.spotterSettings.talkToggle') }}</span>
+        <button type="button" role="switch" :aria-checked="talkToggle" :class="{ 'is-on': talkToggle }"
+          data-overlay-wheel-action="spotter-talk-toggle" @click="setTalkToggle(!talkToggle)">
+          {{ talkToggle ? 'ON' : 'OFF' }}
         </button>
       </li>
     </ul>
