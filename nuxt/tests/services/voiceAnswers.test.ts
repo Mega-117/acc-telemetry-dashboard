@@ -219,7 +219,7 @@ describe('Box answers', () => {
   it('the outcome of a command: silent while Sara sets it, a reason for every refusal', () => {
     expect(boxCommandAnswer({ outcome: 'applying' }, 'it')).toBe('')
     expect(boxCommandAnswer({ outcome: 'declined' }, 'it')).toBe('Va bene, niente sosta.')
-    expect(boxCommandAnswer({ outcome: 'stop-now' }, 'en')).toBe("Copy, I'll propose the stop.")
+    expect(boxCommandAnswer({ outcome: 'stop-now' }, 'en')).toBe('')      // decision 9b: main says "ricevuto" once
     expect(boxCommandAnswer({ outcome: 'refused', code: 'no-question' }, 'it')).toBe("Non c'è nessuna domanda aperta.")
     expect(boxCommandAnswer({ outcome: 'refused', code: 'no-press' }, 'it')).toBe('Non sono riuscita a farlo.')
     expect(boxCommandAnswer(undefined, 'it')).toBe('Non sono riuscita a farlo.')

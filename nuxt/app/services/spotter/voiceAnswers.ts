@@ -80,7 +80,8 @@ export function boxCommandAnswer(box: BoxOutcome | null | undefined, lang: Answe
   switch (box?.outcome) {
     case 'applying': return ''
     case 'declined': return F.boxDeclined
-    case 'stop-now': return F.boxStopNow
+    // decision 9b (owner 17/12, Opus r4): "Sosta ora" is written by Box - main says the one "ricevuto" and the outcome
+    case 'stop-now': return ''
     case 'refused': return F[BOX_REFUSALS[box.code ?? ''] ?? 'boxFailed']
     default: return F.boxFailed
   }

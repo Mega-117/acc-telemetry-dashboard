@@ -410,8 +410,8 @@ function closeEngineer() { actionSelection.cancelPreference(); isEngineerOpen.va
 // (a hidden Ctrl+K stays hidden: the pop-up is there when it opens). Conferma / No / Chiudi = back to the screen and
 // the selection that were there. The other editors keep their state underneath.
 const stopPopupHandled = ref(new Set<string>())
-// Astra 07/12: Applica pressed while the stop is still calculated waits in the panel - the pop-up stays open for it
-// (its question may expire or be withdrawn meanwhile), as long as a stop is there.
+// The pop-up stays open while the stop is being written (Astra 12/12); decision 10 (17/12): a press while Box calculates
+// does nothing, so nothing waits in the panel any more.
 const stopPopupHold = ref<string | null>(null)
 const stopPopupId = computed(() => isFullQuickPanelPreview.value ? null
   : stopPopupAsk(fastState.value.spotterEpisodes, fastState.value.spotterWithdrawn, !!fastState.value.tyreEngineer?.stop,

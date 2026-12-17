@@ -341,3 +341,26 @@ it('Astra 12/12 (PIP-792): the pop-up holds while the stop is written; a failure
     expect(w.emitted('pending')?.at(-1)).toEqual([false])
   } finally { vi.useRealTimers() }
 })
+
+it('decision 10 (Sol r4): Rifiuta pressed while "Calcolo…" does nothing; once the buttons show it refuses', async () => {
+  let cold: (v: unknown) => void = () => {}
+  const api = {
+    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
+    engineerDucts: vi.fn(() => new Promise((r) => { cold = r })),
+    engineerDeclineStop: vi.fn(async () => ({ ok: true })),
+    engineerStopShown: vi.fn(async () => ({ ok: true })),
+  }
+  const stop = { id: 's1', status: 'ready', reason: 'mandatory', compound: 'DRY', tyres: true, tyresRequired: true, tyresMandatory: true,
+    pressures: null, fuelAddL: 3, repair: false, rientra: false, optionalTyreExtraS: null }
+  const w = mount(Panel, { props: { engineer: { stop } as never, api: api as never, popup: true } })
+  await flushPromises()
+  const decline = () => w.find('[data-overlay-wheel-action="engineer-stop-decline"]')
+  await decline().trigger('click')
+  await flushPromises()
+  expect(api.engineerDeclineStop).not.toHaveBeenCalled()
+  cold({ ok: false, box: { stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  await flushPromises()
+  await decline().trigger('click')
+  await flushPromises()
+  expect(api.engineerDeclineStop).toHaveBeenCalledOnce()
+})

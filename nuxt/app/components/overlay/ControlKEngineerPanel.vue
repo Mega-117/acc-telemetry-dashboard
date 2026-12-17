@@ -467,7 +467,9 @@ async function applyStop(withTyres: boolean | null, parts: { tyres: boolean, fue
 const DONE_AFTER_MS = 1500; let unmounted = false; let doneTimer: ReturnType<typeof setTimeout> | null = null; function backAfterDone() { if (doneTimer) clearTimeout(doneTimer); const t0 = Date.now(); const tick = async () => { const busy = await props.api?.engineerAutomationBusy?.().then(r => r?.busy === true).catch(() => false); if (unmounted || outcome.value?.tone !== 'ok') { doneTimer = null; return } if (busy && Date.now() - t0 < 30000) { doneTimer = setTimeout(tick, 300); return } doneTimer = null; emit('cancel') }; doneTimer = setTimeout(tick, DONE_AFTER_MS) }   // owner 12/12 (PIP-792): compact after the green check and every click of the automation (30 s at most)
 // "No" to Sara's proposal (user 01/12 evening): Sara does not talk about this stop again; back to the previous screen.
 async function declineStop() {
+  // decision 10 (Sol r4): no command while Box calculates - Rifiuta (and Back on the pop-up) waits for the buttons
   if (busy.value || !stop.value) return
+  if (!stopReady.value && !nothingToDo.value && !stopUnavailable.value && !fuelUnknownMandatory.value) return
   // Review 01/12 late (Codex): the refusal is for the stop on screen, and said only once it is recorded.
   let r: { ok?: boolean, reason?: string } | undefined
   busy.value = true
