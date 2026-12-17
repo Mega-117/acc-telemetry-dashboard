@@ -3,6 +3,7 @@ export default {
   box: {
     aria: "Box: gomme, pressioni, condotti, benzina e riparazioni",
     popupTitle: "Sosta proposta",
+    gridPopupTitle: "Strategia proposta",
     titleGrid: "Box · Partenza",
     titleStop: "Box · Sosta",
     back: "Torna indietro",

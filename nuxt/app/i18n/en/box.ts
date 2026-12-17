@@ -4,6 +4,7 @@ const box: PartialDictionary = {
   box: {
     aria: "Box: tyres, pressures, ducts, fuel and repairs",
     popupTitle: "Proposed stop",
+    gridPopupTitle: "Proposed strategy",
     titleGrid: "Box · Start",
     titleStop: "Box · Stop",
     back: "Go back",

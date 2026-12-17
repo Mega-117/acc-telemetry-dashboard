@@ -44,6 +44,7 @@ import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
 import { demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
+import { gridPopupKey } from '~/services/overlay/gridPopup'
 import { isAccGt3Car } from '~/services/overlay/accGt3Cars'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
 import { useQuickCountdown } from '~/composables/useQuickCountdown'
@@ -646,6 +647,35 @@ const { fastState, startFastStatePolling, stopFastStatePolling } =
   useFastStatePoller(getOverlayApi, true)
 // (Sol 07/12: a stop gone while a press waited ends the hold - the next proposal opens only with its own question)
 watch(() => !!fastState.value.tyreEngineer?.stop, (has) => { if (!has) stopPopupHold.value = null })
+// Decision 10 (owner 17/12): Box's grid proposal opens the Box panel by itself ("Strategia proposta"), once per race
+// attempt; Guida, the car moving or Back close it. Main shows a hidden Ctrl+K for it and hides it again after, like the
+// stop pop-up (stopPopupAutoShow: only a panel it opened).
+const gridPopupHandled = ref(new Set<string>())
+const gridPopupOpen = ref<string | null>(null)
+const gridPopupDue = computed(() => isFullQuickPanelPreview.value || isStopPopup.value ? null
+  : gridPopupKey({ engineer: fastState.value.tyreEngineer, sessionType: fastState.value.sessionType,
+    speedKmh: fastState.value.speedKmh, fuelL: fastState.value.fuelL }, gridPopupHandled.value, boxProposalsEnabled.value))
+function endGridPopup(reason: string) {
+  const key = gridPopupOpen.value
+  if (!key) return
+  gridPopupOpen.value = null
+  void getOverlayApi()?.trainingOverlayStopPopup?.({ open: false, askId: key, reason })?.catch?.(() => {})
+}
+watch(gridPopupDue, (key) => {
+  if (key && !gridPopupOpen.value) {
+    gridPopupHandled.value = new Set([...gridPopupHandled.value, key])
+    gridPopupOpen.value = key
+    void getOverlayApi()?.trainingOverlayStopPopup?.({ open: true, askId: key })?.catch?.(() => {})
+    openEngineer()
+  }
+})
+// Guida pressed or the car rolling: the grid panel is over
+watch(() => (fastState.value.fuelL ?? 0) > 0 || (fastState.value.speedKmh ?? 0) > 5 || fastState.value.tyreEngineer?.raceStarted === true, (over) => {
+  if (!over || !gridPopupOpen.value) return
+  if (isEngineerOpen.value) closeEngineer()
+  endGridPopup('guida')
+})
+watch(isEngineerOpen, (open) => { if (!open) endGridPopup('closed') })
 // Sara's stop pop-up (user 01/12 evening): on Conferma first, the previous selection kept for the way back.
 watch(stopPopupId, (id, before) => {
   // Owner 05/12 night (decision 10b): with Ctrl+K hidden the pop-up shows by itself and hides again after the
@@ -2084,7 +2114,7 @@ onBeforeUnmount(() => {
                   @confirm="confirmInfoTarget"
                   @cancel="cancelInfoTargetSetup"
                 />
-                <ControlKEngineerPanel v-else-if="isEngineerOpen" :engineer="fastState.tyreEngineer" :api="getOverlayApi()" :game-live="boxGameLive" @cancel="closeEngineer" />
+                <ControlKEngineerPanel v-else-if="isEngineerOpen" :engineer="fastState.tyreEngineer" :api="getOverlayApi()" :game-live="boxGameLive" :grid-proposal="gridPopupOpen !== null" @cancel="closeEngineer" />
                 <SetupFuelPanel v-else-if="isFuelSetupOpen && support.quickAutomations" ref="fuelEditor" v-model:minutes="fuelStintMinutes" :api="getOverlayApi()" editor-only @cancel="closeFuelSetup"
                   :number-field="usesAccLayout"
                   @notice="(text, tone) => usesAccLayout && showVoicePointNotice(text, tone)" />

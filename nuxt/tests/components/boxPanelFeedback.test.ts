@@ -186,7 +186,7 @@ it('night 07/12 (live regression): while Box calculates the stop, no veil on the
   expect(apply.attributes('disabled')).toBeUndefined()
 })
 
-it('live 07/12: Applica pressed while it says "Calcolo…" writes the stop as soon as the calculation ends (never lost)', async () => {
+it('decision 10 (owner 17/12, supersedes live 07/12): Applica pressed while "Calcolo…" does nothing; once the buttons show it writes', async () => {
   let cold: (v: unknown) => void = () => {}
   const api = {
     engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
@@ -202,57 +202,14 @@ it('live 07/12: Applica pressed while it says "Calcolo…" writes the stop as so
   await apply().trigger('click')
   await flushPromises()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
-  expect(apply().text()).toContain('Applico')
+  expect(apply().text()).toContain('Calcolo')
   cold({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
+  await flushPromises()
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()          // never written by itself after the spinner
+  await apply().trigger('click')
   await flushPromises()
   expect(api.engineerApplyStop).toHaveBeenCalledOnce()
-  expect(api.engineerStopShown).not.toHaveBeenCalled()          // no "conferma se va bene" for a stop already confirmed
 })
-
-it('Astra 07/12: an early Applica keeps the pop-up open, survives new litres, and is cancelled by a different stop', async () => {
-  let cold: (v: unknown) => void = () => {}
-  const api = {
-    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(() => new Promise((r) => { cold = r })),
-    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
-  }
-  const base = { status: 'ready', reason: 'mandatory', tyresRequired: false, tyresMandatory: false, tyres: true,
-    pressures: null, repair: false, rientra: false, optionalTyreExtraS: null }
-  const w = mount(Panel, { props: { engineer: { stop: { ...base, id: 's1', compound: 'DRY', fuelAddL: 3 } } as never, api: api as never, popup: true } })
-  await flushPromises()
-  await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
-  await flushPromises()
-  expect(w.emitted('pending')).toEqual([[true]])
-  await w.setProps({ engineer: { stop: { ...base, id: 's2', compound: 'DRY', fuelAddL: 4 } } as never })   // new litres only
-  await flushPromises()
-  expect(w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').text()).toContain('Applico')
-  await w.setProps({ engineer: { stop: { ...base, id: 's3', compound: 'WET', fuelAddL: 4 } } as never })   // other tyres
-  await flushPromises()
-  cold({ ok: false, box: { gridKeep: { cold: [27.9, 28.3, 27.4, 27.7], source: 'simulation' }, stop: { cold: [25, 26, 25, 26], source: 'simulation' } } })
-  await flushPromises()
-  expect(api.engineerApplyStop).not.toHaveBeenCalled()
-})
-
-it('Sol 07/12: a pending press is never spent on a stop that changed and is ready at once (tyres dropped)', async () => {
-  const api = {
-    engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })),
-    engineerDucts: vi.fn(() => new Promise(() => {})),                       // tyre pressures never arrive
-    engineerApplyStop: vi.fn(async () => ({ status: 'applied' })),
-    engineerStopShown: vi.fn(async () => ({ ok: true })),
-  }
-  const base = { status: 'ready', reason: 'mandatory', tyresRequired: false, tyresMandatory: false, compound: 'DRY',
-    pressures: null, repair: false, rientra: false, optionalTyreExtraS: null, fuelAddL: 5 }
-  const w = mount(Panel, { props: { engineer: { stop: { ...base, id: 's1', tyres: true } } as never, api: api as never, popup: true } })
-  await flushPromises()
-  await w.find('[data-overlay-wheel-action="engineer-stop-confirm"]').trigger('click')
-  await w.setProps({ engineer: { stop: { ...base, id: 's2', tyres: false } } as never })   // fuel only: ready at once
-  await flushPromises()
-  expect(api.engineerApplyStop).not.toHaveBeenCalled()
-  // (Opus 07/12) the new stop is asked for ("ecco la sosta, conferma"), and the pop-up may expire again
-  expect(api.engineerStopShown).toHaveBeenCalledWith({ proposalId: 's2' })
-  expect(w.emitted('pending')).toEqual([[true], [false]])
-})
-
 it('live 07/12: Rifiuta after an early Applica cancels it - nothing is written when the calculation ends', async () => {
   let cold: (v: unknown) => void = () => {}
   const api = {

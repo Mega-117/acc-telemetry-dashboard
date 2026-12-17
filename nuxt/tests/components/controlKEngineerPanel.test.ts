@@ -479,15 +479,15 @@ it('live 01/12 + review: Imposta stays selectable (busy, never disabled) until B
   await flushPromises()
   const confirm = () => w.find('[data-overlay-wheel-action="engineer-stop-confirm"]')
   expect(confirm().attributes('disabled')).toBeUndefined()
-  // (Sol 07/12: not "busy" while it calculates - the wheel's OK must reach it; busy once a press waits)
-  expect(confirm().attributes('aria-busy')).toBeUndefined()
+  // decision 10 (owner 17/12, supersedes the press kept waiting of 07/12): a press while "Calcolo…" does nothing - the
+  // command arrives once the spinner is over and the buttons show (the selection stays on the button)
   await confirm().trigger('click')
   await flushPromises()
-  expect(confirm().attributes('aria-busy')).toBe('true')
+  expect(confirm().attributes('aria-busy')).toBeUndefined()
   expect(api.engineerApplyStop).not.toHaveBeenCalled()
   answer({ ok: false, box: { stop: { cold: [27.8, 28.2, 27.3, 27.6], source: 'simulation' } } })
   await flushPromises()
-  expect(confirm().attributes('aria-busy')).toBeUndefined()
+  expect(api.engineerApplyStop).not.toHaveBeenCalled()            // nothing written by itself after the spinner
   expect(w.text()).toContain('Pressioni 27,8 · 28,2 · 27,3 · 27,6')
   await confirm().trigger('click')
   await flushPromises()
@@ -1079,4 +1079,15 @@ it('SARA-SOSTA-08/12 (logic-first 16/12): the version shown stays still; a new c
   expect(third.text()).toContain('+20 L')
   third.unmount()
   wrapper.unmount(); other.unmount()
+})
+
+it('decision 10 (owner 17/12): opened by itself on the grid, the Box panel is titled "Strategia proposta"', async () => {
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(async () => ({ ok: false })) }
+  const auto = mount(Panel, { props: { engineer: { grid } as never, api: api as never, gridProposal: true } })
+  await flushPromises()
+  expect(auto.text()).toContain('Strategia proposta')
+  const own = mount(Panel, { props: { engineer: { grid } as never, api: api as never } })
+  await flushPromises()
+  expect(own.text()).not.toContain('Strategia proposta')
+  auto.unmount(); own.unmount()
 })
