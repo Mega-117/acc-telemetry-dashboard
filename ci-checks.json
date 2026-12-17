@@ -43,6 +43,36 @@
         "timeoutSeconds": 240
       },
       {
+        "id": "style-tokens",
+        "cwd": "nuxt",
+        "argv": [
+          "npm",
+          "run",
+          "check:style-tokens"
+        ],
+        "timeoutSeconds": 180
+      },
+      {
+        "id": "unused-files",
+        "cwd": "nuxt",
+        "argv": [
+          "npm",
+          "run",
+          "check:unused-files"
+        ],
+        "timeoutSeconds": 180
+      },
+      {
+        "id": "deps-graph",
+        "cwd": "nuxt",
+        "argv": [
+          "npm",
+          "run",
+          "check:deps-graph"
+        ],
+        "timeoutSeconds": 180
+      },
+      {
         "id": "pipeline",
         "cwd": "nuxt",
         "argv": [

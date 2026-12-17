@@ -1,0 +1,40 @@
+// PIP-805: the quality ratchet keeps old problems listed and blocks new ones; it never absorbs growth.
+import { describe, expect, it } from 'vitest'
+// @ts-expect-error plain ESM script without types
+import { compareCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
+
+describe('quality ratchet', () => {
+  it('flags a file that gets worse and a new file with problems, and lists improvements', () => {
+    const { worse, better } = compareCounts({ 'a.vue': 3, 'b.vue': 2 }, { 'a.vue': 4, 'b.vue': 1, 'c.vue': 1 })
+    expect(worse.map((w: { file: string }) => w.file).sort()).toEqual(['a.vue', 'c.vue'])
+    expect(better).toEqual([{ file: 'b.vue', before: 2, now: 1 }])
+  })
+
+  it('a file that improves while another gets worse still fails', () => {
+    expect(compareCounts({ 'a.vue': 5, 'b.vue': 1 }, { 'a.vue': 0, 'b.vue': 2 }).worse).toHaveLength(1)
+  })
+
+  it('an unreadable file keeps its baseline instead of counting as fixed', () => {
+    const { better } = compareCounts({ 'a.vue': 20 }, {}, ['a.vue'])
+    expect(better).toEqual([])
+    expect(nextBaseline({ 'a.vue': 20 }, {}, ['a.vue'])).toEqual({ 'a.vue': 20 })
+  })
+
+  it('the baseline update records improvements and drops fixed files', () => {
+    expect(nextBaseline({ 'a.vue': 3, 'b.vue': 2 }, { 'a.vue': 1 })).toEqual({ 'a.vue': 1 })
+  })
+
+  it('the baseline update refuses growth, even if the total stays the same', () => {
+    expect(() => nextBaseline({ 'a.vue': 3, 'b.vue': 2 }, { 'a.vue': 4, 'b.vue': 1 })).toThrow(/peggiorati/)
+    expect(() => nextBaseline({ 'a.vue': 1 }, { 'a.vue': 1, 'new.vue': 1 })).toThrow(/nuovi/)
+  })
+
+  it('a rename moves the count: allowed when nothing grows', () => {
+    expect(nextBaseline({ 'old.vue': 2 }, { 'new.vue': 2 })).toEqual({ 'new.vue': 2 })
+  })
+
+  it('paths are compared with forward slashes on every system', () => {
+    expect(normalizePath('app\\components\\A.vue')).toBe('app/components/A.vue')
+    expect(normalizePath('./app/x.ts')).toBe('app/x.ts')
+  })
+})
