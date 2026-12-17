@@ -27,3 +27,7 @@ logs
 
 # Generated emulator load evidence; durable summaries live in the Suite wiki.
 tests/firebase/pitwall-load-result.json
+
+# PIP-805: Playwright visual checks (results of the last run; references are in visual/__screenshots__)
+test-results/
+playwright-report/

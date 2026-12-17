@@ -9,6 +9,9 @@ import { dirname, join } from 'node:path'
 
 const isDev = process.env.NODE_ENV === 'development'
 const desktopBundle = process.env.ACC_DESKTOP_BUNDLE === '1'
+// PIP-805 (17/12): Storybook (component catalog + style guide) only in `npm run storybook`: a dev server started
+// with RACERCORE_STORYBOOK=1. Never in ordinary `nuxt dev`, in `nuxt generate` or in the desktop bundle.
+const storybook = isDev && !desktopBundle && process.env.RACERCORE_STORYBOOK === '1'
 const qaEmulatorPorts = isDev ? [process.env.VITE_ACC_AUTH_EMULATOR_PORT, process.env.VITE_ACC_FIRESTORE_EMULATOR_PORT, process.env.VITE_ACC_DATABASE_EMULATOR_PORT]
   .map(Number).filter(port => Number.isInteger(port) && port >= 1024 && port <= 65535) : []
 const qaEmulatorSources = [...new Set(qaEmulatorPorts)].map(port => ` http://127.0.0.1:${port} ws://127.0.0.1:${port}`).join('')
@@ -62,6 +65,7 @@ async function patchWindowsNitroPrerenderImports(dir: string) {
 
 export default defineNuxtConfig({
   ssr: false,
+  modules: storybook ? ['@nuxtjs/storybook'] : [],
   spaLoadingTemplate: spaLoadingTemplatePath,
   // diagnosticsIngestUrl (PIP-567): vuoto = Worker di produzione; durante i collaudi
   // NUXT_PUBLIC_DIAGNOSTICS_INGEST_URL=http://127.0.0.1:8787 punta il pannello admin a `wrangler dev`.

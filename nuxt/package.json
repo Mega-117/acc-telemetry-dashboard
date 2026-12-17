@@ -6,6 +6,7 @@
     "build": "nuxt build",
     "build:docs": "powershell -ExecutionPolicy Bypass -Command \"$env:ACC_NUXT_PUBLIC_DIR='../docs'; npm run build\"",
     "dev": "nuxt dev --host localhost",
+    "storybook": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:RACERCORE_STORYBOOK='1'; nuxt dev --host localhost --port 3600\"",
     "generate": "powershell -ExecutionPolicy Bypass -Command \"$env:ACC_NUXT_PUBLIC_DIR='../docs'; nuxt generate\"",
     "preview": "nuxt preview",
     "dev:firebase-emulators": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:VITE_ACC_FIREBASE_EMULATORS='1'; nuxt dev --host localhost\"",
@@ -43,6 +44,7 @@
     "check:style-tokens": "node scripts/quality_ratchet.mjs style-tokens",
     "check:unused-files": "node scripts/quality_ratchet.mjs unused-files",
     "check:deps-graph": "node scripts/quality_ratchet.mjs deps-graph",
+    "check:visual": "playwright test --config playwright.visual.config.ts",
     "typecheck": "nuxi typecheck",
     "check:typecheck": "npm run typecheck",
     "lint": "eslint .",
@@ -66,7 +68,13 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@firebase/rules-unit-testing": "^5.0.1",
+    "@nuxt/vite-builder": "4.4.4",
+    "@nuxtjs/storybook": "11.0.1",
+    "@playwright/test": "1.66.0",
+    "@storybook-vue/nuxt": "11.0.1",
+    "@storybook/addon-mcp": "11.0.7",
     "@typescript-eslint/eslint-plugin": "^8.32.0",
     "@typescript-eslint/parser": "^8.32.0",
     "@vitejs/plugin-vue": "^6.0.7",
@@ -81,6 +89,7 @@
     "knip": "5.88.1",
     "postcss-html": "1.8.1",
     "sass": "^1.97.2",
+    "storybook": "11.0.7",
     "stylelint": "16.26.1",
     "stylelint-config-recommended-scss": "14.1.0",
     "stylelint-config-recommended-vue": "1.6.1",
@@ -96,5 +105,8 @@
     "@esbuild/linux-x64": "^0.28.0",
     "@oxc-parser/binding-linux-x64-gnu": "0.128.0",
     "@rollup/rollup-linux-x64-gnu": "^4.60.4"
+  },
+  "overrides": {
+    "@nuxt/schema": "4.4.4"
   }
 }
