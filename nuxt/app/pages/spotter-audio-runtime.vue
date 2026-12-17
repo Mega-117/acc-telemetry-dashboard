@@ -15,7 +15,7 @@ import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBrid
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { playRadioSquelchFile } from '~/services/audio/radioSquelch'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
-import { playableVoiceAnswer, unknownVoiceAnswerPath, unknownVoiceAnswerText } from '~/services/spotter/voiceAnswerClips'
+import { createVoiceAnswerSpeaker } from '~/services/spotter/voiceAnswerSpeaker'
 import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
@@ -25,16 +25,15 @@ import { filterPlayableTrackVoiceReferences, referenceMatchesContext, type Track
 import { advanceTrackVoiceReferenceRuntime, createTrackVoiceReferenceRuntimeState, forgetMovedReferences, quietZoneWaitMs, referenceDurationEstimateSec, secondsToNextReference, LAP_TIME_SPOKEN_SEC } from '~/services/spotter/trackVoiceReferenceRuntime'
 import { subscribeTrackVoiceReferencesChanged } from '~/services/spotter/trackVoiceReferenceChanges'
 import { isSpotterFeatureAllowed, resolveSpotterSessionMode, voiceSessionType, isSpotterSessionChange } from '~/services/spotter/spotterSessionPolicy'
-import { advancePostCorner, advancePreCorner, createPostCornerState, createPreCornerState, resolveCoachOverride, resolveCoachOverrides, coachMatchesContext } from '~/services/spotter/coachVoiceController'
+import { advanceCoachCorners, createPostCornerState, createPreCornerState, resolveCoachOverrides, coachMatchesContext } from '~/services/spotter/coachVoiceController'
 import { useCoachStatePoller } from '~/composables/useCoachStatePoller'
 import { createTargetLapVoiceRuntime } from '~/services/spotter/targetLapVoiceRuntime'
 import type { InfoTargetSettings } from '~/utils/infoPresentation'
 import { createFinishLineVoiceRuntime } from '~/services/spotter/finishLineVoiceRuntime'
 import { createPressureRecommendationVoiceRuntime } from '~/services/spotter/pressureRecommendationVoiceRuntime'
 import { createPenaltyPlaybackState, createSidePlaybackState, createSpotterVoiceState, decideSpotterEpisodes, createSpotterDropRecorder, spotterCutsIn, spotterDropReason, spotterIsEnglish, spotterSentenceGate } from '~/services/spotter/spotterRadioVoice'
-import { KOKORO_IN_RACE, resolveWholeSentence, wholeSentenceText, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
-import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
-import spotterRadio from '~/config/spotterRadio.json'
+import { KOKORO_IN_RACE } from '~/services/spotter/spotterWholeSentence'
+import { earlySentence, resolveLapTimePaths, resolveSpotterSentencePaths } from '~/services/spotter/spotterSentencePaths'
 
 definePageMeta({ layout: false })
 
@@ -334,35 +333,14 @@ function tickTrackVoiceReferences() {
     enqueueAudioPath(reference.audio_path, { scenarioId: reference.id })
     if (import.meta.dev) console.debug('[spotter-audio-runtime] riferimento vocale', reference.label || reference.id)
   }
-  // Fallback pre-curva (QA 2026-07-20): curva-focus senza marker in finestra -> correzione posizionale.
-  const focusMarkerOverride = resolveCoachOverride(
-    activeCoachFocus.value,
-    matchingReferences.value,
-    selectedVoice.value,
-  )
-  const preCorner = advancePreCorner(preCornerState, {
-    position: currentPosition,
-    focus: activeCoachFocus.value,
-    voice: selectedVoice.value,
-    hasMarkerOverride: focusMarkerOverride !== null,
-  })
-  preCornerState = preCorner.state
-  if (preCorner.path) {
-    enqueueAudioPath(preCorner.path)
-    if (import.meta.dev) console.debug('[spotter-audio-runtime] correzione coach (fallback posizionale)')
-  }
-  // PIP-256: esito post-curva, una sola volta per giro, all'uscita del focus.
-  const postCorner = advancePostCorner(postCornerState, {
-    position: currentPosition,
-    focus: activeCoachFocus.value,
-    outcome: coachState.value?.lastLapOutcome ?? null,
-    voice: selectedVoice.value,
-  })
-  postCornerState = postCorner.state
-  if (postCorner.path) {
-    enqueueAudioPath(postCorner.path)
-    if (import.meta.dev) console.debug('[spotter-audio-runtime] esito coach post-curva')
-  }
+  // Fallback pre-curva (QA 2026-07-20) e esito post-curva (PIP-256), una volta per giro.
+  const corners = advanceCoachCorners({ pre: preCornerState, post: postCornerState }, { position: currentPosition,
+    focus: activeCoachFocus.value, references: matchingReferences.value, voice: selectedVoice.value,
+    outcome: coachState.value?.lastLapOutcome ?? null })
+  preCornerState = corners.states.pre
+  postCornerState = corners.states.post
+  if (corners.pre) enqueueAudioPath(corners.pre)
+  if (corners.post) enqueueAudioPath(corners.post)
 }
 
 const prefetchLapTimeSentences = createLapTimePrefetcher(() => canRunSpotterAudio.value)
@@ -386,23 +364,14 @@ function announceLapTime(id: string, timeMs: number, valid: boolean) {
   // half a time); the queue writes playback_error resolve_failed and the main process judges it KO.
   const tenths = parts ? tenthsFromParts(parts) : null
   const language = spotterIsEnglish(voice) ? 'en' : 'it'
-  enqueueAudioPath(paths[0]!, { source: 'lap-time', id: `${id}-0`, correlationId: id }, async () => {
-    // Prova 01/12: the whole sentence when already on disk (asked now, kept for the next time), else the pieces.
-    const text = tenths === null ? null : lapTimeSentenceText(tenths, valid, language)
-    const synthesize: SynthesizeSentence | undefined = KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined
-    if (text && synthesize) {
-      const whole = await resolveWholeSentence({ text, voice, speed: LAP_TIME_SENTENCE_SPEED, urgent: true, synthesize, decode: decodeSpotterAudio })
-      voiceRuntimeDiagnostics.record({
-        kind: 'spotter_sentence', correlationId: id, source: 'lap-time', scenarioId: voice, outcome: whole.kind,
-        reason: whole.kind === 'whole' ? 'cached' : (whole.error ? `${whole.reason}:${whole.error}` : whole.reason),
-      })
-      // After the line's own synthesis (~2 s), so the spotter keeps its second slot meanwhile.
-      if (tenths !== null) setTimeout(() => void prefetchLapTimeSentences(tenths, voice, language, synthesize), 3000)
-      if (whole.kind === 'whole') return [temporaryAudioUrl(whole.blob)]
-    }
+  enqueueAudioPath(paths[0]!, { source: 'lap-time', id: `${id}-0`, correlationId: id }, () => resolveLapTimePaths({
+    text: tenths === null ? null : lapTimeSentenceText(tenths, valid, language), voice, speed: LAP_TIME_SENTENCE_SPEED,
+    synthesize: KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined, decode: decodeSpotterAudio,
+    record: (outcome, reason) => voiceRuntimeDiagnostics.record({ kind: 'spotter_sentence', correlationId: id, source: 'lap-time', scenarioId: voice, outcome, reason }),
+    prefetch: synthesize => { if (tenths !== null) void prefetchLapTimeSentences(tenths, voice, language, synthesize) },
     // user 01/12 evening: 0.3 s of silence at both ends, as the spotter calls
-    return [temporaryAudioUrl(await composeWav(paths.map(path => getPublicPath(path)), fetch, 300))]
-  })
+    pieces: async () => [temporaryAudioUrl(await composeWav(paths.map(path => getPublicPath(path)), fetch, 300))],
+  }))
 }
 
 let targetSettings: InfoTargetSettings | null = null
@@ -485,39 +454,9 @@ const voiceQuestions = useVoiceQuestions({
   fast: () => fastState.value,
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' }),
-  speak: (text, current, trace, refresh, played) => {
-    const voice = selectedVoice.value
-    // SARA-RISPOSTA-01 (Astra P2-04): what is actually played, told when it ends
-    let playing = text, fallback = false
-    const initial = playableVoiceAnswer(text, voice)
-    const stage = (outcome: string) => voiceRuntimeDiagnostics.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
-    const demo = trace.scenarioId === 'demo_stops_left'
-    if (demo && initial.missing) { stage('missing_phrase'); voiceDemo.status = 'missing_phrase'; return }
-    const queued = voiceQueue.enqueue({
-      refreshAfterPriority: !!refresh,
-      canResolve: () => current('prepare') && canRunSpotterAudio.value && selectedVoice.value === voice,
-      id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
-      canPlay: () => current() && canRunSpotterAudio.value && selectedVoice.value === voice,
-      onSentenceEnded: () => played?.(playing, fallback),
-      resolvePaths: async () => {
-        try {
-          const latest = refresh ? await refresh() : text
-          playing = latest
-          if (latest !== text) stage('answer_updated')
-          const { parts, missing } = playableVoiceAnswer(latest, voice)
-          if (missing) { stage('missing_phrase'); fallback = true; playing = unknownVoiceAnswerText(voice) }   // (Sol P2.4)
-          const audio = await composeSpotterSentence(parts.map(p => getPublicPath(p.path)), parts.map(p => p.endsClause), decodeSpotterAudio)
-          return [temporaryAudioUrl(audio)]
-        } catch {
-          stage('clip_error')
-          fallback = true
-          playing = unknownVoiceAnswerText(voice)                  // (Sol P2.4: the words of the clip played)
-          return demo || initial.missing ? [] : [getPublicPath(unknownVoiceAnswerPath(voice))]
-        }
-      },
-    })
-    stage(queued ? 'queued' : 'queue_rejected')
-  },
+  speak: createVoiceAnswerSpeaker({ voice: () => selectedVoice.value, canRun: () => canRunSpotterAudio.value,
+    enqueue: cue => voiceQueue.enqueue(cue), record: row => voiceRuntimeDiagnostics.record(row), publicPath: getPublicPath,
+    decode: decodeSpotterAudio, demoMissing: () => { voiceDemo.status = 'missing_phrase' } }),
 })
 watch(() => voiceDemo.generation, () => voiceQuestions.cancelDemo(), { flush: 'sync' })
 watch(() => demoStationary(fastState.value), stationary => {
@@ -571,15 +510,8 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
       continue
     }
     const pieces = decision.cues.map(cue => getPublicPath(cue.path))
-    // Prova 01/12 evening: 13 of 20 sentences fell back to pieces (Kokoro takes 1.7-2.2 s, the synthesis was asked
-    // only when the call reached the head of the queue). Asked now, at the decision: while the call waits its
-    // turn the sentence is being made; resolvePaths below takes this same answer (one synthesis per call).
-    const radioTable = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
-    const earlyText = wholeSentenceText(episode.parts, spotterIsEnglish(decision.voice) ? radioTable.clipsEn : radioTable.clips)
-    const kokoroSentence: SynthesizeSentence | undefined = KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined
-    const early = earlyText && kokoroSentence && episode.parts.length > 1
-      ? kokoroSentence({ text: earlyText, voice: decision.voice, speed: radioTable.speed ?? 1.15 }).catch(() => ({ ok: false, error: 'ipc' }))
-      : null
+    // Prova 01/12 evening: the whole sentence asked at the decision (spotterSentencePaths.earlySentence).
+    const early = earlySentence(episode.parts, decision.voice, KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined)
     if (episode.kind === 'box_ask') boxAskEpisodes.add(episode.id)
     voiceQueue.enqueue(bindAudioCue({
       ...first,
@@ -600,41 +532,10 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
         recordSpotterDrop(episode.id, episode.kind, 'unheard')
         return false
       },
-      resolvePaths: async () => {
-        const radio = spotterRadio as { clips: Record<string, string>, clipsEn?: Record<string, string>, speed?: number }
-        const table = spotterIsEnglish(decision.voice) ? radio.clipsEn : radio.clips
-        // Iniziativa 29/11, fase 3: the whole sentence first (spotterWholeSentence.ts); the clips otherwise.
-        const text = wholeSentenceText(episode.parts, table)
-        // One clip is already a whole sentence (box box, pit exit): no synthesis, the clip plays at once.
-        const synthesize: SynthesizeSentence | undefined = early ? () => early : undefined
-        if (text && synthesize) {
-          const whole = await resolveWholeSentence({
-            text, voice: decision.voice, speed: radio.speed ?? 1.15, urgent: spotterCutsIn(episode), synthesize,
-            decode: decodeSpotterAudio,
-          })
-          voiceRuntimeDiagnostics.record({
-            kind: 'spotter_sentence', correlationId: episode.id, source: 'spotter', scenarioId: decision.voice,
-            outcome: whole.kind,
-            reason: whole.kind === 'whole' ? (whole.cached ? 'cached' : 'fresh') : (whole.error ? `${whole.reason}:${whole.error}` : whole.reason),
-          })
-          if (whole.kind === 'whole') {
-            const url = URL.createObjectURL(whole.blob)
-            setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
-            return [url]
-          }
-        }
-        try {
-          const clips = table ?? radio.clips
-          const whole = new Set((spotterRadio as { whole?: string[] }).whole ?? [])
-          const blob = await composeSpotterSentence(pieces, episode.parts.map(clip => clipEndsClause(clips[clip])), decodeSpotterAudio,
-            fetch, episode.parts.map(clip => whole.has(clip)))
-          const url = URL.createObjectURL(blob)
-          setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
-          return [url]
-        } catch {
-          return decision.cues.map(cue => cue.path)
-        }
-      },
+      resolvePaths: () => resolveSpotterSentencePaths({ parts: episode.parts, voice: decision.voice, urgent: spotterCutsIn(episode),
+        pieces, fallback: decision.cues.map(cue => cue.path), early, decode: decodeSpotterAudio,
+        record: (outcome, reason) => voiceRuntimeDiagnostics.record({ kind: 'spotter_sentence', correlationId: episode.id,
+          source: 'spotter', scenarioId: decision.voice, outcome, reason }) }),
     }, () => fastState.value))
   }
 }

@@ -358,11 +358,11 @@ export function answerQuestion(intent: string | null, data: AnswerData, lang: An
       // (Astra 14/12: both sides known - no car there, or a measured gap and pace; an unknown threat is never "nothing changes")
       const known = (r: RivalView | null | undefined, f: number | null) => r === null || (measured(r) && f !== null)
       // (Astra P2-05) the datum that is missing, not one name for all
-      const missingSide = (r: RivalView | null | undefined, f: number | null) => r === undefined ? 'rival'
+      const missingSide = (r: RivalView | null | undefined) => r === undefined ? 'rival'
         : r && !measured(r) ? 'gap' : 'lap_times'
       if (range === null) return unknown(lang, 'race_end')
-      if (!known(ahead, fa)) return unknown(lang, missingSide(ahead, fa))
-      if (!known(behind, fb)) return unknown(lang, missingSide(behind, fb))
+      if (!known(ahead, fa)) return unknown(lang, missingSide(ahead))
+      if (!known(behind, fb)) return unknown(lang, missingSide(behind))
       // a catch ahead possible only in the extra laps: not known, never "nothing changes"
       if (ahead && fa !== null && -fa > 100 && Math.abs(ahead.gapMs!) / -fa <= range.high) return unknown(lang, 'race_end')
       return F.manageNothing

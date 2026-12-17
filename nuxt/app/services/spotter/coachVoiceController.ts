@@ -330,3 +330,16 @@ export function advancePostCorner(
   }
   return { state: next, path: null }
 }
+
+/** The two positional coach calls of a tick (pre-corner fallback, post-corner outcome), moved out of
+ * spotter-audio-runtime.vue (file size, 17/12) unchanged: QA 2026-07-20 fallback, PIP-256 outcome once per lap. */
+export function advanceCoachCorners(
+  states: { pre: PreCornerState, post: PostCornerState },
+  input: { position: number | null, focus: CoachFocus | null, references: TrackVoiceReference[], voice: string,
+    outcome: CoachVoiceState['lastLapOutcome'] },
+): { states: { pre: PreCornerState, post: PostCornerState }, pre: string | null, post: string | null } {
+  const hasMarkerOverride = resolveCoachOverride(input.focus, input.references, input.voice) !== null
+  const pre = advancePreCorner(states.pre, { position: input.position, focus: input.focus, voice: input.voice, hasMarkerOverride })
+  const post = advancePostCorner(states.post, { position: input.position, focus: input.focus, outcome: input.outcome, voice: input.voice })
+  return { states: { pre: pre.state, post: post.state }, pre: pre.path, post: post.path }
+}
