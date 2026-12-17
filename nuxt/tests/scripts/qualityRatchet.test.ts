@@ -15,9 +15,14 @@ describe('quality ratchet', () => {
   })
 
   it('an unreadable file keeps its baseline instead of counting as fixed', () => {
-    const { better } = compareCounts({ 'a.vue': 20 }, {}, ['a.vue'])
+    const { better, worse } = compareCounts({ 'a.vue': 20 }, {}, ['a.vue'])
     expect(better).toEqual([])
+    expect(worse).toEqual([])
     expect(nextBaseline({ 'a.vue': 20 }, {}, ['a.vue'])).toEqual({ 'a.vue': 20 })
+  })
+
+  it('an unreadable file the baseline does not know fails: it was never checked', () => {
+    expect(compareCounts({}, {}, ['main.scss']).worse).toEqual([{ file: 'main.scss', before: 0, now: 'illeggibile' }])
   })
 
   it('the baseline update records improvements and drops fixed files', () => {
@@ -29,8 +34,9 @@ describe('quality ratchet', () => {
     expect(() => nextBaseline({ 'a.vue': 1 }, { 'a.vue': 1, 'new.vue': 1 })).toThrow(/nuovi/)
   })
 
-  it('a rename moves the count: allowed when nothing grows', () => {
-    expect(nextBaseline({ 'old.vue': 2 }, { 'new.vue': 2 })).toEqual({ 'new.vue': 2 })
+  it('a fixed file cannot pay for a new problem elsewhere; a rename needs an explicit accept', () => {
+    expect(() => nextBaseline({ 'a.ts': 1 }, { 'b.ts': 1 })).toThrow(/percorsi nuovi/)
+    expect(nextBaseline({ 'old.vue': 2 }, { 'new.vue': 2 }, [], true)).toEqual({ 'new.vue': 2 })
   })
 
   it('paths are compared with forward slashes on every system', () => {
