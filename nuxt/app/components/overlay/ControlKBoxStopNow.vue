@@ -11,6 +11,7 @@ import { useI18n } from '~/i18n'
 const props = defineProps<{ request?: () => Promise<{ ok: boolean, code?: string } | undefined>, notNeeded?: boolean }>()
 const { t } = useI18n()
 const sent = ref(false)
+const STOP_NOW_WAIT_MS = 25_000          // main waits 20 s for Box's stop (runtime/stopNowAutoApply.js)
 const failed = ref(false)
 let alive = true
 onBeforeUnmount(() => { alive = false })
@@ -22,7 +23,9 @@ async function press() {
   const r = await props.request().catch(() => undefined)
   if (!alive) return
   // (Opus review: "not needed" refused by main just before the panel greys the button is not a failure)
-  if (!r?.ok) { sent.value = false; failed.value = r?.code !== 'not-needed' }
+  if (!r?.ok) { sent.value = false; failed.value = r?.code !== 'not-needed'; return }
+  // (Astra review) an order Box gave up on (no stop within its wait, pit lane) never leaves the button spinning
+  setTimeout(() => { if (alive) sent.value = false }, STOP_NOW_WAIT_MS)
 }
 </script>
 
