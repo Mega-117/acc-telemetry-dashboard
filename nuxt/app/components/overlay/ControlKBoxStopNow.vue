@@ -8,7 +8,7 @@ import { useI18n } from '~/i18n'
 
 // Decision 12 (owner 17/12): with nothing mandatory left, fuel to the end and no damage to repair the button stays in its
 // place, greyed, with the reason under it (never hidden: the panel does not jump).
-const props = defineProps<{ request?: () => Promise<{ ok: boolean } | undefined>, notNeeded?: boolean }>()
+const props = defineProps<{ request?: () => Promise<{ ok: boolean, code?: string } | undefined>, notNeeded?: boolean }>()
 const { t } = useI18n()
 const sent = ref(false)
 const failed = ref(false)
@@ -21,7 +21,8 @@ async function press() {
   failed.value = false
   const r = await props.request().catch(() => undefined)
   if (!alive) return
-  if (!r?.ok) { sent.value = false; failed.value = true }
+  // (Opus review: "not needed" refused by main just before the panel greys the button is not a failure)
+  if (!r?.ok) { sent.value = false; failed.value = r?.code !== 'not-needed' }
 }
 </script>
 
@@ -32,8 +33,8 @@ async function press() {
       <LoaderCircle v-if="sent" :size="15" class="box__spin" aria-hidden="true" /><Flag v-else :size="15" aria-hidden="true" />
       {{ sent ? t('box.stopNowCalculating') : t('box.stopNow') }}
     </button>
-    <p v-if="notNeeded && !sent" class="box__message" role="status">{{ t('box.stopNowNotNeeded') }}</p>
-    <p v-else-if="failed" class="box__message" role="status">{{ t('box.stopNowFailed') }}</p>
+    <!-- one fixed line under the button (owner 06/12: panels never jump) -->
+    <p class="box__message" role="status">{{ notNeeded && !sent ? t('box.stopNowNotNeeded') : failed ? t('box.stopNowFailed') : '\u00a0' }}</p>
   </div>
 </template>
 
