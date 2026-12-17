@@ -652,7 +652,9 @@ watch(() => !!fastState.value.tyreEngineer?.stop, (has) => { if (!has) stopPopup
 // stop pop-up (stopPopupAutoShow: only a panel it opened).
 const gridPopupHandled = ref(new Set<string>())
 const gridPopupOpen = ref<string | null>(null)
-const gridPopupDue = computed(() => isFullQuickPanelPreview.value || isStopPopup.value ? null
+// (Sol r7) only over the launcher: with an editor of the driver's open (timer, targets, fuel) it is not opened on top
+const gridPopupDue = computed(() => isFullQuickPanelPreview.value || isStopPopup.value || isQuickTimerOpen.value
+  || isTargetSetupOpen.value || isSectorReferenceSetupOpen.value || isFuelSetupOpen.value || isEngineerOpen.value ? null
   : gridPopupKey({ engineer: fastState.value.tyreEngineer, sessionType: fastState.value.sessionType,
     speedKmh: fastState.value.speedKmh, fuelL: fastState.value.fuelL }, gridPopupHandled.value, boxProposalsEnabled.value))
 function endGridPopup(reason: string) {
