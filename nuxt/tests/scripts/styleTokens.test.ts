@@ -2,13 +2,21 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { missingGroups, parseTokens } from '../../stories/styleTokens'
+import { missingGroups, parseTokens, unresolvedTokens } from '../../stories/styleTokens'
 
 const scss = readFileSync(fileURLToPath(new URL('../../app/assets/scss/_variables.scss', import.meta.url)), 'utf8')
 
 describe('style guide tokens', () => {
-  it('finds every group in the real variables file', () => {
-    expect(missingGroups(parseTokens(scss))).toEqual([])
+  it('finds every group in the real variables file, and every value can be drawn', () => {
+    const tokens = parseTokens(scss)
+    expect(missingGroups(tokens)).toEqual([])
+    expect(unresolvedTokens(tokens)).toEqual([])
+    expect(tokens.find(t => t.name === 'shadow-glow')?.value).toBe('0 0 20px rgba(139, 92, 246, 0.3)')
+    expect(tokens.find(t => t.name === 'link-color')?.value).toBe('#e10600')
+  })
+
+  it('a Sass function the guide cannot draw is reported', () => {
+    expect(unresolvedTokens(parseTokens('$bg-card: darken(#111, 5%);'))).toEqual(['bg-card'])
   })
 
   it('reads name, value and group; skips the -rgb helpers and comments', () => {

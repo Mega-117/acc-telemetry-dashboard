@@ -17,7 +17,8 @@ export default defineConfig({
   webServer: {
     command: 'npm run storybook',
     url: 'http://localhost:3600/_storybook/index.json',
-    reuseExistingServer: true,
+    // Codex 17/12: never test a Storybook already running from who knows which checkout; reuse only on request
+    reuseExistingServer: process.env.RACERCORE_REUSE_STORYBOOK === '1',
     timeout: 240_000,
   },
 })

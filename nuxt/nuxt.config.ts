@@ -166,7 +166,8 @@ export default defineNuxtConfig({
   // === CSS GLOBALE ===
   css: [
     '~/assets/scss/main.scss',
-    ...(desktopBundle ? ['~/assets/scss/_desktop-fonts.scss'] : [])
+    // Storybook too (Opus 17/12): the reference images must use the app's own local fonts, not a system fallback
+    ...(desktopBundle || storybook ? ['~/assets/scss/_desktop-fonts.scss'] : [])
   ],
 
   vite: {

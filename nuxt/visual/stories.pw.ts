@@ -28,6 +28,12 @@ for (const id of ['componenti-base--pulsanti', 'componenti-base--campi-di-testo'
       await expect(root).toBeVisible({ timeout: 30_000 })
       await expect(page.locator('[data-test="missing"]')).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
+      // the app fonts are really in use, not a system fallback (Opus 17/12)
+      const loaded = await page.evaluate(async () => {
+        await Promise.all([document.fonts.load('16px Inter'), document.fonts.load('16px Outfit')])
+        return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replaceAll('"', ''))
+      })
+      expect(loaded).toEqual(expect.arrayContaining(['Inter', 'Outfit']))
       await expect(page).toHaveScreenshot(`${id}-${size.name}.png`, { fullPage: true })
       if (size.name === '1920') {
         const axe = await new AxeBuilder({ page }).include('#storybook-root').analyze()

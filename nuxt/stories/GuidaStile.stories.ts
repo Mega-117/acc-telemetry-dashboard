@@ -1,11 +1,11 @@
 import scss from '../app/assets/scss/_variables.scss?raw'
-import { missingGroups, parseTokens, REQUIRED_GROUPS } from './styleTokens'
+import { missingGroups, parseTokens, REQUIRED_GROUPS, unresolvedTokens } from './styleTokens'
 
 // The style guide of Racer Core: every value comes from _variables.scss, nothing is copied here.
 export default { title: 'Guida di stile/Token' }
 
 const tokens = parseTokens(scss)
-const missing = missingGroups(tokens)
+const missing = [...missingGroups(tokens), ...unresolvedTokens(tokens).map(name => `${name} (valore non disegnabile)`)]
 
 export const Tutti = {
   render: () => ({
@@ -17,7 +17,7 @@ export const Tutti = {
           <h3 style="text-transform: capitalize">{{ g }}</h3>
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px">
             <div v-for="t in tokens.filter(x => x.group === g)" :key="t.name" data-test="token">
-              <div v-if="g === 'colori'" :style="{ height: '40px', borderRadius: '6px', background: 'var(--' + t.name + ', ' + t.value + ')' }" />
+              <div v-if="g === 'colori'" :style="{ height: '40px', borderRadius: '6px', background: t.value }" />
               <div v-else-if="g === 'spaziature'" :style="{ height: '12px', width: t.value, background: 'var(--theme-accent)' }" />
               <div v-else-if="g === 'dimensioni del testo'" :style="{ fontSize: t.value }">Aa 1:29.432</div>
               <div v-else-if="g === 'pesi'" :style="{ fontWeight: t.value }">Aa 1:29.432</div>
