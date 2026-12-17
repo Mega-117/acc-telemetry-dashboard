@@ -1,0 +1,11 @@
+# PIP-805 (17/12): secrets in the staged changes before every commit (gitleaks), as in the main repository.
+# Local hook only. Install once per checkout: py -3 -m pre_commit install
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks-staged
+        name: segreti nelle modifiche in commit (gitleaks)
+        entry: py -3 scripts/precommit_gitleaks.py
+        language: system
+        pass_filenames: false
+        always_run: true

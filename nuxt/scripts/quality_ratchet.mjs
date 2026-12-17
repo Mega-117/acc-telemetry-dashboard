@@ -8,7 +8,7 @@
 // Baselines: quality-baselines/<check>.json, keyed by path with "/" separators. A check that sees nothing, or a tool
 // that fails, is a FAIL: an empty scan would otherwise look clean (Codex 17/12).
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,8 +34,9 @@ export function compareCounts(baseline, current, unreadable = []) {
   for (const [file, before] of Object.entries(baseline)) {
     if (!(file in current) && !unreadable.includes(file)) better.push({ file, before, now: 0 })
   }
-  // A file the tool cannot read and the baseline does not know was never checked: that is not a pass (Opus 17/12).
-  for (const file of unreadable) if (!(file in baseline)) worse.push({ file, before: 0, now: 'illeggibile' })
+  // A file the tool cannot read was not checked this time: never a pass, even if the baseline knows it (Opus and
+  // Codex 17/12). The baseline keeps its old count; the check fails until the file reads again.
+  for (const file of unreadable) worse.push({ file, before: baseline[file] ?? 0, now: 'illeggibile' })
   return { worse, better }
 }
 
@@ -43,10 +44,9 @@ export function compareCounts(baseline, current, unreadable = []) {
  * renamed one) enters only with acceptNew, an explicit decision: moving the budget of a fixed file to an unrelated
  * new one would absorb a new problem (Codex 17/12). */
 export function nextBaseline(baseline, current, unreadable = [], acceptNew = false) {
-  const unknown = unreadable.filter(f => !(f in baseline))
-  if (unknown.length) throw new Error(`file illeggibili mai controllati: ${unknown.join(', ')}`) // as the check (Codex 17/12)
+  // nothing is recorded while a file cannot be read: the update would rest on a scan that did not happen
+  if (unreadable.length) throw new Error(`file illeggibili: ${unreadable.join(', ')}`)
   const merged = { ...current }
-  for (const file of unreadable) if (file in baseline) merged[file] = baseline[file]
   const grown = Object.keys(merged).filter(f => f in baseline && merged[f] > baseline[f])
   if (grown.length) throw new Error(`file peggiorati: ${grown.join(', ')}`)
   const added = Object.keys(merged).filter(f => !(f in baseline) && merged[f] > 0)
@@ -83,7 +83,7 @@ async function styleTokens() {
 }
 
 // A file kept unused on purpose: if Knip does not report it, Knip did not really analyze the project (Codex 17/12).
-export const KNIP_CANARY = 'app/utils/qualityRatchetCanary.ts'
+export const KNIP_CANARY = 'app/qualityRatchetCanary.ts' // outside the auto-import folders (Codex 17/12)
 
 function unusedFiles() {
   let out
@@ -151,7 +151,13 @@ async function main(argv) {
   return worse.length ? 1 : 0
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Codex 17/12: through the junction argv[1] and import.meta.url are two spellings of the same file; compared as
+// they were, the check exited 0 without running. Compare the real paths.
+const isMain = (() => {
+  try { return !!process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)) }
+  catch { return false }
+})()
+if (isMain) {
   main(process.argv.slice(2)).then(code => process.exit(code), (error) => {
     console.error(`[RATCHET] ERRORE: ${error.message}`)
     process.exit(2)

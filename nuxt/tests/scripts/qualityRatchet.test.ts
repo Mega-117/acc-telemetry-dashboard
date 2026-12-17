@@ -15,11 +15,11 @@ describe('quality ratchet', () => {
     expect(compareCounts({ 'a.vue': 5, 'b.vue': 1 }, { 'a.vue': 0, 'b.vue': 2 }).worse).toHaveLength(1)
   })
 
-  it('an unreadable file keeps its baseline instead of counting as fixed', () => {
+  it('an unreadable file keeps its baseline, is not counted as fixed and fails the check', () => {
     const { better, worse } = compareCounts({ 'a.vue': 20 }, {}, ['a.vue'])
     expect(better).toEqual([])
-    expect(worse).toEqual([])
-    expect(nextBaseline({ 'a.vue': 20 }, {}, ['a.vue'])).toEqual({ 'a.vue': 20 })
+    expect(worse).toEqual([{ file: 'a.vue', before: 20, now: 'illeggibile' }])
+    expect(() => nextBaseline({ 'a.vue': 20 }, {}, ['a.vue'])).toThrow(/illeggibili/)
   })
 
   it('an unreadable file the baseline does not know fails: it was never checked', () => {
@@ -53,5 +53,15 @@ describe('quality ratchet', () => {
   it('paths are compared with forward slashes on every system', () => {
     expect(normalizePath('app\\components\\A.vue')).toBe('app/components/A.vue')
     expect(normalizePath('./app/x.ts')).toBe('app/x.ts')
+  })
+})
+
+describe('quality ratchet as a command', () => {
+  it('really runs when launched as a script (Codex/Fable 17/12: through a junction it exited 0 silently)', async () => {
+    const { spawnSync } = await import('node:child_process')
+    const script = fileURLToPath(new URL('../../scripts/quality_ratchet.mjs', import.meta.url))
+    const out = spawnSync(process.execPath, [script, 'nessun-controllo'], { encoding: 'utf8' })
+    expect(out.status).toBe(2)
+    expect(out.stderr).toContain('uso: quality_ratchet.mjs')
   })
 })
