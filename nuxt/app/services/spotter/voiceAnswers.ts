@@ -71,7 +71,7 @@ export interface BoxOutcome { outcome: string, code?: string }
 const BOX_REFUSALS: Record<string, keyof typeof FIXED.it> = {
   'no-stop': 'boxNoStop', 'already-set': 'boxAlreadySet', 'mandatory-tyres': 'boxTyresMandatory',
   'nothing-to-repair': 'boxNothingToRepair', 'no-question': 'boxNoQuestion', stale: 'boxStale', busy: 'boxBusy',
-  'not-race': 'boxNotRace',
+  'not-race': 'boxNotRace', 'not-needed': 'boxNotNeeded',
 }
 
 /** The spoken answer to a Box command; '' when Sara already speaks (the stop being set says "ricevuto" and the outcome). */

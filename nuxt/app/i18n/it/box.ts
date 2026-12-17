@@ -77,6 +77,7 @@ export default {
     stopNow: 'Sosta ora',
     stopNowCalculating: 'Box calcola la sosta…',
     stopNowFailed: 'Sosta ora non riuscita: riprova.',
+    stopNowNotNeeded: 'Non serve una sosta: niente di obbligatorio, benzina fino in fondo.',
     noStopNeeded: "Nessuna sosta necessaria per ora: mescola giusta e benzina sufficiente.",
     noProposal: "Nessuna proposta: serve ACC in pista, nel menu pausa o ai box.",
     gridTyresWet: "gomme da bagnato",

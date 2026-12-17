@@ -78,6 +78,7 @@ const box: PartialDictionary = {
     stopNow: 'Pit now',
     stopNowCalculating: 'Box is working out the stop…',
     stopNowFailed: 'Pit now failed: try again.',
+    stopNowNotNeeded: 'No stop needed: nothing mandatory left, fuel to the end.',
     noStopNeeded: "No stop needed for now: right compound and enough fuel.",
     noProposal: "No proposal: ACC must be on track, in the pause menu or in the pits.",
     gridTyresWet: "wet tyres",

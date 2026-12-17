@@ -136,6 +136,8 @@ export interface TyreEngineerViewModel {
   raceStarted: boolean
   /** PIP-791 (Sol 12/12): our race is over - no "Sosta ora" */
   raceFinished?: boolean
+  /** Decision 12 (owner 17/12): no stop needed - nothing mandatory left, fuel to the end, no damage to repair. */
+  stopNotNeeded?: boolean
   /** User 01/12 evening: when the driver last said "No" to a stop (ms, box_applied declined record): the pop-up stays closed. */
   declinedAtMs?: number | null
   /** Owner 04/12: the stop proposed now is already written in the game (logger tracker stop_is_set). */
@@ -260,6 +262,7 @@ export function normalizeTyreEngineer(raw: unknown): TyreEngineerViewModel | nul
     raceStarted: e.race_started === true,
     activePlan: e.race_started === true && !e.race_finished && !e.box_applying ? activeRacePlan(e.active_plan) : null,
     raceFinished: e.race_finished === true,
+    stopNotNeeded: e.stop_not_needed === true,
     declinedAtMs: obj(e.box_applied)?.declined === true ? num(obj(e.box_applied)?.at) : null,
     stopSet: e.stop_set === true,
     // PIP-807: a stop was written for this proposal, possibly changed by the driver ("solo benzina")

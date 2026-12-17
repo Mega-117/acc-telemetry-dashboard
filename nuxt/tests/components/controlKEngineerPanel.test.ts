@@ -1104,3 +1104,18 @@ it('decision 10 (Sol r5): opened by itself, "Strategia proposta" is not closed b
   expect(back().attributes('disabled')).toBeUndefined()
   w.unmount()
 })
+
+it('decision 12 (owner 17/12): with no stop needed "Sosta ora" stays in place, greyed, with the reason', async () => {
+  const { default: StopNow } = await import('~/components/overlay/ControlKBoxStopNow.vue')
+  const request = vi.fn(async () => ({ ok: true }))
+  const w = mount(StopNow, { props: { request, notNeeded: true } })
+  const button = w.find('[data-overlay-wheel-action="engineer-stop-now"]')
+  expect(button.attributes('disabled')).toBeDefined()
+  expect(w.text()).toContain('Non serve una sosta')
+  await button.trigger('click')
+  expect(request).not.toHaveBeenCalled()
+  await w.setProps({ notNeeded: false })
+  expect(w.find('[data-overlay-wheel-action="engineer-stop-now"]').attributes('disabled')).toBeUndefined()
+  expect(w.text()).not.toContain('Non serve una sosta')
+  w.unmount()
+})

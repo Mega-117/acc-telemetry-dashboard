@@ -498,7 +498,7 @@ async function declineStop() {
 
     <template v-if="compactRace">
       <ControlKActivePlan v-if="activePlan" :plan="activePlan" />
-      <ControlKBoxStopNow :request="api?.engineerStopNow" />
+      <ControlKBoxStopNow :request="api?.engineerStopNow" :not-needed="!!engineer?.stopNotNeeded" />
     </template>
     <p v-else-if="!grid && !stop" class="box__quiet" role="status">
       <LoaderCircle v-if="engineerEmptyWaiting(engineer, loadingGame)" :size="20" class="box__spin" aria-hidden="true" />
