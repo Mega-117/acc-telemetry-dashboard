@@ -488,7 +488,7 @@ async function declineStop() {
   <section class="box" :class="{ 'box--popup': popup }" :aria-label="t('box.aria')">
     <h2 v-if="popup" class="box__popup-title">{{ t('box.popupTitle') }}<small v-if="stop">{{ stopReasonText(stop.reason) }}</small></h2>
     <ControlKViewHeader v-else :title="grid ? (gridProposal ? t('box.gridPopupTitle') : t('box.titleGrid')) : stop ? t('box.titleStop') : 'Box'"
-                        :subtitle="!grid && stop ? stopReasonText(stop.reason) : null" action="engineer-close" :disabled="busy" @back="emit('cancel')">
+                        :subtitle="!grid && stop ? stopReasonText(stop.reason) : null" action="engineer-close" :disabled="busy || (gridProposal && calculating)" @back="emit('cancel')">
       <template v-if="compactRace" #default>
         <span v-if="remainingClock" class="box__clock">{{ t('box.left', { clock: remainingClock }) }}</span>
         <strong class="box__state" :class="{ 'box__state--active': activePlan }">{{ t(activePlan ? 'box.planAccepted' : 'box.noPlan') }}</strong>

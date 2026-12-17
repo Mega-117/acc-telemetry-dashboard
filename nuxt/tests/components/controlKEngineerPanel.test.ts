@@ -1091,3 +1091,16 @@ it('decision 10 (owner 17/12): opened by itself on the grid, the Box panel is ti
   expect(own.text()).not.toContain('Strategia proposta')
   auto.unmount(); own.unmount()
 })
+
+it('decision 10 (Sol r5): opened by itself, "Strategia proposta" is not closed by Back while Box calculates', async () => {
+  let answer: (v: unknown) => void = () => {}
+  const api = { engineerSetupKnown: vi.fn(async () => ({ ok: true, ducts: null, pads: null })), engineerDucts: vi.fn(() => new Promise(r => { answer = r })) }
+  const w = mount(Panel, { props: { engineer: { grid } as never, api: api as never, gridProposal: true } })
+  await flushPromises()
+  const back = () => w.find('[data-overlay-wheel-action="engineer-close"]')
+  expect(back().attributes('disabled')).toBeDefined()
+  answer({ ok: false, box: { grid: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' }, gridKeep: { cold: [25.4, 26.2, 25.0, 25.6], source: 'simulation' } } })
+  await flushPromises()
+  expect(back().attributes('disabled')).toBeUndefined()
+  w.unmount()
+})
