@@ -43,6 +43,8 @@ export function compareCounts(baseline, current, unreadable = []) {
  * renamed one) enters only with acceptNew, an explicit decision: moving the budget of a fixed file to an unrelated
  * new one would absorb a new problem (Codex 17/12). */
 export function nextBaseline(baseline, current, unreadable = [], acceptNew = false) {
+  const unknown = unreadable.filter(f => !(f in baseline))
+  if (unknown.length) throw new Error(`file illeggibili mai controllati: ${unknown.join(', ')}`) // as the check (Codex 17/12)
   const merged = { ...current }
   for (const file of unreadable) if (file in baseline) merged[file] = baseline[file]
   const grown = Object.keys(merged).filter(f => f in baseline && merged[f] > baseline[f])

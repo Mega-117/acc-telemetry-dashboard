@@ -1,4 +1,5 @@
 // PIP-805: the quality ratchet keeps old problems listed and blocks new ones; it never absorbs growth.
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
 import { compareCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
@@ -23,6 +24,16 @@ describe('quality ratchet', () => {
 
   it('an unreadable file the baseline does not know fails: it was never checked', () => {
     expect(compareCounts({}, {}, ['main.scss']).worse).toEqual([{ file: 'main.scss', before: 0, now: 'illeggibile' }])
+    expect(() => nextBaseline({}, {}, ['main.scss'])).toThrow(/illeggibili/)
+  })
+
+  it('the real Stylelint config reads SCSS and counts literals, also in rgba() and border/background', async () => {
+    const { default: stylelint } = await import('stylelint')
+    const configFile = fileURLToPath(new URL('../../stylelint.tokens.config.cjs', import.meta.url))
+    const count = async (code: string, codeFilename: string) => (await stylelint.lint({ code, codeFilename, configFile }))
+      .results[0]!.warnings.filter(w => w.rule === 'scale-unlimited/declaration-strict-value').length
+    expect(await count('$x: 1;\n.a { color: rgba(1,2,3,.5); .b { color: $brand; } }', 'x.scss')).toBe(1)
+    expect(await count('.a { border: 1px solid #fff; color: var(--c); background: rgba(var(--c-rgb), .4); }', 'x.scss')).toBe(1)
   })
 
   it('the baseline update records improvements and drops fixed files', () => {
