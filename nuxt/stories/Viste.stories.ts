@@ -12,13 +12,13 @@ const frame = (inner: string, width = 760) =>
   `<div data-story style="padding: 24px; width: ${width}px; display: flex; flex-direction: column; gap: 16px">${inner}</div>`
 
 const week = [
-  { date: '2026-12-13', day: 'sab', practice: 0, qualify: 0, race: 0 },
-  { date: '2026-12-14', day: 'dom', practice: 45, qualify: 12, race: 25 },
-  { date: '2026-12-15', day: 'lun', practice: 30, qualify: 0, race: 0 },
-  { date: '2026-12-16', day: 'mar', practice: 0, qualify: 0, race: 0 },
-  { date: '2026-12-17', day: 'mer', practice: 60, qualify: 10, race: 20 },
-  { date: '2026-12-18', day: 'gio', practice: 15, qualify: 0, race: 0 },
-  { date: '2026-12-19', day: 'ven', practice: 0, qualify: 0, race: 33 },
+  { date: '2026-12-13', day: 'Dom', practice: 0, qualify: 0, race: 0 },
+  { date: '2026-12-14', day: 'Lun', practice: 45, qualify: 12, race: 25 },
+  { date: '2026-12-15', day: 'Mar', practice: 30, qualify: 0, race: 0 },
+  { date: '2026-12-16', day: 'Mer', practice: 0, qualify: 0, race: 0 },
+  { date: '2026-12-17', day: 'Gio', practice: 60, qualify: 10, race: 20 },
+  { date: '2026-12-18', day: 'Ven', practice: 15, qualify: 0, race: 0 },
+  { date: '2026-12-19', day: 'Sab', practice: 0, qualify: 0, race: 33 },
 ]
 const totals = { practiceTotal: { minutes: 150, sessions: 6 }, qualifyTotal: { minutes: 22, sessions: 2 },
   raceTotal: { minutes: 78, sessions: 3 } }

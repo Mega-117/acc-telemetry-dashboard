@@ -61,8 +61,11 @@ export function inventory(appDir = APP, storiesDir = join(ROOT, 'stories')) {
     }
     return [...out].filter(f => components.includes(f))
   }
-  const pages = walk(join(appDir, 'pages')).filter(f => f.endsWith('.vue'))
-  const devPage = (f) => /[\\/](dev[-.]|admin|test-|.*overlay|hud\.vue|spotter-audio|runtime-bootstrap)/.test(relative(appDir, f))
+  // (Opus 19/12) the layout and app.vue are shown on every page too (top bar, tabs, login, notifications)
+  const pages = [...walk(join(appDir, 'pages')).filter(f => f.endsWith('.vue')),
+    ...walk(join(appDir, 'layouts')).filter(f => f.endsWith('.vue')), join(appDir, 'app.vue')]
+  // dev, admin and coach screens are not the pilot's (Opus 19/12: piloti/* is the coach's)
+  const devPage = (f) => /[\\/](dev[-.]|admin|test-|.*overlay|hud\.vue|spotter-audio|runtime-bootstrap|piloti[\\/]|coach)/.test(relative(appDir, f))
   const reach = new Map()   // component -> set of pilot pages that show it
   for (const page of pages) {
     if (devPage(page)) continue

@@ -179,13 +179,16 @@ function runDataCheck(id: string, result: FullSession | null) {
   const check = sessionDataCheck(result, listed?.summary)
   if (check) noteFeatureUse({ event: 'data.session_check', ...check })
 }
+// (Astra 19/12) every read of a session's detail has a number: only the newest one is shown, so an older answer that
+// arrives late (background refresh, 10 s poll, a new selection) never takes the laps back
+let detailSeq = 0
 async function selectSession(id: string, restore = false) {
-  const request = ++revision, uid = profileUser.value?.uid
+  const request = ++revision, uid = profileUser.value?.uid, seq = ++detailSeq
   sessionId.value = id; full.value = null; stintNumber.value = 0; lapNumber.value = 0
   error.value = ''; busy.value = true
   try {
     const result = await gateway.getSessionDetail(id, uid, { warmupSessions: false })
-    if (request !== revision || uid !== profileUser.value?.uid) return
+    if (request !== revision || seq !== detailSeq || uid !== profileUser.value?.uid) return
     full.value = result
     if (!result) error.value = t('data.errors.detail')
     runDataCheck(id, result)
@@ -198,21 +201,29 @@ function sorted(values: SessionDocument[]) {
   return values.filter(s => sessionGame(s) === 'acc').sort((a, b) => b.meta.date_start.localeCompare(a.meta.date_start))
 }
 // List 18/12 point 9 (19/12): the same session shown again is refreshed in place - no blank page, no spinner
+let firstLoad = true
 async function refreshShown(id: string) {
-  const request = revision, uid = profileUser.value?.uid
+  if (refreshing) return
+  refreshing = true
+  const request = revision, uid = profileUser.value?.uid, seq = ++detailSeq
   try {
     const result = await gateway.getSessionDetail(id, uid, { warmupSessions: false })
-    if (request !== revision || uid !== profileUser.value?.uid || sessionId.value !== id || !result) return
+    if (request !== revision || seq !== detailSeq || uid !== profileUser.value?.uid || sessionId.value !== id) return
+    // (Astra 19/12) a refresh that fails says so: the view on screen is the one from before
+    if (!result) { error.value = t('data.errors.refresh'); return }
     full.value = result
     runDataCheck(id, result)
     reconcileSelection(); saveSelection()
     updatedAt.value = new Date().toLocaleTimeString(intlLocale.value)
-  } catch { /* the view on screen stays; the 10 s poll retries */ }
+  } catch { if (request === revision && seq === detailSeq) error.value = t('data.errors.refresh') }
+  finally { refreshing = false }
 }
 async function load() {
   const request = ++revision, uid = profileUser.value?.uid
   // List 18/12 point 9 (19/12): the last view of this pilot at once, then refreshed (it took 0.5-0.9 s each time)
-  const cached = datiViewFor(uid)
+  // (Astra 19/12) only the first load after coming back: a later reload (↻, account ready) keeps what the pilot picked
+  const cached = firstLoad ? datiViewFor(uid) : null
+  firstLoad = false
   if (cached) {
     sessions.value = cached.sessions; sessionId.value = cached.sessionId; full.value = cached.full
     stintNumber.value = cached.stint; lapNumber.value = cached.lap; updatedAt.value = cached.updatedAt; error.value = ''
@@ -263,8 +274,9 @@ async function refreshLocal() {
       // Watching the last lap: a new lap takes over, like the live ACC Drive panel.
       const onLast = lapNumber.value === laps.value.at(-1)?.lap_number && stintNumber.value === stints.value.at(-1)?.stint_number
       const watched = { stint: stintNumber.value, lap: lapNumber.value }
+      const seq = ++detailSeq
       const result = await gateway.getSessionDetail(sessionId.value, uid, { warmupSessions: false })
-      if (request !== revision || uid !== profileUser.value?.uid) return
+      if (request !== revision || seq !== detailSeq || uid !== profileUser.value?.uid) return
       // Astra 03/12: a failed read keeps the lap on screen and is retried at the next poll (never a blank minute).
       if (!result) { lastLocalPrint = null; return }
       full.value = result
