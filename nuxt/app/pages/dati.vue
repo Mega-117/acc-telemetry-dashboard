@@ -14,6 +14,7 @@ import { brakeColor, pressureColor, tyreColor, type BrakePad } from '~/utils/tem
 import type { FullSession, SectorTelemetry, SessionDocument } from '~/types/telemetry'
 import { useI18n, type TranslationKey } from '~/i18n'
 import { localFilesFingerprint, type LocalFileStamp } from '~/services/telemetry/localFilesFingerprint'
+import { datiViewFor, rememberDatiView } from '~/services/session-detail/datiPageMemory'
 
 definePageMeta({ layout: 'dashboard' })
 const { t, intlLocale } = useI18n()
@@ -196,11 +197,28 @@ async function selectSession(id: string, restore = false) {
 function sorted(values: SessionDocument[]) {
   return values.filter(s => sessionGame(s) === 'acc').sort((a, b) => b.meta.date_start.localeCompare(a.meta.date_start))
 }
+// List 18/12 point 9 (19/12): the same session shown again is refreshed in place - no blank page, no spinner
+async function refreshShown(id: string) {
+  const request = revision, uid = profileUser.value?.uid
+  try {
+    const result = await gateway.getSessionDetail(id, uid, { warmupSessions: false })
+    if (request !== revision || uid !== profileUser.value?.uid || sessionId.value !== id || !result) return
+    full.value = result
+    runDataCheck(id, result)
+    reconcileSelection(); saveSelection()
+    updatedAt.value = new Date().toLocaleTimeString(intlLocale.value)
+  } catch { /* the view on screen stays; the 10 s poll retries */ }
+}
 async function load() {
   const request = ++revision, uid = profileUser.value?.uid
-  full.value = null; sessions.value = []; sessionId.value = ''; error.value = ''
+  // List 18/12 point 9 (19/12): the last view of this pilot at once, then refreshed (it took 0.5-0.9 s each time)
+  const cached = datiViewFor(uid)
+  if (cached) {
+    sessions.value = cached.sessions; sessionId.value = cached.sessionId; full.value = cached.full
+    stintNumber.value = cached.stint; lapNumber.value = cached.lap; updatedAt.value = cached.updatedAt; error.value = ''
+  } else { full.value = null; sessions.value = []; sessionId.value = ''; error.value = '' }
   if (!uid) { busy.value = false; return }
-  busy.value = true
+  busy.value = !cached
   try {
     const values = await gateway.loadSessions(uid, true, { sourceMode: 'local_first', context: 'dati' })
     if (request !== revision || uid !== profileUser.value?.uid) return
@@ -208,7 +226,8 @@ async function load() {
     const saved = remembered()
     // A newly driven session wins over an old historical selection.
     const id = saved.latestId === latest.value?.sessionId && sessions.value.some(s => s.sessionId === saved.sessionId) ? saved.sessionId! : latest.value?.sessionId
-    if (id) await selectSession(id, id === saved.sessionId)
+    if (id && cached?.full && id === cached.sessionId) { busy.value = false; await refreshShown(id) }
+    else if (id) await selectSession(id, id === saved.sessionId)
     else busy.value = false
     if (gateway.error.value) error.value = gateway.error.value
   } catch { if (request === revision) { error.value = t('sessions.loadError'); busy.value = false } }
@@ -264,7 +283,14 @@ watch(lapNumber, saveSelection)
 watch(() => profileUser.value?.uid, () => { void load() })
 watch(cloudSessionReady, () => { void load() })
 onMounted(() => { tab.value = rememberedTab(); void load(); timer = setInterval(() => { void refreshLocal() }, 10000); window.addEventListener('keydown', onKey) })
-onBeforeUnmount(() => { revision++; clearInterval(timer); window.removeEventListener('keydown', onKey) })
+onBeforeUnmount(() => {
+  revision++; clearInterval(timer); window.removeEventListener('keydown', onKey)
+  const uid = profileUser.value?.uid
+  if (uid && sessionId.value && full.value) {
+    rememberDatiView({ uid, sessions: sessions.value, sessionId: sessionId.value, full: full.value,
+      stint: stintNumber.value, lap: lapNumber.value, updatedAt: updatedAt.value })
+  }
+})
 const time = (value: number | null | undefined) => value && value > 0 ? formatLapTime(value) : '--'
 const number = (value: number | null | undefined, digits = 1) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '--'
 // Damage is the repair time in the pit (ms), as the ACC menu shows it.

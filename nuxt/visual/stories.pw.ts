@@ -10,7 +10,7 @@ const SIZES = [
   { name: '2560', width: 2560, height: 1440 },
   { name: '3440', width: 3440, height: 1440 },
 ]
-const EXPECTED_STORIES = 6 // stories/*.stories.ts on 17/12: a story that disappears must be noticed
+const EXPECTED_STORIES = 12 // stories/*.stories.ts (17/12: 6; 19/12: + 6 views of the pilot's pages, list 18/12 point 7)
 
 test('the catalog lists the expected stories', async ({ request }) => {
   const index = await (await request.get('/_storybook/index.json')).json()
@@ -19,7 +19,10 @@ test('the catalog lists the expected stories', async ({ request }) => {
 })
 
 for (const id of ['componenti-base--pulsanti', 'componenti-base--campi-di-testo', 'componenti-base--interruttori',
-  'componenti-base--errori-del-modulo', 'componenti-base--paginazione', 'guida-di-stile-token--tutti']) {
+  'componenti-base--errori-del-modulo', 'componenti-base--paginazione', 'guida-di-stile-token--tutti',
+  'viste-pagine-del-pilota--attivita-della-settimana', 'viste-pagine-del-pilota--attivita-contata-in-sessioni',
+  'viste-pagine-del-pilota--lista-sessioni', 'viste-pagine-del-pilota--lista-sessioni-di-una-pista',
+  'viste-pagine-del-pilota--loghi-dei-giochi', 'viste-pagine-del-pilota--pista-senza-immagine']) {
   for (const size of SIZES) {
     test(`${id} @ ${size.name}`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height })
