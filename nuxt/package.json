@@ -7,6 +7,7 @@
     "build:docs": "powershell -ExecutionPolicy Bypass -Command \"$env:ACC_NUXT_PUBLIC_DIR='../docs'; npm run build\"",
     "dev": "nuxt dev --host localhost",
     "storybook": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:RACERCORE_STORYBOOK='1'; nuxt dev --host localhost --port 3600\"",
+    "storybook:inventory": "node scripts/storybook_inventory.mjs",
     "generate": "powershell -ExecutionPolicy Bypass -Command \"$env:ACC_NUXT_PUBLIC_DIR='../docs'; nuxt generate\"",
     "preview": "nuxt preview",
     "dev:firebase-emulators": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:VITE_ACC_FIREBASE_EMULATORS='1'; nuxt dev --host localhost\"",
