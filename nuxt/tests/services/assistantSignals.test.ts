@@ -112,3 +112,34 @@ describe('assistantSignals', () => {
     expect(calls.filter(c => !c.body.sync)).toHaveLength(0)
   })
 })
+
+describe('assistantSignals - review 20/12', () => {
+  it('a save arriving while a send is in flight gets its own pass right after', async () => {
+    await start(user())
+    let release: () => void = () => {}
+    const gate = new Promise<void>(r => { release = r })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: any) => {
+      calls.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization })
+      if (calls.length === 1) await gate
+      return new Response(null, { status: 202 })
+    }))
+    prepareAssistantSignal('calendar', 'u1', ['A'], 'u1').committed()
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    prepareAssistantSignal('calendar', 'u1', ['B'], 'u1').committed()      // arrives during A's send
+    release()
+    await vi.waitFor(() => expect(calls.map(c => c.body.raceIds[0])).toEqual(['A', 'B']))
+    expect(queued()).toHaveLength(0)
+  })
+
+  it('relay down: retried by itself later (no new save needed), then the queue is empty', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await start(user())
+    status = [503]
+    prepareAssistantSignal('calendar', 'u1', ['r'], 'u1').committed()
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    expect(queued()).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(31_000)
+    await vi.waitFor(() => expect(queued()).toHaveLength(0))
+    expect(calls).toHaveLength(2)
+  })
+})

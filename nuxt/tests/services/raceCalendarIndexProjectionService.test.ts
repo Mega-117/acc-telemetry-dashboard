@@ -6,6 +6,7 @@ import {
   applyRaceCalendarIndexMutation,
   buildRaceCalendarIndexDocument,
   canServeRaceCalendarFromIndex,
+  hasAllUpcomingRaces,
   isRaceCalendarIndexUsable,
   normalizeRaceCalendarIndexEvent,
   raceCalendarIndexPath
@@ -50,12 +51,36 @@ describe('raceCalendarIndexProjectionService', () => {
     expect(deleted.truncated).toBe(false)
   })
 
-  it('rifiuta di mutare un sommario troncato, assente o senza l\'evento da aggiornare', () => {
-    const truncated = { ...buildRaceCalendarIndexDocument([event('a', '2026-10-01T00:00:00.000Z')]), truncated: true }
-    expect(applyRaceCalendarIndexMutation(truncated, { type: 'delete', eventId: 'a' })).toBeNull()
+  it('rifiuta di mutare un sommario troncato del vecchio tipo, assente o senza l\'evento da aggiornare', () => {
+    // PIP-806: an old "first 25 ever" summary (no ix) never proves it holds the upcoming races
+    const legacy = { version: 1, updatedAt: '2026-09-22T10:00:00.000Z', truncated: true,
+      events: [normalizeRaceCalendarIndexEvent('a', event('a', '2026-08-01T00:00:00.000Z'))] }
+    expect(hasAllUpcomingRaces(legacy as any)).toBe(false)
+    expect(applyRaceCalendarIndexMutation(legacy as any, { type: 'delete', eventId: 'a' })).toBeNull()
     expect(applyRaceCalendarIndexMutation(null, { type: 'create', event: event('a', '2026-10-01T00:00:00.000Z') })).toBeNull()
     const base = buildRaceCalendarIndexDocument([event('a', '2026-10-01T00:00:00.000Z')])
     expect(applyRaceCalendarIndexMutation(base, { type: 'update', eventId: 'missing', patch: { title: 'x' } })).toBeNull()
+  })
+
+  it('PIP-806: upcoming races first, then the most recent past ones; a kept past race proves every upcoming one is there', () => {
+    const updatedAt = '2026-12-20T12:00:00.000Z'
+    const past = Array.from({ length: 30 }, (_, i) => event(`p${i}`, `2026-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}T20:00`))
+    const future = [event('f1', '2026-12-21T20:00'), event('f2', '2026-12-28T20:00'), event('today', '2026-12-20T09:00')]
+    const doc = buildRaceCalendarIndexDocument([...past, ...future], { updatedAt })
+    expect(doc.truncated).toBe(true)
+    expect(doc.events).toHaveLength(25)
+    expect(doc.events.slice(-3).map(e => e.id)).toEqual(['today', 'f1', 'f2'])      // every upcoming one, today's too
+    expect(doc.events[0]!.id).toBe('p8')                                              // then the 22 most recent past ones
+    expect(hasAllUpcomingRaces(doc)).toBe(true)
+    // in place: a new upcoming race enters and the oldest past one leaves; still provable
+    const added = applyRaceCalendarIndexMutation(doc, { type: 'create', event: event('f3', '2026-12-30T20:00') }, updatedAt)!
+    expect(added.events.at(-1)!.id).toBe('f3')
+    expect(added.events.map(e => e.id)).not.toContain('p8')
+    expect(hasAllUpcomingRaces(added)).toBe(true)
+    // more than 25 upcoming races: no past race kept, nothing proven (the readers query the collection)
+    const busy = buildRaceCalendarIndexDocument([...past, ...Array.from({ length: 26 }, (_, i) => event(`u${i}`, `2027-01-${String(1 + i).padStart(2, '0')}T20:00`))], { updatedAt })
+    expect(hasAllUpcomingRaces(busy)).toBe(false)
+    expect(applyRaceCalendarIndexMutation(busy, { type: 'delete', eventId: 'u0' }, updatedAt)).toBeNull()
   })
 
   it('un sommario serve maxItems voci solo se non e\' troncato o ne conserva abbastanza', () => {

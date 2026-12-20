@@ -24,6 +24,7 @@ vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, ...parts: string[]) => parts.join('/'),
   query: (value: unknown, ...clauses: any[]) => ({ path: value, clauses }),
   orderBy: (field: string, direction: string) => ({ orderBy: field, direction }),
+  where: (field: string, op: string, value: string) => ({ where: field, op, value }),
   startAfter: (cursor: any) => ({ after: cursor.id }),
   limit: (value: number) => ({ limit: value })
 }))
@@ -95,7 +96,11 @@ beforeEach(() => {
   })
   fake.getDocs.mockReset().mockImplementation(async (q: any) => {
     const max = q.clauses.find((clause: any) => clause.limit)?.limit ?? Infinity
-    const ordered = [...events].sort((a, b) => a.data.startsAt.localeCompare(b.data.startsAt))
+    const filter = q.clauses.find((clause: any) => clause.where)
+    const desc = q.clauses.some((clause: any) => clause.direction === 'desc')
+    const ordered = [...events]
+      .filter((e) => !filter || (filter.op === '>=' ? e.data.startsAt >= filter.value : e.data.startsAt < filter.value))
+      .sort((a, b) => (desc ? -1 : 1) * a.data.startsAt.localeCompare(b.data.startsAt))
     const after = q.clauses.find((clause: any) => clause.after)?.after
     const sorted = ordered.slice(after ? ordered.findIndex(e => e.id === after) + 1 : 0).slice(0, max)
     return { docs: sorted.map((item) => ({ id: item.id, data: () => item.data })) }
@@ -125,7 +130,8 @@ describe('raceCalendarRepository', () => {
     events = [{ id: 'a', data: eventData('2026-10-01T00:00:00.000Z') }, { id: 'b', data: eventData('2026-10-02T00:00:00.000Z') }]
     const loaded = await loadRaceCalendarEvents('u1', 25)
     expect(loaded.map((item) => item.id)).toEqual(['a', 'b'])
-    expect(fake.getDocs).toHaveBeenCalledTimes(1)
+    // the list + (PIP-806) the repair's two small "upcoming first" queries, once
+    expect(fake.getDocs).toHaveBeenCalledTimes(3)
     expect(fake.txGets).toBe(1)                                // PIP-806: the repair checks the server first
     expect(fake.setDoc).not.toHaveBeenCalled()
     const written = summaries.get('users/u1/raceCalendarIndex/v1')
@@ -134,7 +140,7 @@ describe('raceCalendarRepository', () => {
     // Prossimo avvio: una lettura del sommario, nessuna query.
     clearRaceCalendarCache('u1')
     await loadRaceCalendarEvents('u1', 25)
-    expect(fake.getDocs).toHaveBeenCalledTimes(1)
+    expect(fake.getDocs).toHaveBeenCalledTimes(3)
     expect(fake.getDoc).toHaveBeenCalledTimes(2)
   })
 
@@ -160,11 +166,11 @@ describe('raceCalendarRepository', () => {
     summaries.set('users/u1/raceCalendarIndex/v1', { version: 99, updatedAt: 'x', events: [], truncated: false })
     events = [{ id: 'a', data: eventData('2026-10-01T00:00:00.000Z') }]
     expect(await loadRaceCalendarEvents('u1', 25)).toHaveLength(1)
-    expect(fake.getDocs).toHaveBeenCalledTimes(1)
+    expect(fake.getDocs).toHaveBeenCalledTimes(3)                 // list + repair (PIP-806: upcoming first)
     clearRaceCalendarCache()
     summaries.set('users/u1/raceCalendarIndex/v1', { ...buildRaceCalendarIndexDocument([{ id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }]), truncated: true })
     expect(await loadRaceCalendarEvents('u1', 25)).toHaveLength(1)
-    expect(fake.getDocs).toHaveBeenCalledTimes(2)
+    expect(fake.getDocs).toHaveBeenCalledTimes(6)                 // an old cut summary is repaired once more
   })
 
   it('create/update/delete scrivono evento e sommario insieme, dal sommario del server (1 lettura in transazione)', async () => {
@@ -274,4 +280,25 @@ it('writes EVO identity in event and index, and preserves it on legacy edits', a
  await updateRaceCalendarEvent('u1','auto-id',{...patch,title:'changed'})
  expect(fake.batches[1][0].data).not.toHaveProperty('gameId')
  expect(fake.batches[1][1].data.events[0].gameId).toBe(gameId)
+})
+
+it('PIP-806: with a long history the Overview is served by the "upcoming first" summary (no collection pages)', async () => {
+  vi.setSystemTime(new Date('2026-12-20T12:00:00Z'))
+  events = [
+    ...Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, data: eventData(`2026-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}T20:00`) })),
+    { id: 'next', data: eventData('2026-12-22T20:00') }
+  ]
+  // the old "first 25 ever" summary is repaired once into the new kind
+  summaries.set('users/u1/raceCalendarIndex/v1', { version: 1, updatedAt: '2026-12-01T00:00:00.000Z', truncated: true,
+    events: events.slice(0, 25).map(e => ({ id: e.id, ...e.data })) })
+  expect((await loadUpcomingRaceCalendarEvents('u1', 'acc', Date.parse('2026-12-20T12:00:00Z'))).map(e => e.id)).toEqual(['next'])
+  const repaired = summaries.get('users/u1/raceCalendarIndex/v1')
+  expect(repaired.events.map((e: any) => e.id)).toContain('next')
+  clearRaceCalendarCache(); fake.getDocs.mockClear()
+  expect((await loadUpcomingRaceCalendarEvents('u1', 'acc', Date.parse('2026-12-20T12:00:00Z'))).map(e => e.id)).toEqual(['next'])
+  expect(fake.getDocs).not.toHaveBeenCalled()
+  // and a new race is added in place, in a transaction, without rebuilding from the collection
+  await createRaceCalendarEvent('u1', { title: 'Nuova', startsAt: '2026-12-27T20:00', trackName: 'Spa' })
+  expect(fake.getDocs).not.toHaveBeenCalled()
+  expect(summaries.get('users/u1/raceCalendarIndex/v1').events.slice(-2).map((e: any) => e.id)).toEqual(['next', 'auto-id'])
 })

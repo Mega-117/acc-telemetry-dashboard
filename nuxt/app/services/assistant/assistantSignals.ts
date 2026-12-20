@@ -87,29 +87,65 @@ async function send(current: SignalUser, body: Record<string, unknown>): Promise
   return 'drop'
 }
 
-/** Send what is ready (and what a crash left unsure) for the signed-in user; failures stay for the next time. */
+let again = false
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+let retryStep = 0
+const RETRY_STEPS_MS = [30_000, 60_000, 120_000, 300_000]
+
+/** What is left for the current user that must still be tried (ready, or an unsure intention). */
+function leftFor(uid: string): Stored[] { return all().filter(e => e.by === uid) }
+
+/** Another try later while something is left (Codex + Opus 20/12: relay down for ten minutes, then nobody saves again;
+ *  an unsure intention younger than 30 s at start-up). Backoff 30 s -> 5 min; reset after a success. */
+function scheduleRetry(uid: string) {
+  if (retryTimer || typeof setTimeout === 'undefined' || !leftFor(uid).length) return
+  const wait = RETRY_STEPS_MS[Math.min(retryStep, RETRY_STEPS_MS.length - 1)]!
+  retryStep += 1
+  retryTimer = setTimeout(() => { retryTimer = null; if (user?.uid === uid) void flushAssistantSignals() }, wait)
+}
+
+/** Send what is ready (and what a crash left unsure) for the signed-in user; failures stay for the next time. A save
+ *  that arrives while a send is in flight gets its own pass right after (Codex + Opus 20/12). */
 export function flushAssistantSignals(): Promise<void> {
-  if (flushing) return flushing
+  if (flushing) { again = true; return flushing }
   flushing = (async () => {
-    const current = user
-    if (!current) return
-    const now = Date.now()
-    for (const entry of all()) {
-      if (now - entry.at > MAX_AGE_MS) { remove(entry.opId); continue }
-      if (entry.by !== current.uid) continue                  // another account's queue waits for that account
-      if (entry.state === 'prepared' && now - entry.at < UNSURE_AFTER_MS) continue
-      const result = await send(current, { v: 1, kind: entry.kind, pilotUid: entry.pilotUid, raceIds: entry.raceIds, opId: entry.opId })
-      if (result === 'retry') break                            // offline or relay down: keep everything for later
-      remove(entry.opId)
-    }
+    do {
+      again = false
+      const current = user
+      if (!current) return
+      const now = Date.now()
+      let failed = false
+      for (const entry of all()) {
+        if (now - entry.at > MAX_AGE_MS) { remove(entry.opId); continue }
+        if (entry.by !== current.uid) continue                // another account's queue waits for that account
+        if (entry.state === 'prepared' && now - entry.at < UNSURE_AFTER_MS) continue
+        const result = await send(current, { v: 1, kind: entry.kind, pilotUid: entry.pilotUid, raceIds: entry.raceIds, opId: entry.opId })
+        if (result === 'retry') { failed = true; break }      // offline or relay down: keep everything for later
+        remove(entry.opId)
+      }
+      if (!failed) retryStep = 0
+      if (failed) again = false                                // a failing relay is retried by the timer, never in a loop
+      scheduleRetry(current.uid)
+    } while (again)
   })().catch(() => {}).finally(() => { flushing = null })
   return flushing
+}
+
+let listening = false
+/** Back online, or the window shown again: try what is left at once. */
+function listenForChances() {
+  if (listening || typeof window === 'undefined') return
+  listening = true
+  const chance = () => { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }; void flushAssistantSignals() }
+  window.addEventListener('online', chance)
+  document.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'visible') chance() })
 }
 
 /** Signed-in user changed (plugin): flush his queue and, once per start, ask the relay to check nothing was missed. */
 export function bindAssistantSignalUser(next: SignalUser | null) {
   user = next
   if (!next) return
+  listenForChances()
   void flushAssistantSignals().then(async () => {
     if (syncSentFor === next.uid || user?.uid !== next.uid) return
     syncSentFor = next.uid
@@ -119,5 +155,6 @@ export function bindAssistantSignalUser(next: SignalUser | null) {
 
 /** Tests only. */
 export function resetAssistantSignalsForTests(origin: string | null = null) {
-  user = null; flushing = null; syncSentFor = null; originOverride = origin
+  user = null; flushing = null; syncSentFor = null; originOverride = origin; again = false; retryStep = 0
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
 }

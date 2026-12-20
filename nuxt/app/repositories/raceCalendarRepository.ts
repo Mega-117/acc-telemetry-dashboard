@@ -1,4 +1,4 @@
-import { collection, doc, limit, orderBy, query, startAfter, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore'
+import { collection, doc, limit, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore'
 import { db } from '~/config/firebase'
 import { trackedGetDoc, trackedGetDocs, trackedRunTransaction, trackedWriteBatch } from '~/composables/useFirebaseTracker'
 import { prepareAssistantSignal } from '~/services/assistant/assistantSignals'
@@ -11,6 +11,8 @@ import {
   applyRaceCalendarIndexMutation,
   buildRaceCalendarIndexDocument,
   canServeRaceCalendarFromIndex,
+  hasAllUpcomingRaces,
+  raceCalendarIndexCutoff,
   isRaceCalendarIndexUsable,
   normalizeRaceCalendarIndexEvent,
   raceCalendarIndexPath,
@@ -150,11 +152,47 @@ async function queryEvents(userId: string, maxItems: number): Promise<RaceCalend
   return snap.docs.map(mapEvent)
 }
 
+/** PIP-806: what a summary is built from - every upcoming race (up to 26, to know whether they fit) and then the most
+ *  recent past ones for the slots left. Two small ordered queries instead of the oldest races of all time. */
+async function fetchIndexSource(userId: string, updatedAt: string): Promise<{ events: RaceCalendarEvent[]; knownComplete: boolean }> {
+  const cutoff = raceCalendarIndexCutoff(updatedAt)
+  const upcoming = (await trackedGetDocs(query(eventCollection(userId), where('startsAt', '>=', cutoff), orderBy('startsAt', 'asc'),
+    limit(RACE_CALENDAR_INDEX_MAX_EVENTS + 1)), CALLER)).docs.map(mapEvent)
+  if (upcoming.length > RACE_CALENDAR_INDEX_MAX_EVENTS) return { events: upcoming, knownComplete: false }
+  const room = RACE_CALENDAR_INDEX_MAX_EVENTS - upcoming.length
+  const past = (await trackedGetDocs(query(eventCollection(userId), where('startsAt', '<', cutoff), orderBy('startsAt', 'desc'),
+    limit(room + 1)), CALLER)).docs.map(mapEvent)
+  return { events: [...upcoming, ...past.slice(0, room)], knownComplete: past.length <= room }
+}
+
+/**
+ * The owner rewrites a missing, unusable or old-kind summary once ("upcoming first", PIP-806). Never over a summary
+ * another device wrote meanwhile (Codex 20/12): `seen` is the one this client based its decision on.
+ */
+async function repairSummary(userId: string, seen: RaceCalendarIndexDocument | null) {
+  try {
+    const updatedAt = new Date().toISOString()
+    const source = await fetchIndexSource(userId, updatedAt)
+    const rebuilt = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
+    const kept = await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
+      const snap = await transaction.get(summaryRef(userId))
+      const current = snap.exists() ? snap.data() : null
+      if (isRaceCalendarIndexUsable(current) && current.updatedAt !== seen?.updatedAt) return current
+      transaction.set(summaryRef(userId), rebuilt)
+      return rebuilt
+    })
+    rememberSummary(userId, kept)
+  } catch (error) {
+    console.warn('[RACE_CALENDAR] Unable to repair raceCalendarIndex:', error)
+  }
+}
+
 /** Read-only scoped view. A truncated mixed index cannot prove a game has no races. */
 export async function loadUpcomingRaceCalendarEvents(userId: string, gameId: string, nowMs = Date.now()): Promise<RaceCalendarEvent[]> {
   const matches = (event: RaceCalendarEvent) => (event.gameId || 'acc') === gameId && Date.parse(event.startsAt) >= nowMs
   const summary = await loadSummary(userId)
-  if (summary && !summary.truncated) return (summary.events as RaceCalendarEvent[]).filter(matches)
+  // PIP-806: a summary of the "upcoming first" kind serves the Overview even when the history is longer than 25 races
+  if (summary && hasAllUpcomingRaces(summary)) return (summary.events as RaceCalendarEvent[]).filter(matches)
   const result: RaceCalendarEvent[] = []
   let cursor: QueryDocumentSnapshot | undefined
   // Read ordered pages until 25 matching upcoming events or the collection ends.
@@ -164,7 +202,15 @@ export async function loadUpcomingRaceCalendarEvents(userId: string, gameId: str
     if (cursor) clauses.push(startAfter(cursor))
     const page = await trackedGetDocs(query(eventCollection(userId), ...clauses), CALLER)
     result.push(...page.docs.map(mapEvent).filter(matches))
-    if (page.docs.length < 100 || result.length >= 25) return result.slice(0, 25)
+    if (page.docs.length < 100 || result.length >= 25) {
+      // PIP-806: an old "first 25 ever" summary made the Overview page through the history: replaced once, so the next
+      // opening reads one document
+      // (only the old kind: with more than 25 upcoming races the new one cannot prove more, repairing would be a loop)
+      if (summary?.truncated && !summary.events.every((event) => event.ix === 2) && resolveCurrentUid() === userId) {
+        await repairSummary(userId, summary)
+      }
+      return result.slice(0, 25)
+    }
     cursor = page.docs[page.docs.length - 1]
   }
 }
@@ -188,22 +234,7 @@ export async function loadRaceCalendarEvents(userId: string, maxItems = 25): Pro
   const isOwner = resolveCurrentUid() === userId
   const fetchLimit = isOwner ? Math.max(maxItems, RACE_CALENDAR_INDEX_MAX_EVENTS + 1) : maxItems
   const fetched = await queryEvents(userId, fetchLimit)
-  if (isOwner) {
-    const rebuilt = buildRaceCalendarIndexDocument(fetched, { knownComplete: fetched.length <= RACE_CALENDAR_INDEX_MAX_EVENTS })
-    try {
-      // PIP-806 (Codex 20/12): the repair never overwrites a summary another device wrote meanwhile
-      const kept = await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
-        const snap = await transaction.get(summaryRef(userId))
-        const current = snap.exists() ? snap.data() : null
-        if (isRaceCalendarIndexUsable(current)) return current
-        transaction.set(summaryRef(userId), rebuilt)
-        return rebuilt
-      })
-      rememberSummary(userId, kept)
-    } catch (error) {
-      console.warn('[RACE_CALENDAR] Unable to repair raceCalendarIndex:', error)
-    }
-  }
+  if (isOwner) await repairSummary(userId, summary)
   const events = fetched.slice(0, maxItems)
   eventsCache.set(key, { cachedAt: Date.now(), events })
   return events
@@ -222,12 +253,12 @@ async function buildSummaryAfterMutation(
   const applied = applyRaceCalendarIndexMutation(current, mutation, updatedAt)
   if (applied) return applied
 
-  const fetched = await queryEvents(userId, RACE_CALENDAR_INDEX_MAX_EVENTS + 1)
-  const complete = buildRaceCalendarIndexDocument(fetched, { updatedAt, knownComplete: fetched.length <= RACE_CALENDAR_INDEX_MAX_EVENTS })
-  // La lista letta puo' essere un prefisso: applichiamo la mutazione a mano e
-  // conserviamo il flag `truncated` della lettura.
+  // PIP-806: rebuilt "upcoming first" (the source holds every upcoming race when it holds a past one); the mutation
+  // is applied to it as to a whole summary, then the cut is restored
+  const source = await fetchIndexSource(userId, updatedAt)
+  const complete = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
   const mutated = applyRaceCalendarIndexMutation({ ...complete, truncated: false }, mutation, updatedAt)
-    || buildRaceCalendarIndexDocument(fetched, { updatedAt })
+    || buildRaceCalendarIndexDocument(source.events, { updatedAt })
   return { ...mutated, truncated: mutated.truncated || complete.truncated }
 }
 

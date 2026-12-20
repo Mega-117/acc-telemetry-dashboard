@@ -26,6 +26,8 @@ export interface RaceCalendarIndexEvent {
   createdByRole: string
   createdAt: string
   updatedAt: string
+  /** PIP-806: 2 = kept by the "upcoming first" selection (a summary of the old "first 25 ever" kind has no `ix`). */
+  ix?: number
 }
 
 export interface RaceCalendarIndexDocument {
@@ -61,9 +63,20 @@ export function sortRaceCalendarEvents<T extends { startsAt: string; id: string 
   return [...events].sort((a, b) => (a.startsAt || '').localeCompare(b.startsAt || '') || a.id.localeCompare(b.id))
 }
 
+const DAY_MS = 86_400_000
+
+/** PIP-806: races starting from this instant on are "upcoming" for the summary (one day of margin: start times are
+ *  local strings, and a race of today stays in). Comparable with `startsAt` ("YYYY-MM-DDTHH:mm"). */
+export function raceCalendarIndexCutoff(updatedAt: string): string {
+  const ms = Date.parse(updatedAt)
+  return Number.isFinite(ms) ? new Date(ms - DAY_MS).toISOString().slice(0, 16) : ''
+}
+
 /**
- * Sommario da una lista di eventi. `knownComplete = false` indica che la lista e' un
- * prefisso (query limitata): il sommario resta valido solo per le prime `events.length` voci.
+ * Sommario da una lista di eventi. PIP-806 (Opus + Codex 20/12, decisione del pilota): le gare future PRIMA, poi le
+ * passate piu' recenti nei posti rimasti - non piu' le prime 25 di sempre (con lo storico la Panoramica leggeva la
+ * collezione a pagine). La lista passata deve contenere TUTTE le future se contiene una passata (lettura "future
+ * prima" o un sommario che gia' lo garantiva). `knownComplete = false`: esistono altre gare oltre a queste.
  */
 export function buildRaceCalendarIndexDocument(
   events: Array<{ id: string } & Partial<RaceCalendarIndexEvent>>,
@@ -71,13 +84,28 @@ export function buildRaceCalendarIndexDocument(
 ): RaceCalendarIndexDocument {
   const { updatedAt = new Date().toISOString(), knownComplete = true } = options
   const normalized = sortRaceCalendarEvents(events.map((event) => normalizeRaceCalendarIndexEvent(event.id, event)))
-  const kept = normalized.slice(0, RACE_CALENDAR_INDEX_MAX_EVENTS)
+  const cutoff = raceCalendarIndexCutoff(updatedAt)
+  const upcoming = normalized.filter((event) => (event.startsAt || '') >= cutoff)
+  const past = normalized.filter((event) => (event.startsAt || '') < cutoff)
+  const keptUpcoming = upcoming.slice(0, RACE_CALENDAR_INDEX_MAX_EVENTS)
+  const room = RACE_CALENDAR_INDEX_MAX_EVENTS - keptUpcoming.length
+  const keptPast = room > 0 ? past.slice(Math.max(0, past.length - room)) : []
+  const kept = sortRaceCalendarEvents([...keptPast, ...keptUpcoming]).map((event) => ({ ...event, ix: 2 }))
   return {
     version: RACE_CALENDAR_INDEX_SCHEMA_VERSION,
     updatedAt,
     events: kept,
     truncated: !knownComplete || normalized.length > kept.length
   }
+}
+
+/** PIP-806: does the summary hold every upcoming race? Yes when it is whole, or when it is of the "upcoming first" kind
+ *  and still kept a past race (then every upcoming one fitted). An old "first 25 ever" summary never proves it. */
+export function hasAllUpcomingRaces(indexDoc: RaceCalendarIndexDocument): boolean {
+  if (!indexDoc.truncated) return true
+  const cutoff = raceCalendarIndexCutoff(indexDoc.updatedAt)
+  return indexDoc.events.length > 0 && indexDoc.events.every((event) => event.ix === 2)
+    && indexDoc.events.some((event) => (event.startsAt || '') < cutoff)
 }
 
 export type RaceCalendarIndexMutation =
@@ -95,18 +123,21 @@ export function applyRaceCalendarIndexMutation(
   mutation: RaceCalendarIndexMutation,
   updatedAt: string = new Date().toISOString()
 ): RaceCalendarIndexDocument | null {
-  if (!isRaceCalendarIndexUsable(indexDoc) || indexDoc.truncated) return null
+  // PIP-806: a cut summary can still be updated in place when it holds every upcoming race (its pool is complete for
+  // what matters); otherwise the caller rebuilds from the collection.
+  if (!isRaceCalendarIndexUsable(indexDoc) || (indexDoc.truncated && !hasAllUpcomingRaces(indexDoc))) return null
   const current = indexDoc.events
+  const options = { updatedAt, knownComplete: !indexDoc.truncated }
   if (mutation.type === 'create') {
-    return buildRaceCalendarIndexDocument([...current.filter((event) => event.id !== mutation.event.id), mutation.event], { updatedAt })
+    return buildRaceCalendarIndexDocument([...current.filter((event) => event.id !== mutation.event.id), mutation.event], options)
   }
   if (mutation.type === 'update') {
     const existing = current.find((event) => event.id === mutation.eventId)
     if (!existing) return null
     const patched = { ...existing, ...mutation.patch, id: existing.id }
-    return buildRaceCalendarIndexDocument(current.map((event) => (event.id === mutation.eventId ? patched : event)), { updatedAt })
+    return buildRaceCalendarIndexDocument(current.map((event) => (event.id === mutation.eventId ? patched : event)), options)
   }
-  return buildRaceCalendarIndexDocument(current.filter((event) => event.id !== mutation.eventId), { updatedAt })
+  return buildRaceCalendarIndexDocument(current.filter((event) => event.id !== mutation.eventId), options)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- documento Firestore
