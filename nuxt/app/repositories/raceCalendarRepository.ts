@@ -17,6 +17,7 @@ import {
   normalizeRaceCalendarIndexEvent,
   raceCalendarIndexPath,
   type RaceCalendarIndexDocument,
+  type RaceCalendarIndexEvent,
   type RaceCalendarIndexMutation
 } from '~/services/projections/raceCalendarIndexProjectionService'
 
@@ -144,14 +145,6 @@ async function loadSummary(userId: string): Promise<RaceCalendarIndexDocument | 
   return rememberSummary(userId, isRaceCalendarIndexUsable(data) ? data : null)
 }
 
-async function queryEvents(userId: string, maxItems: number): Promise<RaceCalendarEvent[]> {
-  const snap = await trackedGetDocs(
-    query(eventCollection(userId), orderBy('startsAt', 'asc'), limit(maxItems)),
-    CALLER
-  )
-  return snap.docs.map(mapEvent)
-}
-
 /** PIP-806: what a summary is built from - every upcoming race (up to 26, to know whether they fit) and then the most
  *  recent past ones for the slots left. Two small ordered queries instead of the oldest races of all time. */
 async function fetchIndexSource(userId: string, updatedAt: string): Promise<{ events: RaceCalendarEvent[]; knownComplete: boolean }> {
@@ -169,17 +162,21 @@ async function fetchIndexSource(userId: string, updatedAt: string): Promise<{ ev
  * The owner rewrites a missing, unusable or old-kind summary once ("upcoming first", PIP-806). Never over a summary
  * another device wrote meanwhile (Codex 20/12): `seen` is the one this client based its decision on.
  */
-async function repairSummary(userId: string, seen: RaceCalendarIndexDocument | null) {
+async function repairSummary(userId: string, seen: RaceCalendarIndexDocument | null, prebuilt?: RaceCalendarIndexDocument) {
   try {
-    const updatedAt = new Date().toISOString()
-    const source = await fetchIndexSource(userId, updatedAt)
-    const rebuilt = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
+    let rebuilt = prebuilt
+    if (!rebuilt) {
+      const updatedAt = new Date().toISOString()
+      const source = await fetchIndexSource(userId, updatedAt)
+      rebuilt = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
+    }
+    const fresh = rebuilt
     const kept = await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
       const snap = await transaction.get(summaryRef(userId))
       const current = snap.exists() ? snap.data() : null
       if (isRaceCalendarIndexUsable(current) && current.updatedAt !== seen?.updatedAt) return current
-      transaction.set(summaryRef(userId), rebuilt)
-      return rebuilt
+      transaction.set(summaryRef(userId), fresh)
+      return fresh
     })
     rememberSummary(userId, kept)
   } catch (error) {
@@ -229,13 +226,14 @@ export async function loadRaceCalendarEvents(userId: string, maxItems = 25): Pro
     return events
   }
 
-  // Fallback (sommario assente/vecchio): la query come prima di PIP-441. L'owner ne
-  // approfitta per scrivere il sommario una volta, cosi' il prossimo avvio costa 1 lettura.
-  const isOwner = resolveCurrentUid() === userId
-  const fetchLimit = isOwner ? Math.max(maxItems, RACE_CALENDAR_INDEX_MAX_EVENTS + 1) : maxItems
-  const fetched = await queryEvents(userId, fetchLimit)
-  if (isOwner) await repairSummary(userId, summary)
-  const events = fetched.slice(0, maxItems)
+  // Fallback (sommario assente/vecchio): le stesse gare che il sommario terrebbe ("future prima", PIP-806: un solo
+  // insieme qualunque sia il percorso, Opus 20/12). L'owner ne approfitta per scrivere il sommario una volta, senza
+  // rileggere nulla e senza far aspettare la schermata.
+  const updatedAt = new Date().toISOString()
+  const source = await fetchIndexSource(userId, updatedAt)
+  const built = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
+  if (resolveCurrentUid() === userId) void repairSummary(userId, summary, built)
+  const events = built.events.slice(0, maxItems) as RaceCalendarEvent[]
   eventsCache.set(key, { cachedAt: Date.now(), events })
   return events
 }
@@ -253,13 +251,28 @@ async function buildSummaryAfterMutation(
   const applied = applyRaceCalendarIndexMutation(current, mutation, updatedAt)
   if (applied) return applied
 
-  // PIP-806: rebuilt "upcoming first" (the source holds every upcoming race when it holds a past one); the mutation
-  // is applied to it as to a whole summary, then the cut is restored
+  return rebuiltSummaryFor(userId, mutation, updatedAt)
+}
+
+/** PIP-806: the summary rebuilt "upcoming first" from the collection, with the mutation applied. The queries run
+ *  before the write: an edited race the summary did not hold (an old one moved to tomorrow, Codex 20/12) is read and
+ *  patched in, so it is never left out. */
+async function rebuiltSummaryFor(userId: string, mutation: RaceCalendarIndexMutation, updatedAt: string): Promise<RaceCalendarIndexDocument> {
   const source = await fetchIndexSource(userId, updatedAt)
-  const complete = buildRaceCalendarIndexDocument(source.events, { updatedAt, knownComplete: source.knownComplete })
-  const mutated = applyRaceCalendarIndexMutation({ ...complete, truncated: false }, mutation, updatedAt)
-    || buildRaceCalendarIndexDocument(source.events, { updatedAt })
-  return { ...mutated, truncated: mutated.truncated || complete.truncated }
+  // the mutation is applied to the pool BEFORE the 25 are chosen (an old race moved to tomorrow must compete as an
+  // upcoming one, not be dropped as an old one)
+  let events: Array<{ id: string } & Partial<RaceCalendarIndexEvent>> = source.events.filter((event) =>
+    event.id !== (mutation.type === 'create' ? mutation.event.id : mutation.eventId))
+  if (mutation.type === 'create') events.push(mutation.event)
+  if (mutation.type === 'update') {
+    let base: ({ id: string } & Partial<RaceCalendarIndexEvent>) | undefined = source.events.find((event) => event.id === mutation.eventId)
+    if (!base) {
+      const snap = await trackedGetDoc(doc(db, 'users', userId, 'raceCalendar', mutation.eventId), CALLER)
+      if (snap.exists()) base = normalizeRaceCalendarIndexEvent(mutation.eventId, snap.data())
+    }
+    if (base) events = [...events, { ...base, ...mutation.patch, id: mutation.eventId }]
+  }
+  return buildRaceCalendarIndexDocument(events, { updatedAt, knownComplete: source.knownComplete })
 }
 
 function buildEventPayload(input: RaceCalendarEventInput, now: string) {
@@ -306,7 +319,24 @@ async function writeRaceWithSummary(userId: string, mutation: RaceCalendarIndexM
       return applied
     })
   } catch (error) {
-    if (!(error instanceof SummaryNeedsRebuild) && !isUnavailable(error)) throw error
+    if (error instanceof SummaryNeedsRebuild) {
+      // online but the summary cannot be updated in place: rebuilt from the collection, then written in a second
+      // transaction (if another device fixed the summary meanwhile, that one is updated instead)
+      const rebuilt = await rebuiltSummaryFor(userId, mutation, now)
+      try {
+        return await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
+          const snap = await transaction.get(summaryRef(userId))
+          const current = snap.exists() ? snap.data() : null
+          const next = applyRaceCalendarIndexMutation(isRaceCalendarIndexUsable(current) ? current : null, mutation, now) || rebuilt
+          write(transaction as never)
+          transaction.set(summaryRef(userId), next)
+          return next
+        })
+      } catch (retryError) {
+        if (!isUnavailable(retryError)) throw retryError
+      }
+    } else if (!isUnavailable(error)) throw error
+    // offline: the previous path (the save must work; a concurrent device can still win the summary - a declared limit)
     const summary = await buildSummaryAfterMutation(userId, mutation, now)
     const batch = trackedWriteBatch(db, CALLER)
     write(batch as never)

@@ -97,8 +97,12 @@ function leftFor(uid: string): Stored[] { return all().filter(e => e.by === uid)
 
 /** Another try later while something is left (Codex + Opus 20/12: relay down for ten minutes, then nobody saves again;
  *  an unsure intention younger than 30 s at start-up). Backoff 30 s -> 5 min; reset after a success. */
+let retryFor: string | null = null
 function scheduleRetry(uid: string) {
+  // a timer of another account (switched meanwhile) is replaced (Codex 20/12)
+  if (retryTimer && retryFor !== uid) { clearTimeout(retryTimer); retryTimer = null }
   if (retryTimer || typeof setTimeout === 'undefined' || !leftFor(uid).length) return
+  retryFor = uid
   const wait = RETRY_STEPS_MS[Math.min(retryStep, RETRY_STEPS_MS.length - 1)]!
   retryStep += 1
   retryTimer = setTimeout(() => { retryTimer = null; if (user?.uid === uid) void flushAssistantSignals() }, wait)
