@@ -75,7 +75,8 @@ async function send(current: SignalUser, body: Record<string, unknown>): Promise
     try { token = await current.getIdToken(force) } catch { return 'retry' }
     let response: Response
     try {
-      response = await fetch(`${relayOrigin()}/signal`, { method: 'POST', keepalive: true,
+      // no keepalive: with an Authorization header it needs a CORS preflight, which keepalive requests may not get
+      response = await fetch(`${relayOrigin()}/signal`, { method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) })
     } catch { return 'retry' }
