@@ -69,7 +69,7 @@ export default defineNuxtConfig({
   spaLoadingTemplate: spaLoadingTemplatePath,
   // diagnosticsIngestUrl (PIP-567): vuoto = Worker di produzione; durante i collaudi
   // NUXT_PUBLIC_DIAGNOSTICS_INGEST_URL=http://127.0.0.1:8787 punta il pannello admin a `wrangler dev`.
-  runtimeConfig: { public: { desktopUiContract: desktopBundle ? 1 : 0, diagnosticsIngestUrl: '' } },
+  runtimeConfig: { public: { desktopUiContract: desktopBundle ? 1 : 0, diagnosticsIngestUrl: '', assistantRelayUrl: '' } },
   ignore: ignoredRuntimePaths,
   plugins: isDev ? ['~/plugins/firebase-emulators.client'] : [],
   ...(standingsSmokeBuildDir ? { buildDir: standingsSmokeBuildDir } : {}),

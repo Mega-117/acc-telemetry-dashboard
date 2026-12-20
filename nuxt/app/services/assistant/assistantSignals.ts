@@ -1,0 +1,122 @@
+// PIP-806 (owner 20/12, docs/wiki/research/2026-12-20-eventi-tre-analisi.md): Racer Core tells the assistants' relay
+// "I just saved these races of this pilot". Never blocking, never able to make a save fail: the data are saved by
+// Firestore exactly as before, and the relay (Cloudflare) re-reads them itself as the pilot.
+//
+// Reliability (Codex 20/12): the intention is written BEFORE the commit (synchronous localStorage: it is on disk
+// before the save starts), the signal is sent AFTER a successful commit; an intention left by a crash is sent at the
+// next start-up (the relay re-reads the race, so an unsure one costs one read and never a wrong alert).
+// A new kind of event later = one more `kind` here and one call in the data layer that writes it.
+
+export type AssistantSignalKind = 'calendar'
+type Stored = { v: 1, opId: string, kind: AssistantSignalKind, pilotUid: string, raceIds: string[], by: string,
+  state: 'prepared' | 'ready', at: number }
+type SignalUser = { uid: string, getIdToken: (forceRefresh?: boolean) => Promise<string> }
+
+export const DEFAULT_RELAY_ORIGIN = 'https://racercore-mcp.enricosaian.workers.dev'
+const PREFIX = 'rc-assistant-signal:'
+const MAX_KEPT = 200
+const MAX_AGE_MS = 7 * 86_400_000
+const UNSURE_AFTER_MS = 30_000          // a "prepared" intention older than this belongs to a save whose end we never saw
+
+let user: SignalUser | null = null
+let flushing: Promise<void> | null = null
+let syncSentFor: string | null = null
+let originOverride: string | null = null
+
+const storage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
+const randomId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+
+function relayOrigin(): string {
+  if (originOverride) return originOverride
+  try {
+    const configured = String(useRuntimeConfig().public.assistantRelayUrl || '').replace(/\/$/, '')
+    return configured || DEFAULT_RELAY_ORIGIN
+  } catch { return DEFAULT_RELAY_ORIGIN }
+}
+
+function write(entry: Stored) { try { storage()?.setItem(PREFIX + entry.opId, JSON.stringify(entry)) } catch { /* full or blocked: best effort */ } }
+function remove(opId: string) { try { storage()?.removeItem(PREFIX + opId) } catch { /* best effort */ } }
+function all(): Stored[] {
+  const s = storage()
+  if (!s) return []
+  const out: Stored[] = []
+  for (let i = 0; i < s.length; i += 1) {
+    const key = s.key(i)
+    if (!key?.startsWith(PREFIX)) continue
+    try {
+      const value = JSON.parse(s.getItem(key) || 'null')
+      if (value?.v === 1 && typeof value.opId === 'string') out.push(value)
+    } catch { /* a broken entry is ignored */ }
+  }
+  return out.sort((a, b) => a.at - b.at)
+}
+
+export interface SignalHandle { committed: () => void, failed: () => void }
+const NOOP: SignalHandle = { committed: () => {}, failed: () => {} }
+
+/** Before the save: the intention (synchronous). `by` = who is saving (the pilot, or his coach). */
+export function prepareAssistantSignal(kind: AssistantSignalKind, pilotUid: string, raceIds: string[], by: string | null): SignalHandle {
+  try {
+    if (!pilotUid || !by || !raceIds.length) return NOOP
+    const entry: Stored = { v: 1, opId: randomId(), kind, pilotUid, raceIds: raceIds.slice(0, 20), by, state: 'prepared', at: Date.now() }
+    const kept = all()
+    for (const old of kept.slice(0, Math.max(0, kept.length - MAX_KEPT + 1))) remove(old.opId)   // bounded queue
+    write(entry)
+    return {
+      committed: () => { write({ ...entry, state: 'ready' }); void flushAssistantSignals() },
+      failed: () => remove(entry.opId),
+    }
+  } catch { return NOOP }
+}
+
+async function send(current: SignalUser, body: Record<string, unknown>): Promise<'ok' | 'retry' | 'drop'> {
+  for (const force of [false, true]) {
+    let token: string
+    try { token = await current.getIdToken(force) } catch { return 'retry' }
+    let response: Response
+    try {
+      response = await fetch(`${relayOrigin()}/signal`, { method: 'POST', keepalive: true,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) })
+    } catch { return 'retry' }
+    if (response.ok) return 'ok'
+    if (response.status === 401 && !force) continue          // token just expired: once more with a fresh one
+    return response.status >= 500 || response.status === 429 ? 'retry' : 'drop'
+  }
+  return 'drop'
+}
+
+/** Send what is ready (and what a crash left unsure) for the signed-in user; failures stay for the next time. */
+export function flushAssistantSignals(): Promise<void> {
+  if (flushing) return flushing
+  flushing = (async () => {
+    const current = user
+    if (!current) return
+    const now = Date.now()
+    for (const entry of all()) {
+      if (now - entry.at > MAX_AGE_MS) { remove(entry.opId); continue }
+      if (entry.by !== current.uid) continue                  // another account's queue waits for that account
+      if (entry.state === 'prepared' && now - entry.at < UNSURE_AFTER_MS) continue
+      const result = await send(current, { v: 1, kind: entry.kind, pilotUid: entry.pilotUid, raceIds: entry.raceIds, opId: entry.opId })
+      if (result === 'retry') break                            // offline or relay down: keep everything for later
+      remove(entry.opId)
+    }
+  })().catch(() => {}).finally(() => { flushing = null })
+  return flushing
+}
+
+/** Signed-in user changed (plugin): flush his queue and, once per start, ask the relay to check nothing was missed. */
+export function bindAssistantSignalUser(next: SignalUser | null) {
+  user = next
+  if (!next) return
+  void flushAssistantSignals().then(async () => {
+    if (syncSentFor === next.uid || user?.uid !== next.uid) return
+    syncSentFor = next.uid
+    await send(next, { v: 1, kind: 'calendar', pilotUid: next.uid, raceIds: [], sync: true })
+  }).catch(() => {})
+}
+
+/** Tests only. */
+export function resetAssistantSignalsForTests(origin: string | null = null) {
+  user = null; flushing = null; syncSentFor = null; originOverride = origin
+}

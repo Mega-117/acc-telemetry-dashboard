@@ -3,7 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
-const fake = vi.hoisted(() => ({ getDoc: vi.fn(), getDocs: vi.fn(), setDoc: vi.fn(), batches: [] as any[] }))
+const fake = vi.hoisted(() => ({ getDoc: vi.fn(), getDocs: vi.fn(), setDoc: vi.fn(), batches: [] as any[], txGets: 0,
+  txFail: null as any, server: null as Map<string, any> | null, signals: [] as any[] }))
+vi.mock('~/services/assistant/assistantSignals', () => ({
+  prepareAssistantSignal: (kind: string, pilotUid: string, raceIds: string[], by: string | null) => {
+    const entry = { kind, pilotUid, raceIds, by, state: 'prepared', batchesAtPrepare: fake.batches.length }
+    fake.signals.push(entry)
+    return { committed: () => { entry.state = 'committed' }, failed: () => { entry.state = 'failed' } }
+  }
+}))
 const mockCurrentUser = vi.hoisted(() => ({ value: null as { uid: string } | null }))
 vi.mock('~/config/firebase', () => ({ db: {} }))
 vi.mock('firebase/firestore', () => ({
@@ -23,6 +31,21 @@ vi.mock('~/composables/useFirebaseTracker', () => ({
   trackedGetDoc: fake.getDoc,
   trackedGetDocs: fake.getDocs,
   trackedSetDoc: fake.setDoc,
+  // PIP-806: a transaction reads the summary as it is on the server (fake.server) and writes all or nothing
+  trackedRunTransaction: async (_db: unknown, _caller: string, _target: unknown, fn: (tx: any) => Promise<any>) => {
+    if (fake.txFail) throw fake.txFail
+    const ops: any[] = []
+    const tx = {
+      get: async (ref: any) => { fake.txGets += 1; const data = fake.server!.get(ref.path); return { exists: () => data !== undefined, data: () => data } },
+      set: (ref: any, data: any) => ops.push({ type: 'set', path: ref.path, data }),
+      update: (ref: any, data: any) => ops.push({ type: 'update', path: ref.path, data }),
+      delete: (ref: any) => ops.push({ type: 'delete', path: ref.path })
+    }
+    const result = await fn(tx)
+    if (ops.length) fake.batches.push(ops)
+    for (const op of ops) if (op.type === 'set' && op.path.includes('raceCalendarIndex')) fake.server!.set(op.path, op.data)
+    return result
+  },
   trackedWriteBatch: () => {
     const ops: any[] = []
     const batch = {
@@ -61,6 +84,10 @@ beforeEach(() => {
   summaries = new Map()
   events = []
   fake.batches.length = 0
+  fake.txGets = 0
+  fake.txFail = null
+  fake.signals.length = 0
+  fake.server = summaries
   mockCurrentUser.value = { uid: 'u1' }
   fake.getDoc.mockReset().mockImplementation(async (ref: any) => {
     const data = summaries.get(ref.path)
@@ -99,7 +126,8 @@ describe('raceCalendarRepository', () => {
     const loaded = await loadRaceCalendarEvents('u1', 25)
     expect(loaded.map((item) => item.id)).toEqual(['a', 'b'])
     expect(fake.getDocs).toHaveBeenCalledTimes(1)
-    expect(fake.setDoc).toHaveBeenCalledTimes(1)
+    expect(fake.txGets).toBe(1)                                // PIP-806: the repair checks the server first
+    expect(fake.setDoc).not.toHaveBeenCalled()
     const written = summaries.get('users/u1/raceCalendarIndex/v1')
     expect(written).toMatchObject({ version: 1, truncated: false })
     expect(written.events.map((item: any) => item.id)).toEqual(['a', 'b'])
@@ -139,13 +167,14 @@ describe('raceCalendarRepository', () => {
     expect(fake.getDocs).toHaveBeenCalledTimes(2)
   })
 
-  it('create/update/delete scrivono evento e sommario nello stesso batch, senza letture extra', async () => {
+  it('create/update/delete scrivono evento e sommario insieme, dal sommario del server (1 lettura in transazione)', async () => {
     summaries.set('users/u1/raceCalendarIndex/v1', buildRaceCalendarIndexDocument([{ id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }]))
     await loadRaceCalendarEvents('u1', 25)
     fake.getDoc.mockClear()
 
     const created = await createRaceCalendarEvent('u1', { title: '  Sprint ', startsAt: '2026-09-30T00:00:00.000Z', trackName: 'Spa', createdBy: 'u1', createdByRole: 'pilot' })
     expect(created.id).toBe('auto-id')
+    expect(fake.txGets).toBe(1)
     expect(fake.getDoc).not.toHaveBeenCalled()
     expect(fake.getDocs).not.toHaveBeenCalled()
     expect(fake.batches[0].map((op: any) => [op.type, op.path])).toEqual([
@@ -172,12 +201,38 @@ describe('raceCalendarRepository', () => {
     expect(fake.batches[2][1].data.events.map((item: any) => item.id)).toEqual(['a'])
     expect(fake.getDoc).not.toHaveBeenCalled()
     expect(fake.getDocs).not.toHaveBeenCalled()
+    expect(fake.txGets).toBe(3)
+    // PIP-806: each save told the assistants' relay, after the save and only then
+    expect(fake.signals.map((x: any) => [x.raceIds[0], x.by, x.state])).toEqual([['auto-id', 'u1', 'committed'], ['a', 'u1', 'committed'], ['auto-id', 'u1', 'committed']])
+  })
+
+  it('PIP-806: two devices - the summary written by the other device is kept (no race disappears from the Overview)', async () => {
+    summaries.set('users/u1/raceCalendarIndex/v1', buildRaceCalendarIndexDocument([{ id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }]))
+    await loadRaceCalendarEvents('u1', 25)                     // this device caches [a]
+    // meanwhile the other device (or the coach) adds b: the server summary is [a, b]
+    summaries.set('users/u1/raceCalendarIndex/v1', buildRaceCalendarIndexDocument([
+      { id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }, { id: 'b', ...eventData('2026-10-05T00:00:00.000Z') }]))
+    await createRaceCalendarEvent('u1', { title: 'Mia', startsAt: '2026-10-03T00:00:00.000Z', trackName: 'Spa' })
+    expect(summaries.get('users/u1/raceCalendarIndex/v1').events.map((item: any) => item.id)).toEqual(['a', 'auto-id', 'b'])
+  })
+
+  it('PIP-806: offline (transaction unavailable) the save still goes through the old batch; a failed save signals nothing', async () => {
+    summaries.set('users/u1/raceCalendarIndex/v1', buildRaceCalendarIndexDocument([{ id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }]))
+    fake.txFail = Object.assign(new Error('offline'), { code: 'unavailable' })
+    await updateRaceCalendarEvent('u1', 'a', { title: 'Offline', startsAt: '2026-10-01T00:00:00.000Z', trackName: 'Monza' })
+    expect(fake.batches[0].map((op: any) => op.type)).toEqual(['update', 'set'])
+    expect(fake.signals[0].state).toBe('committed')
+    fake.txFail = Object.assign(new Error('denied'), { code: 'permission-denied' })
+    await expect(deleteRaceCalendarEvent('u1', 'a')).rejects.toThrow('denied')
+    expect(fake.batches).toHaveLength(1)
+    expect(fake.signals[1].state).toBe('failed')
   })
 
   it('senza sommario noto una modifica lo legge (1 lettura) e, se non basta, riparte dalla collection', async () => {
     summaries.set('users/u1/raceCalendarIndex/v1', buildRaceCalendarIndexDocument([{ id: 'a', ...eventData('2026-10-01T00:00:00.000Z') }]))
     await deleteRaceCalendarEvent('u1', 'a')
-    expect(fake.getDoc).toHaveBeenCalledTimes(1)
+    expect(fake.txGets).toBe(1)
+    expect(fake.getDoc).not.toHaveBeenCalled()
     expect(fake.getDocs).not.toHaveBeenCalled()
     expect(fake.batches[0][1].data.events).toEqual([])
 

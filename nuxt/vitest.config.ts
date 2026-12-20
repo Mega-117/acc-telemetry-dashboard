@@ -46,6 +46,8 @@ export default defineConfig({
       include: [
         // PIP-740: spy for sessions that do not reach Firebase.
         'app/services/sync/syncOutcome.ts',
+        // PIP-806: signals for the assistants' relay (intention before the save, sent after).
+        'app/services/assistant/assistantSignals.ts',
         // PIP-742: slow pages spy.
         'app/services/monitoring/pageTiming.ts',
         'app/services/session-detail/sessionDataPresentation.ts',

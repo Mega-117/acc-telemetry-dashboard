@@ -1,6 +1,7 @@
 import { collection, doc, limit, orderBy, query, startAfter, type QueryConstraint, type QueryDocumentSnapshot } from 'firebase/firestore'
 import { db } from '~/config/firebase'
-import { trackedGetDoc, trackedGetDocs, trackedSetDoc, trackedWriteBatch } from '~/composables/useFirebaseTracker'
+import { trackedGetDoc, trackedGetDocs, trackedRunTransaction, trackedWriteBatch } from '~/composables/useFirebaseTracker'
+import { prepareAssistantSignal } from '~/services/assistant/assistantSignals'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { checkFirebaseCacheFreshness, recordFirebaseJournalEvent } from '~/services/monitoring/firebaseOpsJournal'
 import { RACE_CALENDAR_CACHE_TTL_MS } from '~/services/cache/cachePolicy'
@@ -190,8 +191,15 @@ export async function loadRaceCalendarEvents(userId: string, maxItems = 25): Pro
   if (isOwner) {
     const rebuilt = buildRaceCalendarIndexDocument(fetched, { knownComplete: fetched.length <= RACE_CALENDAR_INDEX_MAX_EVENTS })
     try {
-      await trackedSetDoc(summaryRef(userId), rebuilt, CALLER)
-      rememberSummary(userId, rebuilt)
+      // PIP-806 (Codex 20/12): the repair never overwrites a summary another device wrote meanwhile
+      const kept = await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
+        const snap = await transaction.get(summaryRef(userId))
+        const current = snap.exists() ? snap.data() : null
+        if (isRaceCalendarIndexUsable(current)) return current
+        transaction.set(summaryRef(userId), rebuilt)
+        return rebuilt
+      })
+      rememberSummary(userId, kept)
     } catch (error) {
       console.warn('[RACE_CALENDAR] Unable to repair raceCalendarIndex:', error)
     }
@@ -239,6 +247,57 @@ function buildEventPayload(input: RaceCalendarEventInput, now: string) {
   }
 }
 
+/** The race's write, applied to a transaction or (fallback) a batch. */
+type RaceWrite = (writer: { set: Function, update: Function, delete: Function }) => void
+
+class SummaryNeedsRebuild extends Error {}
+
+/** Offline or Firestore unreachable: transactions need the server, the old batch path keeps the save working. */
+function isUnavailable(error: unknown): boolean {
+  const code = String((error as { code?: string })?.code || '')
+  return code === 'unavailable' || code === 'deadline-exceeded' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+}
+
+/**
+ * PIP-806 (Opus + Codex 20/12): race and summary saved together from the summary AS IT IS ON THE SERVER (transaction),
+ * no longer from a copy cached up to 15 minutes: two devices (or the pilot and his coach) can no longer drop each
+ * other's race from the Overview. Offline, or when the summary cannot be updated in place, the previous path.
+ */
+async function writeRaceWithSummary(userId: string, mutation: RaceCalendarIndexMutation, now: string, write: RaceWrite) {
+  try {
+    return await trackedRunTransaction(db, CALLER, summaryRef(userId), async (transaction) => {
+      const snap = await transaction.get(summaryRef(userId))
+      const current = snap.exists() ? snap.data() : null
+      const applied = applyRaceCalendarIndexMutation(isRaceCalendarIndexUsable(current) ? current : null, mutation, now)
+      if (!applied) throw new SummaryNeedsRebuild()
+      write(transaction as never)
+      transaction.set(summaryRef(userId), applied)
+      return applied
+    })
+  } catch (error) {
+    if (!(error instanceof SummaryNeedsRebuild) && !isUnavailable(error)) throw error
+    const summary = await buildSummaryAfterMutation(userId, mutation, now)
+    const batch = trackedWriteBatch(db, CALLER)
+    write(batch as never)
+    batch.set(summaryRef(userId), summary)
+    await batch.commit()
+    return summary
+  }
+}
+
+/** The assistants' relay is told after the save (never before, never blocking): PIP-806. */
+async function withAssistantSignal<T>(userId: string, raceId: string, save: () => Promise<T>): Promise<T> {
+  const signal = prepareAssistantSignal('calendar', userId, [raceId], resolveCurrentUid())
+  try {
+    const result = await save()
+    signal.committed()
+    return result
+  } catch (error) {
+    signal.failed()
+    throw error
+  }
+}
+
 function afterMutation(userId: string, summary: RaceCalendarIndexDocument) {
   clearRaceCalendarCache(userId)
   // Questo client ha appena scritto il sommario: la prossima lettura non costa nulla.
@@ -249,16 +308,11 @@ export async function createRaceCalendarEvent(userId: string, input: RaceCalenda
   const now = new Date().toISOString()
   const payload = buildEventPayload(input, now)
   const eventRef = doc(eventCollection(userId))
-  const summary = await buildSummaryAfterMutation(userId, {
+  // Evento e sommario nella stessa scrittura: mai un calendario con sommario disallineato.
+  const summary = await withAssistantSignal(userId, eventRef.id, () => writeRaceWithSummary(userId, {
     type: 'create',
     event: normalizeRaceCalendarIndexEvent(eventRef.id, payload)
-  }, now)
-
-  // Evento e sommario nello stesso batch: mai un calendario con sommario disallineato.
-  const batch = trackedWriteBatch(db, CALLER)
-  batch.set(eventRef, payload)
-  batch.set(summaryRef(userId), summary)
-  await batch.commit()
+  }, now, (writer) => writer.set(eventRef, payload)))
   afterMutation(userId, summary)
   return eventRef
 }
@@ -275,7 +329,7 @@ export async function updateRaceCalendarEvent(userId: string, eventId: string, i
     raceUrl: input.raceUrl?.trim() || null,
     updatedAt: now
   }
-  const summary = await buildSummaryAfterMutation(userId, {
+  const summary = await withAssistantSignal(userId, eventId, () => writeRaceWithSummary(userId, {
     type: 'update',
     eventId,
     // Solo i campi modificabili, normalizzati come il lettore ('' al posto di null).
@@ -289,22 +343,13 @@ export async function updateRaceCalendarEvent(userId: string, eventId: string, i
       raceUrl: patch.raceUrl || '',
       updatedAt: now
     }
-  }, now)
-
-  const batch = trackedWriteBatch(db, CALLER)
-  batch.update(doc(db, 'users', userId, 'raceCalendar', eventId), patch)
-  batch.set(summaryRef(userId), summary)
-  await batch.commit()
+  }, now, (writer) => writer.update(doc(db, 'users', userId, 'raceCalendar', eventId), patch)))
   afterMutation(userId, summary)
 }
 
 export async function deleteRaceCalendarEvent(userId: string, eventId: string) {
   const now = new Date().toISOString()
-  const summary = await buildSummaryAfterMutation(userId, { type: 'delete', eventId }, now)
-
-  const batch = trackedWriteBatch(db, CALLER)
-  batch.delete(doc(db, 'users', userId, 'raceCalendar', eventId))
-  batch.set(summaryRef(userId), summary)
-  await batch.commit()
+  const summary = await withAssistantSignal(userId, eventId, () => writeRaceWithSummary(userId, { type: 'delete', eventId }, now,
+    (writer) => writer.delete(doc(db, 'users', userId, 'raceCalendar', eventId))))
   afterMutation(userId, summary)
 }
