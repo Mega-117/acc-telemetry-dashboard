@@ -83,6 +83,17 @@ async function styleTokens() {
 }
 
 // A file kept unused on purpose: if Knip does not report it, Knip did not really analyze the project (Codex 17/12).
+/**
+ * Gate 21/12 (2nd full run red, alone green): a reading taken while `.nuxt` is being rewritten (Nuxt dev running beside
+ * the gate) loses the pages as entry points and lists every component they use. A worsening counts only if a second
+ * reading confirms it: per path the smaller of the two counts, a path only where both saw it.
+ */
+export function confirmedCounts(first, second) {
+  const out = {}
+  for (const [file, n] of Object.entries(first)) if (file in second) out[file] = Math.min(n, second[file])
+  return out
+}
+
 export const KNIP_CANARY = 'app/qualityRatchetCanary.ts' // outside the auto-import folders (Codex 17/12)
 
 function unusedFiles() {
@@ -142,11 +153,17 @@ async function main(argv) {
     return 0
   }
   const baseline = loadBaseline(name)
-  const { worse, better } = compareCounts(baseline, counts, unreadable)
+  let { worse, better } = compareCounts(baseline, counts, unreadable)
+  let current = counts
+  if (worse.length && name === 'unused-files') {
+    console.log(`[RATCHET] ${name}: ${worse.length} peggiorati alla prima lettura, seconda lettura di conferma`)
+    current = confirmedCounts(counts, (await CHECKS[name]()).counts)
+    ;({ worse, better } = compareCounts(baseline, current, unreadable))
+  }
   for (const file of unreadable) console.log(`[RATCHET] ${name}: non leggibile, conta la baseline: ${file}`)
   for (const w of worse) console.log(`[RATCHET] ${name}: PEGGIORATO ${w.file} ${w.before} -> ${w.now}`)
   if (better.length) console.log(`[RATCHET] ${name}: ${better.length} migliorati (npm run ... -- --update-baseline per registrarli)`)
-  const total = Object.values(counts).reduce((s, n) => s + n, 0)
+  const total = Object.values(current).reduce((s, n) => s + n, 0)
   console.log(`[RATCHET] ${name}: ${worse.length ? 'FAIL' : 'PASS'} (${total} rimasti, ${seen} analizzati)`)
   return worse.length ? 1 : 0
 }

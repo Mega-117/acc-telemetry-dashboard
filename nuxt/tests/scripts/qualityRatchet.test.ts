@@ -2,9 +2,15 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
-import { compareCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
+import { compareCounts, confirmedCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
 
 describe('quality ratchet', () => {
+  it('a worsening counts only if the second reading confirms it (gate 21/12: .nuxt rewritten under Knip)', () => {
+    expect(confirmedCounts({ 'a.vue': 1, 'b.vue': 2, 'c.vue': 1 }, { 'b.vue': 1, 'c.vue': 3 })).toEqual({ 'b.vue': 1, 'c.vue': 1 })
+    expect(compareCounts({}, confirmedCounts({ 'page.vue': 1 }, {})).worse).toEqual([])
+    expect(compareCounts({}, confirmedCounts({ 'real.vue': 1 }, { 'real.vue': 1 })).worse).toHaveLength(1)
+  })
+
   it('flags a file that gets worse and a new file with problems, and lists improvements', () => {
     const { worse, better } = compareCounts({ 'a.vue': 3, 'b.vue': 2 }, { 'a.vue': 4, 'b.vue': 1, 'c.vue': 1 })
     expect(worse.map((w: { file: string }) => w.file).sort()).toEqual(['a.vue', 'c.vue'])
