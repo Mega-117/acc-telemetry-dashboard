@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 2594cdde6f9a52af79e3dca28932ec46c4be1bac54520e48e236a5f3fd366a7e -->
+<!-- Generated V4 online; SHA256 3416f083a4cbfb4d6c520d348212987aee346b830f866beff4de68aa73e39937 -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -1227,7 +1227,7 @@ log('info','la prima volta, lettura della forma del menu — pensa lui.');
       var intent = { applyPitStrategy: plan.operation === 'preset', pitStrategy: plan.pitStrategy,
         fuel: plan.fuelLiters, changeTyre: plan.changeTyres, compound: plan.compound === 'wet' ? 'Wet' : 'Dry',
         tyreSet: plan.tyreSet, fl: plan.pressures?.FL, fr: plan.pressures?.FR,
-        rl: plan.pressures?.RL, rr: plan.pressures?.RR, brakes: plan.brakes,
+        rl: plan.pressures?.RL, rr: plan.pressures?.RR, brakes: plan.keepBrakes === true ? null : plan.brakes, keepBrakes: plan.keepBrakes === true,
         brakeFront: plan.brakeFront, brakeRear: plan.brakeRear, brakeFrontNow: null, brakeRearNow: null,
         driverIdx: null, driverEntryIndex: plan.driverId ?? null, susp: plan.repairSuspension, body: plan.repairBodywork,
         findNewSet: plan.findNewSet === true };
@@ -1353,7 +1353,7 @@ function validatePlan(p) {
         ok: false,
         reason
     });
-    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy', 'findNewSet'].includes(k))) return bad('Payload V4 non valido.');
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['version', 'contextId', 'stepMs', 'driverName', 'operation', 'fuelLiters', 'changeTyres', 'compound', 'tyreSet', 'pressures', 'brakes', 'brakeFront', 'brakeRear', 'driverId', 'repairBodywork', 'repairSuspension', 'pitStrategy', 'findNewSet', 'keepBrakes'].includes(k))) return bad('Payload V4 non valido.');
     if (p.version !== 1 || typeof p.contextId !== 'string' || !/^[a-f0-9]{64}$/.test(p.contextId) || !integer(p.stepMs,60,300)) return bad('Contesto V4 non valido.');
     if (p.operation === 'preset') {
         if (Object.keys(p).length !== 5 || p.pitStrategy == null) return bad('Preset V4 non valido.');
@@ -1393,6 +1393,10 @@ function validatePlan(p) {
     // (white dot on the MFD) and to try the next ones, at most 8.
     if (p.findNewSet != null && (p.findNewSet !== true || !p.changeTyres || p.compound !== 'dry')) return bad('Ricerca set nuovo non valida.');
     if (p.findNewSet === true) plan.findNewSet = true;
+    // PIP-813 (local orders of one item): the brake change stays as the menu has it - its state is not in ACC's memory, so
+    // the runner reads it on the MFD and neither writes nor verifies it.
+    if (p.keepBrakes != null && (p.keepBrakes !== true || p.brakes)) return bad('Freni V4 non validi.');
+    if (p.keepBrakes === true) plan.keepBrakes = true;
     if (p.changeTyres) Object.assign(plan, {
         compound: p.compound,
         pressures: {
@@ -1470,6 +1474,7 @@ function targets(p) {
         repairBodywork: p.repairBodywork,
         repairSuspension: p.repairSuspension
     };
+    if (p.keepBrakes === true) delete out.brakes;
     if (p.driverId != null) out.driverId = p.driverId;
     if (p.brakes) Object.assign(out, {
         brakeFront: p.brakeFront,
