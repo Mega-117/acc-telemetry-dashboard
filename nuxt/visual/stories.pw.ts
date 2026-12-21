@@ -10,7 +10,7 @@ const SIZES = [
   { name: '2560', width: 2560, height: 1440 },
   { name: '3440', width: 3440, height: 1440 },
 ]
-const EXPECTED_STORIES = 12 // stories/*.stories.ts (17/12: 6; 19/12: + 6 views of the pilot's pages, list 18/12 point 7)
+const EXPECTED_STORIES = 15 // stories/*.stories.ts (17/12: 6; 19/12: + 6 views of the pilot's pages; 21/12: base components as the app shows them, 8)
 
 test('the catalog lists the expected stories', async ({ request }) => {
   const index = await (await request.get('/_storybook/index.json')).json()
@@ -18,8 +18,9 @@ test('the catalog lists the expected stories', async ({ request }) => {
   expect(stories.length).toBe(EXPECTED_STORIES)
 })
 
-for (const id of ['componenti-base--pulsanti', 'componenti-base--campi-di-testo', 'componenti-base--interruttori',
-  'componenti-base--errori-del-modulo', 'componenti-base--paginazione', 'guida-di-stile-token--tutti',
+for (const id of ['componenti-base--pulsanti', 'componenti-base--selettore-di-vista', 'componenti-base--menu-a-tendina',
+  'componenti-base--interruttori', 'componenti-base--paginazione', 'componenti-base--campi-di-testo',
+  'componenti-base--errori-del-modulo', 'componenti-base--pulsanti-dell-accesso', 'guida-di-stile-token--tutti',
   'viste-pagine-del-pilota--attivita-della-settimana', 'viste-pagine-del-pilota--attivita-contata-in-sessioni',
   'viste-pagine-del-pilota--lista-sessioni', 'viste-pagine-del-pilota--lista-sessioni-di-una-pista',
   'viste-pagine-del-pilota--loghi-dei-giochi', 'viste-pagine-del-pilota--pista-senza-immagine']) {
