@@ -28,6 +28,8 @@ export default [
       'node_modules/**',
       'dist/**',
       '.nuxt/**',
+      '.nuxt-check/**',
+      '.nuxt-storybook/**',
       '.output/**',
       'coverage/**',
       'public/**',

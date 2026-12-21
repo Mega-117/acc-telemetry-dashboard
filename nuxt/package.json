@@ -47,7 +47,7 @@
     "check:unused-files": "node scripts/quality_ratchet.mjs unused-files",
     "check:deps-graph": "node scripts/quality_ratchet.mjs deps-graph",
     "check:visual": "node scripts/run_visual.mjs",
-    "typecheck": "nuxi typecheck",
+    "typecheck": "node scripts/typecheck.mjs",
     "check:typecheck": "npm run typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

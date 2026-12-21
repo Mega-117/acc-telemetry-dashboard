@@ -1,11 +1,16 @@
 // Review 21/12 (Astra + Opus, rules checked by Sol): the quick check and the catalog photos never pass without checking.
-import { readFileSync, realpathSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs script, no types
 import { checkoutOf, splitArguments } from '../../scripts/visualArgs.mjs'
 // @ts-expect-error plain .mjs script, no types
 import { testsNaming } from '../../scripts/testsNaming.mjs'
+// @ts-expect-error plain .mjs script, no types
+import { CHECK_DIR, KNIP_READS, shareWithKnip } from '../../scripts/checkBuildDir.mjs'
+// @ts-expect-error plain .mjs script, no types
+import { runPool } from '../../scripts/runPool.mjs'
 
 const NUXT = join(__dirname, '..', '..')
 
@@ -34,7 +39,7 @@ describe('quick check (precommit_fast)', () => {
   it('file names reach eslint, vitest and vue-tsc without a shell; the photos are chosen by run_visual alone', () => {
     expect(src).toMatch(/shell: process\.platform === 'win32' && cmd === npm/)
     expect(src).not.toMatch(/\bnpx\b.*eslint|npx\.cmd/)
-    expect(src).toMatch(/\['foto e accessibilità del catalogo', process\.execPath, \[join\(NUXT, 'scripts', 'run_visual\.mjs'\), \.\.\.changed\]\]/)
+    expect(src).toMatch(/\[PHOTOS, process\.execPath, \[join\(NUXT, 'scripts', 'run_visual\.mjs'\), \.\.\.changed\]\]/)
   })
 })
 
@@ -54,5 +59,52 @@ describe('tests that name a changed file', () => {
   })
   it('the quick check adds them to the related tests', () => {
     expect(readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')).toMatch(/testsNaming\(NUXT/)
+  })
+})
+
+// Owner 21/12: the checks run side by side and in their own folder - `nuxi prepare` empties the folder it writes, and in
+// `.nuxt` it left the open Suite with an empty window
+describe('checks beside an open Nuxt dev', () => {
+  it('the pool runs every job, never more than the limit together, and keeps the order', async () => {
+    let running = 0
+    let most = 0
+    const out = await runPool([30, 5, 20, 1, 10], 2, async (ms: number) => {
+      most = Math.max(most, ++running)
+      await new Promise(r => setTimeout(r, ms))
+      running--
+      return ms
+    })
+    expect(out).toEqual([30, 5, 20, 1, 10])
+    expect(most).toBe(2)
+    expect(await runPool([], 4, async () => 1)).toEqual([])
+  })
+  it('what Knip reads is copied into .nuxt only where it differs, and nothing there is deleted', () => {
+    const root = mkdtempSync(join(tmpdir(), 'check-dir-'))
+    try {
+      for (const dir of [CHECK_DIR, '.nuxt']) mkdirSync(join(root, dir, 'types'), { recursive: true })
+      mkdirSync(join(root, '.nuxt', 'dist'))
+      writeFileSync(join(root, '.nuxt', 'dist', 'entry.js'), 'dev')
+      for (const f of KNIP_READS) writeFileSync(join(root, CHECK_DIR, f), `new ${f}`)
+      writeFileSync(join(root, '.nuxt', KNIP_READS[0]), `new ${KNIP_READS[0]}`)
+      expect(shareWithKnip(root)).toEqual(KNIP_READS.slice(1))
+      expect(shareWithKnip(root)).toEqual([])
+      expect(readFileSync(join(root, '.nuxt', 'dist', 'entry.js'), 'utf8')).toBe('dev')
+    }
+    finally { rmSync(root, { recursive: true, force: true }) }
+  })
+  it('no check prepares or type-checks in the folder of Nuxt dev, and Storybook has its own', () => {
+    const read = (...p: string[]) => readFileSync(join(NUXT, ...p), 'utf8')
+    expect(CHECK_DIR).not.toBe('.nuxt')
+    expect(read('scripts', 'checkBuildDir.mjs')).toMatch(/ACC_NUXT_BUILD_DIR: CHECK_DIR/)
+    for (const f of ['precommit_fast.mjs', 'check_auto_imports.mjs', 'typecheck.mjs']) expect(read('scripts', f), f).not.toMatch(/\.nuxt\/|'prepare'/)
+    expect(JSON.parse(read('package.json')).scripts.typecheck).toBe('node scripts/typecheck.mjs')
+    expect(read('tsconfig.check.json').replaceAll(`./${CHECK_DIR}/`, './.nuxt/').match(/"path": "[^"]+"/g)).toEqual(read('tsconfig.json').match(/"path": "[^"]+"/g))
+    expect(read('nuxt.config.ts')).toMatch(/storybook \? '\.nuxt-storybook' : ''/)
+    expect(read('nuxt.config.ts')).toMatch(/storybook \? \{ cacheDir: 'node_modules\/\.cache\/vite-storybook' \}/)
+  })
+  it('the types are prepared before the checks that read them, and the photos run last and alone', () => {
+    const src = readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')
+    const order = ['=== PREPARE), 1, run', '!== PREPARE), workers, run', '=== PHOTOS), 1, run'].map(s => src.indexOf(s))
+    expect(order.every((at, i) => at > (order[i - 1] ?? 0))).toBe(true)
   })
 })

@@ -32,7 +32,9 @@ const iconRevision = createHash('sha256')
 const buildAssetsDir = isDev ? '/_nuxt/' : '/assets/'
 const ignoredRuntimePaths = ['**/.tmp_edge_profile/**', '**/.tmp_edge_profile', '**/dist/**', '**/dist']
 const staticPublicDir = process.env.ACC_NUXT_PUBLIC_DIR
-const standingsSmokeBuildDir = (process.env.ACC_NUXT_BUILD_DIR || process.env.STANDINGS_SMOKE_BUILD_DIR)?.trim()
+// Owner 21/12: Storybook is a second dev server on the same sources; in the same folders it emptied the build of the
+// Nuxt dev used by the Suite (empty window). It has its own build folder and its own Vite cache.
+const standingsSmokeBuildDir = (process.env.ACC_NUXT_BUILD_DIR || process.env.STANDINGS_SMOKE_BUILD_DIR)?.trim() || (storybook ? '.nuxt-storybook' : '')
 const standingsSmokeWithoutOptimizeDeps = process.env.STANDINGS_SMOKE_DISABLE_OPTIMIZER === '1'
 
 async function patchWindowsNitroPrerenderImports(dir: string) {
@@ -171,6 +173,7 @@ export default defineNuxtConfig({
   ],
 
   vite: {
+    ...(storybook ? { cacheDir: 'node_modules/.cache/vite-storybook' } : {}),
     optimizeDeps: {
       // chartjs-plugin-zoom imports the CommonJS-only hammerjs package. Keep
       // discovery constrained, but pre-bundle these explicit dependencies in

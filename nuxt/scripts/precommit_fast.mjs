@@ -6,10 +6,13 @@
 // Level 2, the quick check at the end of a group of changes (1-3 minutes): the same checks plus the type check, the
 // tests of the changed files only (vitest related) and the catalog photos of the stories they can change - what the targeted gate runs instead of the whole frontend CI.
 //   node nuxt/scripts/precommit_fast.mjs --quick nuxt/app/a.vue nuxt/app/b.ts ...   (paths from the repository root)
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { availableParallelism } from 'node:os'
+import { CHECK_DIR } from './checkBuildDir.mjs'
+import { runPool } from './runPool.mjs'
 import { testsNaming } from './testsNaming.mjs'
 
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -31,30 +34,47 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const cli = (...p) => join(NUXT, 'node_modules', ...p)
 const related = [...new Set([...existing, ...(quick ? testsNaming(NUXT, changed.map(f => f.slice('nuxt/'.length))) : [])])]
 const lintable = existing.filter(f => /\.(vue|ts|mjs|js)$/.test(f))
+const PHOTOS = 'foto e accessibilità del catalogo'
+const PREPARE = 'import automatici' // it writes the types the others read (checkBuildDir.mjs): first, alone
 const steps = [
   ...(lintable.length ? [['lint (errori)', process.execPath, [cli('eslint', 'bin', 'eslint.js'), '--quiet', '--no-warn-ignored', ...lintable]]] : []),
   ['stili', npm, ['run', '-s', 'check:styles']],
-  ['import automatici', npm, ['run', '-s', 'check:auto-imports']],
+  [PREPARE, npm, ['run', '-s', 'check:auto-imports']],
   ['colori dai token', npm, ['run', '-s', 'check:style-tokens']],
   ['dipendenze tra moduli', npm, ['run', '-s', 'check:deps-graph']],
   ['file non usati', npm, ['run', '-s', 'check:unused-files']],
   ['controlli scritti a mano', process.execPath, [cli('vitest', 'vitest.mjs'), 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
   ...(quick ? [
-    ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', '.nuxt/tsconfig.app.json', '--noEmit', '--incremental', 'false']],
+    ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', `${CHECK_DIR}/tsconfig.app.json`, '--noEmit', '--incremental', 'false']],
     ...(related.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...related]]] : []),
     // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
     // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
-    ['foto e accessibilità del catalogo', process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]],
+    [PHOTOS, process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]],
   ] : []),
 ]
-let failed = 0
-for (const [name, cmd, args] of steps) {
-  const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' && cmd === npm })
-  if (r.status !== 0) {
-    failed++
-    process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-2000)}\n`)
-  }
+// Owner 21/12 (faster checks, same checks): each one is its own process and only reads the sources, so they run side by
+// side; one after the other they took 438 s inside the gate. The photos stay alone, last: under load Storybook answers
+// late and gives false reds (21/12).
+const workers = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 4)))
+const run = ([name, cmd, args]) => new Promise((resolve) => {
+  const started = Date.now()
+  let output = ''
+  const child = spawn(cmd, args, { cwd: NUXT, shell: process.platform === 'win32' && cmd === npm, stdio: ['ignore', 'pipe', 'pipe'] })
+  for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (text) => { output = (output + text).slice(-5000) })
+  const done = code => resolve({ name, code, output, seconds: ((Date.now() - started) / 1000).toFixed(1) })
+  child.on('error', (error) => { output += String(error); done(1) })
+  child.on('close', done) // a process ended by a signal has code null: not 0, so not a pass
+})
+const results = [
+  ...await runPool(steps.filter(s => s[0] === PREPARE), 1, run),
+  ...await runPool(steps.filter(s => s[0] !== PHOTOS && s[0] !== PREPARE), workers, run),
+  ...await runPool(steps.filter(s => s[0] === PHOTOS), 1, run),
+]
+const failed = results.filter(r => r.code !== 0).length
+for (const { name, output } of results.filter(r => r.code !== 0)) {
+  process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${output}\n`)
 }
+if (quick) process.stdout.write(`TEMPI: ${results.map(r => `${r.name} ${r.seconds}s`).join(', ')}\n`)
 const who = quick ? 'CONTROLLO RAPIDO frontend' : 'PRE-COMMIT frontend'
 if (failed) process.stderr.write(`\n${who}: ${failed} controlli da correggere.\n`)
 else if (quick) process.stdout.write(`${who}: PASS (${steps.length} controlli, ${changed.length} file)\n`)

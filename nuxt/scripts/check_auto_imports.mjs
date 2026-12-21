@@ -2,9 +2,9 @@
 // otherwise only scroll by in the dev terminal: two exports with the same name in the auto-imported
 // folders ("Duplicated imports") and re-exports the scan cannot follow ("failed to resolve").
 // Usage: node scripts/check_auto_imports.mjs
-import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { prepareCheckDir } from './checkBuildDir.mjs'
 
 const nuxtRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -18,12 +18,9 @@ export function autoImportProblems(output) {
 }
 
 function main() {
-  // The package exports no subpaths: the file the "nuxi" bin points to.
-  const nuxi = path.join(nuxtRoot, 'node_modules', '@nuxt', 'cli', 'bin', 'nuxi.mjs')
-  const run = spawnSync(process.execPath, [nuxi, 'prepare'], { cwd: nuxtRoot, encoding: 'utf8', timeout: 180_000, env: { ...process.env, CI: '1' } })
-  const output = `${run.stdout ?? ''}\n${run.stderr ?? ''}`
-  if (run.status !== 0) {
-    console.error(`check_auto_imports: nuxi prepare failed (exit ${run.status ?? run.signal})\n${output.slice(-4000)}`)
+  const { status, output } = prepareCheckDir(nuxtRoot)
+  if (status !== 0) {
+    console.error(`check_auto_imports: nuxi prepare failed (exit ${status})\n${output.slice(-4000)}`)
     process.exit(1)
   }
   const problems = [...new Set(autoImportProblems(output))]
