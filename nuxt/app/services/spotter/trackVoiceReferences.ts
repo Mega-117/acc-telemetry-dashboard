@@ -126,6 +126,12 @@ export const TRACK_VOICE_WRAP_BACKWARD_THRESHOLD = 0.5
 // un recupero da dato stale — i punti scavalcati si consumano senza annuncio.
 export const TRACK_VOICE_MAX_ANNOUNCE_TICK_DELTA = 0.1
 
+// Owner 21/12 ("does the audio start exactly where I put the dot?"): measured on his Donington laps of 19/12
+// (scripts/qa/reference_point_accuracy.py) the audio started a median 5 m after the dot - the crossing is seen at the
+// next tick, ~0.1 s late. Every point is anticipated by that measured time, with the same arrival estimate the
+// anticipated points use (a point is never announced before its estimated arrival minus this lead).
+export const TRACK_VOICE_DECISION_LEAD_SEC = 0.1
+
 export interface TrackVoiceReferenceTickInput {
   previous: number
   current: number
@@ -217,13 +223,13 @@ export function advanceTrackVoiceReferenceTick(input: TrackVoiceReferenceTickInp
       continue
     }
 
-    if (offsetSec < 0) {
+    if (offsetSec <= 0) {
       // Un anticipo non appartiene mai al giro precedente: per un punto vicino
       // al via la prima occasione valida e' il primo tick dopo il wrap.
       const etaSec = current <= base
         ? estimatedSecondsToReference(current, base, smoothedSpeedPerSecond)
         : null
-      if (etaSec !== null && etaSec <= Math.abs(offsetSec)) {
+      if (etaSec !== null && etaSec <= Math.abs(offsetSec) + TRACK_VOICE_DECISION_LEAD_SEC) {
         toAnnounce.push(point)
         nextPlayedIds.add(point.id)
       } else if (crossedBase) {
@@ -236,12 +242,11 @@ export function advanceTrackVoiceReferenceTick(input: TrackVoiceReferenceTickInp
     }
 
     if (!crossedBase) continue
-    if (offsetSec === 0 || inClosedLapSegment) {
+    if (inClosedLapSegment) {
       toAnnounce.push(point)
-      if (!inClosedLapSegment) nextPlayedIds.add(point.id)
       continue
     }
-    pendingDelayed.set(point.id, nowMs + offsetSec * 1_000)
+    pendingDelayed.set(point.id, nowMs + Math.max(0, offsetSec - TRACK_VOICE_DECISION_LEAD_SEC) * 1_000)
   }
   return {
     playedIds: nextPlayedIds,

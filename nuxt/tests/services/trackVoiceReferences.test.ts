@@ -189,12 +189,13 @@ describe('advanceTrackVoiceReferenceTick (PIP-216)', () => {
       ...input,
     })
 
-  it('delays by exactly half a second and anticipates a point by half a second', () => {
+  it('delays by half a second less the measured decision lead, and anticipates a point by half a second', () => {
+    // owner 21/12: the crossing is seen ~0.1 s late (5 m at Donington): every point keeps that lead
     const references = [ref('later', 0.5, 0.5)]
     const { pendingDelayed } = tick({ previous: 0.49, current: 0.51, nowMs: 1000, references })
-    expect(pendingDelayed.get('later')).toBe(1500)
-    expect(tick({ previous: 0.51, current: 0.52, nowMs: 1499, pendingDelayed, references }).toAnnounce).toHaveLength(0)
-    expect(tick({ previous: 0.52, current: 0.53, nowMs: 1500, pendingDelayed, references }).toAnnounce).toEqual(references)
+    expect(pendingDelayed.get('later')).toBe(1400)
+    expect(tick({ previous: 0.51, current: 0.52, nowMs: 1399, pendingDelayed, references }).toAnnounce).toHaveLength(0)
+    expect(tick({ previous: 0.52, current: 0.53, nowMs: 1400, pendingDelayed, references }).toAnnounce).toEqual(references)
     expect(tick({ previous: 0.49, current: 0.5, smoothedSpeedPerSecond: 0.04, references: [ref('early', 0.515, -0.5)] }).toAnnounce).toHaveLength(1)
   })
 
@@ -265,10 +266,10 @@ describe('advanceTrackVoiceReferenceTick (PIP-216)', () => {
     const reference = ref('after-three', 0.5, 3)
     const crossed = tick({ previous: 0.49, current: 0.51, nowMs: 1_000, references: [reference] })
     expect(crossed.toAnnounce).toEqual([])
-    expect(crossed.pendingDelayed.get(reference.id)).toBe(4_000)
+    expect(crossed.pendingDelayed.get(reference.id)).toBe(3_900)   // 3 s less the measured decision lead (owner 21/12)
 
     const waiting = tick({
-      previous: 0.51, current: 0.52, nowMs: 3_999,
+      previous: 0.51, current: 0.52, nowMs: 3_899,
       playedIds: crossed.playedIds,
       smoothedSpeedPerSecond: crossed.smoothedSpeedPerSecond,
       pendingDelayed: crossed.pendingDelayed,
@@ -277,7 +278,7 @@ describe('advanceTrackVoiceReferenceTick (PIP-216)', () => {
     expect(waiting.toAnnounce).toEqual([])
 
     const due = tick({
-      previous: 0.52, current: 0.53, nowMs: 4_000,
+      previous: 0.52, current: 0.53, nowMs: 3_900,
       playedIds: waiting.playedIds,
       smoothedSpeedPerSecond: waiting.smoothedSpeedPerSecond,
       pendingDelayed: waiting.pendingDelayed,
@@ -285,6 +286,16 @@ describe('advanceTrackVoiceReferenceTick (PIP-216)', () => {
     })
     expect(due.toAnnounce.map(point => point.id)).toEqual(['after-three'])
     expect(due.pendingDelayed.size).toBe(0)
+  })
+
+  // owner 21/12: the audio starts on the dot - a point is announced when the car is 0.1 s from it (the measured lag
+  // between crossing and announcing), never earlier
+  it('anticipates a point on the dot by the measured decision lead, never more', () => {
+    const speed = 0.01                                           // 1 % of the lap per second
+    const at = (current: number) => tick({ previous: current - 0.0005, current, smoothedSpeedPerSecond: speed,
+      references: [ref('dot', 0.5, 0)] }).toAnnounce.length
+    expect(at(0.4985)).toBe(0)                                   // 0.15 s away
+    expect(at(0.4991)).toBe(1)                                   // 0.09 s away
   })
 
   it('keeps zero offset crossing behavior unchanged', () => {

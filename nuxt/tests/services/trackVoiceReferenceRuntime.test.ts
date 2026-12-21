@@ -180,8 +180,9 @@ describe('a reference close after the finish line, with the lap time on (PIP-807
   it('stays on its point when the lap time is off', () => {
     const said = drive({ lapTimeOn: false, lapTimeSec: 2.6, durationSec: () => 1.1 })
     expect(said).toHaveLength(1)
-    expect(said[0]!.position).toBeGreaterThanOrEqual(0.03135)
-    expect(said[0]!.position).toBeLessThan(0.04)
+    // owner 21/12: announced up to the measured decision lead (0.1 s) before the dot, never earlier
+    expect(said[0]!.position).toBeGreaterThanOrEqual(0.0305)
+    expect(said[0]!.position).toBeLessThan(0.03135)
   })
 
   it('stays on its point when there is room for the lap time first', () => {
