@@ -54,7 +54,7 @@ it('app.vue holds the loading screen until the page finished and reports the sta
   expect(src).toMatch(/@leave="onShellLeave"/)
   expect(src).toMatch(/hook\('page:finish'/)
   expect(src).toMatch(/is-holding\.shell-motion-leave-active \.rc-boot__inner \{ opacity: 1; \}/)
-  expect(src).toMatch(/reportFirstScreen\?\.\(\{ screen: 'dashboard', pageFinished, pageVisible: firstPageVisible\(\)/)
+  expect(src).toMatch(/reportFirstScreen\?\.\(\{ screen: 'dashboard', pageFinished: outcome === true, pageVisible: firstPageVisible\(\)/)
 })
 
 it('the timers are called as plain functions (Chromium refuses setTimeout called as a method: the loader stayed up)', async () => {
@@ -65,4 +65,21 @@ it('the timers are called as plain functions (Chromium refuses setTimeout called
   const signal = createFirstPageSignal(strict)
   const waiting = signal.wait(10)
   await expect(waiting).resolves.toBe(false)
+})
+
+it('waitUntil: true as soon as the check holds, false at the limit, a throwing check counts as not yet', async () => {
+  const { waitUntil } = await import('~/utils/firstScreen')
+  let n = 0
+  await expect(waitUntil(() => ++n >= 3, 1000, 1)).resolves.toBe(true)
+  await expect(waitUntil(() => { throw new Error('x') }, 20, 5)).resolves.toBe(false)
+})
+
+it('app.vue: an abandoned entry releases the hold at once and never reports; the browser loader waits for the page', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const src = readFileSync(join(process.cwd(), 'app', 'app.vue'), 'utf8')
+  expect(src).toMatch(/if \(state !== 'dashboard'\) leftDashboard\?\.\(\)/)
+  expect(src).toMatch(/if \(outcome === 'left' \|\| signal !== firstPage \|\| firstScreenReported\) return/)
+  expect(src).toMatch(/waitUntil\(\(\) => firstPageVisible\(\), 1500\)/)
+  expect(src).toMatch(/firstPage\.wait\(\)\.catch\(\(\) => false\)\.then\(\(\) => dismissBootScreen\(\)\)/)
 })

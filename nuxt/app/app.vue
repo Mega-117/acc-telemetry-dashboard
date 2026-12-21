@@ -44,7 +44,7 @@ import { createAuthRevisionLeaseCoordinator } from '~/services/auth/authRevision
 import { loadRaceCalendarEvents } from '~/repositories/raceCalendarRepository'
 import { bootHoldLeft, dismissBootScreen, glideBootLogoTo, handBootBackdropToApp, logoGlideStart, LOGIN_LOADER_MIN_MS, LOGO_GLIDE_MS } from '~/utils/bootScreen'
 import { BOOT_LEAVE_MS, BOOT_LOADER_CSS, bootLogoSrc } from '../shared/spaLoading'
-import { createFirstPageSignal, firstPageVisible, transitionMs } from '~/utils/firstScreen'
+import { createFirstPageSignal, firstPageVisible, transitionMs, waitUntil } from '~/utils/firstScreen'
 
 // === NUXT ROUTER ===
 const route = useRoute()
@@ -351,6 +351,8 @@ onMounted(() => {
   watch(firstScreenReady, ready => {
     if (!ready) return
     if (usesShell.value && shellState.value === 'auth') void nextTick(() => glideBootLogoTo(document.querySelector('.racer-auth__logo-viewport img')))
+    // the browser's loading screen also waits for the first page (review 21/12: else its logo went, then the app's came back)
+    else if (shellState.value === 'dashboard') void firstPage.wait().catch(() => false).then(() => dismissBootScreen())
     else dismissBootScreen()
   }, { immediate: true })
 })
@@ -367,34 +369,43 @@ function onShellBeforeLeave(el: Element) {
 // PIP-728 (owner 21/12, utils/firstScreen.ts): the loading screen leaves only after the page finished rendering.
 // a new entry (after a login too) waits for its own page
 let firstPage = createFirstPageSignal()
-watch(shellState, state => { if (state === 'loading') firstPage = createFirstPageSignal() })
+// a hold ends at once when the entry is abandoned (logout, lost session): never the logo over the login (review 21/12)
+let leftDashboard: (() => void) | null = null
+watch(shellState, state => {
+  if (state === 'loading') firstPage = createFirstPageSignal()
+  if (state !== 'dashboard') leftDashboard?.()
+})
 useNuxtApp().hook('page:finish', () => { if (shellState.value === 'dashboard') firstPage.mark() })
 let firstScreenReported = false
-const twoFrames = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
 function onShellLeave(el: Element, done: () => void) {
   // the start screen too: a profile already known goes from it straight to the dashboard (seen in the dev Suite 21/12)
   const holdable = el.classList.contains('loading-screen') || el.classList.contains('initializing-screen')
   if (!(holdable && shellState.value === 'dashboard')) {
-    // the other screens end their CSS leave as before (this hook only takes over the loading screen's)
-    setTimeout(done, transitionMs(el) + 20)
+    // the other screens end their CSS leave as before; the margin covers the frames before Vue applies leave-to
+    setTimeout(done, transitionMs(el) + 100)
     return
   }
   el.classList.add('is-holding')
+  const signal = firstPage
   const leaveAt = performance.now()
-  // any failure here still lets the loading screen go: never a screen stuck on the logo
-  void firstPage.wait().catch(() => false).then(async (pageFinished) => {
-    await Promise.race([twoFrames(), new Promise(resolve => setTimeout(resolve, 100))])
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const abandoned = new Promise<'left'>(resolve => { leftDashboard = () => resolve('left') })
+  // any failure still lets the loading screen go: never a screen stuck on the logo
+  void Promise.race([signal.wait().catch(() => false), abandoned]).then(async (outcome) => {
+    // finished is not enough: the page must be on screen (drawn, nothing transparent above it) before the logo goes
+    if (outcome !== 'left') await waitUntil(() => firstPageVisible(), 1500).catch(() => false)
     el.classList.remove('is-holding')
     const holdMs = performance.now() - leaveAt
     setTimeout(() => {
       done()
-      if (firstScreenReported) return
+      // one row per app load, only for the entry that is still the current one
+      if (outcome === 'left' || signal !== firstPage || firstScreenReported) return
       firstScreenReported = true
       setTimeout(() => {
         const bridge = (window as Window & { accLocalIdentity?: { reportFirstScreen?: (row: unknown) => Promise<boolean> } }).accLocalIdentity
-        void bridge?.reportFirstScreen?.({ screen: 'dashboard', pageFinished, pageVisible: firstPageVisible(), leaveAtMs: leaveAt, holdMs })?.catch(() => {})
+        void bridge?.reportFirstScreen?.({ screen: 'dashboard', pageFinished: outcome === true, pageVisible: firstPageVisible(), leaveAtMs: leaveAt, holdMs })?.catch(() => {})
       }, 300)
-    }, Math.max(BOOT_LEAVE_MS, transitionMs(el)))
+    }, outcome === 'left' || reduced ? 0 : Math.max(BOOT_LEAVE_MS, transitionMs(el)))
   })
 }
 function onShellBeforeEnter(el: Element) {

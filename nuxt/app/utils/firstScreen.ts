@@ -56,3 +56,18 @@ export function transitionMs(el: Element): number {
   const durations = list(style.transitionDuration), delays = list(style.transitionDelay)
   return Math.max(0, ...durations.map((d, i) => d + (delays[i % delays.length] ?? 0)))
 }
+
+/** Resolves true as soon as `check()` holds, false after `limitMs` (polled with timers: frames may not run hidden). */
+export function waitUntil(check: () => boolean, limitMs: number, stepMs = 50): Promise<boolean> {
+  return new Promise((resolve) => {
+    const started = Date.now()
+    const tick = () => {
+      let ok = false
+      try { ok = check() } catch { ok = false }
+      if (ok) return resolve(true)
+      if (Date.now() - started >= limitMs) return resolve(false)
+      setTimeout(tick, stepMs)
+    }
+    tick()
+  })
+}
