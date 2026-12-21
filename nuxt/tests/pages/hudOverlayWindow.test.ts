@@ -27,6 +27,7 @@ describe('Shared HUD overlay window contract', () => {
       'info-overlay',
       'standings-overlay',
       'trackmap-overlay',
+      'voice-panel-overlay',
     ])
 
     for (const route of routes) {

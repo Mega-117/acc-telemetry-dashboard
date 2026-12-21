@@ -21,12 +21,14 @@ bridge.overlayRegionReady = () => api.overlaySurfaceReady(props.region.id, props
 provide(OVERLAY_REGION_API, () => bridge)
 // Training initializes asynchronously and acknowledges after installing commands.
 onMounted(() => { if (props.region.id !== 'training') void bridge.overlayRegionReady() })
+const underVoicePanel = computed(() => props.region.id === 'training' && voicePanel.shown)
 const style = computed(() => ({
   left: `${props.region.bounds.x - props.origin.x}px`,
   top: `${props.region.bounds.y - props.origin.y}px`,
   width: `${props.region.bounds.width}px`, height: `${props.region.bounds.height}px`,
-  // PIP-813: Ctrl+K leaves its place to the voice panel while the talk key is held
-  opacity: props.region.id === 'training' && voicePanel.shown ? 0 : props.region.opacity, zIndex: props.region.order,
+  // PIP-813: Ctrl+K leaves its place to the voice panel while the talk key is held - unseen, it takes no click either
+  opacity: underVoicePanel.value ? 0 : props.region.opacity, zIndex: props.region.order,
+  pointerEvents: underVoicePanel.value ? 'none' as const : undefined,
   visibility: props.region.visible ? 'visible' as const : 'hidden' as const,
 }))
 let drag: { pointer: number, x: number, y: number, startX: number, startY: number } | null = null

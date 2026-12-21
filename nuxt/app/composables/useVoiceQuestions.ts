@@ -1,6 +1,7 @@
 // PIP-801 (owner 14/12), PIP-813 (owner 21/12): push-to-talk in the spotter's audio window - press: record; release: the
 // desktop app turns the recording into one of the fixed orders (local Whisper) and runs it; Sara says its outcome.
-// Sol 14/12: one order at a time; the microphone always closes (release, time cap, page closed).
+// Sol 14/12: the microphone always closes (release, time cap, page closed). Astra + Fable 21/12: a second order may be
+// said while the first is still being written - each press keeps its own id and session, the desktop app runs them in turn.
 import { failureAnswer, orderAnswer, type AnswerLang, type OrderOutcome } from '~/services/spotter/voiceAnswers'
 import { FIXED } from '~/services/spotter/answerPieces'
 import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
@@ -33,18 +34,18 @@ export function useVoiceQuestions(opts: {
     void capture?.pending.then(mic => mic?.stop()).catch(() => {})
   }
   let askedIn: unknown = undefined                   // the session when the button was pressed (Sol 14/12)
-  let answering = false
+  let demoAnswering = false                          // the Voice Lab demo shows one press at a time
   let demo: number | null = null
   const demoCurrent = (token: number) => voiceDemo.active && token === voiceDemo.generation &&
     demoStationary((opts.fast() ?? {}) as Parameters<typeof demoStationary>[0])
   let correlationId = ''
-  const stage = (outcome: string, scenarioId?: string) =>
+  const stage = (outcome: string, scenarioId?: string, press: { id: string, demo: number | null } = { id: correlationId, demo }) =>
     {
-      if (demo !== null && demoCurrent(demo)) {
+      if (press.demo !== null && demoCurrent(press.demo)) {
         voiceDemo.status = outcome
         voiceDemo.level = 0
       }
-      opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome })
+      opts.record?.({ kind: 'voice_question', correlationId: press.id, scenarioId, outcome })
     }
   let disposed = false
 
@@ -53,7 +54,7 @@ export function useVoiceQuestions(opts: {
     opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: payload.phase })
     const api = opts.api()
     if (payload?.phase === 'start') {
-      if (answering) {
+      if (demoAnswering && voiceDemo.active) {
         opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: 'busy' })
         return
       }
@@ -109,34 +110,37 @@ export function useVoiceQuestions(opts: {
         return
       }
     }
-    answering = true
+    // this press's own facts: the next one may start before its order is written
+    const press = { id: correlationId, demo }, pressedIn = askedIn
+    const tell = (outcome: string, scenarioId?: string) => stage(outcome, scenarioId, press)
+    if (press.demo !== null) demoAnswering = true
     try {
       const mic = await capture.pending
       if (!mic) {
-        stage('mic_unavailable')
-        if (demo === null && !disposed && askedIn === opts.session()) await opts.speak(FIXED[opts.lang()].mic, () => !disposed, { correlationId })
+        tell('mic_unavailable')
+        if (press.demo === null && !disposed && pressedIn === opts.session()) await opts.speak(FIXED[opts.lang()].mic, () => !disposed, { correlationId: press.id })
         return
       }
       const pcm = await mic.stop()
       if (disposed) return
-      if (demo !== null && !demoCurrent(demo)) { stage('demo_cancelled'); return }
-      if (pcm.length < MIN_SPEECH_SAMPLES) { stage('too_short'); return }
-      stage('captured')
+      if (press.demo !== null && !demoCurrent(press.demo)) { tell('demo_cancelled'); return }
+      if (pcm.length < MIN_SPEECH_SAMPLES) { tell('too_short'); return }
+      tell('captured')
       const lang = opts.lang(), session = opts.session()
-      if (session !== askedIn) { stage('session_changed'); return }                   // asked in one session, released in the next: not answered
+      if (session !== pressedIn) { tell('session_changed'); return }                   // asked in one session, released in the next: not answered
       // PIP-807 (Codex Sol 16/12): the demo never acts on Box - main is told, and acts only after a real press
-      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: correlationId, demo: demo !== null }).catch(() => null)
+      const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: press.id, demo: press.demo !== null }).catch(() => null)
       if (disposed || opts.session() !== session) return  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
-      stage(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
+      tell(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
       const current = () => !disposed && opts.session() === session && opts.lang() === lang
-      if (demo !== null) {
-        const token = demo, id = correlationId
+      if (press.demo !== null) {
+        const token = press.demo, id = press.id
         const demoNow = () => demoCurrent(token) && voiceDemo.id === id && current()
-        if (!demoNow()) { stage('demo_cancelled'); return }
+        if (!demoNow()) { tell('demo_cancelled'); return }
         // the demo asks for "metti dieci litri": nothing is written, main ran nothing
-        if (!res?.ok || res.intent !== 'box_litres') { stage('demo_retry'); return }
-        await opts.speak(orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang), demoNow, { correlationId, scenarioId: 'demo_order' })
+        if (!res?.ok || res.intent !== 'box_litres') { tell('demo_retry'); return }
+        await opts.speak(orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang), demoNow, { correlationId: press.id, scenarioId: 'demo_order' })
         return
       }
       const order = res?.box ?? res?.ctrlk
@@ -144,15 +148,15 @@ export function useVoiceQuestions(opts: {
       const said = res?.ok && res.intent ? orderAnswer(res.intent, order, lang) : failureAnswer(res?.error, lang)
       const reason = understood ? `${res?.ctrlk ? 'ctrlk' : 'box'}:${order?.outcome ?? 'none'}${order?.code ? `:${order.code}` : ''}`
         : res?.ok ? 'not_understood' : `failed:${res?.error ?? 'unknown'}`
-      if (!said) { opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome: 'silent', reason }); return }
+      if (!said) { opts.record?.({ kind: 'voice_question', correlationId: press.id, scenarioId, outcome: 'silent', reason }); return }
       // recorded when it PLAYED (Astra P2-04 16/12: a prepared answer can still be replaced or dropped)
-      const id = correlationId
+      const id = press.id
       await opts.speak(said, current, { correlationId: id, scenarioId }, (spoken, fallback) => opts.record?.({ kind: 'voice_question',
         correlationId: id, scenarioId, outcome: 'answered', reason: fallback ? 'clip_error' : reason, answer: spoken }))
     } catch {
-      stage('failed')
+      tell('failed')
     } finally {
-      answering = false
+      if (press.demo !== null) demoAnswering = false
     }
   }
 

@@ -153,14 +153,27 @@ describe('useVoiceQuestions', () => {
       'Non ho capito, ripeti.', "Un attimo, sto preparando l'ascolto."])
   })
 
-  it('a second question while one is being answered is ignored; a session change drops the answer', async () => {
+  it('a second order said while the first is being written is recorded, sent and answered in turn (Astra + Fable 21/12)', async () => {
+    const { vq, api, spoken } = setup({ ok: true, intent: 'box_litres', box: { outcome: 'done', litres: 10 } })
+    let first!: (v: unknown) => void
+    api.voiceQuestionTranscribe.mockImplementationOnce(() => new Promise(r => { first = r }))
+    await vq.onPhase({ id: 'question-1', phase: 'start' })
+    const writing = vq.onPhase({ id: 'question-1', phase: 'stop' })
+    await new Promise(r => setTimeout(r, 0))
+    await vq.onPhase({ id: 'question-2', phase: 'start' })
+    first({ ok: true, intent: 'box_no_tyres', box: { outcome: 'done' } }); await writing       // answered while the key is held again
+    await vq.onPhase({ id: 'question-2', phase: 'stop' })
+    expect(api.voiceQuestionTranscribe.mock.calls.map((c: any[]) => c[0].id)).toEqual(['question-1', 'question-2'])
+    expect(spoken).toEqual(['Gomme tolte.', 'Dieci litri messi.'])
+  })
+
+  it('a session change drops the answer of an order still being written', async () => {
     const { vq, api, spoken, setSession } = setup({ ok: true, intent: 'box_repair', box: { outcome: 'done' } })
     let release!: (v: unknown) => void
     api.voiceQuestionTranscribe.mockImplementationOnce(() => new Promise(r => { release = r }))
     await vq.onPhase({ phase: 'start' })
     const first = vq.onPhase({ phase: 'stop' })
     await new Promise(r => setTimeout(r, 0))
-    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })   // ignored: one at a time
     setSession('B')
     release({ ok: true, intent: 'box_repair', box: { outcome: 'done' } }); await first
     expect(spoken).toEqual([])
@@ -185,22 +198,6 @@ describe('useVoiceQuestions', () => {
     expect(currents[0]!()).toBe(true)
     setSession('B')
     expect(currents[0]!()).toBe(false)
-  })
-
-  it('the next question waits until the answer is queued - answers never swap (Sol 14/12)', async () => {
-    const order: string[] = []
-    let release!: () => void
-    const api = { voiceQuestionTranscribe: vi.fn(async () => ({ ok: true, intent: 'box_repair', box: { outcome: 'done' } })) }
-    const vq = useVoiceQuestions({ api: () => api, lang: () => 'it', session: () => 'A', fast: () => ({}),
-      speak: (t) => new Promise<void>(r => { release = () => { order.push(t); r() } }),
-      startRecording: async () => ({ stop: async () => new Int16Array(16000) }) })
-    await vq.onPhase({ phase: 'start' })
-    const first = vq.onPhase({ phase: 'stop' })
-    await new Promise(r => setTimeout(r, 0))
-    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })   // refused: the first answer is still being made
-    expect(api.voiceQuestionTranscribe).toHaveBeenCalledOnce()
-    release(); await first
-    expect(order).toEqual(['Riparazioni messe.'])
   })
 
   it('a cancelled question closes the microphone and is never sent (Sol 14/12)', async () => {
