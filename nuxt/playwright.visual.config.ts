@@ -12,6 +12,9 @@ export default defineConfig({
   // owner 21/12: 4 browsers side by side on the PC (about 1.5 min instead of 5); the images match the one-at-a-time run
   workers: 4,
   fullyParallel: true, // the tests of the one stories file run side by side too
+  // full gate 21/12 (3rd run, lanes): one story of 193 never appeared in 30 s on the loaded PC, 4/4 green alone.
+  // One retry for such a hiccup; an image that differs differs on the retry too, so it still fails.
+  retries: 1,
   timeout: 60_000,
   reporter: [['list']],
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled', caret: 'hide', timeout: 20_000 } },
