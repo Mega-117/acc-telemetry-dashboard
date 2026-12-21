@@ -127,7 +127,7 @@ function openSession(event: MouseEvent, id: string) {
                         :type="sessionHref ? undefined : 'button'"
                         :href="sessionHref?.(session.id)"
                         class="session-open"
-                        :aria-label="t('sessions.list.openAria', { type: getTypeLabel(session.type), track: session.track, date: formatDateHeader(group.date), time: session.time })"
+                        :aria-label="t('sessions.list.openCarAria', { type: getTypeLabel(session.type), car: session.car, date: formatDateHeader(group.date), time: session.time })"
                         @click="openSession($event, session.id)"
                       >{{ session.car }}</component>
                       <span v-else>{{ session.car }}</span>

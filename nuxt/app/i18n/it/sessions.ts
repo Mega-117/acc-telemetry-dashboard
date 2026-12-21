@@ -45,6 +45,8 @@ export default {
       qualifyTime: 'Tempo qualifica',
       raceTime: 'Tempo gara',
       openAria: 'Apri sessione {type}, {track}, {date}, {time}',
+      // the link shows the car on a track's page: its name must hold the visible text (WCAG 2.5.3)
+      openCarAria: 'Apri sessione {type}, {car}, {date}, {time}',
       lap: 'giro',
       lapsUnit: 'giri',
       stintUnit: 'stint',

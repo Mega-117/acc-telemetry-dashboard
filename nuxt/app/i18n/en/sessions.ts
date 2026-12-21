@@ -46,6 +46,7 @@ export default {
       qualifyTime: 'Qualifying time',
       raceTime: 'Race time',
       openAria: 'Open {type} session, {track}, {date}, {time}',
+      openCarAria: 'Open {type} session, {car}, {date}, {time}',
       lap: 'lap',
       lapsUnit: 'laps',
       stintUnit: 'stints',
