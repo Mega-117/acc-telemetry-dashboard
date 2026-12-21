@@ -1,5 +1,5 @@
 {
-  "//": "PIP-805: only for dependency-cruiser. The Nuxt tsconfig has paths without baseUrl, which its resolver does not follow; paths stay relative to .nuxt.",
-  "extends": "./.nuxt/tsconfig.app.json",
-  "compilerOptions": { "baseUrl": "./.nuxt" }
+  "//": "PIP-805: only for dependency-cruiser. The Nuxt tsconfig has paths without baseUrl, which its resolver does not follow; paths stay relative to .nuxt-check, prepared by the checks (PIP-811: .nuxt belongs to Nuxt dev).",
+  "extends": "./.nuxt-check/tsconfig.app.json",
+  "compilerOptions": { "baseUrl": "./.nuxt-check" }
 }
