@@ -45,6 +45,21 @@ export const FIXED = {
     boxOverHour: "Ti fermi tra più di un'ora.",
     // PIP-807 phase 2
     radioCheck: 'Ti sento forte e chiaro.', weatherSame: 'e non cambia niente.', fuelUnderLap: 'Hai benzina per meno di un giro.',
+    // owner 21/12 (decisions/2026-12-21-sara-esito-comandi-ctrlk.md): the outcome of a Ctrl+K voice order
+    ckPressureDone: 'Pressioni corrette.', ckPressureNotReady: 'La correzione non è ancora pronta.',
+    ckEstimateDone: 'Pressioni stimate e impostate.', ckFuelSession: 'Benzina per tutta la sessione impostata.',
+    ckFuelCapped: 'Metto il pieno: non basta per tutta la sessione.', ckFuelFull: 'Pieno impostato.',
+    ckPitwallOpen: 'Pit Wall aperto.', ckPitwallClosed: 'Pit Wall chiuso.', ckPitwallOpening: 'Sto aprendo il Pit Wall.',
+    ckPitwallAlreadyOpen: 'Il Pit Wall è già aperto.', ckPitwallAlreadyClosed: 'Il Pit Wall è già chiuso.',
+    ckOnlyStopped: 'Posso farlo solo da fermo, ai box o in griglia.', ckPaused: 'Dalla pausa in pista non posso: torna ai box.',
+    ckNoData: 'Non ricevo i dati del gioco.', ckSetupUnreadable: 'Non riesco a leggere il setup.',
+    ckBusy: "Sto già facendo un'altra automazione.", ckSessionOnly: 'Benzina per la sessione solo in qualifica o in gara.',
+    ckNotGt3: 'La stima delle pressioni è solo per le GT tre.', ckEstimateUnavailable: 'La stima delle pressioni non è disponibile.',
+    ckPitwallUnavailable: 'Il Pit Wall non è disponibile adesso.', ckNoMinutes: 'Dimmi per quanti minuti.',
+    ckTankUnknown: 'Non conosco la capienza del serbatoio.', ckFuelUnavailable: 'Non riesco a calcolare la benzina.',
+    ckOneMinute: 'Benzina per un minuto impostata.',
+    ckPressureAsk: 'Correzione pressioni pronta, la applico?', ckPressureDeclined: 'Va bene, lascio le pressioni.',
+    ckPressureChanged: 'La correzione è cambiata, riprova.',
   },
   en: {
     unknown: "I don't know yet.", repeat: "Didn't catch that, say again.", loading: 'One moment, listening is starting.',
@@ -78,6 +93,20 @@ export const FIXED = {
     boxNoTyres: 'no tyre change.', boxReadyNow: 'The stop is ready now.', boxInOneMinute: 'You stop in one minute.',
     boxOverHour: 'You stop in over an hour.',
     radioCheck: 'Loud and clear.', weatherSame: 'and no change coming.', fuelUnderLap: 'You have fuel for less than a lap.',
+    ckPressureDone: 'Pressures corrected.', ckPressureNotReady: 'The correction is not ready yet.',
+    ckEstimateDone: 'Pressures estimated and set.', ckFuelSession: 'Fuel for the whole session set.',
+    ckFuelCapped: "Full tank: it won't last the whole session.", ckFuelFull: 'Full tank set.',
+    ckPitwallOpen: 'Pit Wall open.', ckPitwallClosed: 'Pit Wall closed.', ckPitwallOpening: "I'm opening the Pit Wall.",
+    ckPitwallAlreadyOpen: 'The Pit Wall is already open.', ckPitwallAlreadyClosed: 'The Pit Wall is already closed.',
+    ckOnlyStopped: 'Only when stopped, in the pits or on the grid.', ckPaused: "Not from the pause on track: go back to the pits.",
+    ckNoData: "I'm not getting the game's data.", ckSetupUnreadable: "I can't read the setup.",
+    ckBusy: "I'm already running another automation.", ckSessionOnly: 'Session fuel only in qualifying or the race.',
+    ckNotGt3: 'The pressure estimate is only for GT three cars.', ckEstimateUnavailable: 'The pressure estimate is not available.',
+    ckPitwallUnavailable: 'The Pit Wall is not available now.', ckNoMinutes: 'Tell me how many minutes.',
+    ckTankUnknown: "I don't know the tank size.", ckFuelUnavailable: "I can't work out the fuel.",
+    ckOneMinute: 'Fuel for one minute set.',
+    ckPressureAsk: 'Pressure correction ready, shall I apply it?', ckPressureDeclined: 'Okay, pressures stay as they are.',
+    ckPressureChanged: 'The correction changed, try again.',
   },
 } as const
 
@@ -175,6 +204,21 @@ export function rainChangePiece(now: number, next: number, minutes: 10 | 30, lan
 }
 
 /** Minutes as said: one by one to 20, then by five; over an hour one piece. */
+/** Owner 21/12: "Benzina per venti minuti impostata." - one whole sentence per value (1..180), its own clip. */
+export function ckFuelMinutesPiece(m: number, lang: SpokenLang): string {
+  if (m === 1) return FIXED[lang].ckOneMinute
+  return it(lang) ? `Benzina per ${minutesWords(m, 'it')} minuti impostata.` : `Fuel for ${minutesWords(m, 'en')} minutes set.`
+}
+/** 2..180 in words: "centottanta", "centotto" (cento drops its o before an o), "a hundred and twenty". */
+function minutesWords(m: number, lang: SpokenLang): string {
+  if (m < 100) return numberWords(m, lang)
+  const rest = m - 100
+  if (lang === 'en') return rest ? `a hundred and ${numberWords(rest, 'en')}` : 'a hundred'
+  if (!rest) return 'cento'
+  const tail = numberWords(rest, 'it')
+  return tail.startsWith('o') ? `cent${tail}` : `cento${tail}`              // centotto, centottanta (as intents.py)
+}
+
 export function minutesPiece(m: number, lang: SpokenLang): string {
   if (m <= 1) return FIXED[lang].oneMinute
   if (m > 60) return FIXED[lang].overHour
@@ -211,6 +255,7 @@ export function answerVocabulary(lang: SpokenLang): string[] {
   for (let n = 1; n <= 6; n++) out.add(stopsPiece(n, lang))
   for (let l = 0; l <= 101; l++) out.add(fuelAddPiece(l, lang))
   for (let m = 1; m <= 61; m++) out.add(stopInPiece(m, lang))
+  for (let m = 1; m <= 180; m++) out.add(ckFuelMinutesPiece(m, lang))
   for (let now = 0; now <= 5; now++) {
     out.add(rainNowPiece(now, lang))
     for (let next = 0; next <= 5; next++) if (next !== now) for (const m of [10, 30] as const) out.add(rainChangePiece(now, next, m, lang))

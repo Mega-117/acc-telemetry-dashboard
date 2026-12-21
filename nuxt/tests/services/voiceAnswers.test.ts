@@ -1,6 +1,7 @@
 // PIP-801 (owner 14/12): the spotter's answers to voice questions; never an invented number (Sol 14/12 cases).
 import { describe, expect, it } from 'vitest'
-import { answerQuestion, boxCommandAnswer, type AnswerData, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerQuestion, boxCommandAnswer, ctrlkCommandAnswer, type AnswerData, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerVocabulary } from '~/services/spotter/answerPieces'
 
 const car = (position: number, laps: number, spline: number, lastLapMs: number | null, gapMs: number | null,
   extra: Partial<RivalView> = {}): RivalView => ({ position, laps, spline, lastLapMs, inPit: false, gapMs, ...extra })
@@ -255,5 +256,46 @@ describe('SARA-RISPOSTA-01/02 (owner 16/12 night)', () => {
     expect(answerQuestion('car_status', data({ damage: { body: 0, suspension: 3 } }), 'it')).toBe('Hai danni alle sospensioni.')
     expect(answerQuestion('car_status', data({ damage: { body: 4, suspension: 3 } }), 'en')).toBe('You have bodywork and suspension damage.')
     expect(answerQuestion('car_status', data({ damage: null }), 'it')).toBe('Ancora non lo so.')
+  })
+})
+
+// owner 21/12 (decisions/2026-12-21-sara-esito-comandi-ctrlk.md): one sentence for each Ctrl+K voice order's outcome
+describe('Ctrl+K voice orders: Sara says the outcome', () => {
+  it('confirmations', () => {
+    expect(ctrlkCommandAnswer('ck_pressure_fix', { outcome: 'done' }, 'it')).toBe('Pressioni corrette.')
+    expect(ctrlkCommandAnswer('ck_pressure_estimate', { outcome: 'done' }, 'it')).toBe('Pressioni stimate e impostate.')
+    expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'done', fuel: 'full' }, 'it')).toBe('Pieno impostato.')
+    expect(ctrlkCommandAnswer('ck_fuel_session', { outcome: 'done', fuel: 'session' }, 'it')).toBe('Benzina per tutta la sessione impostata.')
+    expect(ctrlkCommandAnswer('ck_fuel_session', { outcome: 'done', fuel: 'session', capped: true }, 'it'))
+      .toBe('Metto il pieno: non basta per tutta la sessione.')
+    expect(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: 20 }, 'it')).toBe('Benzina per venti minuti impostata.')
+    expect(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: 1 }, 'it')).toBe('Benzina per un minuto impostata.')
+    expect(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: 180 }, 'it')).toBe('Benzina per centottanta minuti impostata.')
+    expect(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: 108 }, 'it')).toBe('Benzina per centotto minuti impostata.')
+    expect(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: 120 }, 'en')).toBe('Fuel for a hundred and twenty minutes set.')
+    expect(ctrlkCommandAnswer('ck_pitwall_open', { outcome: 'done', open: true }, 'it')).toBe('Pit Wall aperto.')
+    expect(ctrlkCommandAnswer('ck_pitwall_open', { outcome: 'done', open: true, opening: true }, 'it')).toBe('Sto aprendo il Pit Wall.')
+    expect(ctrlkCommandAnswer('ck_pitwall_close', { outcome: 'done', open: false }, 'it')).toBe('Pit Wall chiuso.')
+    expect(ctrlkCommandAnswer('ck_pitwall_open', { outcome: 'unchanged', open: true }, 'it')).toBe('Il Pit Wall è già aperto.')
+    expect(ctrlkCommandAnswer('ck_pitwall_close', { outcome: 'unchanged', open: false }, 'it')).toBe('Il Pit Wall è già chiuso.')
+  })
+  it('refusals say why; not the driver\'s press says nothing', () => {
+    expect(ctrlkCommandAnswer('ck_pressure_fix', { outcome: 'refused', code: 'pressure-not-ready' }, 'it')).toBe('La correzione non è ancora pronta.')
+    expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'refused', code: 'moving' }, 'it')).toBe('Posso farlo solo da fermo, ai box o in griglia.')
+    expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'refused', code: 'state-unreadable' }, 'it')).toBe('Non riesco a leggere il setup.')
+    expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'refused', code: 'something-new' }, 'it')).toBe('Non sono riuscita a farlo.')
+    for (const code of ['no-press', 'stale', 'auth']) expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'refused', code }, 'it')).toBe('')
+    expect(ctrlkCommandAnswer('ck_fuel_full', { outcome: 'demo' }, 'it')).toBe('')
+    expect(ctrlkCommandAnswer('ck_fuel_full', null, 'it')).toBe('')
+  })
+  it('the pressure question: "no" and a correction that changed', () => {
+    expect(ctrlkCommandAnswer('ck_pressure_fix', { outcome: 'declined' }, 'it')).toBe('Va bene, lascio le pressioni.')
+    expect(ctrlkCommandAnswer('ck_pressure_fix', { outcome: 'refused', code: 'pressure-changed' }, 'it')).toBe('La correzione è cambiata, riprova.')
+    expect(ctrlkCommandAnswer('ck_pressure_fix', { outcome: 'done' }, 'en')).toBe('Pressures corrected.')
+  })
+  it('every sentence is in the clip vocabulary, all 180 minutes in both languages', () => {
+    const vocab = { it: new Set(answerVocabulary('it')), en: new Set(answerVocabulary('en')) }
+    for (const lang of ['it', 'en'] as const)
+      for (let m = 1; m <= 180; m++) expect(vocab[lang].has(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: m }, lang))).toBe(true)
   })
 })

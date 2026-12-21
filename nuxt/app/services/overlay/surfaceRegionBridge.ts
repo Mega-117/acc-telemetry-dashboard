@@ -10,6 +10,7 @@ const EVENTS: Record<string, string> = {
   onSetupAutomationCompleted: 'setup:automation-completed',
   onVoiceQuestionPhase: 'voice-question:phase',
   onEngineerStopVoice: 'engineer:stop-voice',
+  onPressureAsk: 'setup:pressure-ask',
   onFriendRequestsState: 'friend-requests:state',
 }
 

@@ -174,14 +174,16 @@ describe('useVoiceQuestions', () => {
   })
 
   // PIP-801 (owner 20/12): a Ctrl+K order runs in main as its button; Sara adds nothing and "ripeti" never repeats it
-  it('a Ctrl+K order is silent and never answered as a question or repeated', async () => {
-    const { vq, api, spoken } = setup({ ok: true, intent: 'ck_fuel_minutes', minutes: 20, ctrlk: { outcome: 'done' } })
+  it('a Ctrl+K order says its outcome once (owner 21/12), is never answered as a question or repeated', async () => {
+    const { vq, api, spoken } = setup({ ok: true, intent: 'ck_fuel_minutes', minutes: 20, ctrlk: { outcome: 'done', fuel: 'minutes', minutes: 20 } })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'ck_pitwall_open', ctrlk: { outcome: 'refused', code: 'pitwall-unavailable' } })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'ck_fuel_full', ctrlk: { outcome: 'refused', code: 'no-press' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
     api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'repeat' })
     await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
-    expect(spoken).toEqual(['Non ho capito, ripeti.'])
+    expect(spoken).toEqual(['Benzina per venti minuti impostata.', 'Il Pit Wall non è disponibile adesso.', 'Non ho capito, ripeti.'])
   })
 
   it('Box questions read the stop from the fast state', async () => {

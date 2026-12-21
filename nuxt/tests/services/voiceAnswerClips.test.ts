@@ -62,3 +62,18 @@ it('rejects unsupported numbers as a whole and plays the unknown clip in the rig
     expect(answer.parts.map(p => p.path)).toEqual([(spotterIsEnglish(voice) ? '/voice/answers/i-don-t-know-yet-' : '/voice/answers/ancora-non-lo-so-') + voice + '.ogg'])
   }
 })
+
+// owner 21/12: every sentence of a Ctrl+K voice order's outcome, and the pressure question, has its clip for every voice
+it.each(SPOTTER_VOICES)('Ctrl+K outcome sentences and the pressure question are on disk for %s', async voice => {
+  const { ctrlkCommandAnswer } = await import('~/services/spotter/voiceAnswers')
+  const { FIXED } = await import('~/services/spotter/answerPieces')
+  const lang = spotterIsEnglish(voice) ? 'en' : 'it'
+  const texts = [FIXED[lang].ckPressureAsk, FIXED[lang].ckPressureDeclined,
+    ...Object.entries(FIXED[lang]).filter(([key]) => key.startsWith('ck')).map(([, text]) => text)]
+  for (let m = 1; m <= 180; m++) texts.push(ctrlkCommandAnswer('ck_fuel_minutes', { outcome: 'done', minutes: m }, lang))
+  for (const text of texts) {
+    const parts = voiceAnswerParts(text, voice)
+    expect(parts.length, text).toBeGreaterThan(0)
+    for (const piece of parts) expect(existsSync('public' + piece.path), piece.path).toBe(true)
+  }
+})

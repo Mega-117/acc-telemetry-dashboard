@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attachPressureAsk } from '~/services/spotter/pressureAskVoice'
 import { spotterKindEnabled } from '~/services/spotter/spotterGroups'
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
@@ -64,6 +65,7 @@ let removeTrackVoiceReferenceChangeListener = () => {}
 let removePitStrategyListener: (() => void) | undefined
 let removeEngineerStopListener: (() => void) | undefined
 let removeVoiceQuestionListener: (() => void) | undefined
+let removePressureAskListener: (() => void) | undefined
 let removeSetupCompletionListener: (() => void) | undefined
 let cueSequence = 0
 const usageVoiceRun = crypto.randomUUID()
@@ -420,6 +422,8 @@ onMounted(async () => {
     answer(event, 'engineer-stop', cue ? 'announce' : 'none')
     if (cue) voiceQueue.enqueue({ ...cue, canPlay: allowed })
   })
+  removePressureAskListener = attachPressureAsk(getRuntimeApi(), answerSpeaker, () => canRunSpotterAudio.value && demoStationary(fastState.value),
+    () => spotterIsEnglish(selectedVoice.value) ? 'en' : 'it')
   // PIP-801 (owner 14/12): "Parla con lo spotter" - the question recorded here, the answer said by the spotter
   removeVoiceQuestionListener = voiceQuestions.attach()
   voiceDemo.available = !!getRuntimeApi()?.onVoiceQuestionPhase
@@ -447,6 +451,9 @@ onMounted(async () => {
 
 watch(() => audioContextKey(fastState.value), () => stopRuntimeAudioForLogout(), { flush: 'sync' })
 
+const answerSpeaker = createVoiceAnswerSpeaker({ voice: () => selectedVoice.value, canRun: () => canRunSpotterAudio.value,
+  enqueue: cue => voiceQueue.enqueue(cue), record: row => voiceRuntimeDiagnostics.record(row), publicPath: getPublicPath,
+  decode: decodeSpotterAudio, demoMissing: () => { voiceDemo.status = 'missing_phrase' } })
 const voiceQuestions = useVoiceQuestions({
   radioCue: kind => { if (canRunSpotterAudio.value) { try { playRadioSquelchFile(kind, path => new Audio(getPublicPath(path))) } catch { /* no audio device: silent */ } } },
   api: () => getRuntimeApi(),
@@ -454,9 +461,7 @@ const voiceQuestions = useVoiceQuestions({
   fast: () => fastState.value,
   session: () => { const c = (fastState.value as { context?: { sessionUid?: unknown, sessionIndex?: unknown } } | null)?.context; return `${c?.sessionUid ?? ""}/${c?.sessionIndex ?? ""}` },
   record: row => voiceRuntimeDiagnostics.record({ ...row, source: 'spotter' }),
-  speak: createVoiceAnswerSpeaker({ voice: () => selectedVoice.value, canRun: () => canRunSpotterAudio.value,
-    enqueue: cue => voiceQueue.enqueue(cue), record: row => voiceRuntimeDiagnostics.record(row), publicPath: getPublicPath,
-    decode: decodeSpotterAudio, demoMissing: () => { voiceDemo.status = 'missing_phrase' } }),
+  speak: answerSpeaker,
 })
 watch(() => voiceDemo.generation, () => voiceQuestions.cancelDemo(), { flush: 'sync' })
 watch(() => demoStationary(fastState.value), stationary => {
@@ -612,6 +617,7 @@ onBeforeUnmount(() => {
   voiceDemo.available = false
   if (voiceDemo.active) resetDemo()
   removeVoiceQuestionListener?.()
+  removePressureAskListener?.()
   removeSetupCompletionListener?.()
   targetSettingsDisposed = true
   removeTargetSettingsListener?.()

@@ -1,5 +1,5 @@
 import {
-  FIXED, PENALTY_PIECES, fuelAddPiece, rainChangePiece, rainNowPiece, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopInPiece,
+  FIXED, PENALTY_PIECES, ckFuelMinutesPiece, fuelAddPiece, rainChangePiece, rainNowPiece, gapWords as spokenGap, lapsLeftPiece, minutesPiece, paceWords, piece, stopInPiece,
   stopPartsPiece, stopsPiece,
 } from './answerPieces'
 
@@ -61,9 +61,44 @@ export interface AnswerData {
   } | null
 }
 
-// PIP-801 (owner 20/12): the six Ctrl+K orders by voice, run by main exactly as their buttons; never answered here
+// PIP-801 (owner 20/12): the Ctrl+K orders by voice, run by main exactly as their buttons; owner 21/12: Sara says the
+// outcome in one sentence (ctrlkCommandAnswer), "fammi il pieno" added
 export const CTRLK_COMMANDS = new Set(['ck_pressure_fix', 'ck_fuel_session', 'ck_fuel_minutes', 'ck_pressure_estimate',
-  'ck_pitwall_open', 'ck_pitwall_close'])
+  'ck_pitwall_open', 'ck_pitwall_close', 'ck_fuel_full'])
+
+/** What main answered to a Ctrl+K voice order (desktop-app main.js runVoiceCtrlKCommand). */
+export interface CtrlKOutcome { outcome: string, code?: string, fuel?: string, minutes?: number, capped?: boolean, open?: boolean, opening?: boolean }
+
+const CTRLK_REFUSALS: Record<string, keyof typeof FIXED.it> = {
+  'pressure-not-ready': 'ckPressureNotReady', moving: 'ckOnlyStopped', 'paused-on-track': 'ckPaused', 'not-live': 'ckNoData',
+  'state-unreadable': 'ckSetupUnreadable', busy: 'ckBusy', 'automation-running': 'ckBusy',
+  'session-not-qualify-race': 'ckSessionOnly', 'not-gt3': 'ckNotGt3', 'estimate-unavailable': 'ckEstimateUnavailable',
+  'pitwall-unavailable': 'ckPitwallUnavailable', 'no-minutes': 'ckNoMinutes', 'tank-unknown': 'ckTankUnknown',
+  'fuel-plan-unavailable': 'ckFuelUnavailable', 'pressure-changed': 'ckPressureChanged',
+}
+// Not the driver's order (no press of the talk key, another session, signed out): Sara says nothing
+const CTRLK_SILENT = new Set(['no-press', 'stale', 'auth', 'not-a-command'])
+
+/** Owner 21/12 (decisions/2026-12-21-sara-esito-comandi-ctrlk.md): the one sentence for a Ctrl+K voice order; '' = silent. */
+export function ctrlkCommandAnswer(intent: string, ctrlk: CtrlKOutcome | null | undefined, lang: AnswerLang): string {
+  const F = FIXED[lang]
+  if (!ctrlk || ctrlk.outcome === 'demo') return ''
+  if (ctrlk.outcome === 'declined') return F.ckPressureDeclined                 // "no" to the pressure question
+  if (ctrlk.outcome === 'unchanged') return ctrlk.opening ? F.ckPitwallOpening : ctrlk.open === false ? F.ckPitwallAlreadyClosed : ctrlk.open === true ? F.ckPitwallAlreadyOpen : ''
+  if (ctrlk.outcome === 'refused') return CTRLK_SILENT.has(ctrlk.code ?? '') ? '' : F[CTRLK_REFUSALS[ctrlk.code ?? ''] ?? 'boxFailed']
+  if (ctrlk.outcome !== 'done') return F.boxFailed
+  switch (intent) {
+    case 'ck_pressure_fix': return F.ckPressureDone
+    case 'ck_pressure_estimate': return F.ckEstimateDone
+    case 'ck_fuel_full': return F.ckFuelFull
+    case 'ck_fuel_session': return ctrlk.capped ? F.ckFuelCapped : F.ckFuelSession
+    case 'ck_fuel_minutes': return Number.isInteger(ctrlk.minutes) && ctrlk.minutes! >= 1 && ctrlk.minutes! <= 180
+      ? ckFuelMinutesPiece(ctrlk.minutes!, lang) : F.boxFailed
+    case 'ck_pitwall_open': return ctrlk.opening ? F.ckPitwallOpening : F.ckPitwallOpen
+    case 'ck_pitwall_close': return F.ckPitwallClosed
+    default: return ''
+  }
+}
 /** PIP-807: the commands that act in the game (main runs them; the answer is the outcome, never "ripeti"-able). */
 export const BOX_COMMANDS = new Set(['box_set', 'box_decline', 'box_no_tyres', 'box_fuel_only', 'box_repair', 'box_no_repair',
   'box_now', 'box_yes', 'box_no'])
