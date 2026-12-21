@@ -3,14 +3,19 @@
 // touches nuxt/, so a form error (a file over 550 lines, a colour written by hand, a control written by hand, a broken
 // import) is refused when it is written, not 20 minutes later in the gate. Only errors block; warnings stay a report.
 //   node nuxt/scripts/precommit_fast.mjs        (run by the pre-commit hook, from the repository root)
+// Level 2, the quick check at the end of a group of changes (1-3 minutes): the same checks plus the type check and
+// the tests of the changed files only (vitest related) - what the targeted gate runs instead of the whole frontend CI.
+//   node nuxt/scripts/precommit_fast.mjs --quick nuxt/app/a.vue nuxt/app/b.ts ...   (paths from the repository root)
 import { execFileSync, spawnSync } from 'node:child_process'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = join(NUXT, '..')
-const staged = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], { cwd: ROOT, encoding: 'utf8' })
-  .split('\0').filter(f => f.startsWith('nuxt/'))
+const quick = process.argv[2] === '--quick'
+const staged = (quick ? process.argv.slice(3)
+  : execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0'))
+  .map(f => f.replaceAll('\\', '/')).filter(f => f.startsWith('nuxt/'))
 if (!staged.length) process.exit(0)
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
@@ -24,14 +29,20 @@ const steps = [
   ['dipendenze tra moduli', npm, ['run', '-s', 'check:deps-graph']],
   ['file non usati', npm, ['run', '-s', 'check:unused-files']],
   ['controlli scritti a mano', npx, ['vitest', 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
+  ...(quick ? [
+    ['tipi (vue-tsc)', npx, ['vue-tsc', '--project', '.nuxt/tsconfig.app.json', '--noEmit', '--incremental', 'false']],
+    ['test dei file cambiati', npx, ['vitest', 'related', '--run', '--passWithNoTests', '--reporter=dot', ...staged.map(f => relative(NUXT, join(ROOT, f)))]],
+  ] : []),
 ]
 let failed = 0
 for (const [name, cmd, args] of steps) {
   const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' })
   if (r.status !== 0) {
     failed++
-    process.stderr.write(`\nPRE-COMMIT frontend: ${name} NON passa\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-2000)}\n`)
+    process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-2000)}\n`)
   }
 }
-if (failed) process.stderr.write(`\nPRE-COMMIT frontend: ${failed} controlli da correggere prima del commit.\n`)
+const who = quick ? 'CONTROLLO RAPIDO frontend' : 'PRE-COMMIT frontend'
+if (failed) process.stderr.write(`\n${who}: ${failed} controlli da correggere.\n`)
+else if (quick) process.stdout.write(`${who}: PASS (${steps.length} controlli, ${staged.length} file)\n`)
 process.exit(failed ? 1 : 0)
