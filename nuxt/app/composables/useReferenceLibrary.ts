@@ -1,4 +1,5 @@
 import { sameKindFirst, traceClass, type LapClass, type LapKind, type Relaxed } from '~/services/telemetry/lapChoice'
+import { readLapTraceCached } from '~/services/telemetry/lapReadCache'
 import { coachSessionLabel, parseCoachIndex, pickCoachLaps, type CoachIndex } from '~/services/telemetry/coachLaps'
 
 async function readJson(url: string): Promise<unknown> {
@@ -12,7 +13,8 @@ import { normalizeLapTrace, type LapTraceView } from '~/services/telemetry/lapTr
 import { channelAt, sectorBounds } from '~/services/telemetry/lapAnalysis'
 import { MAX_JOIN_KMH, segmentBounds, stitchIdealLap } from '~/services/telemetry/idealLap'
 import { formatLapTime } from '~/utils/telemetryFormat'
-import { fetchLibraryLap, listLibrary, type LapsArchiveDeps, type LibraryEntry } from '~/services/telemetry/lapsArchiveClient'
+import type { LapsArchiveDeps, LibraryEntry } from '~/services/telemetry/lapsArchiveClient'
+import { cachedFetchLibraryLap, cachedListLibrary } from '~/services/telemetry/libraryCache'
 import { pickReferences, type ReferenceConditions } from '~/services/telemetry/referencePick'
 import { loadPublicNickname } from '~/repositories/publicProfileRepository'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
@@ -80,7 +82,7 @@ export function useReferenceLibrary(o: {
   async function read(bridge: LocalLapBridge, list: LapDescriptor[], make: (d: LapDescriptor, t: LapTraceView) => Entry | null) {
     const read = await Promise.all(list.map(async (d): Promise<Loaded | null> => {
       try {
-        const trace = normalizeLapTrace(await bridge.readLapTrace!(d.id.replace(/^(own|best):/, '')))
+        const trace = normalizeLapTrace(await readLapTraceCached(bridge, d.id.replace(/^(own|best):/, '')))
         const entry = trace?.complete ? make(d, trace) : null
         return trace && entry ? { trace, entry } : null
       } catch { return null }
@@ -161,7 +163,7 @@ export function useReferenceLibrary(o: {
     where: { game: string, track: string, car: string, variant: string | null }, ctx: { myUid: string | null, myBestMs: number | null, mine: ReferenceConditions, cls?: LapClass | null }): Promise<string | null> {
     libraryState.value = 'loading'
     try {
-      const list = await listLibrary(where, deps)
+      const list = await cachedListLibrary(where, deps)
       if (isCurrent()) { libraryList.value = list; libraryState.value = 'ready' }
       const { suggested, fastest, relaxed } = pickReferences(list, ctx)
       const nickname = deps.loadNickname ?? loadPublicNickname
@@ -170,7 +172,7 @@ export function useReferenceLibrary(o: {
       const loaded = await Promise.all(picked.map(async ([e, tag]): Promise<Loaded | null> => {
         if (!e) return null
         try {
-          const [{ trace: raw }, nick] = await Promise.all([fetchLibraryLap(e.libId, deps), nickname(e.uid).catch(() => null)])
+          const [{ trace: raw }, nick] = await Promise.all([cachedFetchLibraryLap(e.libId, deps), nickname(e.uid).catch(() => null)])
           const trace = normalizeLapTrace(raw)
           // Review: the library holds what uploaders declared; the lap itself must agree before it becomes a
           // reference: same track, car and layout, complete and valid, the declared time, a believable speed.

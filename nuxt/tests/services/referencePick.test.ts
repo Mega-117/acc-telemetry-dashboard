@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { gzipSync } from 'node:zlib'
 import { conditionDistance, pickReferences, type ReferenceConditions } from '~/services/telemetry/referencePick'
 import { listLibrary, type LibraryEntry } from '~/services/telemetry/lapsArchiveClient'
 import { useReferenceLibrary, type Entry } from '~/composables/useReferenceLibrary'
+import { clearLibraryCache } from '~/services/telemetry/libraryCache'
 import type { LapTraceView } from '~/services/telemetry/lapTraceChart'
 
 const notes = vi.hoisted(() => [] as unknown[])
@@ -42,6 +43,8 @@ describe('pickReferences (PIP-650)', () => {
 })
 
 describe('library client and loading (PIP-650)', () => {
+  // PIP-728: the library is kept in memory for the app's life; each test starts from an empty one
+  beforeEach(() => clearLibraryCache())
   const deps = (fetchImpl: typeof fetch) => ({ getToken: async () => 'token', fetchImpl, origin: 'https://w.example' })
   it('lists entries (dropping malformed ones)', async () => {
     const calls: string[] = []
@@ -72,6 +75,7 @@ describe('library client and loading (PIP-650)', () => {
     expect(entries.value.every(x => x.origin === 'library' && traces.value[x.id])).toBe(true)
     expect(suggestedId).toBe(`library:${'a'.padEnd(24, '0')}`)
     // Review: a lap that disagrees with what was declared (another track, an impossible speed) is never offered.
+    clearLibraryCache() // another library answer for the same track and car: a fresh app (the list is kept 10 min)
     const odd = ref<Entry[]>([])
     const oddFetch = (async (url: string) => url.includes('/v1/library?')
       ? new Response(JSON.stringify({ entries: [e('d', 'u4', 100500), e('f', 'u5', 20000)] }))

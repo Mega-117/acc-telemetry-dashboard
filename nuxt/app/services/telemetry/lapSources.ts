@@ -2,6 +2,7 @@
 // (numero, tempo, sessione, proprietario, origine): il pannello non deduce piu' l'identita'
 // dal nome del file, e i giri di altre origini (pilota del coach, i miei, condivisi) non si
 // confondono con quelli della sessione mostrata.
+import { readLapTraceCached } from './lapReadCache'
 import { listPilotLaps, fetchPilotLap, type LapsArchiveDeps } from './lapsArchiveClient'
 
 /** PIP-646: 'best' = your fastest laps on the track from every session, 'ideal' = the stitched best sectors. */
@@ -49,7 +50,7 @@ export function electronLapSource(bridge: LocalLapBridge): LapSource {
   return {
     // PIP-794: the PC's lap archive is ACC's; the request says so.
     async list(sessionToken) { return localDescriptors(await bridge.listLapTraces!({ sessionToken, game: 'acc' }), 'local') },
-    async read(descriptor) { return bridge.readLapTrace!(descriptor.id) },
+    async read(descriptor) { return readLapTraceCached(bridge, descriptor.id) }, // PIP-728: a lap file never changes
   }
 }
 

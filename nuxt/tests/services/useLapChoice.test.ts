@@ -1,5 +1,5 @@
 // PIP-695: the comparison on open, a choice that is never replaced, a lap of another session as "Tu".
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { setLocale } from '~/i18n'
 
@@ -10,6 +10,9 @@ import { useLapChoice } from '~/composables/useLapChoice'
 import { useReferenceLibrary, type Entry } from '~/composables/useReferenceLibrary'
 import type { LapTraceView } from '~/services/telemetry/lapTraceChart'
 import { lapKey } from '~/services/telemetry/lapChoice'
+import { clearLapReadCache } from '~/services/telemetry/lapReadCache'
+// PIP-728: lap reads are kept for the app's life; each test starts with none (same ids, other answers)
+beforeEach(() => clearLapReadCache())
 
 setLocale('it')
 const trace = (o: Partial<LapTraceView> = {}) => ({ gameId: 'acc', variant: null, track: 'spa', car: 'bmw', complete: true, valid: true, lapTimeS: 100, ...o }) as LapTraceView

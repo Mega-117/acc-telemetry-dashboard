@@ -2,7 +2,7 @@
 // PIP-751: the Telemetria page through the real panel. A trace that does not cover its lap (saved 1.67 s short at
 // Silverstone) gives no delta, no "Dove perdi di più" and no measured sectors, and the page says so; the header and
 // the official sector times stay. The sector box says the time is yours.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { setLocale } from '~/i18n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -12,6 +12,9 @@ vi.mock('~/composables/useTrackEdges', () => ({ useTrackEdges: () => ref(null) }
 vi.mock('~/repositories/publicProfileRepository', () => ({ loadPublicNickname: vi.fn(async () => 'Marco') }))
 
 import SessionAnalysisPanel from '~/components/session-detail/analysis/SessionAnalysisPanel.vue'
+import { clearLapReadCache } from '~/services/telemetry/lapReadCache'
+// PIP-728: lap reads are kept for the app's life; each test starts with none (same ids, other answers)
+beforeEach(() => clearLapReadCache())
 
 const SESSION = '20261106_200042'
 // A lap whose trace runs `spanS` seconds for an official `lapTime` (ACC); speed shaped so corners exist.

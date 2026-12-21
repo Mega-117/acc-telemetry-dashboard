@@ -1,6 +1,7 @@
 // PIP-695: "Tu" and "Riferimento" as two cards and one chooser. This composable joins the loaded laps
 // (entries/traces of the Telemetria) and the places a lap can come from (this PC, the online archive,
 // the library of other drivers, a link) behind one small interface for the cards and the dialog.
+import { readLapTraceCached } from '~/services/telemetry/lapReadCache'
 import { computed, ref, type Ref } from 'vue'
 import { parseLocalLapId, pilotLapSource, type LocalLapBridge } from '~/services/telemetry/lapSources'
 import { normalizeLapTrace, type LapTraceView } from '~/services/telemetry/lapTraceChart'
@@ -179,7 +180,7 @@ export function useLapChoice(o: {
     if (ref.kind === 'entry') return ref.id
     if (ref.kind === 'loaded') { o.library.addLoaded(ref.entry as Entry, ref.trace); return ref.id }
     let raw: unknown, id: string
-    if (ref.kind === 'local') { raw = await o.bridge()?.readLapTrace?.(ref.id); id = `history:${ref.id}` }
+    if (ref.kind === 'local') { const b = o.bridge(); raw = b?.readLapTrace ? await readLapTraceCached(b, ref.id) : undefined; id = `history:${ref.id}` }
     else if (ref.kind === 'archive') { raw = (await fetchPilotLap(ref.uid, ref.sessionToken, ref.lapId, o.deps, ref.shared ?? null)).trace; id = `${ref.uid === subjectUid() ? 'history' : 'driver'}:pilot:${ref.lapId}` }
     else { raw = (await fetchLibraryLap(ref.libId, o.deps)).trace; id = `library:${ref.libId}` }
     const trace = normalizeLapTrace(raw)
