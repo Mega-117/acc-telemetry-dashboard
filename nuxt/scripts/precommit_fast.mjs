@@ -42,7 +42,8 @@ const steps = [
 ]
 let failed = 0
 for (const [name, cmd, args] of steps) {
-  const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' })
+  // npm/npx are .cmd files on Windows and need the shell; node itself must not go through it (spaces in the path)
+  const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' && cmd !== process.execPath })
   if (r.status !== 0) {
     failed++
     process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-2000)}\n`)
