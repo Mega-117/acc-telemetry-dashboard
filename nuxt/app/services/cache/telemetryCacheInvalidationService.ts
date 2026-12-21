@@ -19,6 +19,8 @@ export type TelemetryCacheInvalidationScope =
   // PIP-555: la sessione cloud e' arrivata dopo l'ingresso con il profilo locale. Le liste
   // calcolate offline vanno rifatte; owner, proiezioni idratate dal disco e calendario restano.
   | 'cloud-ready'
+  // PIP-728: local session summaries were rewritten in the background (new best rules): the lists recompute.
+  | 'local-summaries'
   | 'all'
 
 export interface TelemetryCacheInvalidationOptions {
@@ -39,7 +41,7 @@ export function invalidateTelemetryCaches(options: TelemetryCacheInvalidationOpt
     clearSessionPagerCache(uid)
     clearSessionLoaderCache(uid)
   }
-  if (scope === 'cloud-ready') {
+  if (scope === 'cloud-ready' || scope === 'local-summaries') {
     clearTelemetryGatewayCache(uid)
     clearSessionPagerCache(uid)
     clearSessionLoaderCache(uid)

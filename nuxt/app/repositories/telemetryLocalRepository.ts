@@ -14,6 +14,24 @@ export function isSessionFileCandidate(fileName: string, rawObj: any): boolean {
   return true
 }
 
+/**
+ * PIP-728 (owner 21/12: a click answers within 100 ms, the page within 300): the local summaries are brought to the
+ * current best rules in the background. Measured in the desktop app: 565 ms for 26 files even when none changes,
+ * and the session list and the session detail waited for it at every load. Now they read the files as they are;
+ * the rare rewrite (new best-rules version) is announced with LOCAL_SUMMARIES_REWRITTEN: the plugin
+ * local-summaries.client.ts invalidates the lists, which reload (an event, not an import: the cache service
+ * reaches the composables that read this repository).
+ */
+export const LOCAL_SUMMARIES_REWRITTEN = 'acc:local-summaries-rewritten'
+
+export function refreshLocalSummariesInBackground(uid?: string): void {
+  void ensureLocalTelemetrySummariesCanonical().then((result) => {
+    if ((result?.updated ?? 0) > 0 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(LOCAL_SUMMARIES_REWRITTEN, { detail: { uid: uid ?? null } }))
+    }
+  }).catch(() => { /* the next load tries again; the files keep their summaries */ })
+}
+
 export async function loadLocalTelemetrySessions(params: {
   electronAPI: any
   ownerId?: string
@@ -22,7 +40,7 @@ export async function loadLocalTelemetrySessions(params: {
   const { electronAPI, ownerId, isOnline } = params
   if (!ownerId || !electronAPI?.getTelemetryFiles || !electronAPI?.readFile) return []
 
-  await ensureLocalTelemetrySummariesCanonical()
+  refreshLocalSummariesInBackground(ownerId)
   const files = await electronAPI.getTelemetryFiles()
   const registry = (await electronAPI.getRegistry?.()) || {}
   if (!Array.isArray(files) || files.length === 0) return []
@@ -133,7 +151,7 @@ export async function findLocalFullSessionById(params: {
   const { electronAPI, sessionId, ownerId } = params
   if (!ownerId || !electronAPI?.getTelemetryFiles || !electronAPI?.readFile) return null
 
-  await ensureLocalTelemetrySummariesCanonical()
+  refreshLocalSummariesInBackground(ownerId)
   const files = await electronAPI.getTelemetryFiles()
   for (const file of files || []) {
     const fileName = String(file?.name || '')
