@@ -20,7 +20,8 @@ const UNSURE_AFTER_MS = 30_000          // a "prepared" intention older than thi
 
 let user: SignalUser | null = null
 let flushing: Promise<void> | null = null
-let syncSentFor: string | null = null
+// the start-up check with the relay is done for this account (only after it really went through, review 21/12)
+let syncDoneFor: string | null = null
 let originOverride: string | null = null
 
 const storage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
@@ -94,6 +95,7 @@ const RETRY_STEPS_MS = [30_000, 60_000, 120_000, 300_000]
 
 /** What is left for the current user that must still be tried (ready, or an unsure intention). */
 function leftFor(uid: string): Stored[] { return all().filter(e => e.by === uid) }
+const syncLeft = (uid: string) => syncDoneFor !== uid
 
 /** Another try later while something is left (Codex + Opus 20/12: relay down for ten minutes, then nobody saves again;
  *  an unsure intention younger than 30 s at start-up). Backoff 30 s -> 5 min; reset after a success. */
@@ -101,7 +103,7 @@ let retryFor: string | null = null
 function scheduleRetry(uid: string) {
   // a timer of another account (switched meanwhile) is replaced (Codex 20/12)
   if (retryTimer && retryFor !== uid) { clearTimeout(retryTimer); retryTimer = null }
-  if (retryTimer || typeof setTimeout === 'undefined' || !leftFor(uid).length) return
+  if (retryTimer || typeof setTimeout === 'undefined' || (!leftFor(uid).length && !syncLeft(uid))) return
   retryFor = uid
   const wait = RETRY_STEPS_MS[Math.min(retryStep, RETRY_STEPS_MS.length - 1)]!
   retryStep += 1
@@ -127,8 +129,17 @@ export function flushAssistantSignals(): Promise<void> {
         if (result === 'retry') { failed = true; break }      // offline or relay down: keep everything for later
         remove(entry.opId)
       }
+      // once per start and account: ask the relay to check nothing was missed; done only when it went through, so a
+      // relay down at start-up is asked again at the next chance (timer, back online, window shown) (review 21/12)
+      if (!failed && syncLeft(current.uid) && user?.uid === current.uid) {
+        const result = await send(current, { v: 1, kind: 'calendar', pilotUid: current.uid, raceIds: [], sync: true })
+        if (result === 'retry') failed = true
+        else syncDoneFor = current.uid
+      }
       if (!failed) retryStep = 0
       if (failed) again = false                                // a failing relay is retried by the timer, never in a loop
+      // the account changed during this pass: the new one gets its own pass now, even when the old one failed (review 21/12)
+      if (user && user.uid !== current.uid) { again = true; retryStep = 0; continue }   // its own backoff (Opus 21/12)
       scheduleRetry(current.uid)
     } while (again)
   })().catch(() => {}).finally(() => { flushing = null })
@@ -150,15 +161,12 @@ export function bindAssistantSignalUser(next: SignalUser | null) {
   user = next
   if (!next) return
   listenForChances()
-  void flushAssistantSignals().then(async () => {
-    if (syncSentFor === next.uid || user?.uid !== next.uid) return
-    syncSentFor = next.uid
-    await send(next, { v: 1, kind: 'calendar', pilotUid: next.uid, raceIds: [], sync: true })
-  }).catch(() => {})
+  // the pass also does the start-up check with the relay (once per start and account)
+  void flushAssistantSignals()
 }
 
 /** Tests only. */
 export function resetAssistantSignalsForTests(origin: string | null = null) {
-  user = null; flushing = null; syncSentFor = null; originOverride = origin; again = false; retryStep = 0
+  user = null; flushing = null; syncDoneFor = null; originOverride = origin; again = false; retryStep = 0
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
 }

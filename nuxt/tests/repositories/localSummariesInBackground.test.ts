@@ -7,7 +7,7 @@ const reprocess = vi.fn()
 vi.mock('~/utils/localCanonicalSummary', () => ({ ensureLocalTelemetrySummariesCanonical: () => reprocess() }))
 const invalidate = vi.fn()
 
-const { LOCAL_SUMMARIES_REWRITTEN, loadLocalTelemetrySessions, refreshLocalSummariesInBackground } = await import('~/repositories/telemetryLocalRepository')
+const { LOCAL_SUMMARIES_REWRITTEN, loadLocalTelemetrySessions, findLocalFullSessionById, localSummariesRewrites, refreshLocalSummariesInBackground } = await import('~/repositories/telemetryLocalRepository')
 window.addEventListener(LOCAL_SUMMARIES_REWRITTEN, (e) => invalidate((e as CustomEvent).detail))
 
 const session = { ownerId: 'pilot', session_info: { date_start: '2026-12-19T15:06:32', track: 'donington', game: 'acc' }, laps: [] }
@@ -38,5 +38,32 @@ describe('local summaries refreshed in the background', () => {
     expect(() => refreshLocalSummariesInBackground('pilot')).not.toThrow()
     await new Promise((r) => setTimeout(r, 0))
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  // review 21/12 (Astra + Opus): one refresh at a time, one announcement per rewrite; a read overtaken by a rewrite reads again
+  it('the list and the detail share one refresh: one announcement per rewrite', async () => {
+    let finish!: (v: unknown) => void
+    reprocess.mockReturnValue(new Promise((r) => { finish = r }))
+    await loadLocalTelemetrySessions({ electronAPI: api, ownerId: 'pilot', isOnline: false })
+    await findLocalFullSessionById({ electronAPI: api, ownerId: 'pilot', sessionId: 'x' })
+    expect(reprocess).toHaveBeenCalledOnce()
+    finish({ ok: true, updated: 3 })
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledOnce())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(invalidate).toHaveBeenCalledOnce()
+  })
+  it('a read that a rewrite overtakes reads again: never the old summary once the new one is known', async () => {
+    let finish!: (v: unknown) => void
+    reprocess.mockReturnValue(new Promise((r) => { finish = r }))
+    const before = localSummariesRewrites()
+    let reads = 0
+    const slow = { ...api, readFile: vi.fn(async () => {
+      reads += 1
+      if (reads === 1) { finish({ ok: true, updated: 1 }); await vi.waitFor(() => expect(localSummariesRewrites()).toBe(before + 1)) }
+      return { ...session, best: reads === 1 ? 'old' : 'new' }
+    }) }
+    const list = await loadLocalTelemetrySessions({ electronAPI: slow, ownerId: 'pilot', isOnline: false })
+    expect(reads).toBe(2)
+    expect(list).toHaveLength(1)
   })
 })

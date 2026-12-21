@@ -143,3 +143,34 @@ describe('assistantSignals - review 20/12', () => {
     expect(calls).toHaveLength(2)
   })
 })
+
+describe('assistantSignals - review 21/12', () => {
+  it('account switched during a failing send: the new account is flushed at once', async () => {
+    await start(user('A'))
+    // B already has a ready signal from an earlier run
+    storage.setItem('rc-assistant-signal:b1', JSON.stringify({ v: 1, opId: 'b1', kind: 'calendar', pilotUid: 'B', raceIds: ['rb'], by: 'B', state: 'ready', at: Date.now() }))
+    let release: () => void = () => {}
+    const gate = new Promise<void>(r => { release = r })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: any) => {
+      calls.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization })
+      if (calls.length === 1) { await gate; return new Response(null, { status: 503 }) }   // A's send fails
+      return new Response(null, { status: 202 })
+    }))
+    prepareAssistantSignal('calendar', 'A', ['ra'], 'A').committed()
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    bindAssistantSignalUser(user('B'))                                       // switch while A's send is in flight
+    release()
+    await vi.waitFor(() => expect(calls.some(c => c.auth === 'Bearer tok-B' && c.body.raceIds?.[0] === 'rb')).toBe(true))
+    expect(queued().map(e => e.by)).toEqual(['A'])                          // A's signal waits for A
+  })
+
+  it('the start-up check is asked again when the relay was down at start-up', async () => {
+    status = [503]
+    bindAssistantSignalUser(user())
+    await vi.waitFor(() => expect(calls.filter(c => c.body.sync)).toHaveLength(1))
+    await flushAssistantSignals()                                            // next chance (back online, window shown)
+    await vi.waitFor(() => expect(calls.filter(c => c.body.sync)).toHaveLength(2))
+    await flushAssistantSignals()                                            // went through: never asked again
+    expect(calls.filter(c => c.body.sync)).toHaveLength(2)
+  })
+})

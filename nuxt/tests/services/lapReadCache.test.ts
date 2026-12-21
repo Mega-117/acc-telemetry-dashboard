@@ -1,8 +1,9 @@
 // PIP-728 (owner 21/12): a lap file on the PC is read once per app run; a failed read is tried again.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearLapReadCache, readLapTraceCached } from '~/services/telemetry/lapReadCache'
+import { setCacheOwnerUid } from '~/services/cache/cachePolicy'
 
-beforeEach(() => clearLapReadCache())
+beforeEach(() => { clearLapReadCache(); setCacheOwnerUid('A') })
 
 describe('lap read cache', () => {
   it('the same lap twice: one read through the program', async () => {
@@ -27,5 +28,21 @@ describe('lap read cache', () => {
     for (let i = 0; i < 81; i++) await readLapTraceCached(bridge, `l${i}`)
     await readLapTraceCached(bridge, 'l0')
     expect(bridge.readLapTrace).toHaveBeenCalledTimes(82)
+  })
+  // review 21/12 (A4): the memory is per account; after sign-out nothing is kept
+  it('another account never gets a lap read under the previous one', async () => {
+    const bridge = { readLapTrace: vi.fn(async (id: string) => `${id}-read-${bridge.readLapTrace.mock.calls.length}`) }
+    expect(await readLapTraceCached(bridge, 'x')).toBe('x-read-1')
+    setCacheOwnerUid('B')
+    expect(await readLapTraceCached(bridge, 'x')).toBe('x-read-2')
+  })
+  it('signed out (no owner): read through the program, nothing kept', async () => {
+    setCacheOwnerUid(null)
+    const bridge = { readLapTrace: vi.fn(async () => 'v') }
+    await readLapTraceCached(bridge, 'x'); await readLapTraceCached(bridge, 'x')
+    expect(bridge.readLapTrace).toHaveBeenCalledTimes(2)
+    setCacheOwnerUid('B')
+    await readLapTraceCached(bridge, 'x')
+    expect(bridge.readLapTrace).toHaveBeenCalledTimes(3)
   })
 })

@@ -9,8 +9,12 @@ const mocks = vi.hoisted(() => ({
   invalidate: vi.fn(),
   saver: { schedule: vi.fn(), flush: vi.fn(), dispose: vi.fn() },
   watcher: { check: vi.fn(), setRevision: vi.fn(), stop: vi.fn() },
-  startWatch: vi.fn()
+  startWatch: vi.fn(),
+  clearLibrary: vi.fn(),
+  clearLapReads: vi.fn()
 }))
+vi.mock('~/services/telemetry/libraryCache', () => ({ clearLibraryCache: mocks.clearLibrary }))
+vi.mock('~/services/telemetry/lapReadCache', () => ({ clearLapReadCache: mocks.clearLapReads }))
 vi.mock('~/config/firebase', () => ({ db: {} }))
 vi.mock('firebase/firestore', () => ({ doc: (_db: unknown, path: string) => path }))
 vi.mock('~/composables/useFirebaseTracker', () => ({ trackedGetDoc: fake.getDoc }))
@@ -131,6 +135,8 @@ describe('useOwnerCacheLifecycle', () => {
     expect(peekOwnerDocument('a')).toBeNull()
     expect(getCacheOwnerUid()).toBeNull()
     expect(mocks.clearDisk).toHaveBeenCalledWith('a', bridge)
+    expect(mocks.clearLibrary).toHaveBeenCalled()
+    expect(mocks.clearLapReads).toHaveBeenCalled()
     // Dopo il logout un segnale tardivo non salva nulla.
     notifyOwnerCacheChanged('a')
     expect(mocks.saver.schedule).not.toHaveBeenCalled()
@@ -144,6 +150,9 @@ describe('useOwnerCacheLifecycle', () => {
     await nextTick()
     await Promise.resolve()
     expect(mocks.clearDisk).toHaveBeenCalledWith('a', bridge)
+    // PIP-728 (review 21/12): the shared library and the PC laps kept in memory never serve B
+    expect(mocks.clearLibrary).toHaveBeenCalled()
+    expect(mocks.clearLapReads).toHaveBeenCalled()
     expect(await lifecycle.prepare('b')).toBe('hydrated')
     expect(mocks.hydrate).toHaveBeenLastCalledWith('b', 'rev-b', bridge, expect.objectContaining({ offline: false }))
     expect(mocks.hydrate).not.toHaveBeenCalledWith('b', 'rev-a', bridge)

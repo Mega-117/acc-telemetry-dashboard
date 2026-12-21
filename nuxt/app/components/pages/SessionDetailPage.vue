@@ -312,9 +312,10 @@ watch(originalSession, (session) => {
   })
 }, { immediate: true })
 
-onMounted(async () => {
-  isLoading.value = true
-  loadError.value = null
+// PIP-728 (review 21/12): the local summaries are brought to the current best rules in the background; when that
+// rewrites this session's summary the open page reads it again, quietly (no loading screen, the old view kept on error).
+async function loadDetail(quiet = false) {
+  if (!quiet) { isLoading.value = true; loadError.value = null }
   try {
     const result = await telemetryGateway.getSessionDetailViewModel({
       sessionId: props.sessionId,
@@ -344,7 +345,7 @@ onMounted(async () => {
     }
   } catch (error: unknown) {
     console.error('[SESSION_DETAIL] Load error:', error)
-    loadError.value = getSessionDetailLoadError(error)
+    if (!quiet) loadError.value = getSessionDetailLoadError(error)
   } finally {
     isLoading.value = false
 
@@ -356,7 +357,14 @@ onMounted(async () => {
       })
     }
   }
-})
+}
+onMounted(() => loadDetail())
+function reloadAfterRewrite(event: Event) {
+  const detail = (event as CustomEvent<{ uid?: string | null, scope?: string }>).detail || {}
+  if (detail.scope === 'local-summaries' && !props.externalUserId) void loadDetail(true)
+}
+onMounted(() => window.addEventListener('acc:telemetry-cache-invalidated', reloadAfterRewrite))
+onBeforeUnmount(() => window.removeEventListener('acc:telemetry-cache-invalidated', reloadAfterRewrite))
 
 // ========================================
 // COMPARE MODE STATE - Checkbox-based

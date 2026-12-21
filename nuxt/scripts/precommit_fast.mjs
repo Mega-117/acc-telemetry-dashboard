@@ -14,36 +14,40 @@ import { fileURLToPath } from 'node:url'
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = join(NUXT, '..')
 const quick = process.argv[2] === '--quick'
-const staged = (quick ? process.argv.slice(3)
-  : execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0'))
-  // deleted or renamed files leave the list: there is nothing left to lint or to test
-  .map(f => f.replaceAll('\\', '/')).filter(f => f.startsWith('nuxt/') && existsSync(join(ROOT, f)))
-if (!staged.length) process.exit(0)
+// Review 21/12 (Astra + Opus): every changed file under nuxt/ counts, deleted or renamed ones too - a change that only
+// deletes a module still imported elsewhere must be type-checked, never "nothing to check". The files that no longer
+// exist leave only the arguments of lint and tests (which need the file). --no-renames: a file moved out of nuxt/
+// still shows its old nuxt/ path (Astra 21/12).
+const changed = (quick ? process.argv.slice(3)
+  : execFileSync('git', ['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=ACMRD', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0'))
+  .map(f => f.replaceAll('\\', '/')).filter(f => f.startsWith('nuxt/'))
+if (!changed.length) process.exit(0)
+const existing = changed.filter(f => existsSync(join(ROOT, f))).map(f => relative(NUXT, join(ROOT, f)))
 
+// npm scripts take no file arguments and need the shell (.cmd on Windows); the CLIs that receive file names run
+// through node without a shell, so a name with spaces stays one argument (review 21/12)
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
-const lintable = staged.filter(f => /\.(vue|ts|mjs|js)$/.test(f)).map(f => relative(NUXT, join(ROOT, f)))
+const cli = (...p) => join(NUXT, 'node_modules', ...p)
+const lintable = existing.filter(f => /\.(vue|ts|mjs|js)$/.test(f))
 const steps = [
-  ...(lintable.length ? [['lint (errori)', npx, ['eslint', '--quiet', '--no-warn-ignored', ...lintable]]] : []),
+  ...(lintable.length ? [['lint (errori)', process.execPath, [cli('eslint', 'bin', 'eslint.js'), '--quiet', '--no-warn-ignored', ...lintable]]] : []),
   ['stili', npm, ['run', '-s', 'check:styles']],
   ['import automatici', npm, ['run', '-s', 'check:auto-imports']],
   ['colori dai token', npm, ['run', '-s', 'check:style-tokens']],
   ['dipendenze tra moduli', npm, ['run', '-s', 'check:deps-graph']],
   ['file non usati', npm, ['run', '-s', 'check:unused-files']],
-  ['controlli scritti a mano', npx, ['vitest', 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
+  ['controlli scritti a mano', process.execPath, [cli('vitest', 'vitest.mjs'), 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
   ...(quick ? [
-    ['tipi (vue-tsc)', npx, ['vue-tsc', '--project', '.nuxt/tsconfig.app.json', '--noEmit', '--incremental', 'false']],
-    ['test dei file cambiati', npx, ['vitest', 'related', '--run', '--passWithNoTests', '--reporter=dot', ...staged.map(f => relative(NUXT, join(ROOT, f)))]],
+    ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', '.nuxt/tsconfig.app.json', '--noEmit', '--incremental', 'false']],
+    ...(existing.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...existing]]] : []),
     // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
-    // changed files can reach (visual/affectedStories.ts), when the change touches the interface
-    ...(staged.some(f => /^nuxt\/(app\/(components|assets|pages|layouts)|stories|\.storybook|visual)\//.test(f) || /^nuxt\/(app\/app\.vue|playwright\.visual\.config\.ts)$/.test(f))
-      ? [['foto e accessibilità del catalogo', process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...staged]]] : []),
+    // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
+    ['foto e accessibilità del catalogo', process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]],
   ] : []),
 ]
 let failed = 0
 for (const [name, cmd, args] of steps) {
-  // npm/npx are .cmd files on Windows and need the shell; node itself must not go through it (spaces in the path)
-  const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' && cmd !== process.execPath })
+  const r = spawnSync(cmd, args, { cwd: NUXT, encoding: 'utf8', shell: process.platform === 'win32' && cmd === npm })
   if (r.status !== 0) {
     failed++
     process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${(r.stdout || '').slice(-3000)}${(r.stderr || '').slice(-2000)}\n`)
@@ -51,5 +55,5 @@ for (const [name, cmd, args] of steps) {
 }
 const who = quick ? 'CONTROLLO RAPIDO frontend' : 'PRE-COMMIT frontend'
 if (failed) process.stderr.write(`\n${who}: ${failed} controlli da correggere.\n`)
-else if (quick) process.stdout.write(`${who}: PASS (${steps.length} controlli, ${staged.length} file)\n`)
+else if (quick) process.stdout.write(`${who}: PASS (${steps.length} controlli, ${changed.length} file)\n`)
 process.exit(failed ? 1 : 0)

@@ -24,23 +24,43 @@ export function isSessionFileCandidate(fileName: string, rawObj: any): boolean {
  */
 export const LOCAL_SUMMARIES_REWRITTEN = 'acc:local-summaries-rewritten'
 
+// Review 21/12 (Astra + Opus): one refresh at a time (the list and the detail share it, one announcement per rewrite),
+// and a counter of the rewrites seen: a read that started before a rewrite finished and ends after it reads again, so
+// it never returns the old summaries once the new ones are known; a page prepared before mounting compares it too.
+let rewrites = 0
+let refreshing = false
+export const localSummariesRewrites = () => rewrites
+
 export function refreshLocalSummariesInBackground(uid?: string): void {
+  if (refreshing) return
+  refreshing = true
   void ensureLocalTelemetrySummariesCanonical().then((result) => {
-    if ((result?.updated ?? 0) > 0 && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(LOCAL_SUMMARIES_REWRITTEN, { detail: { uid: uid ?? null } }))
+    if ((result?.updated ?? 0) > 0) {
+      rewrites += 1
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(LOCAL_SUMMARIES_REWRITTEN, { detail: { uid: uid ?? null } }))
     }
-  }).catch(() => { /* the next load tries again; the files keep their summaries */ })
+  }).catch(() => { /* the next load tries again; the files keep their summaries */ }).finally(() => { refreshing = false })
 }
 
-export async function loadLocalTelemetrySessions(params: {
-  electronAPI: any
-  ownerId?: string
-  isOnline: boolean
-}): Promise<SessionDocument[]> {
-  const { electronAPI, ownerId, isOnline } = params
-  if (!ownerId || !electronAPI?.getTelemetryFiles || !electronAPI?.readFile) return []
+/** Runs a read again when a rewrite finished while it was reading (at most twice more: rewrites are rare). */
+async function readAfterRewrites<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    const seen = rewrites
+    const value = await read()
+    if (seen === rewrites || attempt >= 2) return value
+  }
+}
 
+type LocalSessionsParams = { electronAPI: any, ownerId?: string, isOnline: boolean }
+export async function loadLocalTelemetrySessions(params: LocalSessionsParams): Promise<SessionDocument[]> {
+  const ownerId = params.ownerId
+  if (!ownerId || !params.electronAPI?.getTelemetryFiles || !params.electronAPI?.readFile) return []
   refreshLocalSummariesInBackground(ownerId)
+  return readAfterRewrites(() => readLocalTelemetrySessions({ ...params, ownerId }))
+}
+
+async function readLocalTelemetrySessions(params: LocalSessionsParams & { ownerId: string }): Promise<SessionDocument[]> {
+  const { electronAPI, ownerId, isOnline } = params
   const files = await electronAPI.getTelemetryFiles()
   const registry = (await electronAPI.getRegistry?.()) || {}
   if (!Array.isArray(files) || files.length === 0) return []
@@ -143,15 +163,16 @@ export async function findNewestLocalSession(params: {
   return { session: null, newestStart, complete }
 }
 
-export async function findLocalFullSessionById(params: {
-  electronAPI: any
-  sessionId: string
-  ownerId?: string
-}): Promise<FullSession | null> {
-  const { electronAPI, sessionId, ownerId } = params
-  if (!ownerId || !electronAPI?.getTelemetryFiles || !electronAPI?.readFile) return null
-
+type LocalSessionParams = { electronAPI: any, sessionId: string, ownerId?: string }
+export async function findLocalFullSessionById(params: LocalSessionParams): Promise<FullSession | null> {
+  const ownerId = params.ownerId
+  if (!ownerId || !params.electronAPI?.getTelemetryFiles || !params.electronAPI?.readFile) return null
   refreshLocalSummariesInBackground(ownerId)
+  return readAfterRewrites(() => readLocalFullSessionById({ ...params, ownerId }))
+}
+
+async function readLocalFullSessionById(params: LocalSessionParams & { ownerId: string }): Promise<FullSession | null> {
+  const { electronAPI, sessionId, ownerId } = params
   const files = await electronAPI.getTelemetryFiles()
   for (const file of files || []) {
     const fileName = String(file?.name || '')

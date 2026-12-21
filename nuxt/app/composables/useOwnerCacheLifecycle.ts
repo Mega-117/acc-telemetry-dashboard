@@ -4,6 +4,8 @@
 //   di revisione ogni 15 minuti.
 // - il watch su uid/canEnterApp chiude tutto in modo fail-closed: logout o cambio account
 //   svuotano memoria e file dell'uid precedente prima che il nuovo possa leggere qualcosa.
+import { clearLibraryCache } from '~/services/telemetry/libraryCache'
+import { clearLapReadCache } from '~/services/telemetry/lapReadCache'
 import { onScopeDispose, watch, type Ref } from 'vue'
 import { clearOwnerDocumentCache, loadOwnerDocument, peekOwnerDocument } from '~/repositories/ownerDocumentRepository'
 import { onOwnerCacheChanged } from '~/services/cache/ownerCacheSignals'
@@ -67,6 +69,10 @@ export function useOwnerCacheLifecycle(options: {
     const current = session
     session = null
     setCacheOwnerUid(null)
+    // PIP-728 (review 21/12): the shared library and the laps read from this PC are kept in memory to open sessions
+    // fast; nothing of them serves the next account (also when only the preparation had started).
+    clearLibraryCache()
+    clearLapReadCache()
     if (!current) return
     current.watcher.stop()
     current.saver.dispose()
