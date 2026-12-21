@@ -178,7 +178,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('acc:telemetry-cache-invalidated', handleCacheInvalidated)
-  if (filterReloadTimer) clearTimeout(filterReloadTimer)
 })
 
 watch(
@@ -239,16 +238,13 @@ const filterTimeRange = ref<'today' | '7d' | '30d' | 'all'>('all')
 // 01/11: on a phone the four selects fold behind a "Filtri" button (with how many are set), as usual on mobile.
 const filtersOpen = ref(false)
 const activeFilters = computed(() => [filterTrack.value, filterCarCategory.value, filterCar.value, filterTimeRange.value].filter(v => v !== 'all').length)
-let filterReloadTimer: ReturnType<typeof setTimeout> | null = null
-
+// PIP-728 (owner 21/12: a click answers within 100 ms, the page within 300): the filters are buttons and drop-downs,
+// not typing - the list reloads at once (the 300 ms wait made every filter click at least that slow). Two quick
+// changes are safe: the pager keeps only the answer of the latest request (isCurrent).
 watch(
   [filterGame, filterType, filterTrack, filterCarCategory, filterCar, filterTimeRange],
-  () => {
-    if (filterReloadTimer) clearTimeout(filterReloadTimer)
-    filterReloadTimer = setTimeout(() => {
-      void reloadFirstPage(true)
-    }, 300)
-  }
+  () => { void reloadFirstPage(true) },
+  { flush: 'post' },
 )
 
 watch(filterCarCategory, () => {

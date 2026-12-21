@@ -140,7 +140,14 @@ describe('Sessioni racing single table', () => {
     expect(w.find('.session-best--race .is-empty').text()).toBe('–')
     expect(w.text()).toContain('1:41.957')
   })
-  it('combines type, track, category, car and period using the existing debounced gateway', async () => {
+  it('a filter click reloads at once, no wait (PIP-728: a click answers within 100 ms)', async () => {
+    const w = render(); await flushPromises(); fake.gateway.getSessionsPage.mockClear()
+    await w.findAll('.racing-filter-tabs button')[2]!.trigger('click')
+    await flushPromises()
+    expect(fake.gateway.getSessionsPage).toHaveBeenCalledTimes(1)
+    expect(fake.gateway.getSessionsPage).toHaveBeenLastCalledWith('pilot', expect.objectContaining({ sessionTypes: [1] }), 1, 25, true)
+  })
+  it('combines type, track, category, car and period: the latest reload carries them all', async () => {
     const w = render(); await flushPromises(); fake.gateway.getSessionsPage.mockClear()
     await w.findAll('.racing-filter-tabs button')[2]!.trigger('click')
     await w.get('[aria-label="Filtra pista"]').setValue('imola')
@@ -148,9 +155,8 @@ describe('Sessioni racing single table', () => {
     await w.get('[aria-label="Filtra auto"]').setValue('ferrari_296_gt3')
     await w.get('[aria-label="Filtra periodo"]').setValue('7d')
     expect(w.findAll('tbody tr')).toHaveLength(1)
-    await vi.advanceTimersByTimeAsync(300)
-    expect(fake.gateway.getSessionsPage).toHaveBeenCalledTimes(1)
-    expect(fake.gateway.getSessionsPage).toHaveBeenCalledWith('pilot', expect.objectContaining({ sessionTypes: [1], track: 'imola', carCategory: 'GT3', car: 'ferrari_296_gt3', fromDateIso: expect.any(String), hideEmpty: true }), 1, 25, true)
+    await flushPromises()
+    expect(fake.gateway.getSessionsPage).toHaveBeenLastCalledWith('pilot', expect.objectContaining({ sessionTypes: [1], track: 'imola', carCategory: 'GT3', car: 'ferrari_296_gt3', fromDateIso: expect.any(String), hideEmpty: true }), 1, 25, true)
     expect(w.findAll('.racing-filter-tabs button')[2]!.attributes('aria-pressed')).toBe('true')
   })
   it('clears an incompatible car when the category changes', async () => {
