@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { useI18n } from '~/i18n'
 defineEmits<{ retry: [] }>()
 const { t } = useI18n()
@@ -7,7 +8,7 @@ const { t } = useI18n()
   <LayoutPageContainer class="page-preparation-error">
     <div role="status">
       <p>{{ t('common.pagePrepError') }}</p>
-      <button type="button" class="rc-btn" @click="$emit('retry')">{{ t('common.retry') }}</button>
+      <RcButton type="button" @click="$emit('retry')">{{ t('common.retry') }}</RcButton>
     </div>
   </LayoutPageContainer>
 </template>

@@ -2,16 +2,18 @@
 // PIP-809 (21/12): the view switch of the pilot UI (.rc-switch, e.g. Sessione / Telemetria, Focus / Completa,
 // Giro / Box), with the sliding selection of v-rc-switch. mode "tabs": a tablist that switches what the page shows
 // (arrows, Home, End move and choose, as WAI-ARIA tabs); mode "toggle": a group of pressed buttons (a filter).
-import { nextTick } from 'vue'
+import { nextTick, useId } from 'vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 
 const props = withDefaults(defineProps<{
-  options: ReadonlyArray<{ value: T, label: string, title?: string }>
-  ariaLabel: string
+  /** panel: id of the element the tab shows (tabs mode), so a screen reader can go from the tab to its content. */
+  options: ReadonlyArray<{ value: T, label: string, title?: string, panel?: string }>
   mode?: 'tabs' | 'toggle'
   compact?: boolean
 }>(), { mode: 'toggle', compact: false })
 const model = defineModel<T>({ required: true })
+const uid = useId()
+// the name of the group (aria-label) falls through to the root element
 
 function onKey(event: KeyboardEvent) {
   if (props.mode !== 'tabs') return
@@ -30,11 +32,12 @@ function onKey(event: KeyboardEvent) {
 <template>
   <div
     v-rc-switch :class="['rc-switch', { 'rc-switch--compact': compact }]"
-    :role="mode === 'tabs' ? 'tablist' : 'group'" :aria-label="ariaLabel" @keydown="onKey"
+    :role="mode === 'tabs' ? 'tablist' : 'group'" @keydown="onKey"
   >
     <button
       v-for="o in options" :key="o.value" type="button" :title="o.title"
-      :role="mode === 'tabs' ? 'tab' : undefined"
+      :id="mode === 'tabs' ? `${uid}-${o.value}` : undefined" :role="mode === 'tabs' ? 'tab' : undefined"
+      :aria-controls="mode === 'tabs' ? o.panel : undefined"
       :aria-selected="mode === 'tabs' ? model === o.value : undefined"
       :aria-pressed="mode === 'toggle' ? model === o.value : undefined"
       :tabindex="mode === 'tabs' ? (model === o.value ? 0 : -1) : undefined"

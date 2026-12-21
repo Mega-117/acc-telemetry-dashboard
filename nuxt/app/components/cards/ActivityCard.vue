@@ -4,6 +4,7 @@
 // DYNAMIC SVG CHART - Not an image!
 // ============================================
 
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { ChartColumnIncreasing } from '@lucide/vue'
 import { useI18n } from '~/i18n'
@@ -117,9 +118,9 @@ const formatYLabel = (minutes: number): string => {
     <!-- Title -->
     <div class="card-head">
       <h2 class="card-title">{{ racing ? t('overview.activity.titleRacing') : t('overview.activity.title') }}</h2>
-      <button v-if="statsLink" type="button" class="rc-btn rc-btn--compact stats-link" :title="t('overview.activity.openStats')" @click="emit('open-stats')">
+      <RcButton v-if="statsLink" type="button" compact class="stats-link" :title="t('overview.activity.openStats')" @click="emit('open-stats')">
         <ChartColumnIncreasing :size="18" :stroke-width="1.8" aria-hidden="true" /><span>{{ t('overview.activity.stats') }}</span><UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" />
-      </button>
+      </RcButton>
     </div>
 
     <!-- Main Content: Chart + Legend Side by Side; il grafico apre le Statistiche (il link resta la via da tastiera) -->

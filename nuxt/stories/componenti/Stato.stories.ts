@@ -22,7 +22,7 @@ export const Finestra = {
   render: () => ({
     components: { RcModal, RcButton, RcTextField },
     template: `<div data-story style="min-height: 640px">
-      <RcModal :open="true" eyebrow="Calendario" title="Nuova gara">
+      <RcModal :open="true" :teleport="false" eyebrow="Calendario" title="Nuova gara">
         <div style="display: grid; gap: 16px"><RcTextField label="Nome della gara" model-value="Endurance di Spa" /><RcTextField label="Pista" model-value="Monz" error="Scegli una pista dell'elenco" /></div>
         <template #footer><RcButton>Annulla</RcButton><RcButton variant="primary">Salva</RcButton></template>
       </RcModal>

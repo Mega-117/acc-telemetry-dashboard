@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { onMounted, ref } from 'vue'
 import RacingSwitch from '~/components/ui/RacingSwitch.vue'
 import { useI18n } from '~/i18n'
@@ -64,7 +65,7 @@ onMounted(load)
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="saved" role="status">{{ t('startup.saved') }}</p>
     <p v-else-if="busy" role="status">{{ t('startup.updating') }}</p>
-    <button v-if="error" class="rc-btn" type="button" :disabled="busy" @click="load">{{ t('startup.retry') }}</button>
+    <RcButton v-if="error" type="button" :disabled="busy" @click="load">{{ t('startup.retry') }}</RcButton>
   </section>
 </template>
 

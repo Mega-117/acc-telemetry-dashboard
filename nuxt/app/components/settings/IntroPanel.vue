@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // PIP-571: la voce di Impostazioni che riapre l'introduzione a 5 schede.
+import RcButton from '~/components/ui/RcButton.vue'
 import { useOnboardingIntro } from '~/composables/useOnboardingIntro'
 import { useI18n } from '~/i18n'
 
@@ -11,7 +12,7 @@ const { t } = useI18n()
   <section class="intro-panel" aria-labelledby="intro-title">
     <h2 id="intro-title">{{ t('introPanel.title') }}</h2>
     <p>{{ t('introPanel.text') }}</p>
-    <button class="rc-btn" type="button" @click="intro.open()">{{ t('introPanel.replay') }}</button>
+    <RcButton  type="button" @click="intro.open()">{{ t('introPanel.replay') }}</RcButton>
   </section>
 </template>
 

@@ -1,12 +1,12 @@
 // PIP-805, list 18/12 point 7 (decision D1): the views the pilot's pages show, picked by scripts/storybook_inventory.mjs
 // (components reached from the real pages, most used first, no data loading of their own). Realistic sample data,
 // several states each; every story marks its root with data-story for the visual and accessibility checks.
-import ActivityCard from '../app/components/cards/ActivityCard.vue'
-import TrackImagePlaceholder from '../app/components/cards/TrackImagePlaceholder.vue'
-import GameLogo from '../app/components/layout/GameLogo.vue'
-import RacingSessionList from '../app/components/sessions/RacingSessionList.vue'
+import ActivityCard from '../../app/components/cards/ActivityCard.vue'
+import TrackImagePlaceholder from '../../app/components/cards/TrackImagePlaceholder.vue'
+import GameLogo from '../../app/components/layout/GameLogo.vue'
+import RacingSessionList from '../../app/components/sessions/RacingSessionList.vue'
 
-export default { title: 'Viste/Pagine del pilota' }
+export default { title: 'Racing/Sessioni e attività', tags: ['!autodocs'] }
 
 const frame = (inner: string, width = 760) =>
   `<div data-story style="padding: 24px; width: ${width}px; display: flex; flex-direction: column; gap: 16px">${inner}</div>`

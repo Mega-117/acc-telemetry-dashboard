@@ -10,10 +10,11 @@ import { sessionColor } from '~/utils/sessionPalette'
 import { useI18n } from '~/i18n'
 
 ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Legend)
-const props = defineProps<{ history: TrackHistoricalPointProjection[]; loading?: boolean }>()
+// nowMs: the day the periods count back from (default: now); fixed in the catalog so the chart does not change by date.
+const props = defineProps<{ history: TrackHistoricalPointProjection[]; loading?: boolean; nowMs?: number }>()
 const period = ref<TrackChartPeriod>('30')
 const scale = ref<TrackChartScale>('focus')
-const model = computed(() => buildTrackTimesChart(props.history, period.value, scale.value, new Date()))
+const model = computed(() => buildTrackTimesChart(props.history, period.value, scale.value, props.nowMs === undefined ? new Date() : new Date(props.nowMs)))
 const { t } = useI18n()
 const seriesLabels = computed(() => ({ bestQualy: t('stats.best.qualy'), bestRace: t('stats.best.race') }))
 const chartData = computed<ChartData<'line', TrackChartPoint[]>>(() => ({

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed } from 'vue'
 import { useI18n } from '~/i18n'
 import type { OwnerDataMaintenanceStatus } from '~/services/sync/ownerDataMaintenanceService'
@@ -42,7 +43,7 @@ function close() {
           <button v-if="canClose" class="notification-close" :aria-label="t('game.maintenance.close')" @click.stop="close">×</button>
         </div>
         <p class="notification-message">{{ error || message || t('game.maintenance.running') }}</p>
-        <button v-if="status === 'failed' && canRetry" class="rc-btn notification-retry" @click.stop="emit('retry')">{{ t('game.maintenance.retry') }}</button>
+        <RcButton v-if="status === 'failed' && canRetry" class="notification-retry" @click.stop="emit('retry')">{{ t('game.maintenance.retry') }}</RcButton>
         <div v-if="status !== 'failed'" class="notification-progress">
           <div class="progress-bar"><div class="progress-fill" :style="{ width: `${normalizedProgress}%` }"></div></div>
           <span class="progress-label">{{ normalizedProgress }}%</span>

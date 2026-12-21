@@ -1,0 +1,24 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Pagine/Pagine del pilota" />
+
+# Pagine del pilota
+
+Le pagine vere caricano i dati del pilota (Firebase e la Suite), quindi nel catalogo compaiono come **viste**: i loro
+pezzi, con dati d'esempio, nelle sezioni Racing, Grafici e Overlay e HUD. Questa tabella dice per ogni pagina quali
+pezzi comuni usa e cosa resta scritto a mano. Il conteggio lo tiene `scripts/designSystemGuard.ts`, che non lascia crescere i controlli scritti a mano.
+
+| Pagina | Pezzi comuni già usati | Da portare sui pezzi comuni |
+|---|---|---|
+| Panoramica | RcButton, ActivityCard, GameLogo | calendario delle gare (UpcomingRacesCard: finestra e campi propri) |
+| Sessioni | RcSelect (look racing-select), selettore di vista, paginazione, RacingSessionList | i filtri sono `racing-select` e `rc-switch` scritti a mano: stesso aspetto, da passare a RcSelect / RcSegmented |
+| Dettaglio sessione | RcButton, selettore di vista | schede dell'analisi e confronto giri (tab proprie) |
+| Piste e dettaglio pista | RcButton, paginazione, TrackTimesChart | 2 tendine con stile proprio (Piste) |
+| Statistiche | grafici e schede della sezione Racing | 6 tendine con stile proprio |
+| Dati (Giro / Box) | RcButton, selettore di vista | — |
+| Profilo e impostazioni | RcButton, interruttori | caselle di spunta e cursori nativi (da passare a RcCheckbox / RcSlider) |
+| Spotter e HUD | RcButton | cursori, caselle e tendine dell'HUD (12 caselle) |
+| Pit Wall | — | tendine, caselle, campi numerici propri (PitwallValueField) |
+| Ctrl+K e overlay in gioco | componenti propri dell'overlay (sezione Overlay e HUD) | — |
+
+**Regola:** una pagina nuova usa solo i pezzi del catalogo. Se ne serve uno che manca, si aggiunge al catalogo prima.

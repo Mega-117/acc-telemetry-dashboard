@@ -3,6 +3,7 @@
 // TrackDetailPage - Track detail with projection-first data
 // ============================================
 
+import RcButton from '~/components/ui/RcButton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { historyOptions, vehicleTrackDetail, HISTORY_GRIPS, type HistoryFilter } from '~/services/projections/vehicleHistory'
@@ -238,12 +239,12 @@ function goToSession(id: string) {
 <template>
   <LayoutPageContainer class="track-detail racing-data">
     <!-- Back button -->
-    <button v-if="!headerBack" class="rc-btn back-button" @click="emit('back')">
+    <RcButton v-if="!headerBack" class="back-button" @click="emit('back')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M19 12H5M12 19l-7-7 7-7"/>
       </svg>
       {{ props.fromSession ? t('tracks.backSession') : t('tracks.back') }}
-    </button>
+    </RcButton>
 
     <!-- Track Header -->
     <div class="track-header">

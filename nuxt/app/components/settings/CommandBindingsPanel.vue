@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useKeyboardCapture } from '~/composables/useKeyboardCapture'
 import { useWheelInputBridge } from '~/composables/useWheelInputBridge'
@@ -87,7 +88,7 @@ onBeforeUnmount(() => { void finishConfiguration() })
       <span :class="['device-status', { 'is-connected': !!state.devices.length }]">{{ statusText }}</span>
       <div v-for="source in failedSources" :key="source" role="status">
         {{ source === 'keyboard' ? t('commands.keyboardNotStarted') : t('commands.controllerNotStarted') }}
-        <button type="button" class="rc-btn rc-btn--compact" :disabled="!state.available || !!state.capture" @click="retrySource(source)">{{ source === 'keyboard' ? t('commands.retryKeyboard') : t('commands.retryController') }}</button>
+        <RcButton type="button" compact :disabled="!state.available || !!state.capture" @click="retrySource(source)">{{ source === 'keyboard' ? t('commands.retryKeyboard') : t('commands.retryController') }}</RcButton>
       </div>
       <span v-if="state.inputBackend === 'native' && !state.sources" class="device-status">{{ t('commands.needsUpdate') }}</span>
     </div>
@@ -123,24 +124,22 @@ onBeforeUnmount(() => { void finishConfiguration() })
           <span v-if="state.disconnectedActions?.includes(action.id)">{{ state.bindings[action.id]?.deviceId.startsWith('raw:') ? t('commands.rawDisconnected') : t('commands.confirmDevice') }}</span>
         </div>
         <div class="command-row__actions">
-          <button
+          <RcButton
             v-if="state.capture?.action !== action.id"
-            class="rc-btn rc-btn--compact"
+            compact
             type="button"
             :disabled="!state.available || !sourceReady || (!state.devices.length && state.inputBackend !== 'native') || !!state.capture || testMode"
-            @click="beginCapture(action.id, selectedDevice)"
-          >
+            @click="beginCapture(action.id, selectedDevice)">
             {{ t('commands.assign') }}
-          </button>
-          <button v-else class="rc-btn rc-btn--compact" type="button" @click="cancelCapture">{{ t('commands.cancel') }}</button>
-          <button
+          </RcButton>
+          <RcButton v-else compact type="button" @click="cancelCapture">{{ t('commands.cancel') }}</RcButton>
+          <RcButton
             type="button"
-            class="rc-btn rc-btn--danger rc-btn--compact"
+            variant="danger" compact
             :disabled="!state.bindings[action.id] || !!state.capture || testMode"
-            @click="clearBinding(action.id)"
-          >
+            @click="clearBinding(action.id)">
             {{ t('commands.remove') }}
-          </button>
+          </RcButton>
         </div>
       </article>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { Info } from '@lucide/vue'
 import { stintTypeLabel, gripAbbreviation, lapPointAppearance, lapCountLabel } from '~/services/session-detail/sessionPresentation'
@@ -2856,12 +2857,11 @@ const gripZones = computed(() => {
         </div>
 
         <!-- ALTRA SESSIONE BUTTON: Below stint list, hidden when cross-session active -->
-        <button
-          v-if="comparisonOpen" class="rc-btn rc-btn--compact altra-sessione-btn"
-          @click="openSessionPicker"
-        >
+        <RcButton
+          v-if="comparisonOpen" compact class="altra-sessione-btn"
+          @click="openSessionPicker">
           {{ t('sessionDetail.builder.otherSession') }}
-        </button>
+        </RcButton>
         </template>
       </aside>
 

@@ -3,6 +3,7 @@
 // privately. Decision 27/10: the pilot writes, presses Invia and sees "Inviato, grazie" (no code: the admin
 // finds the report by pilot and time). The program applies the anti-spam limits (3 a day, 10 minutes apart,
 // no duplicate text) and says so kindly. In a browser there is no package to send: it points to Discord.
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
 import { useI18n } from '~/i18n'
@@ -57,13 +58,13 @@ async function send() {
         </template>
         <template v-else-if="outcome">
           <p class="rp-outcome" role="status">{{ outcome }}</p>
-          <footer><button type="button" class="rc-btn" @click="emit('close')">{{ t('privacy.report.close') }}</button></footer>
+          <footer><RcButton type="button" @click="emit('close')">{{ t('privacy.report.close') }}</RcButton></footer>
         </template>
         <template v-else>
           <p>{{ t('privacy.report.intro') }}</p>
           <label class="rp-field"><span>{{ t('privacy.report.question') }}</span><textarea v-model="note" rows="4" maxlength="240" :placeholder="t('privacy.report.placeholder')" :disabled="busy" /></label>
           <p v-if="error" class="rp-error" role="alert">{{ error }}</p>
-          <footer><button type="button" class="rc-btn rc-btn--primary" :disabled="!canSend" @click="send">{{ busy ? t('privacy.report.sending') : t('privacy.report.send') }}</button></footer>
+          <footer><RcButton type="button" variant="primary" :disabled="!canSend" @click="send">{{ busy ? t('privacy.report.sending') : t('privacy.report.send') }}</RcButton></footer>
         </template>
       </div>
     </div>

@@ -22,7 +22,7 @@ const id = useId()
     <label :for="id"><span>{{ label }}<em v-if="optional">{{ optional }}</em></span></label>
     <input
       :id="id" v-model="model" :type="type" :placeholder="placeholder" :disabled="disabled"
-      :class="{ 'is-invalid': !!error }" :aria-invalid="!!error || undefined" :aria-describedby="`${id}-error`"
+      :class="{ 'is-invalid': !!error }" :aria-invalid="!!error || undefined" :aria-describedby="error ? `${id}-error` : undefined"
     >
     <RaceFieldError :id="`${id}-error`" :message="error" />
   </div>
@@ -32,7 +32,7 @@ const id = useId()
 .rc-field { display: grid; gap: 8px; min-width: 0; }
 label span { color: #ccc; font-size: 12px; font-weight: 500; letter-spacing: .3px; }
 em { margin-left: 8px; color: #888; font-size: 11px; font-style: normal; font-weight: 400; }
-input { width: 100%; min-width: 0; height: var(--rc-control-large); padding: 0 14px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: var(--rc-text); font: 400 14px var(--rc-font-body); }
+input { width: 100%; min-width: 0; height: var(--rc-control-large); padding: 0 14px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: var(--rc-ink); font: 400 14px var(--rc-font-body); }
 input::placeholder { color: #888; }
 input:hover { border-color: #ffffff65; }
 input:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }

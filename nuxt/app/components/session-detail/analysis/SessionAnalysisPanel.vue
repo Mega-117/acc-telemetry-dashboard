@@ -3,6 +3,7 @@
 // reference from the logger's lap files (laps of this session only, read through
 // Electron), in two layouts: Tracce (MoTeC / Garage 61, default) to see why, Pilota
 // (VRS) to know what to do, in words. Shared: coloured lap pickers, cursor, corner zoom.
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AnalysisMap from './AnalysisMap.vue'
 import AnalysisCar from './AnalysisCar.vue'
@@ -500,9 +501,9 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
     </Teleport>
     <!-- 01/11: Condividi giro among the page's buttons (where Sessione has Condividi), not inside the Tu pill. -->
     <Teleport v-if="shareAvailable" defer :to="shareTarget || 'body'" :disabled="!shareTarget">
-      <button type="button" class="rc-btn rc-btn--compact share-lap" :disabled="!canShare || shareState === 'busy'" :title="shareHint" :aria-busy="shareState === 'busy'" @click="shareLap">
+      <RcButton type="button" compact class="share-lap" :disabled="!canShare || shareState === 'busy'" :title="shareHint" :aria-busy="shareState === 'busy'" @click="shareLap">
         <UiRacingIcon name="share" :size="16" />{{ shareState === 'busy' ? t('telemetry.share.busy') : t('telemetry.choice.share') }}
-      </button>
+      </RcButton>
     </Teleport>
     <p v-if="linkError" class="analysis-note analysis-note--warn" role="alert">{{ linkError }}</p>
     <p v-if="refNote" class="analysis-note analysis-note--warn">{{ refNote }}</p>
@@ -557,7 +558,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
         <!-- 06/11 (user): the way back to the whole lap, in words for a beginner, over the map, aligned right. Its row is
              always kept (the map never jumps), the button shows only while a sector, a corner or a dragged stretch is
              open (also a click on the open box, Esc, double click). -->
-        <div class="whole-row"><button v-if="!wholeView" type="button" class="rc-btn rc-btn--compact whole-lap" data-testid="whole-lap" :title="t('telemetry.backWholeTitle')" @click="wholeLap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>{{ t('telemetry.backWhole') }}</button></div>
+        <div class="whole-row"><RcButton v-if="!wholeView" type="button" compact class="whole-lap" data-testid="whole-lap" :title="t('telemetry.backWholeTitle')" @click="wholeLap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>{{ t('telemetry.backWhole') }}</RcButton></div>
         <div class="panel panel--map">
           <AnalysisMap :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" :corner-deltas="cornerDeltas" @hover="cursor = $event" @select="selectCorner($event)" />
         </div>

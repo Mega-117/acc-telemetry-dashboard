@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -334,7 +335,7 @@ const deltaClass = (value: number | null) => value === null || value === 0 ? und
       <select v-model.number="stintNumber" class="data-stint" :disabled="busy || !stints.length" aria-label="Stint">
         <option v-for="s in stints" :key="s.stint_number" :value="s.stint_number">Stint {{ s.stint_number }} · {{ lapCountLabel(s.laps.length) }}</option>
       </select>
-      <button type="button" class="rc-btn" :disabled="!latest || busy || isLatest" @click="latest && selectSession(latest.sessionId)">{{ t('overview.lastSession') }}</button>
+      <RcButton type="button" :disabled="!latest || busy || isLatest" @click="latest && selectSession(latest.sessionId)">{{ t('overview.lastSession') }}</RcButton>
       <button type="button" class="data-refresh" :disabled="busy" :aria-label="t('data.refresh')" :title="t('data.refresh')" @click="load">↻</button>
     </div>
     <p class="data-meta">{{ isLatest ? t('data.latest') : t('data.historic') }}<template v-if="updatedAt"> · {{ t('data.updated', { time: updatedAt }) }}</template></p>

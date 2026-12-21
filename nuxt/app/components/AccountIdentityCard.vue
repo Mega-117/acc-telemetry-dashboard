@@ -3,6 +3,7 @@
 // appear, profileIdentityService), email change by confirmation link (the address changes only after the link
 // is opened), password reset by email. The password is asked only for the email change (Firebase requires a
 // recent sign-in).
+import RcButton from '~/components/ui/RcButton.vue'
 import { ref, watch } from 'vue'
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -90,7 +91,7 @@ async function sendPasswordReset() {
       <label class="identity-field"><span>{{ t('profile.identity.nickname') }} <small>{{ t('profile.identity.nicknameHint') }}</small></span><input v-model="nickname" type="text" maxlength="20" autocomplete="username" :disabled="busy !== null"></label>
       <div class="identity-actions">
         <p v-if="notice?.area === 'names'" :class="notice.ok ? 'is-ok' : 'is-error'" role="status">{{ notice.text }}</p>
-        <button type="submit" class="rc-btn rc-btn--compact" :disabled="busy !== null">{{ busy === 'names' ? t('profile.identity.saving') : t('profile.identity.save') }}</button>
+        <RcButton type="submit" compact :disabled="busy !== null">{{ busy === 'names' ? t('profile.identity.saving') : t('profile.identity.save') }}</RcButton>
       </div>
     </form>
 
@@ -101,7 +102,7 @@ async function sendPasswordReset() {
       <label class="identity-field"><span>{{ t('profile.identity.currentPassword') }}</span><input v-model="emailPassword" type="password" autocomplete="current-password" :disabled="busy !== null"></label>
       <div class="identity-actions">
         <p v-if="notice?.area === 'email'" :class="notice.ok ? 'is-ok' : 'is-error'" role="status">{{ notice.text }}</p>
-        <button type="submit" class="rc-btn rc-btn--compact" :disabled="busy !== null || !newEmail.trim()">{{ busy === 'email' ? t('profile.identity.sending') : t('profile.identity.changeEmail') }}</button>
+        <RcButton type="submit" compact :disabled="busy !== null || !newEmail.trim()">{{ busy === 'email' ? t('profile.identity.sending') : t('profile.identity.changeEmail') }}</RcButton>
       </div>
     </form>
 
@@ -110,7 +111,7 @@ async function sendPasswordReset() {
       <p class="identity-help">{{ t('profile.identity.passwordHelp') }}</p>
       <div class="identity-actions">
         <p v-if="notice?.area === 'password'" :class="notice.ok ? 'is-ok' : 'is-error'" role="status">{{ notice.text }}</p>
-        <button type="button" class="rc-btn rc-btn--compact" :disabled="busy !== null" @click="sendPasswordReset">{{ busy === 'password' ? t('profile.identity.sending') : t('profile.identity.resetPassword') }}</button>
+        <RcButton type="button" compact :disabled="busy !== null" @click="sendPasswordReset">{{ busy === 'password' ? t('profile.identity.sending') : t('profile.identity.resetPassword') }}</RcButton>
       </div>
     </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { useGameContext } from '~/composables/useGameContext'
 const { consultedGame } = useGameContext()
 // ============================================
@@ -741,9 +742,9 @@ provide('goToSettings', handleGoToSettings)
             <!-- Under the logo without moving it: the logo stays at the centre of the window whatever appears here. -->
             <div class="loading-below">
               <p v-if="loadingNote" class="loading-text" :class="{ 'is-problem': canRetryLoading }">{{ loadingNote }}</p>
-              <button v-if="canRetryLoading" type="button" class="rc-btn rc-btn--primary loading-retry" @click="retryLoading()">
+              <RcButton v-if="canRetryLoading" type="button" variant="primary" class="loading-retry" @click="retryLoading()">
                 {{ t('common.retry') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" />
-              </button>
+              </RcButton>
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ if (import.meta.client) markHudRouteModulePhase('route-module-evaluated')
 </script>
 
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { usePresentationInterval } from '~/composables/usePresentationVisibility'
 /* eslint-disable max-lines -- Legacy self-contained Electron bridge; split tracked separately from PIP-281 layout scope. */
 // HUD (PIP-209): pagina overlay protetta da capability centralizzata.
@@ -778,22 +779,20 @@ async function toggleTraining() {
               {{ selectedReplayScenario.description }}
             </p>
             <div>
-              <button
+              <RcButton
                 type="button"
-                class="rc-btn rc-btn--primary rc-btn--compact"
+                variant="primary" compact
                 :disabled="replayBusy || replayStatus.running"
-                @click="startHudReplay"
-              >
+                @click="startHudReplay">
                 {{ t('hud.replay.start') }}
-              </button>
-              <button
+              </RcButton>
+              <RcButton
                 type="button"
-                class="rc-btn rc-btn--compact"
+                compact
                 :disabled="replayBusy || !replayStatus.running"
-                @click="stopHudReplay"
-              >
+                @click="stopHudReplay">
                 {{ t('hud.replay.stop') }}
-              </button>
+              </RcButton>
             </div>
             <em
               v-if="replayMessage || replayStatus.error"
@@ -855,14 +854,13 @@ async function toggleTraining() {
               <strong id="hud-training-title">{{ t('hud.quickPanel') }}</strong>
               <span>{{ trainingOpen ? t('hud.visible') : t('hud.hidden') }}</span>
             </div>
-            <button
+            <RcButton
               type="button"
-              class="rc-btn rc-btn--compact"
+              compact
               :disabled="!isElectron || positioning || placementBusy"
-              @click="toggleTraining"
-            >
+              @click="toggleTraining">
               {{ trainingOpen ? t('hud.hide') : t('hud.show') }}
-            </button>
+            </RcButton>
           </section>
         </aside>
 

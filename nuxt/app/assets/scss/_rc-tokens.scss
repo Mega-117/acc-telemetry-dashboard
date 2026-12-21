@@ -12,19 +12,19 @@
   --rc-danger-fill: #ff00241f;
   --rc-danger-edge: #ff00248c;
   --rc-error-text: #ff9aaa;     // form error text
-  // Text
-  --rc-text: #fff;
-  --rc-text-soft: #ddd;
-  --rc-text-muted: #b3b3b8;
-  --rc-text-faint: #8a8a90;
-  // Surfaces and lines (white over the dark page)
+  // Text (named ink: --rc-text and --rc-text-muted already exist as local overrides in some pages)
+  --rc-ink: #fff;
+  --rc-ink-soft: #ddd;
+  --rc-ink-muted: #b3b3b8;
+  --rc-ink-faint: #8a8a90;
+  // Surfaces and lines (white over the dark page; divider, because the controls.tokens mixin keeps its own --rc-line)
   --rc-page: #0a0a0f;
   --rc-field: #08090b;
   --rc-surface-1: #ffffff08;
   --rc-surface-2: #ffffff14;
   --rc-surface-3: #ffffff1f;
-  --rc-line-soft: #ffffff25;
-  --rc-line: #ffffff40;          // section lines (same as --rc-section-line)
+  --rc-divider-soft: #ffffff25;
+  --rc-divider: #ffffff40;          // section lines (same as --rc-section-line)
   --rc-edge: #ffffff59;          // button edge
   --rc-edge-hover: #ffffffb3;
   // Session colours (also --racing-practice / -qualify / -race)

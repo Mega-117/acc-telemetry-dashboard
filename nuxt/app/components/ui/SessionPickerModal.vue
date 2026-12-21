@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   formatTrackName,
@@ -161,9 +162,9 @@ watch(
               {{ hasMoreSessions ? t('sessions.picker.noneRecent') : t('sessions.picker.noneOther') }}
             </p>
             <p v-if="sessionsLoadError" class="spm-empty">{{ t('sessions.picker.listError') }}</p>
-            <button v-if="hasMoreSessions" type="button" class="rc-btn rc-btn--compact spm-load-more" :disabled="isLoadingSessions" @click="pages.loadMore">
+            <RcButton v-if="hasMoreSessions" type="button" compact class="spm-load-more" :disabled="isLoadingSessions" @click="pages.loadMore">
               {{ isLoadingSessions ? t('sessions.picker.loading') : t('sessions.picker.loadMore') }}
-            </button>
+            </RcButton>
           </div>
         </section>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { PRODUCT } from '../../shared/productIdentity'
 import { computed, ref, watch } from 'vue'
 import { doc } from 'firebase/firestore'
@@ -377,22 +378,21 @@ watch(
               <h3 class="card-title">{{ t('profile.equipment.title') }}</h3>
               <div class="card-actions">
                 <template v-if="isEditingEquipment">
-                  <button class="rc-btn rc-btn--compact" type="button" :disabled="isSaving" @click="cancelEquipmentEdit">{{ t('profile.equipment.cancel') }}</button>
-                  <button
-                    class="rc-btn rc-btn--primary rc-btn--compact"
+                  <RcButton compact type="button" :disabled="isSaving" @click="cancelEquipmentEdit">{{ t('profile.equipment.cancel') }}</RcButton>
+                  <RcButton
+                    variant="primary" compact
                     :class="{ 'primary-action--success': saveSuccess }"
                     :disabled="isSaving || !cloudWriteGate.allowed"
                     :title="cloudWriteGate.allowed ? t('profile.equipment.saveTitle') : cloudWriteGate.message"
-                    @click="handleSaveEquipment"
-                  >
+                    @click="handleSaveEquipment">
                     <template v-if="isSaving">{{ t('profile.equipment.saving') }}</template>
                     <template v-else-if="saveSuccess">{{ t('profile.equipment.saved') }}</template>
                     <template v-else>{{ t('profile.equipment.save') }}</template>
-                  </button>
+                  </RcButton>
                 </template>
-                <button v-else class="rc-btn rc-btn--primary rc-btn--compact" type="button" @click="startEquipmentEdit">
+                <RcButton v-else variant="primary" compact type="button" @click="startEquipmentEdit">
                   {{ hasEquipmentSummary ? t('profile.equipment.edit') : t('profile.equipment.configure') }}
-                </button>
+                </RcButton>
               </div>
             </div>
 
@@ -542,18 +542,17 @@ watch(
               <strong>{{ sharedSessionsCount }}</strong> {{ sharedSessionsCount === 1 ? t('profile.shared.countOne') : t('profile.shared.countMany') }}.
             </p>
             <p v-else class="muted-text">{{ t('profile.shared.none') }}</p>
-            <button
+            <RcButton
               v-if="sharedSessionsCount > 0"
-              class="rc-btn rc-btn--danger rc-btn--compact"
+              variant="danger" compact
               :class="{ 'danger-action--success': revokeSuccess }"
               :disabled="isRevoking || !cloudWriteGate.allowed"
               :title="cloudWriteGate.allowed ? t('profile.shared.revokeTitle') : cloudWriteGate.message"
-              @click="revokeAll"
-            >
+              @click="revokeAll">
               <template v-if="isRevoking">{{ t('profile.shared.revoking') }}</template>
               <template v-else-if="revokeSuccess">{{ t('profile.shared.revoked') }}</template>
               <template v-else>{{ t('profile.shared.revoke') }}</template>
-            </button>
+            </RcButton>
           </div>
 
           <div class="profile-card profile-card--secondary"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
@@ -563,17 +562,16 @@ watch(
             <p class="muted-text">
               {{ t('profile.maintenance.text') }}
             </p>
-            <button
-              class="rc-btn rc-btn--danger rc-btn--compact"
+            <RcButton
+              variant="danger" compact
               :class="{ 'danger-action--success': resetBestsSuccess }"
               :disabled="isResettingBests || !cloudWriteGate.allowed"
               :title="cloudWriteGate.allowed ? t('profile.maintenance.buttonTitle') : cloudWriteGate.message"
-              @click="resetHistoricalBests"
-            >
+              @click="resetHistoricalBests">
               <template v-if="isResettingBests">{{ t('profile.maintenance.deleting') }}</template>
               <template v-else-if="resetBestsSuccess">{{ t('profile.maintenance.deleted', { count: resetBestsCount }) }}</template>
               <template v-else>{{ t('profile.maintenance.delete') }}</template>
-            </button>
+            </RcButton>
           </div>
         </section>
 

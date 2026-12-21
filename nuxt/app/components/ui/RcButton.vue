@@ -18,7 +18,10 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
 }>(), { variant: 'secondary', compact: false, toggle: false, pressed: false, arrow: false, type: 'button', disabled: false })
 
-const tag = computed(() => props.to ? resolveComponent('NuxtLink') : props.href ? 'a' : 'button')
+// A disabled link becomes a disabled button: an <a> with aria-disabled would still navigate and fire its click
+// (review 21/12).
+const isLink = computed(() => !props.disabled && !!(props.to || props.href))
+const tag = computed(() => !isLink.value ? 'button' : props.to ? resolveComponent('NuxtLink') : 'a')
 const classes = computed(() => ['rc-btn', {
   'rc-btn--primary': props.variant === 'primary',
   'rc-btn--danger': props.variant === 'danger',
@@ -30,9 +33,8 @@ const classes = computed(() => ['rc-btn', {
 
 <template>
   <component
-    :is="tag" :class="classes" :to="to" :href="href"
-    :type="!to && !href ? type : undefined" :disabled="!to && !href ? disabled : undefined"
-    :aria-disabled="(to || href) && disabled ? 'true' : undefined" :aria-pressed="toggle ? pressed : undefined"
+    :is="tag" :class="classes" :to="isLink ? to : undefined" :href="isLink ? href : undefined"
+    :type="isLink ? undefined : type" :disabled="isLink ? undefined : disabled" :aria-pressed="toggle ? pressed : undefined"
   >
     <slot name="icon" /><slot /><RacingIcon v-if="arrow" name="chevron" :size="16" class="rc-btn__arrow" />
   </component>

@@ -1,23 +1,46 @@
 <script setup lang="ts">
 // PIP-809 (21/12): the window of the pilot UI, as the race calendar form (PIP-641): the page behind dimmed and
 // blurred, a see-through panel with the section line, eyebrow + title, a close button, content and a footer for the
-// actions. Esc and the close button emit close; focus goes to the panel when it opens.
+// actions. Esc (anywhere while open) and the close button emit close. Focus goes to the panel when it opens, Tab stays
+// inside it, and it returns to what had it before when the window closes (review 21/12).
 import { X } from '@lucide/vue'
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '~/i18n'
 
-const props = withDefaults(defineProps<{ open: boolean, title: string, eyebrow?: string, width?: number }>(), { eyebrow: '', width: 680 })
+const props = withDefaults(defineProps<{ open: boolean, title: string, eyebrow?: string, width?: number, teleport?: boolean }>(), { eyebrow: '', width: 680, teleport: true })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const panel = ref<HTMLElement | null>(null)
-watch(() => props.open, (open) => { if (open) void nextTick(() => panel.value?.focus()) }, { immediate: true })
+let before: HTMLElement | null = null
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') { event.preventDefault(); emit('close'); return }
+  if (event.key !== 'Tab' || !panel.value) return
+  const items = [...panel.value.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+  if (!items.length) { event.preventDefault(); return }
+  const first = items[0]!, last = items[items.length - 1]!
+  const at = document.activeElement
+  if (event.shiftKey && (at === first || at === panel.value)) { event.preventDefault(); last.focus() }
+  else if (!event.shiftKey && at === last) { event.preventDefault(); first.focus() }
+}
+watch(() => props.open, (open) => {
+  if (typeof document === 'undefined') return
+  if (open) {
+    before = document.activeElement as HTMLElement | null
+    document.addEventListener('keydown', onKey)
+    void nextTick(() => panel.value?.focus())
+  } else {
+    document.removeEventListener('keydown', onKey)
+    before?.focus?.(); before = null
+  }
+}, { immediate: true })
+onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEventListener('keydown', onKey) })
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!open">
+  <Teleport to="body" :disabled="!teleport">
     <Transition name="rc-modal">
       <div v-if="open" class="rc-modal-backdrop" @click.self="emit('close')">
-        <section ref="panel" class="rc-modal" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" :style="{ width: `min(${width}px, 100%)` }" @keydown.esc="emit('close')">
+        <section ref="panel" class="rc-modal" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" :style="{ width: `min(${width}px, 100%)` }">
           <header>
             <div><span v-if="eyebrow" class="rc-modal__eyebrow">{{ eyebrow }}</span><h2>{{ title }}</h2></div>
             <button type="button" class="rc-modal__close" :aria-label="t('common.close')" @click="emit('close')"><X :size="20" aria-hidden="true" /></button>
@@ -33,7 +56,7 @@ watch(() => props.open, (open) => { if (open) void nextTick(() => panel.value?.f
 <style scoped lang="scss">
 @use '@/assets/scss/racing-modal' as modal;
 .rc-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
-.rc-modal { display: grid; gap: 20px; max-height: calc(100dvh - 84px); overflow: auto; padding: 28px; border: 1px solid; color: var(--rc-text); @include modal.panel; }
+.rc-modal { display: grid; gap: 20px; max-height: calc(100dvh - 84px); overflow: auto; padding: 28px; border: 1px solid; color: var(--rc-ink); @include modal.panel; }
 .rc-modal:focus { outline: none; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
 h2 { margin: 0; @include modal.title; }

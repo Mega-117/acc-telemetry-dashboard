@@ -13,8 +13,8 @@ withDefaults(defineProps<{ size?: number, label?: string }>(), { size: 20, label
 </template>
 
 <style scoped>
-.rc-spinner { display: inline-flex; align-items: center; gap: 8px; color: var(--rc-text-muted); font-size: var(--rc-text-md); }
-.rc-spinner__icon { color: var(--rc-text); animation: rc-spin 900ms linear infinite; }
+.rc-spinner { display: inline-flex; align-items: center; gap: 8px; color: var(--rc-ink-muted); font-size: var(--rc-text-md); }
+.rc-spinner__icon { color: var(--rc-ink); animation: rc-spin 900ms linear infinite; }
 @keyframes rc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rc-spinner__icon { animation-duration: 3s; } }
 </style>

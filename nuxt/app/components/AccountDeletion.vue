@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // PIP-658: "Cancella account" in the Profile. Password + typed confirmation, then every step in order; if it
 // stops halfway, signing in again and repeating finishes the job (accountDeletion.ts).
+import RcButton from '~/components/ui/RcButton.vue'
 import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -38,7 +39,7 @@ async function confirm() {
   <section class="danger">
     <h3>{{ t('privacy.deletion.title') }}</h3>
     <p>{{ t('privacy.deletion.text') }}</p>
-    <button type="button" class="rc-btn rc-btn--compact danger__open" @click="open = true">{{ t('privacy.deletion.open') }}</button>
+    <RcButton type="button" compact class="danger__open" @click="open = true">{{ t('privacy.deletion.open') }}</RcButton>
 
     <Teleport to="body">
       <div v-if="open" class="del-backdrop" @click.self="close">
@@ -53,8 +54,8 @@ async function confirm() {
           <p v-if="busy && step" class="del-step" role="status">{{ t(`privacy.deletion.step.${step}`) }}</p>
           <p v-if="error" class="del-error" role="alert">{{ error }}</p>
           <footer>
-            <button type="button" class="rc-btn rc-btn--compact" :disabled="busy" @click="close">{{ t('privacy.deletion.cancel') }}</button>
-            <button type="button" class="rc-btn rc-btn--primary" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</button>
+            <RcButton type="button" compact :disabled="busy" @click="close">{{ t('privacy.deletion.cancel') }}</RcButton>
+            <RcButton type="button" variant="primary" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</RcButton>
           </footer>
         </div>
       </div>

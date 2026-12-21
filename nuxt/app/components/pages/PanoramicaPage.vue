@@ -3,6 +3,7 @@
 // PanoramicaPage - latest drive and racing overview
 // ============================================
 
+import RcButton from '~/components/ui/RcButton.vue'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
 import GameLogo from '~/components/layout/GameLogo.vue'
 import { getCarCategory } from '~/utils/telemetryFormat'
@@ -247,8 +248,8 @@ function goToStats() {
             </tbody>
           </table>
           <div class="last-drive__actions">
-            <button v-if="hasTrackPages" class="rc-btn" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></button>
-            <button class="rc-btn rc-btn--primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t('overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></button>
+            <RcButton v-if="hasTrackPages" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
+            <RcButton variant="primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t('overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
           </div>
         </div>
         <span v-if="isOverviewPlaceholder" class="overview-loading-label" role="status">{{ t('common.loadingData') }}</span>

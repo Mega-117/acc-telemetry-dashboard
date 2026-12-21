@@ -1,0 +1,101 @@
+{
+  "components/AccountDeletion.vue": {
+    "dialog": 1
+  },
+  "components/auth/RegisterForm.vue": {
+    "checkbox": 3
+  },
+  "components/charts/TrackTimesChart.vue": {
+    "select": 1,
+    "rc-switch": 1
+  },
+  "components/ChatterboxProsodyControls.vue": {
+    "range": 2
+  },
+  "components/layout/TopBar.vue": {
+    "rc-btn": 1,
+    "select": 1
+  },
+  "components/onboarding/OnboardingIntro.vue": {
+    "dialog": 2
+  },
+  "components/overview/RaceDateTimePicker.vue": {
+    "dialog": 1
+  },
+  "components/overview/UpcomingRacesCard.vue": {
+    "rc-btn": 2,
+    "dialog": 1
+  },
+  "components/pages/IracingSessionDetailPage.vue": {
+    "rc-switch": 1
+  },
+  "components/pages/PistePage.vue": {
+    "select": 2
+  },
+  "components/pages/PitwallPage.vue": {
+    "select": 4
+  },
+  "components/pages/SessionDetailPage.vue": {
+    "rc-btn": 3,
+    "rc-switch": 1
+  },
+  "components/pages/SessioniPage.vue": {
+    "rc-btn": 1,
+    "rc-switch": 1
+  },
+  "components/pages/StatistichePage.vue": {
+    "select": 6
+  },
+  "components/pages/TrackDetailPage.vue": {
+    "select": 4
+  },
+  "components/pitwall/PitwallV4OnlinePanel.vue": {
+    "select": 3
+  },
+  "components/ProfilePage.vue": {
+    "rc-btn": 1,
+    "range": 1
+  },
+  "components/ReportProblemDialog.vue": {
+    "dialog": 1
+  },
+  "components/session-detail/analysis/LapChoiceDialog.vue": {
+    "dialog": 1
+  },
+  "components/session-detail/analysis/SharedLapPanel.vue": {
+    "dialog": 1
+  },
+  "components/settings/CommandBindingsPanel.vue": {
+    "rc-btn": 1,
+    "select": 1
+  },
+  "components/spotter/SessionModePicker.vue": {
+    "rc-btn": 1
+  },
+  "components/stats/ProgressChart.vue": {
+    "select": 1
+  },
+  "components/TutorialDialog.vue": {
+    "dialog": 1
+  },
+  "components/ui/SessionPickerModal.vue": {
+    "dialog": 1
+  },
+  "components/UsagePreference.vue": {
+    "checkbox": 1
+  },
+  "pages/dati.vue": {
+    "select": 2,
+    "rc-switch": 1
+  },
+  "pages/hud.vue": {
+    "select": 5,
+    "checkbox": 12,
+    "range": 5,
+    "dialog": 1
+  },
+  "pages/spotter.vue": {
+    "rc-btn": 1,
+    "select": 3
+  }
+}

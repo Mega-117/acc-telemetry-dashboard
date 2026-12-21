@@ -4,6 +4,7 @@
 // Uses server-side pagination + local offline fallback
 // ============================================
 
+import RcSelect from '~/components/ui/RcSelect.vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { gameLabel } from '~/services/telemetry/gameCatalog'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
@@ -406,9 +407,8 @@ function goToSession(id: string) {
         {{ t('sessions.filters.toggle') }}<span v-if="activeFilters" class="filters-toggle__count">{{ activeFilters }}</span>
       </button>
       <div id="session-filter-selects" class="racing-filter-selects" :class="{ 'is-open': filtersOpen }">
-        <select
-          v-model="filterTrack"
-          class="racing-select racing-select--compact"
+        <RcSelect
+          v-model="filterTrack" compact
           :aria-label="t('sessions.filters.track')"
         >
           <option value="all">
@@ -421,11 +421,10 @@ function goToSession(id: string) {
           >
             {{ track.name }}
           </option>
-        </select>
-        <select
+        </RcSelect>
+        <RcSelect
           v-model="filterCarCategory"
-          :disabled="filterGame !== 'acc'"
-          class="racing-select racing-select--compact"
+          :disabled="filterGame !== 'acc'" compact
           :aria-label="t('sessions.filters.category')"
         >
           <option value="all">
@@ -438,10 +437,9 @@ function goToSession(id: string) {
           >
             {{ category }}
           </option>
-        </select>
-        <select
-          v-model="filterCar"
-          class="racing-select racing-select--compact racing-select--car"
+        </RcSelect>
+        <RcSelect
+          v-model="filterCar" compact width="car"
           :aria-label="t('sessions.filters.car')"
         >
           <option value="all">
@@ -454,10 +452,9 @@ function goToSession(id: string) {
           >
             {{ car.name }}
           </option>
-        </select>
-        <select
-          v-model="filterTimeRange"
-          class="racing-select racing-select--compact"
+        </RcSelect>
+        <RcSelect
+          v-model="filterTimeRange" compact
           :aria-label="t('sessions.filters.period')"
         >
           <option value="all">
@@ -472,7 +469,7 @@ function goToSession(id: string) {
           <option value="30d">
             {{ t('sessions.filters.last30') }}
           </option>
-        </select>
+        </RcSelect>
       </div>
     </section>
 

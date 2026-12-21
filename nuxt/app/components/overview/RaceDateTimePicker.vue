@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useFloatingPanel } from '~/composables/useFloatingPanel'
@@ -121,7 +122,7 @@ function done() {
           <input v-model="hourText" inputmode="numeric" maxlength="2" :aria-label="t('overview.picker.hour')" @change="commitTime">
           <b aria-hidden="true">:</b>
           <input v-model="minuteText" inputmode="numeric" maxlength="2" :aria-label="t('overview.picker.minutes')" @change="commitTime">
-          <button type="button" class="rc-btn dt-picker__done" @click="done">{{ t('overview.picker.done') }}</button>
+          <RcButton type="button" class="dt-picker__done" @click="done">{{ t('overview.picker.done') }}</RcButton>
         </div>
       </div>
     </Transition>
