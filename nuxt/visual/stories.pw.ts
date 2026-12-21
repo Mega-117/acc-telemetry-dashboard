@@ -9,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 // Storybook's own id rules (accents kept, letters and digits split): the ids cannot drift from the catalog's (review 21/12)
 import { storyNameFromExport, toId } from 'storybook/internal/csf'
+import { affectedStoryFiles } from './affectedStories'
 
 const SIZES = [
   { name: '1366', width: 1366, height: 768 },
@@ -23,7 +24,11 @@ const SECTIONS = ['basi', 'componenti', 'pattern', 'grafici', 'racing', 'overlay
 function storyIds(): string[] {
   const dir = resolve(process.cwd(), 'stories') // ESM: no __dirname; the check runs from nuxt/
   const walk = (d: string): string[] => readdirSync(d).flatMap(n => statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : n.endsWith('.stories.ts') ? [join(d, n)] : [])
-  const files = walk(dir)
+  // RACERCORE_VISUAL_CHANGED (one changed file per line, from nuxt/ or the repository root): only the stories those
+  // files can change (owner 21/12: quick checks); unset = every story, as in the full gate
+  const changed = (process.env.RACERCORE_VISUAL_CHANGED ?? '').split(/\r?\n/).filter(Boolean)
+  const only = changed.length ? affectedStoryFiles(process.cwd(), changed) : null
+  const files = walk(dir).filter(f => !only || only.includes(f.slice(process.cwd().length + 1).split('\\').join('/')))
   const ids: string[] = []
   for (const f of files) {
     const src = readFileSync(f, 'utf8')
@@ -45,6 +50,7 @@ const KNOWN_A11Y: Record<string, string[]> = {
 }
 
 test('the stories found in the files are the stories of the catalog', async ({ request }) => {
+  test.skip(!!process.env.RACERCORE_VISUAL_CHANGED, 'a partial check covers only the affected stories')
   const index = await (await request.get('/_storybook/index.json')).json()
   const inCatalog = Object.entries(index.entries).filter(([, e]: [string, any]) => e.type === 'story').map(([id]) => id)
     .filter(id => SECTIONS.some(s => id.startsWith(`${s}-`)))

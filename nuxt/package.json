@@ -46,7 +46,7 @@
     "check:style-tokens": "node scripts/quality_ratchet.mjs style-tokens",
     "check:unused-files": "node scripts/quality_ratchet.mjs unused-files",
     "check:deps-graph": "node scripts/quality_ratchet.mjs deps-graph",
-    "check:visual": "playwright test --config playwright.visual.config.ts",
+    "check:visual": "node scripts/run_visual.mjs",
     "typecheck": "nuxi typecheck",
     "check:typecheck": "npm run typecheck",
     "lint": "eslint .",
