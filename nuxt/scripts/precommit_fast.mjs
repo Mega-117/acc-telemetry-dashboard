@@ -7,6 +7,7 @@
 // the tests of the changed files only (vitest related) - what the targeted gate runs instead of the whole frontend CI.
 //   node nuxt/scripts/precommit_fast.mjs --quick nuxt/app/a.vue nuxt/app/b.ts ...   (paths from the repository root)
 import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,7 +16,8 @@ const ROOT = join(NUXT, '..')
 const quick = process.argv[2] === '--quick'
 const staged = (quick ? process.argv.slice(3)
   : execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0'))
-  .map(f => f.replaceAll('\\', '/')).filter(f => f.startsWith('nuxt/'))
+  // deleted or renamed files leave the list: there is nothing left to lint or to test
+  .map(f => f.replaceAll('\\', '/')).filter(f => f.startsWith('nuxt/') && existsSync(join(ROOT, f)))
 if (!staged.length) process.exit(0)
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
