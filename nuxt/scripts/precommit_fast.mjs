@@ -10,6 +10,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { testsNaming } from './testsNaming.mjs'
 
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = join(NUXT, '..')
@@ -28,6 +29,7 @@ const existing = changed.filter(f => existsSync(join(ROOT, f))).map(f => relativ
 // through node without a shell, so a name with spaces stays one argument (review 21/12)
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const cli = (...p) => join(NUXT, 'node_modules', ...p)
+const related = [...new Set([...existing, ...(quick ? testsNaming(NUXT, changed.map(f => f.slice('nuxt/'.length))) : [])])]
 const lintable = existing.filter(f => /\.(vue|ts|mjs|js)$/.test(f))
 const steps = [
   ...(lintable.length ? [['lint (errori)', process.execPath, [cli('eslint', 'bin', 'eslint.js'), '--quiet', '--no-warn-ignored', ...lintable]]] : []),
@@ -39,7 +41,7 @@ const steps = [
   ['controlli scritti a mano', process.execPath, [cli('vitest', 'vitest.mjs'), 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
   ...(quick ? [
     ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', '.nuxt/tsconfig.app.json', '--noEmit', '--incremental', 'false']],
-    ...(existing.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...existing]]] : []),
+    ...(related.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...related]]] : []),
     // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
     // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
     ['foto e accessibilità del catalogo', process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]],

@@ -19,6 +19,10 @@ describe('stories affected by a change', () => {
     for (const f of ['app/assets/scss/_rc-tokens.scss', 'app/components/ui/RcButton.vue', '.storybook/preview.ts', 'visual/stories.pw.ts'])
       expect(affectedStoryFiles(ROOT, [f])).toBeNull()
   })
+  it('a picture under public/ reaches the stories of the files that name its address (review 21/12 evening, Astra)', () => {
+    expect(affectedStoryFiles(ROOT, ['nuxt/public/images/games/acc.png'])).toContain('stories/racing/Sessioni.stories.ts')
+    expect(affectedStoryFiles(ROOT, ['public/images/nobody-uses-this.png'])).toEqual([])
+  })
   it('a file no story reaches: no story', () => {
     expect(affectedStoryFiles(ROOT, ['app/utils/raceCalendarForm.ts'])).toEqual([])
   })

@@ -33,7 +33,8 @@ function storyIds(): string[] {
   for (const f of files) {
     const src = readFileSync(f, 'utf8')
     const title = src.match(/export default \{[^}]*title:\s*'([^']+)'/)?.[1]
-    if (!title) continue
+    // never a story file left out in silence (review 21/12 evening): a partial check has no catalog to compare with
+    if (!title) throw new Error(`${f}: titolo non leggibile, scrivere export default { title: '...' }`)
     for (const m of src.matchAll(/^export const (\w+)\s*=/gm)) ids.push(toId(title, storyNameFromExport(m[1]!)))
   }
   return ids.filter(id => SECTIONS.some(s => id.startsWith(`${s}-`)))

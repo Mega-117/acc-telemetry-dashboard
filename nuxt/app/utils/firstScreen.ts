@@ -24,7 +24,12 @@ export function createFirstPageSignal(timers: Timers = browserTimers) {
       for (const resolve of waiting) resolve(true)
       waiting.clear()
     },
-    /** true when the page finished, false when the limit came first. */
+    /** The entry ended before its page (logout, lost session): who waits goes on at once, with false. */
+    abandon() {
+      for (const resolve of waiting) resolve(false)
+      waiting.clear()
+    },
+    /** true when the page finished, false when the limit came first or the entry was abandoned. */
     wait(limitMs = FIRST_PAGE_WAIT_MS): Promise<boolean> {
       if (finished) return Promise.resolve(true)
       return new Promise((resolve) => {

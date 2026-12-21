@@ -372,8 +372,8 @@ let firstPage = createFirstPageSignal()
 // a hold ends at once when the entry is abandoned (logout, lost session): never the logo over the login (review 21/12)
 let leftDashboard: (() => void) | null = null
 watch(shellState, state => {
+  if (state !== 'dashboard') { leftDashboard?.(); firstPage.abandon() }
   if (state === 'loading') firstPage = createFirstPageSignal()
-  if (state !== 'dashboard') leftDashboard?.()
 })
 useNuxtApp().hook('page:finish', () => { if (shellState.value === 'dashboard') firstPage.mark() })
 let firstScreenReported = false

@@ -26,6 +26,16 @@ describe('first page signal', () => {
   })
 })
 
+// review 21/12 evening (Astra): in the browser the session can end before the first page: the logo never stays on the login
+it('an entry abandoned before its page frees who waits, at once', async () => {
+  const signal = createFirstPageSignal()
+  const waiting = signal.wait(15_000)
+  signal.abandon()
+  await expect(waiting).resolves.toBe(false)
+  const { readFileSync } = await import('node:fs')
+  expect(readFileSync(`${process.cwd()}/app/app.vue`, 'utf8')).toMatch(/if \(state !== 'dashboard'\) \{ leftDashboard\?\.\(\); firstPage\.abandon\(\) \}/)
+})
+
 describe('first page visible', () => {
   const setup = (html: string) => { document.body.innerHTML = html }
   it('no page, an empty viewport or a transparent ancestor is not visible', () => {
@@ -78,7 +88,7 @@ it('app.vue: an abandoned entry releases the hold at once and never reports; the
   const { readFileSync } = await import('node:fs')
   const { join } = await import('node:path')
   const src = readFileSync(join(process.cwd(), 'app', 'app.vue'), 'utf8')
-  expect(src).toMatch(/if \(state !== 'dashboard'\) leftDashboard\?\.\(\)/)
+  expect(src).toMatch(/if \(state !== 'dashboard'\) \{ leftDashboard\?\.\(\)/)
   expect(src).toMatch(/if \(outcome === 'left' \|\| signal !== firstPage \|\| firstScreenReported\) return/)
   expect(src).toMatch(/waitUntil\(\(\) => firstPageVisible\(\), 1500\)/)
   expect(src).toMatch(/firstPage\.wait\(\)\.catch\(\(\) => false\)\.then\(\(\) => dismissBootScreen\(\)\)/)

@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs script, no types
 import { checkoutOf, splitArguments } from '../../scripts/visualArgs.mjs'
+// @ts-expect-error plain .mjs script, no types
+import { testsNaming } from '../../scripts/testsNaming.mjs'
 
 const NUXT = join(__dirname, '..', '..')
 
@@ -33,5 +35,16 @@ describe('quick check (precommit_fast)', () => {
     expect(src).toMatch(/shell: process\.platform === 'win32' && cmd === npm/)
     expect(src).not.toMatch(/\bnpx\b.*eslint|npx\.cmd/)
     expect(src).toMatch(/\['foto e accessibilità del catalogo', process\.execPath, \[join\(NUXT, 'scripts', 'run_visual\.mjs'\), \.\.\.changed\]\]/)
+  })
+})
+
+// review 21/12 evening (Astra): a file read by path has no import edge - its tests are found by the path they name
+describe('tests that name a changed file', () => {
+  it('the mail action page script, deleted or not, runs its own test', () => {
+    expect(testsNaming(NUXT, ['public/azione/azione.js'])).toContain('tests/config/accountActionPage.test.ts')
+    expect(testsNaming(NUXT, [['public', 'never', 'there.js'].join('/')])).toEqual([])
+  })
+  it('the quick check adds them to the related tests', () => {
+    expect(readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')).toMatch(/testsNaming\(NUXT/)
   })
 })

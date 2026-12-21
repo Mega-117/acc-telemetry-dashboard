@@ -25,6 +25,9 @@ export function importsOf(root: string, file: string): string[] {
   return out
 }
 
+/** Pictures and other files of public/ are named by address, not imported: `/images/a.png`, or `/images/${name}.png`. */
+const namesAddress = (src: string, url: string) => src.includes(url) || src.includes(`${url.slice(0, url.lastIndexOf('/') + 1)}\${`)
+
 function storyFiles(root: string, dir = 'stories'): string[] {
   return readdirSync(join(root, dir)).flatMap((n) => {
     const p = `${dir}/${n}`
@@ -37,13 +40,19 @@ export function affectedStoryFiles(root: string, changed: string[]): string[] | 
   const files = changed.map(posix).map(f => f.replace(/^nuxt\//, ''))
   if (files.some(f => EVERYTHING.some(re => re.test(f)))) return null
   const wanted = new Set(files)
+  const addresses = files.filter(f => f.startsWith('public/')).map(f => f.slice('public'.length))
+  const named = (file: string) => {
+    if (!addresses.length) return false
+    const src = readFileSync(join(root, file), 'utf8')
+    return addresses.some(url => namesAddress(src, url))
+  }
   const reaches = new Map<string, boolean>()
   const visit = (file: string, path: Set<string>): boolean => {
     if (wanted.has(file)) return true
     if (reaches.has(file)) return reaches.get(file)!
     if (path.has(file)) return false
     path.add(file)
-    const hit = importsOf(root, file).some(dep => visit(dep, path))
+    const hit = named(file) || importsOf(root, file).some(dep => visit(dep, path))
     path.delete(file)
     reaches.set(file, hit)
     return hit
