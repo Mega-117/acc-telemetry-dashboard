@@ -42,7 +42,15 @@ describe('quick check (precommit_fast)', () => {
 describe('tests that name a changed file', () => {
   it('the mail action page script, deleted or not, runs its own test', () => {
     expect(testsNaming(NUXT, ['public/azione/azione.js'])).toContain('tests/config/accountActionPage.test.ts')
-    expect(testsNaming(NUXT, [['public', 'never', 'there.js'].join('/')])).toEqual([])
+    expect(testsNaming(NUXT, [['public', 'never', 'there.js'].join('/')])).not.toContain('tests/config/accountActionPage.test.ts')
+  })
+  // review 21/12 evening (Fable): a test that reads a component as text has no import edge either, and spells its path
+  // its own way ('../../app/...', join('app', ...)): the file name is enough. Tests that read whole folders always run.
+  it('a test that reads a component as text runs when the component changes; one that reads folders always', () => {
+    const tests = testsNaming(NUXT, ['app/components/pages/PanoramicaPage.vue'])
+    expect(tests).toContain('tests/components/overviewSideColumnLayout.test.ts')
+    expect(tests).toContain('tests/architecture/composableImports.test.ts')
+    expect(tests.length).toBeLessThan(40)
   })
   it('the quick check adds them to the related tests', () => {
     expect(readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')).toMatch(/testsNaming\(NUXT/)

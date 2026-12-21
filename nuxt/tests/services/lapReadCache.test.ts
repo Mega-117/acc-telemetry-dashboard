@@ -1,6 +1,6 @@
 // PIP-728 (owner 21/12): a lap file on the PC is read once per app run; a failed read is tried again.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearLapReadCache, readLapTraceCached } from '~/services/telemetry/lapReadCache'
+import { clearLapReadCache, noteLapFiles, readLapTraceCached } from '~/services/telemetry/lapReadCache'
 import { setCacheOwnerUid } from '~/services/cache/cachePolicy'
 
 beforeEach(() => { clearLapReadCache(); setCacheOwnerUid('A') })
@@ -44,5 +44,25 @@ describe('lap read cache', () => {
     setCacheOwnerUid('B')
     await readLapTraceCached(bridge, 'x')
     expect(bridge.readLapTrace).toHaveBeenCalledTimes(3)
+  })
+  // review 21/12 evening (Fable): the logger repairs a short lap in place (same name, new content) while the app is open
+  it('a lap repaired since it was read is read again; an unchanged one is not', async () => {
+    let content = 'short'
+    const bridge = { readLapTrace: vi.fn(async (id: string) => `${id}-${content}`) }
+    noteLapFiles(bridge, [{ id: 'x', version: 'v1' }, { id: 'y', version: 'w1' }])
+    await readLapTraceCached(bridge, 'x'); await readLapTraceCached(bridge, 'y')
+    noteLapFiles(bridge, [{ id: 'x', version: 'v1' }, { id: 'y', version: 'w1' }])
+    expect(await readLapTraceCached(bridge, 'x')).toBe('x-short')
+    expect(bridge.readLapTrace).toHaveBeenCalledTimes(2)
+    content = 'whole'
+    noteLapFiles(bridge, [{ id: 'x', version: 'v2' }, { id: 'y', version: 'w1' }])
+    expect(await readLapTraceCached(bridge, 'x')).toBe('x-whole')
+    expect(await readLapTraceCached(bridge, 'y')).toBe('y-short')
+    expect(bridge.readLapTrace).toHaveBeenCalledTimes(3)
+  })
+  it('a program that does not tell the version (older Suite) keeps the memory as before', async () => {
+    const bridge = { readLapTrace: vi.fn(async () => 1) }
+    await readLapTraceCached(bridge, 'x'); noteLapFiles(bridge, [{ id: 'x' }]); await readLapTraceCached(bridge, 'x')
+    expect(bridge.readLapTrace).toHaveBeenCalledTimes(1)
   })
 })

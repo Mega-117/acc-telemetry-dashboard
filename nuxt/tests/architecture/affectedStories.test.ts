@@ -26,4 +26,8 @@ describe('stories affected by a change', () => {
   it('a file no story reaches: no story', () => {
     expect(affectedStoryFiles(ROOT, ['app/utils/raceCalendarForm.ts'])).toEqual([])
   })
+  // review 21/12 evening (Fable): a stylesheet reaches the page through `<style src>`, a bare import or @use
+  it('a stylesheet of a component selects the stories that show it', () => {
+    expect(affectedStoryFiles(ROOT, ['app/components/overlay/ControlKEngineerPanel.css'])).toContain('stories/overlay/Overlay.stories.ts')
+  })
 })

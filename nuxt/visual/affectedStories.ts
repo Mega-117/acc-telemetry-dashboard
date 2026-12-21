@@ -15,9 +15,10 @@ const posix = (p: string) => p.split(sep).join('/')
 export function importsOf(root: string, file: string): string[] {
   const src = readFileSync(join(root, file), 'utf8')
   const out: string[] = []
-  for (const m of src.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-    const spec = m[1] ?? m[2]!
-    const base = spec.startsWith('~/') ? join(root, 'app', spec.slice(2)) : spec.startsWith('.') ? resolve(join(root, dirname(file)), spec) : null
+  // (Fable 21/12) also a bare import, `<style src="./x.css">` and a stylesheet's own @use / @import
+  for (const m of src.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|@?\b(?:import|use|forward)\s+['"]([^'"]+)['"]|<style\b[^>]*\ssrc=['"]([^'"]+)['"]/g)) {
+    const spec = m[1] ?? m[2] ?? m[3] ?? m[4]!
+    const base = /^[~@]\//.test(spec) ? join(root, 'app', spec.slice(2)) : spec.startsWith('.') ? resolve(join(root, dirname(file)), spec) : null
     if (!base) continue
     const hit = EXT.map(e => base + e).find(p => existsSync(p) && statSync(p).isFile())
     if (hit) out.push(posix(relative(root, hit)))

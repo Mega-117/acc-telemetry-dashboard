@@ -1,7 +1,7 @@
 // PIP-695: "Tu" and "Riferimento" as two cards and one chooser. This composable joins the loaded laps
 // (entries/traces of the Telemetria) and the places a lap can come from (this PC, the online archive,
 // the library of other drivers, a link) behind one small interface for the cards and the dialog.
-import { readLapTraceCached } from '~/services/telemetry/lapReadCache'
+import { noteLapFiles, readLapTraceCached } from '~/services/telemetry/lapReadCache'
 import { computed, ref, type Ref } from 'vue'
 import { parseLocalLapId, pilotLapSource, type LocalLapBridge } from '~/services/telemetry/lapSources'
 import { normalizeLapTrace, type LapTraceView } from '~/services/telemetry/lapTraceChart'
@@ -248,6 +248,7 @@ export function useLapChoice(o: {
     // The program reads your laps from this PC; the browser and the coach from the online archive.
     if (!o.pilotUid() && typeof bridge?.listLapTraces === 'function') {
       const items = await bridge.listLapTraces({ track: w.track, car: w.car, game: w.game }) ?? []
+      noteLapFiles(bridge, items)
       const validRaw = new Set(o.entries.value.filter(e => e.origin === 'best').map(e => e.id.replace(/^best:/, '')))
       const laps = items.flatMap(item => {
         const p = parseLocalLapId(item.id)

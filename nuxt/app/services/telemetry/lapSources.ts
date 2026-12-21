@@ -2,7 +2,7 @@
 // (numero, tempo, sessione, proprietario, origine): il pannello non deduce piu' l'identita'
 // dal nome del file, e i giri di altre origini (pilota del coach, i miei, condivisi) non si
 // confondono con quelli della sessione mostrata.
-import { readLapTraceCached } from './lapReadCache'
+import { noteLapFiles, readLapTraceCached } from './lapReadCache'
 import { listPilotLaps, fetchPilotLap, type LapsArchiveDeps } from './lapsArchiveClient'
 
 /** PIP-646: 'best' = your fastest laps on the track from every session, 'ideal' = the stitched best sectors. */
@@ -27,7 +27,7 @@ export interface LapSource {
 }
 
 export interface LocalLapBridge {
-  listLapTraces?: (filter?: { sessionToken?: string, track?: string, car?: string, game?: string, fastest?: boolean, exceptSessionToken?: string, exceptCar?: string, limit?: number }) => Promise<{ id: string }[] | null>
+  listLapTraces?: (filter?: { sessionToken?: string, track?: string, car?: string, game?: string, fastest?: boolean, exceptSessionToken?: string, exceptCar?: string, limit?: number }) => Promise<{ id: string, version?: string }[] | null>
   readLapTrace?: (id: string) => Promise<unknown>
 }
 
@@ -38,7 +38,8 @@ export function parseLocalLapId(id: string): { sessionToken: string, lapNumber: 
   return match ? { sessionToken: match[1]!, lapNumber: Number(match[2]), lapTimeMs: Number(match[3]) } : null
 }
 
-function localDescriptors(items: { id: string }[] | null, origin: LapOrigin): LapDescriptor[] {
+function localDescriptors(bridge: LocalLapBridge, items: { id: string, version?: string }[] | null, origin: LapOrigin): LapDescriptor[] {
+  noteLapFiles(bridge, items)
   return (items ?? []).flatMap((item) => {
     const parsed = parseLocalLapId(item.id)
     return parsed ? [{ id: item.id, ...parsed, valid: null, ownerUid: null, origin }] : []
@@ -49,8 +50,8 @@ function localDescriptors(items: { id: string }[] | null, origin: LapOrigin): La
 export function electronLapSource(bridge: LocalLapBridge): LapSource {
   return {
     // PIP-794: the PC's lap archive is ACC's; the request says so.
-    async list(sessionToken) { return localDescriptors(await bridge.listLapTraces!({ sessionToken, game: 'acc' }), 'local') },
-    async read(descriptor) { return readLapTraceCached(bridge, descriptor.id) }, // PIP-728: a lap file never changes
+    async list(sessionToken) { return localDescriptors(bridge, await bridge.listLapTraces!({ sessionToken, game: 'acc' }), 'local') },
+    async read(descriptor) { return readLapTraceCached(bridge, descriptor.id) }, // PIP-728: read once until its file changes
   }
 }
 
@@ -60,7 +61,7 @@ export function electronLapSource(bridge: LocalLapBridge): LapSource {
  */
 export async function listOwnLaps(bridge: LocalLapBridge, track: string, car: string, game: string): Promise<LapDescriptor[]> {
   if (typeof bridge.listLapTraces !== 'function') return []
-  return localDescriptors(await bridge.listLapTraces({ track, car, game }), 'own').map(d => ({ ...d, id: `own:${d.id}` }))
+  return localDescriptors(bridge, await bridge.listLapTraces({ track, car, game }), 'own').map(d => ({ ...d, id: `own:${d.id}` }))
 }
 
 /**
@@ -71,7 +72,7 @@ export async function listFastestLaps(bridge: LocalLapBridge, o: { track: string
   if (typeof bridge.listLapTraces !== 'function') return []
   const items = await bridge.listLapTraces({ track: o.track, game: o.game, fastest: true, limit: o.limit, ...(o.otherCars ? { exceptCar: o.car } : { car: o.car }),
     ...(o.exceptSessionToken ? { exceptSessionToken: o.exceptSessionToken } : {}) })
-  return localDescriptors(items, 'best').map(d => ({ ...d, id: `best:${d.id}`, valid: true }))
+  return localDescriptors(bridge, items, 'best').map(d => ({ ...d, id: `best:${d.id}`, valid: true }))
 }
 
 /** Giri di una sessione del pilota collegato, dall'archivio online (vista coach). */
