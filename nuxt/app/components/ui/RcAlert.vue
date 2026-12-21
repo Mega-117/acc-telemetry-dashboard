@@ -11,7 +11,7 @@ withDefaults(defineProps<{ tone?: 'error' | 'warning' | 'success' | 'info' }>(),
 
 <style scoped>
 .rc-alert { --tone: var(--rc-red); --tone-text: var(--rc-error-text); display: block; padding: 8px 12px; border-left: 2px solid var(--tone); background: color-mix(in srgb, var(--tone) 4%, transparent); color: var(--tone-text); font-size: var(--rc-text-md); line-height: 1.45; }
-.rc-alert--warning { --tone: var(--rc-warning); --tone-text: #fcd679; }
-.rc-alert--success { --tone: var(--rc-success); --tone-text: #8affbd; }
-.rc-alert--info { --tone: var(--rc-info); --tone-text: #a9cdfb; }
+.rc-alert--warning { --tone: var(--rc-warning); --tone-text: var(--rc-warning-text); }
+.rc-alert--success { --tone: var(--rc-success); --tone-text: var(--rc-success-text); }
+.rc-alert--info { --tone: var(--rc-info); --tone-text: var(--rc-info-text); }
 </style>

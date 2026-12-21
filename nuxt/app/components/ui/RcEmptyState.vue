@@ -12,7 +12,7 @@ withDefaults(defineProps<{ message: string, align?: 'start' | 'center' }>(), { a
 </template>
 
 <style scoped>
-.rc-empty { display: grid; gap: 12px; padding: 24px 16px; color: #9a9a9a; font-size: var(--rc-text-md); line-height: 1.5; }
+.rc-empty { display: grid; gap: 12px; padding: 24px 16px; color: var(--rc-ink-quiet); font-size: var(--rc-text-md); line-height: 1.5; }
 .rc-empty--center { justify-items: center; text-align: center; }
 .rc-empty--start { justify-items: start; }
 p { margin: 0; max-width: 56ch; }

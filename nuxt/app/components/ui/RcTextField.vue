@@ -30,11 +30,11 @@ const id = useId()
 
 <style scoped>
 .rc-field { display: grid; gap: 8px; min-width: 0; }
-label span { color: #ccc; font-size: 12px; font-weight: 500; letter-spacing: .3px; }
-em { margin-left: 8px; color: #888; font-size: 11px; font-style: normal; font-weight: 400; }
-input { width: 100%; min-width: 0; height: var(--rc-control-large); padding: 0 14px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: var(--rc-ink); font: 400 14px var(--rc-font-body); }
-input::placeholder { color: #888; }
-input:hover { border-color: #ffffff65; }
+label span { color: var(--rc-ink-label); font-size: 12px; font-weight: 500; letter-spacing: .3px; }
+em { margin-left: 8px; color: var(--rc-ink-placeholder); font-size: 11px; font-style: normal; font-weight: 400; }
+input { width: 100%; min-width: 0; height: var(--rc-control-large); padding: 0 14px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font: 400 14px var(--rc-font-body); }
+input::placeholder { color: var(--rc-ink-placeholder); }
+input:hover { border-color: var(--rc-field-edge-hover); }
 input:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
 input.is-invalid { border-color: var(--rc-red); }
 input:disabled { opacity: .4; }

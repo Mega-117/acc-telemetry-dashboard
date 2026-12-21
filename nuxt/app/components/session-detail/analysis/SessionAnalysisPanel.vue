@@ -85,7 +85,6 @@ const layout = computed<Layout>(() => 'tracce')
 // under the map goes the stint block. The switch is gone (a saved 'centre' is ignored).
 const deltaPlace = ref<DeltaPlace>('top')
 
-
 // PIP-623: every lap carries its origin. Only laps of the shown session ("local" on the PC,
 // "pilot" from the archive in coach view) can be "Tu" and have sector times; "own" (the
 // coach's laps) and "shared" (a pasted link) are references only.

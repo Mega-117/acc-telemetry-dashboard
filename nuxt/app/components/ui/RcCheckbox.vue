@@ -13,7 +13,7 @@ const model = defineModel<boolean>({ default: false })
 </template>
 
 <style scoped>
-.rc-check { display: flex; align-items: flex-start; gap: 10px; color: #c9c9d1; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.rc-check { display: flex; align-items: flex-start; gap: 10px; color: var(--rc-ink-check); font-size: 13px; line-height: 1.4; cursor: pointer; }
 .rc-check input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--rc-red); cursor: pointer; }
 .rc-check :deep(a) { color: var(--rc-ink); text-decoration: underline; text-underline-offset: 2px; }
 .rc-check--disabled { opacity: .4; cursor: default; }

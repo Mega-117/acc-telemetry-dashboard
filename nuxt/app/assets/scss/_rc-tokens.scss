@@ -17,6 +17,11 @@
   --rc-ink-soft: #ddd;
   --rc-ink-muted: #b3b3b8;
   --rc-ink-faint: #8a8a90;
+  --rc-ink-label: #ccc;         // field labels
+  --rc-ink-check: #c9c9d1;      // text beside a tick box
+  --rc-ink-quiet: #9a9a9a;      // empty states
+  --rc-ink-eyebrow: #aaa;       // small caps line above a title
+  --rc-ink-placeholder: #888;
   // Surfaces and lines (white over the dark page; divider, because the controls.tokens mixin keeps its own --rc-line)
   --rc-page: #0a0a0f;
   --rc-field: #08090b;
@@ -27,6 +32,12 @@
   --rc-divider: #ffffff40;          // section lines (same as --rc-section-line)
   --rc-edge: #ffffff59;          // button edge
   --rc-edge-hover: #ffffffb3;
+  --rc-field-fill: #ffffff04;
+  --rc-field-edge: #ffffff30;
+  --rc-field-edge-hover: #ffffff65;
+  --rc-close: #ffffffc7;        // the window's close button
+  --rc-close-edge-hover: #ffffffa6;
+  --rc-close-fill-hover: #ffffff12;
   // Session colours (also --racing-practice / -qualify / -race)
   --rc-practice: #0076ff;
   --rc-qualify: #ffc400;
@@ -35,6 +46,9 @@
   --rc-success: #21ff83;
   --rc-warning: #fbbf24;
   --rc-info: #60a5fa;
+  --rc-warning-text: #fcd679;
+  --rc-success-text: #8affbd;
+  --rc-info-text: #a9cdfb;
   // Fonts
   --rc-font-display: 'Racer Display', 'Arial Narrow', sans-serif;          // titles and buttons: italic, uppercase
   --rc-font-display-upright: 'Racer Display Upright', 'Arial Narrow', sans-serif;

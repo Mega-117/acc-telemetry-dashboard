@@ -60,10 +60,10 @@ onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEven
 .rc-modal:focus { outline: none; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
 h2 { margin: 0; @include modal.title; }
-.rc-modal__eyebrow { display: block; margin-bottom: 7px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
-.rc-modal__close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }
-.rc-modal__close:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; }
-.rc-modal__close:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.rc-modal__eyebrow { display: block; margin-bottom: 7px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
+.rc-modal__close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: var(--rc-close); cursor: pointer; transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+.rc-modal__close:hover { color: var(--rc-ink); border-color: var(--rc-close-edge-hover); background: var(--rc-close-fill-hover); }
+.rc-modal__close:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; }
 footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rc-section-line); }
 .rc-modal-enter-active { transition: opacity 220ms ease; }
 .rc-modal-leave-active { transition: opacity 160ms ease; }
