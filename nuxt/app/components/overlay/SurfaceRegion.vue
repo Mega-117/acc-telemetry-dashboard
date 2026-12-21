@@ -3,6 +3,7 @@ import { useI18n } from '~/i18n'
 import { computed, onMounted, onBeforeUnmount, provide, type Component } from 'vue'
 import { OVERLAY_REGION_API } from '~/composables/useOverlayRegionApi'
 import { createSurfaceRegionBridge } from '~/services/overlay/surfaceRegionBridge'
+import { voicePanel } from '~/services/spotter/voicePanel'
 import { PRESENTATION_VISIBLE, useWindowPresentationVisibility } from '~/composables/usePresentationVisibility'
 
 const props = defineProps<{
@@ -24,7 +25,8 @@ const style = computed(() => ({
   left: `${props.region.bounds.x - props.origin.x}px`,
   top: `${props.region.bounds.y - props.origin.y}px`,
   width: `${props.region.bounds.width}px`, height: `${props.region.bounds.height}px`,
-  opacity: props.region.opacity, zIndex: props.region.order,
+  // PIP-813: Ctrl+K leaves its place to the voice panel while the talk key is held
+  opacity: props.region.id === 'training' && voicePanel.shown ? 0 : props.region.opacity, zIndex: props.region.order,
   visibility: props.region.visible ? 'visible' as const : 'hidden' as const,
 }))
 let drag: { pointer: number, x: number, y: number, startX: number, startY: number } | null = null
@@ -52,7 +54,7 @@ const { t } = useI18n()
   <section :data-surface-region="region.id" :data-presentation-hidden="!presentationVisible" class="surface-region" :style="style"
     @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
     <component :is="component" />
-    <span v-if="dataStale && !['runtime-bootstrap', 'spotter-audio-runtime'].includes(region.id)" class="hud-stale-status">{{ t('overlays.staleData') }}</span>
+    <span v-if="dataStale && !['runtime-bootstrap', 'spotter-audio-runtime', 'voice-panel'].includes(region.id)" class="hud-stale-status">{{ t('overlays.staleData') }}</span>
   </section>
 </template>
 

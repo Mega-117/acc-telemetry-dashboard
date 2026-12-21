@@ -113,7 +113,7 @@ const voiceQueue = createVoicePlaybackQueue({
   createAudio: path => new Audio(getPublicPath(path)),
   startGate: (cue, paths) => quietZoneGate(cue, paths),
   onEvent: event => {
-    if (voiceDemo.active && event.cue.scenarioId === 'demo_stops_left' && voiceDemo.id === event.cue.id) {
+    if (voiceDemo.active && event.cue.scenarioId === 'demo_order' && voiceDemo.id === event.cue.id) {
       voiceDemo.status = event.kind
     }
     if (event.kind === 'playback_ended' && event.cue.source === 'spotter') {

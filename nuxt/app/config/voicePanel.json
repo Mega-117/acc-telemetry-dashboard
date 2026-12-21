@@ -1,0 +1,22 @@
+{
+  "driving": [
+    { "intent": "box_no_tyres", "icon": "tyre", "it": "Togli |le gomme|", "en": "Remove |the tyres|" },
+    { "intent": "box_tyres", "icon": "tyre", "it": "Metti |le gomme|", "en": "Fit |the tyres|" },
+    { "intent": "box_tyres_wet", "icon": "tyre", "it": "Metti le gomme |da bagnato|", "en": "Fit the |wet| tyres" },
+    { "intent": "box_tyres_dry", "icon": "tyre", "it": "Metti le gomme |da asciutto|", "en": "Fit the |dry| tyres" },
+    { "intent": "box_litres", "icon": "fuel", "it": "Metti |dieci litri|", "en": "Add |ten litres|" },
+    { "intent": "box_repair", "icon": "wrench", "it": "Metti |le riparazioni|", "en": "Add |the repairs|" },
+    { "intent": "box_no_repair", "icon": "wrench", "it": "Togli |le riparazioni|", "en": "Remove |the repairs|" },
+    { "intent": "ck_pitwall_open", "icon": "wall", "it": "|Apri| il Pit Wall", "en": "|Open| the Pit Wall" },
+    { "intent": "ck_pitwall_close", "icon": "wall", "it": "|Chiudi| il Pit Wall", "en": "|Close| the Pit Wall" }
+  ],
+  "stopped": [
+    { "intent": "ck_pressure_estimate", "icon": "gauge", "it": "Applica la |stima| pressioni", "en": "Apply the pressure |estimate|" },
+    { "intent": "ck_pressure_fix", "icon": "gauge", "it": "|Correggimi| le pressioni", "en": "|Correct| the pressures" },
+    { "intent": "ck_fuel_minutes", "icon": "can", "it": "Metti la benzina per |venti minuti|", "en": "Fuel for |twenty minutes|" },
+    { "intent": "ck_fuel_session", "icon": "fuel", "it": "Metti la benzina per |tutta la sessione|", "en": "Fuel for |the whole session|" },
+    { "intent": "ck_fuel_full", "icon": "fuel", "it": "Fammi |il pieno|", "en": "Fill |the tank|" },
+    { "intent": "ck_pitwall_open", "icon": "wall", "it": "|Apri| il Pit Wall", "en": "|Open| the Pit Wall" },
+    { "intent": "ck_pitwall_close", "icon": "wall", "it": "|Chiudi| il Pit Wall", "en": "|Close| the Pit Wall" }
+  ]
+}

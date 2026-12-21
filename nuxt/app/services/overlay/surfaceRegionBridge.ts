@@ -11,6 +11,7 @@ const EVENTS: Record<string, string> = {
   onVoiceQuestionPhase: 'voice-question:phase',
   onEngineerStopVoice: 'engineer:stop-voice',
   onPressureAsk: 'setup:pressure-ask',
+  onVoicePanel: 'voice-panel:state',
   onFriendRequestsState: 'friend-requests:state',
 }
 

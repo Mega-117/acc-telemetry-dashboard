@@ -1,4 +1,3 @@
-import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { createPenaltyPlaybackState } from '~/services/spotter/spotterRadioVoice'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -258,59 +257,6 @@ it('rechecks after decoding, then finishes even the fallback pieces', async () =
     } })
   await queue.drain()
   expect(starts).toEqual(['box', 'a', 'b'])
-})
-
-it('refreshes a prepared ranking after a priority call overtakes it', async () => {
-  let position = 'P2'
-  const starts: string[] = []
-  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) => {
-    starts.push(path)
-    if (path === 'box') position = 'P3'
-    return 'ended'
-  } })
-  queue.enqueue({ id: 'rank', source: 'spotter', path: 'rank', refreshAfterPriority: true,
-    resolvePaths: async () => {
-      queue.enqueue({ id: '62', source: 'spotter', path: 'box', priority: 2 })
-      return [position]
-    } })
-  await queue.drain()
-  expect(starts).toEqual(['box', 'P3'])
-})
-
-it('refreshes an expired P2 after six seconds and again after a second priority', async () => {
-  let position = 2, clock = Date.now()
-  const now = vi.spyOn(Date, 'now').mockImplementation(() => clock)
-  const played: string[] = []
-  const queue = createVoicePlaybackQueue({ createAudio: fakeAudio, play: async (_, path) => {
-    played.push(path)
-    if (path.startsWith('box')) { clock += 6000; position++ }
-    return 'ended'
-  } })
-  try {
-    const questions = useVoiceQuestions({
-      api: () => ({ voiceQuestionTranscribe: async () => ({ ok: true, intent: 'race_status' }),
-        getStandingsState: async () => ({ status: 'available', snapshot: { session: { local_car_index: 1 },
-          cars: [{ car_index: 1, position, laps: 2, spline_position: .5, realtime_updated_at_ms: clock },
-            // PIP-807: race_status needs both neighbours known (answers in whole pieces)
-            { car_index: 2, position: position - 1, laps: 2, spline_position: .55, realtime_updated_at_ms: clock, relative_gap_kind: 'time', relative_gap_ms: 1500 },
-            { car_index: 3, position: position + 1, laps: 2, spline_position: .45, realtime_updated_at_ms: clock, relative_gap_kind: 'time', relative_gap_ms: -2000 }] } }) }),
-      lang: () => 'it', session: () => 'same', fast: () => ({}),
-      startRecording: async () => ({ stop: async () => new Int16Array(16000) }),
-      speak: (_, current, _trace, refresh) => {
-        queue.enqueue({ id: 'rank', source: 'spotter', path: 'rank', refreshAfterPriority: true,
-          canResolve: () => current('prepare'), canPlay: current, resolvePaths: async () => {
-            const text = await refresh!()
-            if (position < 4) queue.enqueue({ id: 'box' + position, source: 'spotter', path: 'box' + position, priority: 2 })
-            return [text]
-          } })
-      },
-    })
-    await questions.onPhase({ phase: 'start' })
-    await questions.onPhase({ phase: 'stop' })
-    await queue.drain()
-    expect(played.slice(0, 2)).toEqual(['box2', 'box3'])
-    expect(played[2]).toMatch(/^Adesso sei quarto,/)          // refreshed after the second priority: P4, not P2
-  } finally { now.mockRestore() }
 })
 
 it.each([

@@ -81,7 +81,7 @@ const isTrainingOverlayIntent = computed(() => {
 // auth/dashboard (che altrimenti li redirige a /panoramica).
 // PIP-786: the Box panel gallery (all states, fake data) renders standalone like the overlays; its own middleware
 // keeps it to localhost (dev tools).
-const hudOverlayRoutes = ['/dev-box-panel', '/overlay-surface', '/tyres-overlay', '/sectors-overlay', '/dashboard-overlay', '/info-overlay', '/standings-overlay', '/trackmap-overlay']
+const hudOverlayRoutes = ['/dev-box-panel', '/overlay-surface', '/tyres-overlay', '/sectors-overlay', '/dashboard-overlay', '/info-overlay', '/standings-overlay', '/trackmap-overlay', '/voice-panel-overlay']
 const isHudOverlayRoute = computed(() => {
   return hudOverlayRoutes.includes(normalizedRoutePath.value)
     || hudOverlayRoutes.includes(browserOverlayPath.value)

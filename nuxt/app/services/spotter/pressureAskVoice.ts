@@ -4,7 +4,7 @@
 import { FIXED } from './answerPieces'
 import type { AnswerLang } from './voiceAnswers'
 
-type Speak = (text: string, canPlay: () => boolean, ids: { correlationId: string, scenarioId: string }, refresh?: undefined,
+type Speak = (text: string, canPlay: () => boolean, ids: { correlationId: string, scenarioId: string },
   played?: (spoken: string, fallback: boolean) => void) => Promise<unknown> | unknown
 type Api = { onPressureAsk?: (cb: (event: unknown) => void) => () => void, pressureAskHeard?: (planId: string) => Promise<unknown> } | null | undefined
 
@@ -12,7 +12,7 @@ export function attachPressureAsk(api: Api, speak: Speak, canPlay: () => boolean
   return api?.onPressureAsk?.((event: unknown) => {
     const planId = (event as { planId?: unknown } | null)?.planId
     if (typeof planId !== 'string' || !canPlay()) return
-    void speak(FIXED[lang()].ckPressureAsk, canPlay, { correlationId: `pressure-ask:${planId.slice(0, 64)}`, scenarioId: 'pressure_ask' },
-      undefined, (_spoken, fallback) => { if (!fallback) void api?.pressureAskHeard?.(planId) })
+    void speak(FIXED[lang()].pressureAsk, canPlay, { correlationId: `pressure-ask:${planId.slice(0, 64)}`, scenarioId: 'pressure_ask' },
+      (_spoken, fallback) => { if (!fallback) void api?.pressureAskHeard?.(planId) })
   })
 }

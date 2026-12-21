@@ -44,7 +44,7 @@ describe('voice questions intro (PIP-801, owner 14/12)', () => {
   it('shown until "Ho capito", then never again', async () => {
     window.localStorage.clear()
     const panel = mount(SpotterSettingsPanel)
-    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
+    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Parla con Sara')
     await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
     expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
     expect(window.localStorage.getItem('acc.spotter.voiceIntroSeen')).toBe('1')
@@ -56,7 +56,7 @@ it('can reopen the short help from the wheel after dismissal', async () => {
   window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
   const panel = mount(SpotterSettingsPanel)
   await panel.get('[data-overlay-wheel-action="spotter-voice-info"]').trigger('click')
-  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
+  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Parla con Sara')
   await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
   expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
 })

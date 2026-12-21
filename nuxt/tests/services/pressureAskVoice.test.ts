@@ -7,7 +7,7 @@ function harness(canPlay = true) {
   const api = { onPressureAsk: (cb: (e: unknown) => void) => { listener = cb; return () => { listener = null } }, pressureAskHeard: vi.fn(async () => ({ ok: true })) }
   const said: string[] = []
   let played: ((s: string, f: boolean) => void) | undefined
-  const speak = vi.fn((text: string, _c: () => boolean, _ids: unknown, _r: undefined, p?: (s: string, f: boolean) => void) => { said.push(text); played = p })
+  const speak = vi.fn((text: string, _c: () => boolean, _ids: unknown, p?: (s: string, f: boolean) => void) => { said.push(text); played = p })
   const stop = attachPressureAsk(api, speak, () => canPlay, () => 'it')
   return { api, said, fire: (e: unknown) => listener?.(e), play: (fallback = false) => played?.('x', fallback), stop }
 }

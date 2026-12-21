@@ -4,7 +4,7 @@ import { temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
 import { playableVoiceAnswer, unknownVoiceAnswerPath, unknownVoiceAnswerText } from '~/services/spotter/voiceAnswerClips'
 
 // Sara's spoken answer to a voice question, moved out of spotter-audio-runtime.vue (file size, 17/12) unchanged:
-// the answer is resolved at the head of the queue (refresh), its clips joined into one sentence, and what really played
+// its clips are joined into one sentence at the head of the queue, and what really played
 // told when it ends (SARA-RISPOSTA-01); a missing phrase or a clip error plays "ancora non lo so" (Sol P2.4).
 interface Trace { correlationId: string, scenarioId?: string }
 export interface VoiceAnswerSpeakerDeps {
@@ -19,26 +19,21 @@ export interface VoiceAnswerSpeakerDeps {
 }
 
 export function createVoiceAnswerSpeaker(deps: VoiceAnswerSpeakerDeps) {
-  return (text: string, current: (phase?: 'prepare') => boolean, trace: Trace, refresh?: () => Promise<string>,
+  return (text: string, current: () => boolean, trace: Trace,
     played?: (said: string, fallback: boolean) => void) => {
     const voice = deps.voice()
     let playing = text, fallback = false
     const initial = playableVoiceAnswer(text, voice)
     const stage = (outcome: string) => deps.record({ kind: 'voice_question', source: 'spotter', ...trace, outcome })
-    const demo = trace.scenarioId === 'demo_stops_left'
+    const demo = trace.scenarioId === 'demo_order'
     if (demo && initial.missing) { stage('missing_phrase'); deps.demoMissing(); return }
     const queued = deps.enqueue({
-      refreshAfterPriority: !!refresh,
-      canResolve: () => current('prepare') && deps.canRun() && deps.voice() === voice,
       id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
       canPlay: () => current() && deps.canRun() && deps.voice() === voice,
       onSentenceEnded: () => played?.(playing, fallback),
       resolvePaths: async () => {
         try {
-          const latest = refresh ? await refresh() : text
-          playing = latest
-          if (latest !== text) stage('answer_updated')
-          const { parts, missing } = playableVoiceAnswer(latest, voice)
+          const { parts, missing } = initial
           if (missing) { stage('missing_phrase'); fallback = true; playing = unknownVoiceAnswerText(voice) }
           const audio = await composeSpotterSentence(parts.map(p => deps.publicPath(p.path)), parts.map(p => p.endsClause), deps.decode)
           return [temporaryAudioUrl(audio)]

@@ -38,6 +38,11 @@
   --rc-close: #ffffffc7;        // the window's close button
   --rc-close-edge-hover: #ffffffa6;
   --rc-close-fill-hover: #ffffff12;
+  // Cards over the game (Ctrl+K, voice panel): opaque card, rows that fade at both ends (owner's draft 21/12)
+  --rc-overlay-card: #0b0b0b;
+  --rc-overlay-ink: #ffffffd9;
+  --rc-overlay-shadow: #0008;
+  --rc-overlay-row: linear-gradient(90deg, #2a2d3300 0%, #2a2d3326 3%, #2a2d3366 7%, #2a2d3394 11%, #2a2d33a6 15%, #2a2d33a6 85%, #2a2d3394 89%, #2a2d3366 93%, #2a2d3326 97%, #2a2d3300 100%);
   // Session colours (also --racing-practice / -qualify / -race)
   --rc-practice: #0076ff;
   --rc-qualify: #ffc400;

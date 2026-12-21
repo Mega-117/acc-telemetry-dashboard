@@ -2,12 +2,21 @@
 import { computed, onMounted, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { Mic, Check } from '@lucide/vue'
 import { useI18n } from '~/i18n'
+import { useSpotterVoiceSettings } from '~/composables/useSpotterVoiceSettings'
+import { spotterIsEnglish } from '~/services/spotter/spotterRadioVoice'
+import { orderAnswer } from '~/services/spotter/voiceAnswers'
 import { voiceDemo as demo, resetDemo } from '~/services/spotter/voiceDemo'
+import { voicePanelRows } from '~/services/spotter/voicePanel'
 
 
 const props = defineProps<{ stationary: boolean }>()
 const { t } = useI18n()
 const binding = shallowRef<{ deviceLabel: string, key?: string, number?: number } | null>(null)
+// the sentences in the language she listens in: her voice's
+const { selectedVoice } = useSpotterVoiceSettings()
+const lang = computed(() => spotterIsEnglish(selectedVoice.value) ? 'en' as const : 'it' as const)
+const sentence = (intent: string) => [...voicePanelRows('driving', lang.value), ...voicePanelRows('stopped', lang.value)]
+  .find(row => row.intent === intent)!.parts.map(part => part.text).join('')
 const button = computed(() => binding.value?.key || String(binding.value?.number ?? ''))
 const canTest = computed(() => props.stationary && demo.available && !!binding.value)
 const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retry','mic_open_pending','cancelled','skipped','playback_error','playback_timeout','missing_phrase','session_changed'].includes(demo.status))
@@ -25,9 +34,9 @@ onBeforeUnmount(() => { if (demo.active) resetDemo() })
       <strong>{{ t('quickPanel.spotterSettings.intro.heading') }}</strong>
       <p>{{ t('quickPanel.spotterSettings.intro.wheel') }}</p>
       <p>{{ t('quickPanel.spotterSettings.intro.keyboard') }}</p>
-      <b>{{ t('quickPanel.spotterSettings.intro.questions') }}</b>
-      <div v-for="k in ['stops','example1','fuel','example2','penalty','example3']" :key="k">•　{{ t(('quickPanel.spotterSettings.intro.' + k) as never) }}</div>
-      <p>{{ t('quickPanel.spotterSettings.intro.repeat') }}</p>
+      <b>{{ t('quickPanel.spotterSettings.intro.examples') }}</b>
+      <div v-for="k in ['box_no_tyres','box_litres','ck_fuel_full']" :key="k">•　{{ sentence(k) }}</div>
+      <p>{{ t('quickPanel.spotterSettings.intro.all') }}</p>
     </div>
     <template v-else>
       <div><b class="badge">DEMO</b> {{ t('quickPanel.spotterSettings.intro.demo') }}</div>
@@ -37,12 +46,12 @@ onBeforeUnmount(() => { if (demo.active) resetDemo() })
         <div><i v-for="n in 28" :key="n" :class="{ lit: demo.level * 28 >= n }" /></div>
       </div>
       <div class="step"><b>2</b>{{ t('quickPanel.spotterSettings.intro.ask') }}</div>
-      <strong class="question">«{{ t('quickPanel.spotterSettings.intro.stops') }}»</strong>
+      <strong class="question">«{{ sentence('box_litres') }}»</strong>
       <div class="step"><b>3</b>{{ t(binding?.key ? 'quickPanel.spotterSettings.intro.again' : 'quickPanel.spotterSettings.intro.release') }}</div>
       <div class="answer" :class="{ ok: demo.status === 'playback_ended' }" role="status">
         <template v-if="failed">{{ t('quickPanel.spotterSettings.intro.error') }}</template>
         <template v-else><span class="answer-label"><Check v-if="demo.status === 'playback_ended'" :size="14" /> {{ t('quickPanel.spotterSettings.intro.answer') }}</span>
-          <strong>«{{ t('quickPanel.spotterSettings.intro.two') }}»</strong></template>
+          <strong>«{{ orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang) }}»</strong></template>
       </div>
     </template>
     <button type="button" class="test" data-overlay-wheel-action="spotter-voice-test" :disabled="!canTest" @click="resetDemo(true)">

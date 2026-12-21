@@ -11,10 +11,11 @@ import Standings from './standings-overlay.vue'
 import Trackmap from './trackmap-overlay.vue'
 import Training from './training-overlay.vue'
 import Audio from './spotter-audio-runtime.vue'
+import VoicePanel from './voice-panel-overlay.vue'
 import Bootstrap from './runtime-bootstrap.vue'
 
 definePageMeta({ layout: 'hud-overlay' })
-const components: Record<string, Component> = { tyres: markRaw(Tyres), sectors: markRaw(Sectors), dashboard: markRaw(Dashboard), info: markRaw(Info), standings: markRaw(Standings), trackmap: markRaw(Trackmap), training: markRaw(Training), 'spotter-audio-runtime': markRaw(Audio), 'runtime-bootstrap': markRaw(Bootstrap) }
+const components: Record<string, Component> = { tyres: markRaw(Tyres), sectors: markRaw(Sectors), dashboard: markRaw(Dashboard), info: markRaw(Info), standings: markRaw(Standings), trackmap: markRaw(Trackmap), training: markRaw(Training), 'voice-panel': markRaw(VoicePanel), 'spotter-audio-runtime': markRaw(Audio), 'runtime-bootstrap': markRaw(Bootstrap) }
 const state = shallowRef<any>(null)
 let health: ReturnType<typeof createSurfaceHealthReporter> | undefined
 let disposed = false
