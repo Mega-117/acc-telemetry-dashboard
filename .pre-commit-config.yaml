@@ -1,4 +1,5 @@
 # PIP-805 (17/12): secrets in the staged changes before every commit (gitleaks), as in the main repository.
+# 21/12 (owner, three levels of checks): the frontend checks of a few seconds at every commit that touches nuxt/.
 # Local hook only. Install once per checkout: py -3 -m pre_commit install
 repos:
   - repo: local
@@ -9,3 +10,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: frontend-fast
+        name: frontend - lint, stili, token, import, dipendenze, controlli a mano (secondi)
+        entry: node nuxt/scripts/precommit_fast.mjs
+        language: system
+        pass_filenames: false
+        files: ^nuxt/

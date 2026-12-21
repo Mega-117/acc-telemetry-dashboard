@@ -41,6 +41,7 @@
     "check:coach-calendar": "node scripts/check_coach_calendar_features.mjs",
     "check:pipeline": "powershell -ExecutionPolicy Bypass -File scripts/check_fe_pipeline.ps1",
     "check:styles": "node scripts/check_styles.mjs",
+    "check:precommit": "node scripts/precommit_fast.mjs",
     "check:auto-imports": "node scripts/check_auto_imports.mjs",
     "check:style-tokens": "node scripts/quality_ratchet.mjs style-tokens",
     "check:unused-files": "node scripts/quality_ratchet.mjs unused-files",
