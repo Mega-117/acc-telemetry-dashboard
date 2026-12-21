@@ -1,0 +1,70 @@
+// PIP-809 (21/12): the design tokens of Racer Core's racing look - one source for colours, fonts, sizes, lines and
+// motion of the pilot's surfaces. Every value is the one the approved pages already use (measured from the code on
+// 21/12, most used first), so adopting a token never changes a pixel. Storybook "Basi" draws them from here.
+// The older Sass variables in _variables.scss (purple accent) belong to the previous theme: do not use them for
+// new pilot UI.
+:root {
+  // Brand and actions
+  --rc-red: #ff0024;            // brand red: active line, focus of fields, race colour
+  --rc-red-strong: #eb0020;     // primary button fill (white text reaches 4.5:1, PIP-640)
+  --rc-red-strong-hover: #d1001c;
+  --rc-danger-text: #ff8a98;    // destructive action text on dark
+  --rc-danger-fill: #ff00241f;
+  --rc-danger-edge: #ff00248c;
+  --rc-error-text: #ff9aaa;     // form error text
+  // Text
+  --rc-text: #fff;
+  --rc-text-soft: #ddd;
+  --rc-text-muted: #b3b3b8;
+  --rc-text-faint: #8a8a90;
+  // Surfaces and lines (white over the dark page)
+  --rc-page: #0a0a0f;
+  --rc-field: #08090b;
+  --rc-surface-1: #ffffff08;
+  --rc-surface-2: #ffffff14;
+  --rc-surface-3: #ffffff1f;
+  --rc-line-soft: #ffffff25;
+  --rc-line: #ffffff40;          // section lines (same as --rc-section-line)
+  --rc-edge: #ffffff59;          // button edge
+  --rc-edge-hover: #ffffffb3;
+  // Session colours (also --racing-practice / -qualify / -race)
+  --rc-practice: #0076ff;
+  --rc-qualify: #ffc400;
+  --rc-race: #ff0024;
+  // States
+  --rc-success: #21ff83;
+  --rc-warning: #fbbf24;
+  --rc-info: #60a5fa;
+  // Fonts
+  --rc-font-display: 'Racer Display', 'Arial Narrow', sans-serif;          // titles and buttons: italic, uppercase
+  --rc-font-display-upright: 'Racer Display Upright', 'Arial Narrow', sans-serif;
+  --rc-font-body: 'Inter', 'Segoe UI', sans-serif;                          // text and data
+  --rc-font-numbers: 'Outfit', 'Inter', sans-serif;                         // big numbers of cards
+  --rc-font-gauge: 'Racer Gauge', 'Arial Narrow', sans-serif;               // HUD numbers
+  --rc-font-gauge-label: 'Racer Gauge Label', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  // Text sizes
+  --rc-text-xs: 11px;
+  --rc-text-sm: 12px;
+  --rc-text-md: 13px;
+  --rc-text-base: 14px;
+  --rc-text-lg: 18px;
+  --rc-title: clamp(28px, 2.6vw, 40px);
+  // Spaces
+  --rc-space-2xs: 4px;
+  --rc-space-xs: 8px;
+  --rc-space-sm: 12px;
+  --rc-space-md: 16px;
+  --rc-space-lg: 24px;
+  --rc-space-xl: 32px;
+  // Controls
+  --rc-control-compact: 34px;
+  --rc-control: 40px;
+  --rc-control-button: 42px;
+  --rc-control-large: 46px;
+  --rc-cut: 10px;                // the cut top-right corner of buttons and panels
+  // Motion
+  --rc-motion-fast: 150ms;
+  --rc-motion: 200ms;
+  --rc-motion-slide: 260ms;
+  --rc-ease: cubic-bezier(.2, .8, .2, 1);
+}

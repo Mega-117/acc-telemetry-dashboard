@@ -1,0 +1,52 @@
+<script setup lang="ts">
+// PIP-809 (21/12): the window of the pilot UI, as the race calendar form (PIP-641): the page behind dimmed and
+// blurred, a see-through panel with the section line, eyebrow + title, a close button, content and a footer for the
+// actions. Esc and the close button emit close; focus goes to the panel when it opens.
+import { X } from '@lucide/vue'
+import { nextTick, ref, watch } from 'vue'
+import { useI18n } from '~/i18n'
+
+const props = withDefaults(defineProps<{ open: boolean, title: string, eyebrow?: string, width?: number }>(), { eyebrow: '', width: 680 })
+const emit = defineEmits<{ close: [] }>()
+const { t } = useI18n()
+const panel = ref<HTMLElement | null>(null)
+watch(() => props.open, (open) => { if (open) void nextTick(() => panel.value?.focus()) }, { immediate: true })
+</script>
+
+<template>
+  <Teleport to="body" :disabled="!open">
+    <Transition name="rc-modal">
+      <div v-if="open" class="rc-modal-backdrop" @click.self="emit('close')">
+        <section ref="panel" class="rc-modal" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" :style="{ width: `min(${width}px, 100%)` }" @keydown.esc="emit('close')">
+          <header>
+            <div><span v-if="eyebrow" class="rc-modal__eyebrow">{{ eyebrow }}</span><h2>{{ title }}</h2></div>
+            <button type="button" class="rc-modal__close" :aria-label="t('common.close')" @click="emit('close')"><X :size="20" aria-hidden="true" /></button>
+          </header>
+          <div class="rc-modal__body"><slot /></div>
+          <footer v-if="$slots.footer"><slot name="footer" /></footer>
+        </section>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<style scoped lang="scss">
+@use '@/assets/scss/racing-modal' as modal;
+.rc-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
+.rc-modal { display: grid; gap: 20px; max-height: calc(100dvh - 84px); overflow: auto; padding: 28px; border: 1px solid; color: var(--rc-text); @include modal.panel; }
+.rc-modal:focus { outline: none; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
+h2 { margin: 0; @include modal.title; }
+.rc-modal__eyebrow { display: block; margin-bottom: 7px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
+.rc-modal__close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+.rc-modal__close:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; }
+.rc-modal__close:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rc-section-line); }
+.rc-modal-enter-active { transition: opacity 220ms ease; }
+.rc-modal-leave-active { transition: opacity 160ms ease; }
+.rc-modal-enter-active .rc-modal { transition: transform 220ms cubic-bezier(.2,.7,.2,1); }
+.rc-modal-enter-from, .rc-modal-leave-to { opacity: 0; }
+.rc-modal-enter-from .rc-modal { transform: translateY(10px) scale(.98); }
+@media (prefers-reduced-motion: reduce) { .rc-modal-enter-active, .rc-modal-leave-active, .rc-modal-enter-active .rc-modal { transition-duration: 1ms; } .rc-modal-enter-from .rc-modal { transform: none; } }
+@media (max-width: 560px) { .rc-modal { padding: 20px; } h2 { font-size: 24px; } }
+</style>

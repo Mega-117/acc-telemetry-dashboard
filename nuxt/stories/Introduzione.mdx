@@ -1,0 +1,40 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Introduzione" />
+
+# Catalogo di Racer Core
+
+Il catalogo raccoglie i pezzi comuni delle superfici del **pilota**: sito, app desktop, overlay in gioco, HUD e
+pannello Ctrl+K. Le superfici di admin e coach ne restano fuori.
+
+Una pagina nuova si costruisce con questi pezzi. Se ne manca uno, va aggiunto qui prima di usarlo, mai rifatto a
+mano dentro una pagina.
+
+## Sezioni
+
+| Sezione | Cosa contiene |
+|---|---|
+| **Basi** | Colori, font, spazi, altezze dei controlli, angolo tagliato, movimento, icone. Fonte unica: `app/assets/scss/_rc-tokens.scss`. |
+| **Componenti** | Pulsanti, selettori, tendine, interruttori, campi, schede, paginazione, suggerimenti, caricamento, etichette, notifiche, finestre. |
+| **Pattern** | Combinazioni ricorrenti: moduli, filtri, stati vuoti, errori, conferme. |
+| **Grafici** | Palette delle serie, assi, tooltip e stati dei grafici (Chart.js). |
+| **Racing** | Pezzi propri del sim racing: sessioni, giri, stint, piste, giochi. |
+| **Overlay e HUD** | Pannello Ctrl+K, widget in gioco, notifiche a comparsa. |
+| **Pagine** | Le viste delle pagine del pilota con dati d'esempio. |
+| **Storico** | Materiale del tema precedente, da non usare per pagine nuove. |
+
+## Regole
+
+- **L'aspetto viene dall'app.** Ogni storia usa il componente vero e gli stili veri. Il catalogo non ne tiene copie.
+- **Ogni componente mostra tutti i suoi stati:** varianti, misure, disattivato, caricamento, errore, vuoto e testo lungo.
+- **Le basi sono token CSS** (`--rc-...`): una pagina usa `var(--rc-red)`, mai `#ff0024` scritto a mano.
+- **I controlli automatici** (`npm run check:visual`) confrontano ogni storia con l'immagine di riferimento approvata e cercano i problemi di accessibilità gravi.
+
+## Stato di un componente
+
+- **In preparazione**: c'è nel catalogo, ma non è ancora il pezzo unico dell'app.
+- **Utilizzabile**: è il pezzo unico; le pagine nuove lo usano.
+- **Verificato**: ha le storie, le prove visive e di accessibilità, e le pagine del pilota lo usano.
+- **Deprecato**: da non usare; c'è un sostituto.
+
+Ricerca e piano: wiki `research/2026-12-21-storybook-come-i-professionisti.md` (PIP-809).

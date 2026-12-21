@@ -75,6 +75,7 @@
     "@nuxtjs/storybook": "11.0.1",
     "@playwright/test": "1.66.0",
     "@storybook-vue/nuxt": "11.0.1",
+    "@storybook/addon-docs": "11.0.7",
     "@storybook/addon-mcp": "11.0.7",
     "@typescript-eslint/eslint-plugin": "^8.32.0",
     "@typescript-eslint/parser": "^8.32.0",

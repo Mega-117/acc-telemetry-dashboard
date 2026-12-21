@@ -2,7 +2,7 @@ import scss from '../app/assets/scss/_variables.scss?raw'
 import { missingGroups, parseTokens, REQUIRED_GROUPS, unresolvedTokens } from './styleTokens'
 
 // The style guide of Racer Core: every value comes from _variables.scss, nothing is copied here.
-export default { title: 'Guida di stile/Token' }
+export default { title: 'Storico/Variabili Sass del tema precedente', tags: ['!autodocs'] }
 
 const tokens = parseTokens(scss)
 const missing = [...missingGroups(tokens), ...unresolvedTokens(tokens).map(name => `${name} (valore non disegnabile)`)]
