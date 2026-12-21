@@ -61,6 +61,9 @@ export interface AnswerData {
   } | null
 }
 
+// PIP-801 (owner 20/12): the six Ctrl+K orders by voice, run by main exactly as their buttons; never answered here
+export const CTRLK_COMMANDS = new Set(['ck_pressure_fix', 'ck_fuel_session', 'ck_fuel_minutes', 'ck_pressure_estimate',
+  'ck_pitwall_open', 'ck_pitwall_close'])
 /** PIP-807: the commands that act in the game (main runs them; the answer is the outcome, never "ripeti"-able). */
 export const BOX_COMMANDS = new Set(['box_set', 'box_decline', 'box_no_tyres', 'box_fuel_only', 'box_repair', 'box_no_repair',
   'box_now', 'box_yes', 'box_no'])

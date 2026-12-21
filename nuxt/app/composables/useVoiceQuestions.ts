@@ -2,7 +2,7 @@
 // recording into a question (local Whisper); the answer is built from the race data here and spoken by the spotter.
 // Sol 14/12: one question at a time; the standings are read at the question and again at playback (the hidden window pauses their feed);
 // the microphone always closes (release, time cap, page closed).
-import { answerQuestion, answerWithReason, BOX_COMMANDS, boxCommandAnswer, type AnswerData, type AnswerLang, type BoxOutcome, type RivalView } from '~/services/spotter/voiceAnswers'
+import { answerQuestion, answerWithReason, BOX_COMMANDS, boxCommandAnswer, CTRLK_COMMANDS, type AnswerData, type AnswerLang, type BoxOutcome, type RivalView } from '~/services/spotter/voiceAnswers'
 import type { TyreEngineerViewModel } from '~/services/overlay/tyreEngineerViewModel'
 import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
@@ -11,7 +11,7 @@ interface QuestionPhase { phase?: string, id?: string, at?: number }
 interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, error?: string, box?: BoxOutcome }>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, error?: string, box?: BoxOutcome, ctrlk?: { outcome?: string, code?: string } }>
   getStandingsState?: () => Promise<{ status?: string, snapshot?: unknown } | null>
 }
 
@@ -248,6 +248,12 @@ export function useVoiceQuestions(opts: {
       // that was missing - recorded when it PLAYED (Astra P2-04: a prepared answer can still be replaced or dropped)
       const answered = (said: string, why: string) => opts.record?.({ kind: 'voice_question', correlationId,
         scenarioId, outcome: 'answered', reason: why, answer: said })
+      // PIP-801 (owner 20/12): a Ctrl+K order was run by main exactly as its button; Sara adds no confirmation and it
+      // never becomes a question or a "ripeti" (Sol 21/12) - its outcome is in the diary (voice.ctrlk_command)
+      if (res?.ok && res.intent && CTRLK_COMMANDS.has(res.intent)) {
+        opts.record?.({ kind: 'voice_question', correlationId, scenarioId, outcome: 'ctrlk', reason: `ctrlk:${res.ctrlk?.outcome ?? 'none'}` })
+        return
+      }
       // PIP-807: a Box command was run by main; the answer is its outcome, said once ("ripeti" never runs it again)
       if (res?.ok && res.intent && BOX_COMMANDS.has(res.intent)) {
         const said = boxCommandAnswer(res.box, lang)

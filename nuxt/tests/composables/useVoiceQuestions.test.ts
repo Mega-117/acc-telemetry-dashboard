@@ -173,6 +173,17 @@ describe('useVoiceQuestions', () => {
     expect(spoken).toEqual(['Va bene, niente sosta.', 'Le gomme sono obbligatorie, restano.', 'Non ho capito, ripeti.'])
   })
 
+  // PIP-801 (owner 20/12): a Ctrl+K order runs in main as its button; Sara adds nothing and "ripeti" never repeats it
+  it('a Ctrl+K order is silent and never answered as a question or repeated', async () => {
+    const { vq, api, spoken } = setup({ ok: true, intent: 'ck_fuel_minutes', minutes: 20, ctrlk: { outcome: 'done' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'ck_pitwall_open', ctrlk: { outcome: 'refused', code: 'pitwall-unavailable' } })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    api.voiceQuestionTranscribe.mockResolvedValueOnce({ ok: true, intent: 'repeat' })
+    await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    expect(spoken).toEqual(['Non ho capito, ripeti.'])
+  })
+
   it('Box questions read the stop from the fast state', async () => {
     const fast = { tyreEngineer: { stop: { fuelAddL: 26.4, tyres: true, repair: false }, stopSet: false, applied: null,
       activePlan: { stops: [40], nextIndex: 0, elapsed: 28 * 60 + 10, left: null, window: null, scheduledOnly: false } } }
