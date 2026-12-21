@@ -85,13 +85,16 @@ async function styleTokens() {
 // A file kept unused on purpose: if Knip does not report it, Knip did not really analyze the project (Codex 17/12).
 /**
  * Gate 21/12 (2nd full run red, alone green): a reading taken while `.nuxt` is being rewritten (Nuxt dev running beside
- * the gate) loses the pages as entry points and lists every component they use. A worsening counts only if a second
- * reading confirms it: per path the smaller of the two counts, a path only where both saw it.
+ * the gate) loses the pages as entry points and lists every component they use. A worsening counts only from two
+ * identical readings (Astra + Opus 21/12: never a mix of two readings, which could drop a real finding); the first two
+ * readings, or one of them and a third. No two alike: the check cannot conclude and fails.
  */
-export function confirmedCounts(first, second) {
-  const out = {}
-  for (const [file, n] of Object.entries(first)) if (file in second) out[file] = Math.min(n, second[file])
-  return out
+export function agreedReading(readings) {
+  const key = (counts) => JSON.stringify(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)))
+  for (let i = 0; i < readings.length; i++)
+    for (let j = i + 1; j < readings.length; j++)
+      if (key(readings[i]) === key(readings[j])) return readings[i]
+  return null
 }
 
 export const KNIP_CANARY = 'app/qualityRatchetCanary.ts' // outside the auto-import folders (Codex 17/12)
@@ -156,8 +159,12 @@ async function main(argv) {
   let { worse, better } = compareCounts(baseline, counts, unreadable)
   let current = counts
   if (worse.length && name === 'unused-files') {
-    console.log(`[RATCHET] ${name}: ${worse.length} peggiorati alla prima lettura, seconda lettura di conferma`)
-    current = confirmedCounts(counts, (await CHECKS[name]()).counts)
+    console.log(`[RATCHET] ${name}: ${worse.length} peggiorati alla prima lettura, letture di conferma`)
+    const readings = [counts, (await CHECKS[name]()).counts]
+    if (!agreedReading(readings)) readings.push((await CHECKS[name]()).counts)
+    const agreed = agreedReading(readings)
+    if (!agreed) throw new Error('tre letture di Knip tutte diverse: .nuxt cambia sotto il controllo, rilanciare a Nuxt dev fermo')
+    current = agreed
     ;({ worse, better } = compareCounts(baseline, current, unreadable))
   }
   for (const file of unreadable) console.log(`[RATCHET] ${name}: non leggibile, conta la baseline: ${file}`)

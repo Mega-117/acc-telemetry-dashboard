@@ -2,13 +2,15 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
-import { compareCounts, confirmedCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
+import { agreedReading, compareCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
 
 describe('quality ratchet', () => {
-  it('a worsening counts only if the second reading confirms it (gate 21/12: .nuxt rewritten under Knip)', () => {
-    expect(confirmedCounts({ 'a.vue': 1, 'b.vue': 2, 'c.vue': 1 }, { 'b.vue': 1, 'c.vue': 3 })).toEqual({ 'b.vue': 1, 'c.vue': 1 })
-    expect(compareCounts({}, confirmedCounts({ 'page.vue': 1 }, {})).worse).toEqual([])
-    expect(compareCounts({}, confirmedCounts({ 'real.vue': 1 }, { 'real.vue': 1 })).worse).toHaveLength(1)
+  it('a worsening counts only from two identical readings (gate 21/12: .nuxt rewritten under Knip)', () => {
+    const inflated = { 'page.vue': 1, 'real.vue': 1 }, normal = { 'real.vue': 1 }
+    expect(agreedReading([inflated, normal])).toBeNull()                     // a third reading is needed
+    expect(agreedReading([inflated, normal, { 'real.vue': 1 }])).toEqual(normal)
+    expect(agreedReading([inflated, { 'real.vue': 1, 'page.vue': 1 }])).toEqual(inflated)   // a real new file stays red
+    expect(agreedReading([inflated, normal, {}])).toBeNull()                  // all different: no conclusion
   })
 
   it('flags a file that gets worse and a new file with problems, and lists improvements', () => {

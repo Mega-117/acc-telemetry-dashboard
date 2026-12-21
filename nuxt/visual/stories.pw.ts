@@ -63,7 +63,9 @@ for (const id of IDS) {
       await page.setViewportSize({ width: size.width, height: size.height })
       await page.goto(`/_storybook/iframe.html?id=${id}&viewMode=story`)
       const root = page.locator('[data-story], [data-test="token"]').first()
-      await expect(root).toBeVisible({ timeout: 30_000 })
+      // full gate 21/12 (3rd run, parallel lanes): one story of 193 not on screen in 30 s, 4/4 green alone. Only the
+      // appearance waits longer; never a retry, which could let an intermittent image difference pass (Astra + Opus)
+      await expect(root).toBeVisible({ timeout: 60_000 })
       await expect(page.locator('[data-test="missing"]')).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
       // the app fonts are really in use, not a system fallback (Opus 17/12)
