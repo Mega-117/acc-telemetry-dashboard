@@ -71,7 +71,7 @@ onBeforeUnmount(() => { if (waiting.value || asking) void bridge.cancelCapture()
 </template>
 
 <style scoped>
-.talk { --tone: var(--rc-field-edge); display: flex; align-items: center; gap: 20px; min-height: 116px; box-sizing: border-box; margin-bottom: 14px; padding: 12px 20px 12px 12px; border: 1px solid var(--tone); background: var(--rc-surface-2); transition: border-color 200ms ease; }
+.talk { --tone: var(--rc-field-edge); display: flex; align-items: center; gap: 20px; min-height: 116px; box-sizing: border-box; padding: 12px 20px 12px 12px; border: 1px solid var(--tone); background: var(--rc-surface-2); transition: border-color 200ms ease; }
 .empty { --tone: var(--racing-race); }
 .listen { --tone: var(--rc-wheel); }
 .chosen { --tone: var(--rc-on); }

@@ -23,7 +23,7 @@ export default {
       hold: 'Hold it to talk.',
       toggle: 'Press it to talk, press it again to finish.',
       change: 'Change',
-      lead: 'These are the sentences it understands:',
+      text: 'Press the spotter button and say one of these sentences.',
       driving: 'While driving',
       stopped: 'Stopped, in the pits or on the grid',
       try: 'Want to check it understands you? In Spotter settings press',
@@ -32,8 +32,8 @@ export default {
     },
     refs: {
       title: 'Track references',
-      text: 'You reach a point on the track and Sara tells you what to do there. At Spa the references are ready.',
-      aria: 'Minimap of Spa with the references and what Sara says at each one',
+      text: 'You pass a point on the track and the spotter tells you what to do. Spa is ready.',
+      aria: 'Minimap of Spa with the references and what the spotter says at each one',
       says: {
         p1: 'Brake at the patch on the left.',
         p2: 'Adjust the traction control.',
@@ -50,6 +50,7 @@ export default {
     },
     box: {
       title: 'New Box automation',
+      text: 'It prepares the strategy and the stops for you. You confirm.',
       grid: 'On the grid',
       gridText: 'It suggests a strategy. Press Set to use it, or ignore it.',
       race: 'In the race',

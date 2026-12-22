@@ -38,12 +38,13 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
     <div class="news" data-app-news>
       <section>
         <h3>{{ t('news.spotter.title') }}</h3>
+        <p class="lead">{{ t('news.spotter.text') }}</p>
         <SpotterSettingsTour />
       </section>
       <section>
         <h3>{{ t('news.voice.title') }}</h3>
+        <p class="lead">{{ t('news.voice.text') }}</p>
         <TalkKeyCard />
-        <p>{{ t('news.voice.lead') }}</p>
         <VoiceCommandIcons />
         <div class="orders">
           <div v-for="group in orders" :key="group.list">
@@ -61,36 +62,42 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
       </section>
       <section>
         <h3>{{ t('news.refs.title') }}</h3>
+        <p class="lead">{{ t('news.refs.text') }}</p>
         <TrackReferencesTour />
       </section>
       <section>
         <h3>{{ t('news.box.title') }}</h3>
+        <p class="lead">{{ t('news.box.text') }}</p>
         <BoxTour />
       </section>
       <section>
         <h3>{{ t('news.evo.title') }}</h3>
-        <p>{{ t('news.evo.text') }}</p>
+        <p class="lead">{{ t('news.evo.text') }}</p>
       </section>
     </div>
   </RcModal>
 </template>
 
 <style scoped lang="scss">
-.news { display: grid; gap: 32px; font-size: 14px; line-height: 1.5; color: var(--rc-overlay-ink); }
+.news { display: grid; font-size: 14px; line-height: 1.5; color: var(--rc-overlay-ink); }
 p { margin: 0; }
-/* owner 22/12: the section titles stand out - white, the font of the window's title, a line that opens the section */
-h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; color: var(--rc-ink); font: italic 700 21px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
-h3::after { content: ''; flex: 1; height: 1px; background: var(--rc-section-line); }
-h4 { margin: 0 0 8px; color: var(--rc-ink); font-size: 13px; font-weight: 700; }
+/* owner 22/12: one thing at a time. Every section opens in the same way - a line across the window, the title, one
+   sentence, then what to look at - and the room between two sections is far larger than any room inside one. */
+section { padding: 44px 0 56px; border-top: 1px solid var(--rc-section-line); }
+section:first-child { padding-top: 12px; border-top: 0; }
+section:last-child { padding-bottom: 20px; }
+h3 { margin: 0 0 8px; color: var(--rc-ink); font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+.lead { max-width: 62ch; font-size: 15px; }
+.lead + * { margin-top: 24px; }
+h4 { margin: 0 0 10px; color: var(--rc-ink); font-size: 15px; font-weight: 700; }
 ul { margin: 0; padding: 0; list-style: none; }
-.orders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-.orders > div { padding: 12px; border: 1px solid var(--rc-field-edge); background: var(--rc-overlay-card); }
+.orders { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 20px; margin-top: 32px; }
 .orders ul { display: grid; gap: 2px; }
-.orders li { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; background: var(--rc-surface-1); color: var(--rc-overlay-ink); }
+.orders li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; background: var(--rc-surface-1); color: var(--rc-overlay-ink); }
 .orders li > span { white-space: pre-wrap; }
 .orders b { color: var(--rc-ink); font-weight: 700; }
 .orders svg { flex: 0 0 16px; width: 16px; height: 16px; opacity: .8; }
-.note { margin-top: 8px; color: var(--rc-ink-eyebrow); font-size: 13px; }
+.note { margin-top: 20px; color: var(--rc-ink-eyebrow); font-size: 13px; }
 .note svg { display: inline; vertical-align: -2px; }
 @media (max-width: 640px) { .orders { grid-template-columns: 1fr; } }
 </style>

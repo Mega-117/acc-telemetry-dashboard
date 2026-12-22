@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Window "Novità" (owner 22/12): the Voice Lab's own minimap of Spa with the references every driver has. A dot goes round;
 // at each reference a balloon says what Sara says there. The track's shape comes from the desktop app and stays out of the
-// public frontend: without it, only the words above.
+// public frontend: without it nothing is shown here and the section keeps its sentence.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TrackReferenceMap from '~/components/voice/TrackReferenceMap.vue'
 import { useNewsTour } from '~/composables/useNewsTour'
@@ -58,7 +58,6 @@ const box = computed(() => {
 
 <template>
   <div class="refs" data-refs-tour v-on="listeners">
-    <p>{{ t('news.refs.text') }}</p>
     <div v-if="map" class="map" role="img" :aria-label="t('news.refs.aria')">
       <TrackReferenceMap view-only :side-room="SIDE" :centre="map.centre" :edges="map.edges" :offset-m="map.offsetM"
         :rotation-deg="map.rotationDeg" :references="dots">
@@ -79,8 +78,6 @@ const box = computed(() => {
 </template>
 
 <style scoped lang="scss">
-.refs { display: grid; gap: 12px; }
-p { margin: 0; }
 .map { border: 1px solid var(--rc-field-edge); }
 .map :deep(.track-ref-map__road), .map :deep(.track-ref-map__band) { stroke: var(--rc-ink-eyebrow); }
 .map :deep(.track-ref-map__road) { fill: var(--rc-ink-eyebrow); stroke-width: 2; }

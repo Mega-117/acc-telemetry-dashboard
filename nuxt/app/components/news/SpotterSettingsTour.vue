@@ -27,16 +27,13 @@ const is = (view: TourView, sel: number) => frame.value.view === view && frame.v
 
 <template>
   <div class="tour" data-spotter-tour v-on="listeners">
-    <div>
-      <p>{{ t('news.spotter.text') }}</p>
-      <ol>
-        <li v-for="(label, i) in [t('news.tour.open'), t('controlK.alerts'), t('quickPanel.voice.spotterSettings')]" :key="i">
-          <button type="button" :aria-current="frame.step === i ? 'step' : undefined" @click="go(i)">
-            <b>{{ i + 1 }}</b><span>{{ label }}<template v-if="i === 0"> <kbd>Ctrl</kbd> <kbd>K</kbd></template></span>
-          </button>
-        </li>
-      </ol>
-    </div>
+    <ol>
+      <li v-for="(label, i) in [t('news.tour.open'), t('controlK.alerts'), t('quickPanel.voice.spotterSettings')]" :key="i">
+        <button type="button" :aria-current="frame.step === i ? 'step' : undefined" @click="go(i)">
+          <i>{{ i + 1 }}</i><b>{{ label }}<template v-if="i === 0"> <kbd>Ctrl</kbd> <kbd>K</kbd></template></b>
+        </button>
+      </li>
+    </ol>
     <div class="ck" aria-hidden="true" :data-view="frame.view">
       <img :src="getPublicPath('/branding/auth/racercore-rc.svg')" alt="">
       <Transition name="view" mode="out-in">
@@ -58,14 +55,14 @@ const is = (view: TourView, sel: number) => frame.value.view === view && frame.v
 </template>
 
 <style scoped>
-.tour { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 20px; align-items: center; }
-p { margin: 0; }
-ol { display: grid; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
-ol button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--rc-surface-3); background: none; color: var(--rc-ink-eyebrow); font: inherit; text-align: left; cursor: pointer; }
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 20px; }
+ol { display: grid; grid-auto-rows: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+ol button { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: center; align-items: center; gap: 4px 12px; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--rc-surface-3); background: none; color: var(--rc-ink-eyebrow); font: inherit; line-height: 1.4; text-align: left; cursor: pointer; }
+ol button i { display: grid; place-items: center; width: 24px; height: 24px; background: var(--rc-surface-3); color: var(--rc-ink); font-size: 13px; font-style: normal; font-weight: 700; }
+ol button b { color: var(--rc-ink); font-size: 15px; }
 ol button:hover { color: var(--rc-ink); border-color: var(--rc-field-edge); }
 ol button[aria-current] { color: var(--rc-ink); border-color: var(--rc-wheel); }
 ol button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
-ol b { display: grid; place-items: center; width: 20px; height: 20px; background: var(--rc-surface-3); color: var(--rc-ink); font-size: 12px; }
 kbd { margin-left: 4px; padding: 2px 7px; border: 1px solid var(--rc-field-edge); background: var(--rc-surface-2); color: var(--rc-ink); font: inherit; font-size: 12px; font-weight: 600; }
 /* Ctrl+K's own look (QuickPanelVoiceControls.vue, SpotterSettingsPanel.vue, _training-overlay.scss) */
 .ck { position: relative; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 296px; padding: 10px; border: 1px solid var(--rc-field-edge); background: var(--rc-overlay-card); color: var(--rc-overlay-ink); font-size: 12px; overflow: hidden; }

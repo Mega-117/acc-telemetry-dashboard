@@ -36,11 +36,11 @@ describe('track references in the news', () => {
     w.unmount()
   })
 
-  it('without the desktop app, or without the real shape, only the words stay', async () => {
+  it('without the desktop app, or without the real shape, nothing is drawn', async () => {
     for (const answer of [null, { status: 'available', fallback: true, points: ring }, { status: 'missing' }]) {
       if (answer) desktop(answer)
       const w = mount(TrackReferencesTour); await flushPromises()
-      expect(w.find('svg').exists()).toBe(false); expect(w.text()).toContain('Sara')
+      expect(w.find('svg').exists()).toBe(false); expect(w.text()).toBe('')
       w.unmount()
     }
   })

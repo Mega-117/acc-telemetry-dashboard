@@ -27,7 +27,7 @@ const line = computed(() => frame.value.says && { who: frame.value.says === 'yes
   <div class="tour" data-box-tour v-on="listeners">
     <ol>
       <li v-for="(s, i) in steps" :key="i">
-        <button type="button" :aria-current="frame.step === i ? 'step' : undefined" @click="go(i)"><b>{{ s.title }}</b><span>{{ s.text }}</span></button>
+        <button type="button" :aria-current="frame.step === i ? 'step' : undefined" @click="go(i)"><i>{{ i + 1 }}</i><b>{{ s.title }}</b><span>{{ s.text }}</span></button>
       </li>
     </ol>
     <div class="ck" aria-hidden="true" :data-view="frame.view">
@@ -66,7 +66,7 @@ const line = computed(() => frame.value.says && { who: frame.value.says === 'yes
             <template v-else>
               <div class="box__tiles">
                 <div class="box__tile on"><b><svg class="box__tyre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" stroke-width="3" /><circle cx="12" cy="12" r="4" stroke-width="1.8" /></svg>{{ t('box.tyres') }}</b><Check :size="16" class="box__yes" /><span>{{ t('box.dry') }}</span></div>
-                <div class="box__tile on"><b><Fuel :size="14" />{{ t('box.fuel') }}</b><Check :size="16" class="box__yes" /><span>+18 L</span></div>
+                <div class="box__tile on"><b><Fuel :size="14" />{{ t('box.fuel') }}</b><Check :size="16" class="box__yes" /><span>+23 L</span></div>
                 <div class="box__tile"><b><Wrench :size="14" />{{ t('box.repair') }}</b><X :size="14" class="box__no" /><span>{{ t('box.no') }}</span></div>
               </div>
               <p v-if="frame.view === 'stopSet'" class="box__set final"><Check :size="16" />{{ t('box.stopSet') }}</p>
@@ -82,14 +82,16 @@ const line = computed(() => frame.value.says && { who: frame.value.says === 'yes
 
 <style scoped src="../overlay/ControlKEngineerPanel.css"></style>
 <style scoped>
-.tour { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 20px; align-items: center; }
-ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-ol button { display: grid; gap: 3px; width: 100%; padding: 10px 12px; border: 1px solid var(--rc-surface-3); background: none; color: var(--rc-ink-eyebrow); font: inherit; font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer; }
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 20px; }
+ol { display: grid; grid-auto-rows: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+ol button { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: center; align-items: center; gap: 4px 12px; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--rc-surface-3); background: none; color: var(--rc-ink-eyebrow); font: inherit; line-height: 1.4; text-align: left; cursor: pointer; }
+ol button i { display: grid; place-items: center; width: 24px; height: 24px; background: var(--rc-surface-3); color: var(--rc-ink); font-size: 13px; font-style: normal; font-weight: 700; }
 ol button b { color: var(--rc-ink); font-size: 15px; }
+ol button span { grid-column: 2; }
 ol button:hover { border-color: var(--rc-field-edge); }
 ol button[aria-current] { border-color: var(--rc-wheel); color: var(--rc-ink); }
 ol button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
-.ck { display: flex; flex-direction: column; box-sizing: border-box; height: 400px; padding: 14px 14px 0; border: 1px solid var(--rc-field-edge); background: var(--rc-overlay-card); color: var(--rc-overlay-ink); overflow: hidden; }
+.ck { display: flex; flex-direction: column; box-sizing: border-box; height: 372px; padding: 14px 14px 0; border: 1px solid var(--rc-field-edge); background: var(--rc-overlay-card); color: var(--rc-overlay-ink); overflow: hidden; }
 .ck > :first-child { margin: auto 0; }
 .home { display: flex; align-items: center; gap: 8px; }
 .home img { width: 44px; }

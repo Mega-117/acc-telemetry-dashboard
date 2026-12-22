@@ -22,7 +22,7 @@ export default {
       hold: 'Tienilo premuto per parlare.',
       toggle: 'Premilo per parlare, ripremilo per finire.',
       change: 'Cambia',
-      lead: 'Le frasi che capisce sono queste:',
+      text: 'Premi il tasto dello spotter e digli una di queste frasi.',
       driving: 'In guida',
       stopped: 'Da fermo, ai box o in griglia',
       try: 'Vuoi provare se ti capisce? In Impostazioni spotter premi',
@@ -31,8 +31,8 @@ export default {
     },
     refs: {
       title: 'Riferimenti di pista',
-      text: 'Arrivi in un punto della pista e Sara ti dice cosa fare lì. A Spa i riferimenti sono già pronti.',
-      aria: 'Minimappa di Spa con i riferimenti e quello che Sara dice in ognuno',
+      text: 'Passi in un punto della pista e lo spotter ti dice cosa fare. Spa è già pronta.',
+      aria: 'Minimappa di Spa con i riferimenti e quello che lo spotter dice in ognuno',
       says: {
         p1: 'Frena alla macchia a sinistra.',
         p2: 'Sistema il traction.',
@@ -49,6 +49,7 @@ export default {
     },
     box: {
       title: 'Nuova automazione Box',
+      text: 'Ti prepara la strategia e le soste. Tu confermi.',
       grid: 'In griglia',
       gridText: 'Ti propone una strategia. Premi Imposta per usarla, o ignorala.',
       race: 'In gara',
