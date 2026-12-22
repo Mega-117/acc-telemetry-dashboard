@@ -19,7 +19,11 @@ const props = withDefaults(defineProps<{
   /** PIP-807 phase 4 (owner 16/12): metres after the finish line where no reference may be placed - one there would
    * be said over the lap time; placed before the line it is said, then the line, then the lap time. 0 = none. */
   lineZoneM?: number
-}>(), { edges: null, offsetM: 0, rotationDeg: 270, clientToSvg: null, lineZoneM: 0 })
+  /** Only to look at (window "Novità", owner 22/12): the same drawing, without tools, clicks or drags. */
+  viewOnly?: boolean
+  /** With `viewOnly`: empty room on each side of the circuit, for what the slot draws there. */
+  sideRoom?: number
+}>(), { edges: null, offsetM: 0, rotationDeg: 270, clientToSvg: null, lineZoneM: 0, viewOnly: false, sideRoom: 0 })
 
 const emit = defineEmits<{ select: [id: string], add: [position: number], move: [id: string, position: number], blocked: [] }>()
 
@@ -50,6 +54,7 @@ const viewBox = computed(() => {
   // Fit the actual circuit bounds with room for the markers, even on a wide panel.
   const insetX = Math.max(0, (frame.value?.ox ?? PAD) - 32)
   const insetY = Math.max(0, (frame.value?.oy ?? PAD) - 32)
+  if (props.viewOnly) return `${insetX - props.sideRoom} ${insetY} ${W - 2 * insetX + 2 * props.sideRoom} ${H - 2 * insetY}`
   const w = (W - 2 * insetX) / zoom.value, h = (H - 2 * insetY) / zoom.value
   const x = Math.min(Math.max(focus.value[0] - w / 2, insetX), W - w - insetX)
   const y = Math.min(Math.max(focus.value[1] - h / 2, insetY), H - h - insetY)
@@ -92,6 +97,12 @@ const dots = computed(() => props.references.map((ref) => {
   const at = pointAtLap(position, props.centre, props.offsetM)
   return at && frame.value ? { ...ref, xy: toScreen(at) } : null
 }).filter((d): d is MapReference & { xy: [number, number] } => d !== null))
+
+/** Where a lap position is on the drawing. */
+function at(position: number): [number, number] | null {
+  const p = pointAtLap(position, props.centre, props.offsetM)
+  return p && frame.value ? toScreen(p) : null
+}
 
 const svg = ref<SVGSVGElement | null>(null)
 function svgPoint(event: PointerEvent | MouseEvent): [number, number] | null {
@@ -220,7 +231,7 @@ defineExpose({ toScreen, toWorld })
 </script>
 
 <template>
-  <div class="track-ref-map">
+  <div class="track-ref-map" :class="{ 'is-view-only': viewOnly }">
     <svg ref="svg" :viewBox="viewBox" data-testid="track-ref-map" :class="`is-${hover}`" @click="onMapClick" @pointermove="onPointerMove"
       @pointerleave="hover = 'off'" @pointerup="endDrag" @pointercancel="cancelDrag">
       <path v-if="road" class="track-ref-map__band" :d="centreLine" :stroke-width="roadWidthPx" />
@@ -233,7 +244,9 @@ defineExpose({ toScreen, toWorld })
         <circle :cx="dot.xy[0]" :cy="dot.xy[1]" :r="(dot.selected ? 11 : 9) / zoom" />
         <ReferenceNumber :number="dot.n" :transform="`translate(${dot.xy[0]} ${dot.xy[1]}) scale(${0.68 / zoom})`" />
       </g>
+      <slot :at="at" />
     </svg>
+    <template v-if="!viewOnly">
     <div class="track-ref-map__tools">
       <button type="button" aria-label="Zoom avanti" @click="zoomBy(1.5)">＋</button>
       <button type="button" aria-label="Zoom indietro" @click="zoomBy(1 / 1.5)">－</button>
@@ -246,11 +259,13 @@ defineExpose({ toScreen, toWorld })
     <p class="track-ref-map__hint">
       <span>Clic sull'asfalto: nuovo punto</span><span>Trascina: sposta lungo la pista</span><span>Fuori pista: niente</span>
     </p>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .track-ref-map svg { display: block; width: 100%; max-width: 100%; aspect-ratio: 560 / 520; background: #101010; cursor: default; touch-action: none; }
+.track-ref-map.is-view-only svg { aspect-ratio: auto; pointer-events: none; }
 .track-ref-map svg.is-road { cursor: pointer; }
 .track-ref-map svg.is-blocked { cursor: not-allowed; }
 .track-ref-map__line-zone { fill: none; stroke: #ff002433; stroke-linecap: butt; pointer-events: none; }
