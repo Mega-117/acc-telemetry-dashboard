@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 // Storybook's own id rules (accents kept, letters and digits split): the ids cannot drift from the catalog's (review 21/12)
 import { storyNameFromExport, toId } from 'storybook/internal/csf'
 import { affectedStoryFiles } from './affectedStories'
@@ -58,15 +58,37 @@ test('the stories found in the files are the stories of the catalog', async ({ r
   expect(IDS.slice().sort()).toEqual(inCatalog.sort())
 })
 
+// 22/12: opens a story and waits for it. The page says itself what went wrong: a file the catalog's dev server did not
+// deliver leaves it empty for good (gates of 21/12 and 22/12: one story of 193 missing after 30 s, then after 60 s).
+// Only that, and only before the story has ever appeared, opens the page again, once: an image difference is never
+// repeated (Astra + Opus 21/12). Without that proof the empty page fails and lists what it saw.
+async function openStory(page: Page, id: string, firstWait = 30_000) {
+  const broken: string[] = []
+  page.on('requestfailed', r => broken.push(`${r.failure()?.errorText} ${r.url()}`))
+  page.on('response', (r) => { if (r.status() >= 500) broken.push(`${r.status()} ${r.url()}`) })
+  page.on('pageerror', e => broken.push(e.message))
+  await page.goto(`/_storybook/iframe.html?id=${id}&viewMode=story`)
+  const root = page.locator('[data-story], [data-test="token"]').first()
+  const appeared = await root.waitFor({ state: 'visible', timeout: firstWait }).then(() => true, () => false)
+  if (!appeared && broken.some(b => /^(5\d\d|net::\S+) |dynamically imported module/.test(b))) {
+    console.log(`${id}: riaperta, file non arrivato: ${broken.slice(0, 3).join(' | ')}`)
+    await page.reload()
+  }
+  await expect(root, `pagina vuota; errori visti: ${broken.slice(0, 5).join(' | ') || 'nessuno'}`).toBeVisible({ timeout: 45_000 })
+}
+
+test('a story whose file did not arrive is opened again once', async ({ page }) => {
+  let lost = 0
+  await page.route(/\.stories\./, route => lost++ === 0 ? route.abort() : route.continue())
+  await openStory(page, IDS[0]!, 6_000)
+  expect(lost).toBeGreaterThan(1)
+})
+
 for (const id of IDS) {
   for (const size of SIZES) {
     test(`${id} @ ${size.name}`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height })
-      await page.goto(`/_storybook/iframe.html?id=${id}&viewMode=story`)
-      const root = page.locator('[data-story], [data-test="token"]').first()
-      // full gate 21/12 (3rd run, parallel lanes): one story of 193 not on screen in 30 s, 4/4 green alone. Only the
-      // appearance waits longer; never a retry, which could let an intermittent image difference pass (Astra + Opus)
-      await expect(root).toBeVisible({ timeout: 60_000 })
+      await openStory(page, id)
       await expect(page.locator('[data-test="missing"]')).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
       // the app fonts are really in use, not a system fallback (Opus 17/12)
