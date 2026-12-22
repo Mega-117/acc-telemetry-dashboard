@@ -50,6 +50,62 @@ describe('useVoiceQuestions', () => {
       expect(spoken).toHaveLength(1)
     } finally { resetDemo() }
   })
+  describe('PIP-816: the order acknowledged while it is being done', () => {
+    function order() {
+      const spoken: Array<{ text: string, current: () => boolean, played?: (said: string, fallback: boolean) => void }> = []
+      const answers: Array<(value: unknown) => void> = []
+      let session = 'A'
+      const vq = useVoiceQuestions({ api: () => ({ voiceQuestionTranscribe: () => new Promise(resolve => { answers.push(resolve as never) }) }) as never,
+        lang: () => 'it', session: () => session, fast: () => ({}),
+        speak: (text, current, _trace, played) => { spoken.push({ text, current, played }) },
+        startRecording: async () => ({ stop: async () => pcm(1) }) })
+      const press = async (id: string) => {
+        await vq.onPhase({ phase: 'start', id })
+        const ended = vq.onPhase({ phase: 'stop', id })
+        await vi.waitFor(() => expect(answers.length).toBeGreaterThan(0))
+        return { ended, answer: answers.pop()! }
+      }
+      return { vq, spoken, press, setSession: (s: string) => { session = s } }
+    }
+    const ACK = 'Ricevuto, applico.'
+
+    it('at once, then the outcome; not heard yet when the outcome is there: dropped', async () => {
+      const s = order()
+      const a = await s.press('q1')
+      await s.vq.onPhase({ phase: 'accepted', id: 'q1' })
+      expect(s.spoken.map(x => x.text)).toEqual([ACK])
+      expect(s.spoken[0]!.current()).toBe(true)
+      a.answer({ ok: true, intent: 'box_litres', box: { outcome: 'done', litres: 20 } })
+      await a.ended
+      expect(s.spoken.map(x => x.text)).toEqual([ACK, 'Venti litri messi.'])
+      expect(s.spoken[0]!.current()).toBe(false)
+      expect(s.spoken[1]!.current()).toBe(true)
+    })
+    it('never for a press not in progress, nor after the session changed', async () => {
+      const s = order()
+      await s.vq.onPhase({ phase: 'accepted', id: 'ghost' })
+      expect(s.spoken).toEqual([])
+      await s.press('q1')
+      await s.vq.onPhase({ phase: 'accepted', id: 'q1' })
+      s.setSession('B')
+      expect(s.spoken[0]!.current()).toBe(false)
+    })
+    it('the same order again: silent when the first "ricevuto" was heard, said when it was not', async () => {
+      for (const heard of [true, false]) {
+        const s = order()
+        await s.press('q1')
+        await s.vq.onPhase({ phase: 'accepted', id: 'q1' })
+        if (heard) s.spoken[0]!.played?.(ACK, false)
+        const b = await s.press('q2')
+        b.answer({ ok: true, intent: 'box_repair', box: { outcome: 'repeated', of: 'q1' } })
+        await b.ended
+        expect(s.spoken.map(x => x.text)).toEqual(heard ? [ACK] : [ACK, ACK])
+        if (heard) continue
+        s.spoken[0]!.played?.(ACK, false)                // both were waiting: one is enough (Fable 22/12)
+        expect(s.spoken[1]!.current()).toBe(false)
+      }
+    })
+  })
   it('shows a pending mic and a disconnected wheel without contaminating a retry', async () => {
     const stop = vi.fn(async () => pcm(1))
     let open!: () => void
@@ -149,7 +205,7 @@ describe('useVoiceQuestions', () => {
     await ask({ ok: true, intent: 'ck_fuel_full', ctrlk: { outcome: 'refused', code: 'no-press' } })     // not his press: silent
     await ask({ ok: true, intent: null })
     await ask({ ok: false, error: 'loading' })
-    expect(spoken).toEqual(['Dieci litri messi.', 'Benzina per venti minuti impostata.', "C'è stato un problema, la modifica non è stata apportata.",
+    expect(spoken).toEqual(['Dieci litri messi.', 'Benzina per venti minuti impostata.', 'Non posso toglierle, il cambio gomme è obbligatorio.',
       'Non ho capito, ripeti.', "Un attimo, sto preparando l'ascolto."])
   })
 
@@ -307,7 +363,7 @@ it('the diary keeps the sentence that PLAYED and the outcome behind it', async (
   }
   expect(await ask()).toMatchObject({ scenarioId: 'box_repair', reason: 'box:done', answer: 'Riparazioni messe.' })
   result = { ok: true, intent: 'ck_fuel_full', ctrlk: { outcome: 'refused', code: 'on-track' } }
-  expect(await ask()).toMatchObject({ reason: 'ctrlk:refused:on-track', answer: "C'è stato un problema, la modifica non è stata apportata." })
+  expect(await ask()).toMatchObject({ reason: 'ctrlk:refused:on-track', answer: 'Non sono riuscita ad applicarla, riprova.' })
   result = { ok: true, intent: null }
   expect(await ask()).toMatchObject({ reason: 'not_understood', answer: 'Non ho capito, ripeti.' })
   fallback = true

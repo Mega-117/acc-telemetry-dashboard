@@ -17,7 +17,7 @@ describe('Box in the news', () => {
     expect(lit()).toBe(0); expect(w.text()).toContain('Strategia proposta')
     await vi.advanceTimersByTimeAsync(upTo(BOX_TOUR_START[1]!)); expect(lit()).toBe(1)
     await vi.advanceTimersByTimeAsync(upTo(BOX_TOUR_START[2]!) - upTo(BOX_TOUR_START[1]!))
-    expect(lit()).toBe(2); expect(w.get('.line').text()).toContain('Preparo la sosta?')
+    expect(lit()).toBe(2); expect(w.get('.line').text()).toContain('La confermi?')
     await vi.advanceTimersByTimeAsync(BOX_TOUR[BOX_TOUR_START[2]!]!.ms); expect(w.get('.line').text()).toContain('Tu')
     await vi.advanceTimersByTimeAsync(upTo(BOX_TOUR.length) - upTo(BOX_TOUR_START[2]! + 1)); expect(lit()).toBe(0)
     w.unmount()

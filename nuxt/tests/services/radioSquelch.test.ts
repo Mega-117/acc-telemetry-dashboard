@@ -1,4 +1,4 @@
-// PIP-807: the squelch is short, quiet and plays straight to the output (never through the voice queue).
+// PIP-807: the squelch is short and plays straight to the output (never through the voice queue).
 import { describe, expect, it, vi } from 'vitest'
 import { playRadioSquelch, playRadioSquelchFile, SQUELCH_SHAPE } from '~/services/audio/radioSquelch'
 
@@ -17,12 +17,13 @@ function fakeContext() {
 }
 
 describe('radio squelch (PIP-807)', () => {
-  it.each(['open', 'close'] as const)('%s is short, quiet and starts at once', kind => {
+  it.each(['open', 'close'] as const)('%s is short and starts at once', kind => {
     const { ctx, source, gain } = fakeContext()
     const out = playRadioSquelch(kind, () => ctx as unknown as AudioContext)
     expect(out.seconds).toBeLessThanOrEqual(0.2)
     expect(gain.gain.value).toBe(SQUELCH_SHAPE[kind].gain)
-    expect(gain.gain.value).toBeLessThan(0.3)
+    expect(gain.gain.value).toBeGreaterThanOrEqual(0.5)          // owner 22/12: louder
+    expect(gain.gain.value).toBeLessThan(1)
     expect(source.start).toHaveBeenCalled()
     expect(ctx.createBuffer.mock.calls[0]![1]).toBe(Math.round(48000 * SQUELCH_SHAPE[kind].seconds))
     source.onended?.()
@@ -35,6 +36,9 @@ describe('recorded squelch', () => {
   it('plays the file for open and close, falls back on failure', async () => {
     const played: string[] = []
     const fallback = vi.fn()
+    const loud = { play: async () => {}, volume: 0.2 }
+    playRadioSquelchFile('open', () => loud as unknown as HTMLAudioElement, fallback)
+    expect(loud.volume).toBe(1)
     playRadioSquelchFile('open', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     playRadioSquelchFile('close', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     await Promise.resolve()

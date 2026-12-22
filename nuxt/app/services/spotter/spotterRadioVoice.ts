@@ -129,6 +129,13 @@ export function spotterSentenceGate(allowed: () => boolean, stillTrue: () => boo
   }
 }
 
+/** PIP-816 (rule P4, owner 22/12): the grid recap at 1.25 of the natural voice. The clips are already made at 1.15 (as
+ * every sentence of Sara): only what is missing is added. director.py GRID_RECAP_RATE is the same number. */
+export const GRID_RECAP_RATE = 1.25 / 1.15
+export function isGridRecap(kind: unknown): boolean {
+  return String(kind || '').startsWith('briefing_')
+}
+
 /** Urgent calls lead the waiting queue, never interrupting active audio. */
 export function spotterCutsIn(episode: SpotterEpisode): boolean {
   return episode.kind === 'damage_grave' || episode.immediate === true
@@ -155,6 +162,7 @@ export function decideSpotterEpisodes(
     else if (context.kindEnabled && !context.kindEnabled(String(episode.kind || ''))) outcome = 'muted'
     else outcome = 'announce'
     // Owner 09/12: only the session recap runs its clips together (each one starts 0.1 s before the last ends).
+    const grid = isGridRecap(episode.kind)
     const recap = String(episode.kind || '').startsWith('recap_')
     const cues = outcome !== 'announce' ? [] : episode.parts.map((clip, index): VoiceCue => ({
       id: `${episode.id}:${index}`,
@@ -164,6 +172,7 @@ export function decideSpotterEpisodes(
       scenarioId: clip,
       priority: radioRank(episode),
       ...(recap ? { earlyEndS: RECAP_CLIP_OVERLAP_S } : {}),
+      ...(grid ? { rate: GRID_RECAP_RATE } : {}),
     }))
     decisions.push({ episode, outcome, cues, voice })
   }
@@ -189,8 +198,9 @@ export function createSpotterDropRecorder(record: (row: SpotterDropRow) => void)
 // Logger P_GRAVE=0 and P_DEADLINE=1 precede P_TRAFFIC=2 even without immediate.
 function radioRank(episode: SpotterEpisode) {
   if (spotterCutsIn(episode)) return 2
-  if (episode.priority !== undefined && episode.priority < 2) return 1.5
-  return episode.kind === 'side_by_side' ? 1 : 0
+  // PIP-816 (rule V8): the safety calls stay above the answer to an order (ANSWER_PRIORITY 1.9)
+  if (episode.priority !== undefined && episode.priority < 2) return 1.95
+  return episode.kind === 'side_by_side' || episode.kind === 'pressure_loss' ? 1.92 : 0
 }
 
 /** A publication can be withdrawn before playback. Only completed audio earns a clear. */

@@ -256,7 +256,7 @@ it('RC13 converts Donington 61 and 62 and a side warning into queue ranks', () =
     wire({ id: 'spotter-ab12cd34-63', seq: 63, kind: 'side_by_side', parts: ['spMacchinaDestra'] }),
   )
   const decisions = decideSpotterEpisodes(createSpotterVoiceState(null), calls, context)
-  expect(decisions.map(d => d.cues[0]?.priority)).toEqual([0, 2, 1])
+  expect(decisions.map(d => d.cues[0]?.priority)).toEqual([0, 2, 1.92])
 })
 
 it('finishes the lap audio then serves a valid final DT before traffic', async () => {

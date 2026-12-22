@@ -1,7 +1,7 @@
 import spotterRadio from '~/config/spotterRadio.json'
 import { resolveWholeSentence, wholeSentenceText, type SentenceAnswer, type SynthesizeSentence } from '~/services/spotter/spotterWholeSentence'
-import { clipEndsClause, composeSpotterSentence } from '~/services/spotter/spotterSentenceAudio'
-import { spotterIsEnglish } from '~/services/spotter/spotterRadioVoice'
+import { clipEndsClause, composeSpotterSentence, GRID_JOIN, SENTENCE_JOIN } from '~/services/spotter/spotterSentenceAudio'
+import { isGridRecap, spotterIsEnglish } from '~/services/spotter/spotterRadioVoice'
 
 // The audio of one spotter call, moved out of spotter-audio-runtime.vue (file size, 17/12) unchanged:
 // Iniziativa 29/11, fase 3 - the whole sentence first (Kokoro, asked at the decision), the joined clips otherwise,
@@ -22,6 +22,7 @@ export function earlySentence(parts: readonly string[], voice: string, synthesiz
 }
 
 export interface SentencePathsRequest {
+  kind?: string
   parts: readonly string[]
   voice: string
   urgent: boolean
@@ -47,7 +48,7 @@ export async function resolveSpotterSentencePaths(req: SentencePathsRequest): Pr
     const clips = table ?? radio.clips
     const whole = new Set(radio.whole ?? [])
     const blob = await composeSpotterSentence(req.pieces, req.parts.map(clip => clipEndsClause(clips[clip])), req.decode,
-      fetch, req.parts.map(clip => whole.has(clip)))
+      fetch, req.parts.map(clip => whole.has(clip)), isGridRecap(req.kind) ? GRID_JOIN : SENTENCE_JOIN)
     return [temporaryUrl(blob)]
   } catch {
     return req.fallback

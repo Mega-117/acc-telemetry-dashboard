@@ -27,7 +27,7 @@ let off: (() => void) | undefined
 onMounted(() => {
   load()
   off = getApi()?.onVoicePanel?.((state: { list?: string, corner?: string }) => {
-    list.value = state?.list === 'stopped' ? 'stopped' : 'driving'
+    list.value = state?.list === 'stopped' || state?.list === 'answer' ? state.list : 'driving'
     corner.value = state?.corner ?? 'top-left'
   })
 })

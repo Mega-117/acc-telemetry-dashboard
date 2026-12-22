@@ -29,6 +29,13 @@ export default {
       tryThen: 'e poi «Prova da fermo».',
       tryFirst: 'Vuoi provare se ti capisce? Apri Impostazioni spotter e premi «Prova da fermo».',
     },
+    refs: {
+      title: 'Riferimenti di pista',
+      text: 'Scegli un punto sulla minimappa e scrivi cosa vuoi sentire. Sara te lo dice ogni volta che ci passi. Li crei nel Voice Lab.',
+      aria: 'Minimappa con due punti: «Frena qui» e «Terza marcia»',
+      first: 'Frena qui',
+      second: 'Terza marcia',
+    },
     box: {
       title: 'Nuova automazione Box',
       grid: 'In griglia',
@@ -38,7 +45,7 @@ export default {
       stop: 'Alla sosta',
       stopText: 'Rispondi «sì» o «no», a voce o dal volante.',
       you: 'Tu',
-      says: { window: 'Tra un minuto si apre la pit window.', ask: 'Preparo la sosta? Conferma con OK.', yes: 'Sì', set: 'Ricevuto, sosta impostata.', pit: 'Box, box, rientra adesso.' },
+      says: { window: 'Tra un minuto si apre la pit window.', ask: 'È il momento della sosta obbligatoria: ventitré litri, gomme da asciutto. La confermi?', yes: 'Sì', set: 'Ricevuto, sosta impostata.', pit: 'Box, box, rientra adesso.' },
     },
     evo: { title: 'Assetto Corsa EVO', text: 'Puoi vedere la telemetria dei giri fatti su questo PC.' },
   },

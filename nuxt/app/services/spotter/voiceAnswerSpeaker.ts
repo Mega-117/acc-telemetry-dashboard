@@ -6,6 +6,10 @@ import { playableVoiceAnswer, unknownVoiceAnswerPath, unknownVoiceAnswerText } f
 // Sara's spoken answer to a voice question, moved out of spotter-audio-runtime.vue (file size, 17/12) unchanged:
 // its clips are joined into one sentence at the head of the queue, and what really played
 // told when it ends (SARA-RISPOSTA-01); a missing phrase or a clip error plays "ancora non lo so" (Sol P2.4).
+/** PIP-816 (rule V8): what Sara answers to an order goes before track references (1.8) and lap times, never before the
+ * safety calls and "box, box" (2 and more). */
+export const ANSWER_PRIORITY = 1.9
+
 interface Trace { correlationId: string, scenarioId?: string }
 export interface VoiceAnswerSpeakerDeps {
   voice: () => string
@@ -28,7 +32,7 @@ export function createVoiceAnswerSpeaker(deps: VoiceAnswerSpeakerDeps) {
     const demo = trace.scenarioId === 'demo_order'
     if (demo && initial.missing) { stage('missing_phrase'); deps.demoMissing(); return }
     const queued = deps.enqueue({
-      id: trace.correlationId, ...trace, source: 'spotter', path: initial.parts[0]!.path,
+      id: trace.correlationId, ...trace, source: 'spotter', priority: ANSWER_PRIORITY, path: initial.parts[0]!.path,
       canPlay: () => current() && deps.canRun() && deps.voice() === voice,
       onSentenceEnded: () => played?.(playing, fallback),
       resolvePaths: async () => {

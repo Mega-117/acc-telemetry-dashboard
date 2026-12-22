@@ -1,5 +1,10 @@
 {
+  "answer": [
+    { "intent": "box_yes", "icon": "yes", "it": "|Sì| / Accetto", "en": "|Yes| / Accept" },
+    { "intent": "box_no", "icon": "no", "it": "|No| / Rifiuto", "en": "|No| / Decline" }
+  ],
   "driving": [
+    { "intent": "box_now", "icon": "stop", "it": "Sosta |ora|", "en": "Stop |now|" },
     { "intent": "box_no_tyres", "icon": "tyre", "it": "Togli |le gomme|", "en": "Remove |the tyres|" },
     { "intent": "box_tyres", "icon": "tyre", "it": "Metti |le gomme|", "en": "Fit |the tyres|" },
     { "intent": "box_tyres_wet", "icon": "tyre", "it": "Metti le gomme |da bagnato|", "en": "Fit the |wet| tyres" },

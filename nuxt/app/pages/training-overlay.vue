@@ -44,7 +44,7 @@ import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
 import { demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
-import { gridPopupKey } from '~/services/overlay/gridPopup'
+import { createGridPopup } from '~/services/overlay/gridPopup'
 import { isAccGt3Car } from '~/services/overlay/accGt3Cars'
 import QuickCountdown from '~/components/overlay/QuickCountdown.vue'
 import { useQuickCountdown } from '~/composables/useQuickCountdown'
@@ -647,37 +647,29 @@ const { fastState, startFastStatePolling, stopFastStatePolling } =
   useFastStatePoller(getOverlayApi, true)
 // (Sol 07/12: a stop gone while a press waited ends the hold - the next proposal opens only with its own question)
 watch(() => !!fastState.value.tyreEngineer?.stop, (has) => { if (!has) stopPopupHold.value = null })
-// Decision 10 (owner 17/12): Box's grid proposal opens the Box panel by itself ("Strategia proposta"), once per race
-// attempt; Guida, the car moving or Back close it. Main shows a hidden Ctrl+K for it and hides it again after, like the
-// stop pop-up (stopPopupAutoShow: only a panel it opened).
-const gridPopupHandled = ref(new Set<string>())
+// Decision 10 (owner 17/12) and rule P3 (22/12): Box's grid proposal opens the Box panel by itself (gridPopup.ts). Main
+// shows a hidden Ctrl+K for it and hides it again after, like the stop pop-up (stopPopupAutoShow: only one it opened).
 const gridPopupOpen = ref<string | null>(null)
-// (Sol r7) only over the launcher: with an editor of the driver's open (timer, targets, fuel) it is not opened on top
-const gridPopupDue = computed(() => isFullQuickPanelPreview.value || isStopPopup.value || isQuickTimerOpen.value
-  || isTargetSetupOpen.value || isSectorReferenceSetupOpen.value || isFuelSetupOpen.value || isEngineerOpen.value ? null
-  : gridPopupKey({ engineer: fastState.value.tyreEngineer, sessionType: fastState.value.sessionType,
-    speedKmh: fastState.value.speedKmh, fuelL: fastState.value.fuelL }, gridPopupHandled.value, boxProposalsEnabled.value))
-function endGridPopup(reason: string) {
-  const key = gridPopupOpen.value
-  if (!key) return
-  gridPopupOpen.value = null
-  void getOverlayApi()?.trainingOverlayStopPopup?.({ open: false, askId: key, reason })?.catch?.(() => {})
-}
-watch(gridPopupDue, (key) => {
-  if (key && !gridPopupOpen.value) {
-    gridPopupHandled.value = new Set([...gridPopupHandled.value, key])
+const gridPopup = createGridPopup({
+  show: async (key) => {
     gridPopupOpen.value = key
-    void getOverlayApi()?.trainingOverlayStopPopup?.({ open: true, askId: key })?.catch?.(() => {})
-    openEngineer()
-  }
+    try { return (await getOverlayApi()?.trainingOverlayStopPopup?.({ open: true, askId: key }))?.ok !== false } catch { return false }
+  },
+  over: (key, reason) => { gridPopupOpen.value = null; void getOverlayApi()?.trainingOverlayStopPopup?.({ open: false, askId: key, reason })?.catch?.(() => {}) },
+  openBox: openEngineer,
+  closeBox: closeEngineer,
 })
-// Guida pressed or the car rolling: the grid panel is over
-watch(() => (fastState.value.fuelL ?? 0) > 0 || (fastState.value.speedKmh ?? 0) > 5 || fastState.value.tyreEngineer?.raceStarted === true, (over) => {
-  if (!over || !gridPopupOpen.value) return
-  if (isEngineerOpen.value) closeEngineer()
-  endGridPopup('guida')
+let boxClosedByItself = false
+watch([() => fastState.value, () => isStopPopup.value || isQuickTimerOpen.value || isTargetSetupOpen.value
+  || isSectorReferenceSetupOpen.value || isFuelSetupOpen.value, boxProposalsEnabled], ([frame, editor]) => {
+  if (isFullQuickPanelPreview.value) return
+  gridPopup.update({ engineer: frame.tyreEngineer, sessionType: frame.sessionType, speedKmh: frame.speedKmh, fuelL: frame.fuelL },
+    { proposalsOn: boxProposalsEnabled.value, editor, boxOpen: isEngineerOpen.value })
 })
-watch(isEngineerOpen, (open) => { if (!open) endGridPopup('closed') })
+watch(isEngineerOpen, (open) => {
+  if (!open) gridPopup.boxClosed(!boxClosedByItself)
+  boxClosedByItself = false
+}, { flush: 'sync' })
 // Sara's stop pop-up (user 01/12 evening): on Conferma first, the previous selection kept for the way back.
 watch(stopPopupId, (id, before) => {
   // Owner 05/12 night (decision 10b): with Ctrl+K hidden the pop-up shows by itself and hides again after the
@@ -1052,7 +1044,7 @@ const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
   && simulatorPresence.gameId.value !== 'synthetic'
   && !quickPanelSupport.value.quickVoiceControls && !quickPanelSupport.value.quickAutomations)
 // Owner 12/12 (PIP-792): the game closed (or the car is no GT3) - Box closes and the waiting card is seen again.
-watch(() => waitingForSimulator.value || !boxForCar.value, (gone) => { if (gone && isEngineerOpen.value) closeEngineer() })
+watch(() => waitingForSimulator.value || !boxForCar.value, (gone) => { if (gone && isEngineerOpen.value) { boxClosedByItself = true; closeEngineer() } })
 const hideStintWhileDriving = computed(() => !showAllQuickPanelButtons.value
   && (fastState.value.isEngineRunning
     || (fastState.value.speedKmh !== null && Math.abs(fastState.value.speedKmh) > 0.5)))

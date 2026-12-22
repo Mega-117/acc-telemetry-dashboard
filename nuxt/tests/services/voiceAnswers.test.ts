@@ -1,8 +1,8 @@
-// PIP-813 (owner 21/12): one sentence for each outcome of a voice order; everything not done has the same one.
+// PIP-813 (owner 21/12): one sentence for each outcome of a voice order; what cannot be done says its reason (PIP-816).
 import { describe, expect, it } from 'vitest'
 import { failureAnswer, orderAnswer } from '~/services/spotter/voiceAnswers'
 
-const FAILED = "C'è stato un problema, la modifica non è stata apportata."
+const FAILED = 'Non sono riuscita ad applicarla, riprova.'
 const done = { outcome: 'done' }
 
 describe('the outcome of a voice order', () => {
@@ -24,8 +24,27 @@ describe('the outcome of a voice order', () => {
     ['ck_pitwall_close', { outcome: 'unchanged', open: false }, 'Pit Wall chiuso.'],
   ])('%s %o', (intent, order, sentence) => { expect(orderAnswer(intent, order, 'it')).toBe(sentence) })
 
-  it('whatever the reason, not done is one sentence - never a "done"', () => {
-    for (const code of ['mandatory-tyres', 'expired', 'pressures-unknown', 'mfd-not-read', 'not-confirmed', 'no-question', 'moving', 'on-track', 'busy', 'error', 'stale', undefined])
+  it.each([
+    ['box_litres', { code: 'over-tank', max: 120 }, 'Non ci stanno, il massimo è centoventi litri.', "They won't fit, the tank holds a hundred and twenty litres."],
+    ['box_litres', { code: 'over-tank', max: 104 }, 'Non ci stanno, il massimo è centoquattro litri.', "They won't fit, the tank holds a hundred and four litres."],
+    ['box_litres', { code: 'over-tank' }, FAILED, "I couldn't apply it, try again."],           // tank not read: no maximum made up
+    ['box_litres', { code: 'over-tank', max: 12 }, FAILED, "I couldn't apply it, try again."],
+    ['box_no_tyres', { code: 'mandatory-tyres' }, 'Non posso toglierle, il cambio gomme è obbligatorio.', "Can't do that, tyres are mandatory."],
+    ['box_tyres_wet', { code: 'dry-track' }, 'La pista è asciutta, servono gomme da asciutto.', 'The track is dry, you need dry tyres.'],
+    ['box_repair', { code: 'in-pits' }, 'Sei già ai box, non posso cambiarla.', "You're already in the pits, I can't change it."],
+    ['box_now', { code: 'not-needed' }, 'La benzina basta fino alla fine.', 'Fuel is good to the end.'],
+  ])('%s refused %o: its reason', (intent, facts, it_, en) => {
+    expect(orderAnswer(intent, { outcome: 'refused', ...facts }, 'it')).toBe(it_)
+    expect(orderAnswer(intent, { outcome: 'refused', ...facts }, 'en')).toBe(en)
+  })
+
+  it('said twice, or "Sosta ora" taken: nothing more to say here', () => {
+    expect(orderAnswer('box_repair', { outcome: 'repeated', of: 'q1' }, 'it')).toBe('')
+    expect(orderAnswer('box_now', { outcome: 'started' }, 'it')).toBe('')
+  })
+
+  it('any other reason is one sentence - never a "done"', () => {
+    for (const code of ['expired', 'pressures-unknown', 'mfd-not-read', 'not-confirmed', 'no-question', 'moving', 'on-track', 'busy', 'error', 'stale', undefined])
       for (const intent of ['box_litres', 'box_yes', 'box_no', 'ck_fuel_full', 'ck_pitwall_open']) expect(orderAnswer(intent, { outcome: 'refused', code, litres: 10 }, 'it')).toBe(FAILED)
     expect(orderAnswer('box_litres', undefined, 'it')).toBe(FAILED)
     expect(orderAnswer('box_litres', { outcome: 'done' }, 'it')).toBe(FAILED)            // done without its litres: never a number made up

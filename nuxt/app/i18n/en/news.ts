@@ -30,6 +30,13 @@ export default {
       tryThen: 'and then “Stationary test”.',
       tryFirst: 'Want to check it understands you? Open Spotter settings and press “Stationary test”.',
     },
+    refs: {
+      title: 'Track references',
+      text: 'Pick a point on the minimap and write what you want to hear. Sara says it every time you pass there. You create them in the Voice Lab.',
+      aria: 'Minimap with two points: “Brake here” and “Third gear”',
+      first: 'Brake here',
+      second: 'Third gear',
+    },
     box: {
       title: 'New Box automation',
       grid: 'On the grid',
@@ -39,7 +46,7 @@ export default {
       stop: 'At the stop',
       stopText: 'Answer “yes” or “no”, by voice or from the wheel.',
       you: 'You',
-      says: { window: 'The pit window opens in one minute.', ask: 'Shall I set up the stop? Press OK to confirm.', yes: 'Yes', set: 'Copy, stop set.', pit: 'Box, box, box this lap.' },
+      says: { window: 'The pit window opens in one minute.', ask: 'It’s time for the mandatory stop: twenty-three litres, dry tyres. Do you confirm it?', yes: 'Yes', set: 'Copy, stop set.', pit: 'Box, box, box this lap.' },
     },
     evo: { title: 'Assetto Corsa EVO', text: 'You can see the telemetry of the laps driven on this PC.' },
   },

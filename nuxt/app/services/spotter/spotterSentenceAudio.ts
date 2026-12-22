@@ -21,6 +21,9 @@ export const SENTENCE_JOIN = {
   edgeMs: 300,
 }
 
+/** PIP-816 (rule P4, owner 22/12): the recap on the grid, faster and with shorter silences. */
+export const GRID_JOIN = { ...SENTENCE_JOIN, clauseMs: 110, edgeMs: 120 }
+
 /** First and last sample above the threshold (10 ms windows), or the whole clip when all is quiet. */
 export function speechBounds(x: Float32Array, sampleRate: number, thresholdDb = SENTENCE_JOIN.thresholdDb): [number, number] {
   const win = Math.max(1, Math.round(sampleRate / 100))
@@ -89,6 +92,7 @@ export async function composeSpotterSentence(
   decode: DecodeAudio,
   fetchImpl: typeof fetch = fetch,
   whole: readonly boolean[] = [],
+  join: typeof SENTENCE_JOIN = SENTENCE_JOIN,
 ): Promise<Blob> {
   const decoded = await Promise.all(paths.map(async (path) => {
     const response = await fetchImpl(path)
@@ -97,7 +101,7 @@ export async function composeSpotterSentence(
   }))
   const sampleRate = decoded[0]!.sampleRate
   if (decoded.some(d => d.sampleRate !== sampleRate)) throw new Error('voice pieces differ in rate')
-  return pcmWav(joinSentence(decoded.map((d, i) => ({ samples: d.getChannelData(0), endsClause: !!endsClause[i], whole: !!whole[i] })), sampleRate), sampleRate)
+  return pcmWav(joinSentence(decoded.map((d, i) => ({ samples: d.getChannelData(0), endsClause: !!endsClause[i], whole: !!whole[i] })), sampleRate, join), sampleRate)
 }
 
 /** The clip text ends a clause (comma, full stop, question or exclamation mark). */

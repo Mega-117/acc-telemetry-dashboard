@@ -7,6 +7,7 @@ import { Info } from '@lucide/vue'
 import BoxTour from '~/components/news/BoxTour.vue'
 import SpotterSettingsTour from '~/components/news/SpotterSettingsTour.vue'
 import TalkKeyCard from '~/components/news/TalkKeyCard.vue'
+import TrackReferencesTour from '~/components/news/TrackReferencesTour.vue'
 import VoiceCommandIcons from '~/components/spotter/VoiceCommandIcons.vue'
 import RcModal from '~/components/ui/RcModal.vue'
 import { useAppNews } from '~/composables/useAppNews'
@@ -57,6 +58,10 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
         </div>
         <p v-if="guideSeen" class="note">{{ t('news.voice.try') }} <Info :size="14" aria-hidden="true" /> {{ t('news.voice.tryThen') }}</p>
         <p v-else class="note">{{ t('news.voice.tryFirst') }}</p>
+      </section>
+      <section>
+        <h3>{{ t('news.refs.title') }}</h3>
+        <TrackReferencesTour />
       </section>
       <section>
         <h3>{{ t('news.box.title') }}</h3>

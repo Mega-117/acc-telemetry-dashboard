@@ -23,6 +23,8 @@ export interface PlayableAudio {
   pause: () => void
   readonly duration: number
   readonly currentTime?: number
+  playbackRate?: number
+  defaultPlaybackRate?: number
   // Firme larghe (any) per compatibilita' strutturale con i gestori eventi
   // di HTMLMediaElement, che ricevono l'evento come argomento.
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -45,6 +47,8 @@ export interface PlayAudioOptions {
    * while this one finishes its last fraction (it keeps playing; only the queue moves on).
    */
   earlyEndS?: number
+  /** PIP-816: played faster (the browser keeps the pitch). */
+  rate?: number
 }
 
 /**
@@ -63,6 +67,7 @@ export function playAudioWithWatchdog(
   const warn = options.warn ?? ((message: string) => console.warn(message))
 
   return new Promise<AudioPlaybackOutcome>((resolve) => {
+    if (options.rate) { el.defaultPlaybackRate = options.rate; el.playbackRate = options.rate }
     let settled = false
     let timer: ReturnType<typeof setTimeout> | null = null
 

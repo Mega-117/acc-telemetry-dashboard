@@ -46,7 +46,6 @@ export const ENGINEER_STOP_CLIPS = {
   cannot: 'spSostaNonRiesco',
   failed: 'spSostaNonImpostata',
   'set-unconfirmed': 'spSetNonConfermato',     // no white dot in 8 sets (Box's new-set search)
-  shown: 'spEccoLaSosta',                     // owner 05/12: the Box screen opened by the question has the stop
 } as const
 
 export function engineerStopVoiceCue(event: unknown, voice: string): VoiceCue | null {

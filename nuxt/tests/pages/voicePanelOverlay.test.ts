@@ -25,15 +25,15 @@ async function panel() {
 afterEach(() => resetDemo())
 
 describe('voice panel', () => {
-  it('driving: the nine orders of the draft, the telling words in bold', async () => {
+  it('driving: the orders of the draft and "Sosta ora" (22/12), the telling words in bold', async () => {
     const p = await panel()
     expect(p.lines()).toEqual([])
     p.emit({ list: 'driving', corner: 'bottom-right' })
     p.visible.value = true
     await nextTick()
-    expect(p.lines()).toEqual(['Togli le gomme', 'Metti le gomme', 'Metti le gomme da bagnato', 'Metti le gomme da asciutto', 'Metti dieci litri',
+    expect(p.lines()).toEqual(['Sosta ora', 'Togli le gomme', 'Metti le gomme', 'Metti le gomme da bagnato', 'Metti le gomme da asciutto', 'Metti dieci litri',
       'Metti le riparazioni', 'Togli le riparazioni', 'Apri il Pit Wall', 'Chiudi il Pit Wall'])
-    expect(p.page.findAll('li b').map(b => b.text())).toEqual(['le gomme', 'le gomme', 'da bagnato', 'da asciutto', 'dieci litri', 'le riparazioni', 'le riparazioni', 'Apri', 'Chiudi'])
+    expect(p.page.findAll('li b').map(b => b.text())).toEqual(['ora', 'le gomme', 'le gomme', 'da bagnato', 'da asciutto', 'dieci litri', 'le riparazioni', 'le riparazioni', 'Apri', 'Chiudi'])
     expect(p.page.classes()).toEqual(expect.arrayContaining(['right', 'bottom']))
     expect(voicePanel.shown).toBe(true)
     p.visible.value = false
@@ -59,7 +59,19 @@ describe('voice panel', () => {
     expect(voicePanel.shown).toBe(false)
   })
 
+  it('her stop question open: only yes and no (PIP-816, rule S4)', async () => {
+    const p = await panel()
+    p.emit({ list: 'answer', corner: 'top-left' })
+    p.visible.value = true
+    await nextTick()
+    expect(p.lines()).toEqual(['Sì / Accetto', 'No / Rifiuto'])
+    p.emit({ list: 'driving', corner: 'top-left' })
+    await nextTick()
+    expect(p.lines()).toHaveLength(10)
+    p.page.unmount()
+  })
+
   it('English rows keep their spaces around the bold words', () => {
-    expect(voicePanelRows('driving', 'en')[2]!.parts).toEqual([{ text: 'Fit the ', bold: false }, { text: 'wet', bold: true }, { text: ' tyres', bold: false }])
+    expect(voicePanelRows('driving', 'en')[3]!.parts).toEqual([{ text: 'Fit the ', bold: false }, { text: 'wet', bold: true }, { text: ' tyres', bold: false }])
   })
 })

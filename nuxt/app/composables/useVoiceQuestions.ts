@@ -48,9 +48,23 @@ export function useVoiceQuestions(opts: {
       opts.record?.({ kind: 'voice_question', correlationId: press.id, scenarioId, outcome })
     }
   let disposed = false
+  // PIP-816: the orders being done - "Ricevuto, applico." belongs to its press and is dropped once the outcome is there
+  const running = new Map<string, { current: () => boolean, ackHeard: boolean }>()
+  function acknowledge(id: string) {
+    const order = running.get(id)
+    if (!order || order.ackHeard) return
+    void opts.speak(FIXED[opts.lang()].accepted, () => running.get(id) === order && !order.ackHeard && order.current(),
+      { correlationId: `${id}:ack${++acks}`, scenarioId: 'order_accepted' }, () => {
+        order.ackHeard = true
+        opts.record?.({ kind: 'voice_question', correlationId: id, scenarioId: 'order_accepted', outcome: 'acknowledged' })
+      })
+  }
+  let acks = 0
 
   async function onPhase(payload: QuestionPhase) {
-    if (disposed || !payload?.phase || !['start', 'stop', 'cancel'].includes(payload.phase)) return
+    if (disposed || !payload?.phase) return
+    if (payload.phase === 'accepted') { if (payload.id) acknowledge(payload.id); return }
+    if (!['start', 'stop', 'cancel'].includes(payload.phase)) return
     opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: payload.phase })
     const api = opts.api()
     if (payload?.phase === 'start') {
@@ -128,8 +142,10 @@ export function useVoiceQuestions(opts: {
       tell('captured')
       const lang = opts.lang(), session = opts.session()
       if (session !== pressedIn) { tell('session_changed'); return }                   // asked in one session, released in the next: not answered
+      running.set(press.id, { ackHeard: false, current: () => !disposed && opts.session() === session && opts.lang() === lang })
       // PIP-807 (Codex Sol 16/12): the demo never acts on Box - main is told, and acts only after a real press
       const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: press.id, demo: press.demo !== null }).catch(() => null)
+        .finally(() => running.delete(press.id))
       if (disposed || opts.session() !== session) return  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
       tell(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
@@ -144,6 +160,8 @@ export function useVoiceQuestions(opts: {
         return
       }
       const order = res?.box ?? res?.ctrlk
+      // the same order said again while it is being done: a word only if the first "ricevuto" was never heard
+      if (order?.outcome === 'repeated' && order.of) acknowledge(order.of)
       const understood = !!res?.ok && !!res.intent
       const said = res?.ok && res.intent ? orderAnswer(res.intent, order, lang) : failureAnswer(res?.error, lang)
       const reason = understood ? `${res?.ctrlk ? 'ctrlk' : 'box'}:${order?.outcome ?? 'none'}${order?.code ? `:${order.code}` : ''}`

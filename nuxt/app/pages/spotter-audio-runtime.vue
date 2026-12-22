@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { attachPressureAsk } from '~/services/spotter/pressureAskVoice'
+import { createStopAskWait } from '~/services/spotter/stopAskWait'
+import { createClipDurations } from '~/services/audio/clipDurations'
 import { spotterKindEnabled } from '~/services/spotter/spotterGroups'
 import { recordUsage } from '~/services/usage/usageClient'
 import { useOverlayRegionApi } from '~/composables/useOverlayRegionApi'
@@ -16,7 +18,7 @@ import { resolveLocalRuntimeCapability } from '~/services/auth/localIdentityBrid
 import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenceText, tenthsFromParts } from '~/services/overlay/lapTimeAnnouncer'
 import { playRadioSquelchFile } from '~/services/audio/radioSquelch'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
-import { createVoiceAnswerSpeaker } from '~/services/spotter/voiceAnswerSpeaker'
+import { ANSWER_PRIORITY, createVoiceAnswerSpeaker } from '~/services/spotter/voiceAnswerSpeaker'
 import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
@@ -75,29 +77,13 @@ const penaltyPlayback = createPenaltyPlaybackState()
 const sidePlayback = createSidePlaybackState()
 const boxAskEpisodes = new Set<string>()
 // PIP-807 phase 3 (owner 16/12): how long each clip lasts, read once from the file (estimate until known)
-const clipDurations = new Map<string, number>()
-function clipDurationSec(path: string): Promise<number> {
-  const known = clipDurations.get(path)
-  if (known !== undefined) return Promise.resolve(known)
-  return new Promise<number>(resolve => {
-    const fallback = 1.8
-    const timer = setTimeout(() => resolve(fallback), 300)
-    try {
-      const audio = new Audio(getPublicPath(path))
-      audio.preload = 'metadata'
-      audio.addEventListener('loadedmetadata', () => {
-        const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallback
-        clipDurations.set(path, d); clearTimeout(timer); resolve(d)
-      }, { once: true })
-      audio.addEventListener('error', () => { clearTimeout(timer); resolve(fallback) }, { once: true })
-    } catch { clearTimeout(timer); resolve(fallback) }
-  })
-}
+const clipDurationSec = createClipDurations(path => new Audio(getPublicPath(path)))
 /** Owner 16/12 evening: "box, box", pit exit and heavy damage (rank 2) speak over a reference; side-by-side and the
  * rest wait. The references, the coach's positional cues and the lap time (its own line rule) are never held. */
 function quietZoneGate(cue: { source: string, priority?: number, correlationId?: string }, paths: string[]): number | Promise<number> {
   if (cue.source === 'track-reference' || cue.source === 'coach' || cue.source === 'lap-time') return 0
-  if ((cue.priority ?? 0) >= 2) return 0
+  // PIP-816 (rule V8): an answer to an order too; side-by-side and the deadlines still wait for the reference
+  if ((cue.priority ?? 0) >= 2 || cue.priority === ANSWER_PRIORITY) return 0
   if (!canRunSpotterAudio.value || !referencesAllowedForSession.value || !fastState.value.trackReferencesEligible) return 0
   const seconds = secondsToNextReference(trackVoiceReferenceRuntimeState.value, fastState.value.normalizedCarPosition,
     matchingReferences.value, {
@@ -232,16 +218,19 @@ function enqueueRuntimeCue(cue: VoiceCue) {
 // PIP-807 (owner 16/12): a voice tied to a point on the track goes before whatever waits (lap time, answers); a
 // sentence already playing is never cut. Spotter safety calls ranked 2 stay above.
 const POSITIONAL_PRIORITY = 1.8
+const POSITIONAL_LATE_MS = 2000           // PIP-816 (rule V8): held longer behind another sentence it is about a point already gone
 
 function enqueueAudioPath(path: string, metadata: Partial<Pick<VoiceCue, 'source' | 'id' | 'correlationId' | 'scenarioId'>> = {}, resolvePaths?: () => Promise<string[]>) {
   if (!path || !canRunSpotterAudio.value) return
   const source = metadata.source ?? 'track-reference'
+  const at = performance.now()
   const cue: VoiceCue = {
     id: metadata.id || `${source}-${++cueSequence}`,
     path,
     resolvePaths,
     source,
-    ...(source === 'track-reference' || source === 'coach' ? { priority: POSITIONAL_PRIORITY } : {}),
+    ...(source === 'track-reference' || source === 'coach' ? { priority: POSITIONAL_PRIORITY,
+      canPlay: () => performance.now() - at <= POSITIONAL_LATE_MS } : {}),
     correlationId: metadata.correlationId,
     scenarioId: metadata.scenarioId,
   }
@@ -418,6 +407,8 @@ onMounted(async () => {
   removeEngineerStopListener = getRuntimeApi()?.onEngineerStopVoice?.((event: unknown) => {
     const allowed = () => canRunSpotterAudio.value && spotterRadioEnabled.value
     if (!allowed()) { answer(event, 'engineer-stop', 'off'); return }
+    // PIP-816 (rule S3): the stop is on the screen now - the question waiting for it is said
+    if ((event as { phase?: unknown } | null)?.phase === 'shown') { stopAskWait.shown(); answer(event, 'engineer-stop', 'none'); return }
     const cue = engineerStopVoiceCue(event, selectedVoice.value)
     answer(event, 'engineer-stop', cue ? 'announce' : 'none')
     if (cue) voiceQueue.enqueue({ ...cue, canPlay: allowed })
@@ -473,6 +464,7 @@ function decodeSpotterAudio(buffer: ArrayBuffer) {
 
 // PIP-773/774: every spotter decision of the logger is consumed once and recorded, spoken or not.
 const spotterVoiceState = createSpotterVoiceState()
+const stopAskWait = createStopAskWait()
 const recordDropRow = createSpotterDropRecorder(row => voiceRuntimeDiagnostics.record(row))
 // SARA-SOSTA-04 (Astra review P2-01): a stop question this window drops is reported at once - the logger asks it once
 // more as soon as possible instead of waiting for its two-minute watch to end
@@ -518,7 +510,7 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
     // Prova 01/12 evening: the whole sentence asked at the decision (spotterSentencePaths.earlySentence).
     const early = earlySentence(episode.parts, decision.voice, KOKORO_IN_RACE ? getRuntimeApi()?.kokoroSentence : undefined)
     if (episode.kind === 'box_ask') boxAskEpisodes.add(episode.id)
-    voiceQueue.enqueue(bindAudioCue({
+    const spoken = bindAudioCue({
       ...first,
       id: `${episode.id}:sentence`,
       // (Astra 16/12) the stop question waits for the reference like the rest, but is never dropped by the wait
@@ -537,11 +529,16 @@ function handleSpotterEpisodes(frame: typeof fastState.value) {
         recordSpotterDrop(episode.id, episode.kind, 'unheard')
         return false
       },
-      resolvePaths: () => resolveSpotterSentencePaths({ parts: episode.parts, voice: decision.voice, urgent: spotterCutsIn(episode),
+      resolvePaths: () => resolveSpotterSentencePaths({ kind: episode.kind, parts: episode.parts, voice: decision.voice, urgent: spotterCutsIn(episode),
         pieces, fallback: decision.cues.map(cue => cue.path), early, decode: decodeSpotterAudio,
         record: (outcome, reason) => voiceRuntimeDiagnostics.record({ kind: 'spotter_sentence', correlationId: episode.id,
           source: 'spotter', scenarioId: decision.voice, outcome, reason }) }),
-    }, () => fastState.value))
+    }, () => fastState.value)
+    if (episode.kind !== 'box_ask') { voiceQueue.enqueue(spoken); continue }
+    stopAskWait.say((how) => {
+      voiceRuntimeDiagnostics.record({ kind: 'spotter_sentence', correlationId: episode.id, source: 'spotter', scenarioId: episode.kind, outcome: how, reason: 'stop_on_screen' })
+      voiceQueue.enqueue(spoken)
+    })
   }
 }
 

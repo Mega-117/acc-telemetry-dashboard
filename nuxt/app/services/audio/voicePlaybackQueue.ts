@@ -27,6 +27,8 @@ export interface VoiceCue {
   resolvePaths?: () => Promise<string[]>
   /** Owner 09/12 (session recap only): the next cue starts this many seconds before this one ends. */
   earlyEndS?: number
+  /** PIP-816: played faster, same pitch (the recap on the grid). */
+  rate?: number
   /** PIP-807 (Astra 16/12): waits for the quiet zone like the rest but is never dropped by the hold limit (Box's
    * stop question: it must be heard, after the reference). */
   noHoldExpiry?: boolean
@@ -97,12 +99,13 @@ function normalizeCue(cue: VoiceCue): VoiceCue | null {
     scenarioId: cue.scenarioId ? String(cue.scenarioId).slice(0, 120) : undefined,
     fallbackPath: cue.fallbackPath ? String(cue.fallbackPath).trim() : undefined,
     earlyEndS: typeof cue.earlyEndS === 'number' && cue.earlyEndS > 0 && cue.earlyEndS < 1 ? cue.earlyEndS : undefined,
+    rate: typeof cue.rate === 'number' && cue.rate >= 1 && cue.rate <= 1.5 ? cue.rate : undefined,
     noHoldExpiry: cue.noHoldExpiry === true ? true : undefined,
   }
 }
 
 export function createVoicePlaybackQueue(options: VoicePlaybackQueueOptions): VoicePlaybackQueue {
-  const play = options.play ?? ((audio, label, cue?: VoiceCue) => playAudioWithWatchdog(audio, { label, earlyEndS: cue?.earlyEndS }))
+  const play = options.play ?? ((audio, label, cue?: VoiceCue) => playAudioWithWatchdog(audio, { label, earlyEndS: cue?.earlyEndS, rate: cue?.rate }))
   const publish = options.onEvent ?? (() => {})
   const maxRememberedCueIds = Math.max(16, options.maxRememberedCueIds ?? 256)
   const rememberedCueIds = new Set<string>()
