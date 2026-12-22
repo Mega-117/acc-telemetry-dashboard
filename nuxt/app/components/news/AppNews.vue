@@ -50,7 +50,7 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
           <div v-for="group in orders" :key="group.list">
             <h4>{{ t(`news.voice.${group.list}`) }}</h4>
             <ul>
-              <li v-for="row in group.rows" :key="row.intent">
+              <li v-for="row in group.rows" :key="row.key">
                 <svg aria-hidden="true"><use :href="`#vp-${row.icon}`" /></svg>
                 <span><component :is="part.bold ? 'b' : 'span'" v-for="(part, i) in row.parts" :key="i">{{ part.text }}</component></span>
               </li>

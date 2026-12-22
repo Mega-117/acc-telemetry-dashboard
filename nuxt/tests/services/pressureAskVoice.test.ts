@@ -16,7 +16,7 @@ describe('pressure question', () => {
   it('said while stopped; heard reported only after a real clip', () => {
     const h = harness()
     h.fire({ planId: 'p1' })
-    expect(h.said).toEqual(['Correzione pressioni pronta, la applico?'])
+    expect(h.said).toEqual(['La correzione pressioni è pronta. Vuoi che la applichi, sì o no?'])
     h.play(true)
     expect(h.api.pressureAskHeard).not.toHaveBeenCalled()
     h.play(false)

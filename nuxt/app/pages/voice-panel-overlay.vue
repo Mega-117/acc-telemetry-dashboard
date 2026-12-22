@@ -27,7 +27,7 @@ let off: (() => void) | undefined
 onMounted(() => {
   load()
   off = getApi()?.onVoicePanel?.((state: { list?: string, corner?: string }) => {
-    list.value = state?.list === 'stopped' || state?.list === 'answer' ? state.list : 'driving'
+    list.value = state?.list === 'stopped' || state?.list === 'answer' || state?.list === 'pressure' ? state.list : 'driving'
     corner.value = state?.corner ?? 'top-left'
   })
 })
@@ -40,7 +40,7 @@ onBeforeUnmount(() => { off?.(); voicePanel.shown = false })
     <div v-if="shown" class="card">
       <img :src="getPublicPath('/branding/auth/racercore-rc.svg')" alt="Racer Core">
       <ul class="list" :data-list="list">
-        <li v-for="row in rows" :key="row.intent">
+        <li v-for="row in rows" :key="row.key">
           <svg class="icon" aria-hidden="true"><use :href="`#vp-${row.icon}`" /></svg>
           <span><component :is="part.bold ? 'b' : 'span'" v-for="(part, i) in row.parts" :key="i">{{ part.text }}</component></span>
         </li>

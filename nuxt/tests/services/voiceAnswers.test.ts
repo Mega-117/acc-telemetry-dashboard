@@ -10,10 +10,10 @@ describe('the outcome of a voice order', () => {
     ['box_no_tyres', done, 'Gomme tolte.'], ['box_tyres', done, 'Gomme da asciutto impostate.'], ['box_tyres', { ...done, compound: 'wet' }, 'Gomme da bagnato impostate.'],
     ['box_tyres', { ...done, newSet: true }, 'Gomme nuove impostate.'], ['box_tyres', { ...done, newSet: false }, 'Gomme da asciutto impostate.'],
     ['box_tyres_wet', done, 'Gomme da bagnato impostate.'], ['box_tyres_dry', done, 'Gomme da asciutto impostate.'],
-    ['box_litres', { outcome: 'done', litres: 10 }, 'Dieci litri messi.'], ['box_litres', { outcome: 'done', litres: 1 }, 'Un litro messo.'],
+    ['box_litres', { outcome: 'done', litres: 10 }, 'Dieci litri messi.'], ['box_litres', { outcome: 'done', litres: 1 }, 'Un litro messo.'], ['box_litres', { outcome: 'done', litres: 0 }, 'Benzina tolta.'],
     ['box_repair', done, 'Riparazioni messe.'], ['box_no_repair', done, 'Riparazioni tolte.'],
     ['box_yes', done, 'Ricevuto, sosta impostata.'], ['box_no', { outcome: 'declined' }, 'Va bene, niente sosta.'],
-    ['ck_pressure_estimate', done, 'Pressioni stimate e impostate.'], ['ck_pressure_fix', done, 'Pressioni corrette.'],
+    ['ck_pressure_estimate', done, 'Pressioni stimate e impostate.'], ['ck_pressure_fix', done, 'Correzione pressioni applicata.'],
     ['ck_pressure_fix', { outcome: 'declined' }, 'Va bene, lascio le pressioni.'],
     ['ck_fuel_minutes', { outcome: 'done', minutes: 20 }, 'Benzina per venti minuti impostata.'],
     ['ck_fuel_session', done, 'Benzina per tutta la sessione impostata.'],
@@ -25,13 +25,14 @@ describe('the outcome of a voice order', () => {
   ])('%s %o', (intent, order, sentence) => { expect(orderAnswer(intent, order, 'it')).toBe(sentence) })
 
   it.each([
-    ['box_litres', { code: 'over-tank', max: 120 }, 'Non ci stanno, il massimo è centoventi litri.', "They won't fit, the tank holds a hundred and twenty litres."],
-    ['box_litres', { code: 'over-tank', max: 104 }, 'Non ci stanno, il massimo è centoquattro litri.', "They won't fit, the tank holds a hundred and four litres."],
+    ['box_litres', { code: 'over-tank', max: 120 }, 'Sono troppi litri, il massimo è centoventi.', "That's too many litres, the maximum is a hundred and twenty."],
+    ['box_litres', { code: 'over-tank', max: 104 }, 'Sono troppi litri, il massimo è centoquattro.', "That's too many litres, the maximum is a hundred and four."],
     ['box_litres', { code: 'over-tank' }, FAILED, "I couldn't apply it, try again."],           // tank not read: no maximum made up
     ['box_litres', { code: 'over-tank', max: 12 }, FAILED, "I couldn't apply it, try again."],
     ['box_no_tyres', { code: 'mandatory-tyres' }, 'Non posso toglierle, il cambio gomme è obbligatorio.', "Can't do that, tyres are mandatory."],
     ['box_tyres_wet', { code: 'dry-track' }, 'La pista è asciutta, servono gomme da asciutto.', 'The track is dry, you need dry tyres.'],
     ['box_repair', { code: 'in-pits' }, 'Sei già ai box, non posso cambiarla.', "You're already in the pits, I can't change it."],
+    ['ck_pressure_fix', { code: 'pressure-not-ready' }, 'La correzione non è ancora pronta.', "The correction isn't ready yet."],
     ['box_now', { code: 'not-needed' }, 'La benzina basta fino alla fine.', 'Fuel is good to the end.'],
   ])('%s refused %o: its reason', (intent, facts, it_, en) => {
     expect(orderAnswer(intent, { outcome: 'refused', ...facts }, 'it')).toBe(it_)

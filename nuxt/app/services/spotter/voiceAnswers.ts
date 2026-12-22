@@ -20,7 +20,7 @@ const SILENT = new Set(['no-press', 'auth', 'not-a-command'])
 
 // The reasons that have a sentence; every other code is in the diary only.
 const REASONS: Record<string, Fixed> = { 'mandatory-tyres': 'mandatory', 'dry-track': 'dryTrack', 'in-pits': 'inPits', 'not-needed': 'fuelEnough',
-  'question-open': 'questionOpen' }
+  'question-open': 'questionOpen', 'pressure-not-ready': 'pressureNotReady' }
 
 const between = (n: number | undefined, max: number): n is number => Number.isInteger(n) && n! >= 1 && n! <= max
 
@@ -39,7 +39,7 @@ export function orderAnswer(intent: string, order: OrderOutcome | null | undefin
   switch (intent) {
     // owner 22/12: "new" only for a set proven unused; else the tyres are ticked and she says which ones
     case 'box_tyres': return order.compound === 'wet' ? F.wet : order.newSet === true ? F.tyres : F.dry
-    case 'box_litres': return between(order.litres, MAX_LITRES) ? litresSentence(order.litres, lang) : F.failed
+    case 'box_litres': return order.litres === 0 || between(order.litres, MAX_LITRES) ? litresSentence(order.litres, lang) : F.failed
     case 'ck_fuel_minutes': return between(order.minutes, MAX_MINUTES) ? fuelMinutesSentence(order.minutes, lang) : F.failed
     case 'ck_fuel_session': return order.capped ? F.fuelCapped : F.fuelSession
     case 'ck_pitwall_open': return order.opening ? F.pitwallOpening : F.pitwallOpen

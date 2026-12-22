@@ -31,9 +31,9 @@ describe('voice panel', () => {
     p.emit({ list: 'driving', corner: 'bottom-right' })
     p.visible.value = true
     await nextTick()
-    expect(p.lines()).toEqual(['Sosta ora', 'Togli le gomme', 'Metti le gomme', 'Metti le gomme da bagnato', 'Metti le gomme da asciutto', 'Metti dieci litri',
+    expect(p.lines()).toEqual(['Sosta ora', 'Togli le gomme', 'Metti le gomme', 'Metti le gomme da bagnato', 'Metti le gomme da asciutto', 'Metti dieci litri', 'Togli la benzina',
       'Metti le riparazioni', 'Togli le riparazioni', 'Apri il Pit Wall', 'Chiudi il Pit Wall'])
-    expect(p.page.findAll('li b').map(b => b.text())).toEqual(['ora', 'le gomme', 'le gomme', 'da bagnato', 'da asciutto', 'dieci litri', 'le riparazioni', 'le riparazioni', 'Apri', 'Chiudi'])
+    expect(p.page.findAll('li b').map(b => b.text())).toEqual(['ora', 'le gomme', 'le gomme', 'da bagnato', 'da asciutto', 'dieci litri', 'la benzina', 'le riparazioni', 'le riparazioni', 'Apri', 'Chiudi'])
     expect(p.page.classes()).toEqual(expect.arrayContaining(['right', 'bottom']))
     expect(voicePanel.shown).toBe(true)
     p.visible.value = false
@@ -67,7 +67,17 @@ describe('voice panel', () => {
     expect(p.lines()).toEqual(['Sì / Accetto', 'No / Rifiuto'])
     p.emit({ list: 'driving', corner: 'top-left' })
     await nextTick()
-    expect(p.lines()).toHaveLength(10)
+    expect(p.lines()).toHaveLength(11)
+    p.page.unmount()
+  })
+
+  it('the pressure question open: yes and no on top, the stopped orders below (rule N2)', async () => {
+    const p = await panel()
+    p.emit({ list: 'pressure', corner: 'top-left' })
+    p.visible.value = true
+    await nextTick()
+    expect(p.lines()).toEqual(['Sì / Accetto', 'No / Rifiuto', ...voicePanelRows('stopped', 'it').map(row => row.parts.map(part => part.text).join(''))])
+    expect(voicePanelRows('pressure', 'en')[0]!.parts).toEqual([{ text: 'Yes', bold: true }, { text: ' / Accept', bold: false }])
     p.page.unmount()
   })
 

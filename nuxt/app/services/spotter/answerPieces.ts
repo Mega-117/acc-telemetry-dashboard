@@ -14,10 +14,10 @@ export const FIXED = {
     inPits: 'Sei già ai box, non posso cambiarla.', fuelEnough: 'La benzina basta fino alla fine.',
     questionOpen: 'Ti applico la sosta, sì o no?',
     noTyres: 'Gomme tolte.', tyres: 'Gomme nuove impostate.', wet: 'Gomme da bagnato impostate.', dry: 'Gomme da asciutto impostate.',
-    repair: 'Riparazioni messe.', noRepair: 'Riparazioni tolte.', oneLitre: 'Un litro messo.',
+    repair: 'Riparazioni messe.', noRepair: 'Riparazioni tolte.', oneLitre: 'Un litro messo.', noFuel: 'Benzina tolta.',
     stopSet: 'Ricevuto, sosta impostata.', stopDeclined: 'Va bene, niente sosta.',
-    pressureFixed: 'Pressioni corrette.', pressureEstimated: 'Pressioni stimate e impostate.',
-    pressureAsk: 'Correzione pressioni pronta, la applico?', pressureDeclined: 'Va bene, lascio le pressioni.',
+    pressureFixed: 'Correzione pressioni applicata.', pressureNotReady: 'La correzione non è ancora pronta.', pressureEstimated: 'Pressioni stimate e impostate.',
+    pressureAsk: 'La correzione pressioni è pronta. Vuoi che la applichi, sì o no?', pressureDeclined: 'Va bene, lascio le pressioni.',
     fuelSession: 'Benzina per tutta la sessione impostata.', fuelCapped: 'Metto il pieno: non basta per tutta la sessione.',
     fuelFull: 'Pieno impostato.', oneMinute: 'Benzina per un minuto impostata.',
     pitwallOpen: 'Pit Wall aperto.', pitwallClosed: 'Pit Wall chiuso.', pitwallOpening: 'Sto aprendo il Pit Wall.',
@@ -31,10 +31,10 @@ export const FIXED = {
     inPits: "You're already in the pits, I can't change it.", fuelEnough: 'Fuel is good to the end.',
     questionOpen: 'Shall I apply the stop, yes or no?',
     noTyres: 'Tyres off.', tyres: 'New tyres set.', wet: 'Wet tyres set.', dry: 'Dry tyres set.',
-    repair: 'Repairs on.', noRepair: 'Repairs off.', oneLitre: 'One litre set.',
+    repair: 'Repairs on.', noRepair: 'Repairs off.', oneLitre: 'One litre set.', noFuel: 'Fuel off.',
     stopSet: 'Copy, stop set.', stopDeclined: 'Okay, no stop then.',
-    pressureFixed: 'Pressures corrected.', pressureEstimated: 'Pressures estimated and set.',
-    pressureAsk: 'Pressure correction ready, shall I apply it?', pressureDeclined: 'Okay, pressures stay as they are.',
+    pressureFixed: 'Pressure correction applied.', pressureNotReady: "The correction isn't ready yet.", pressureEstimated: 'Pressures estimated and set.',
+    pressureAsk: 'The pressure correction is ready. Shall I apply it, yes or no?', pressureDeclined: 'Okay, pressures stay as they are.',
     fuelSession: 'Fuel for the whole session set.', fuelCapped: "Full tank: it won't last the whole session.",
     fuelFull: 'Full tank set.', oneMinute: 'Fuel for one minute set.',
     pitwallOpen: 'Pit Wall open.', pitwallClosed: 'Pit Wall closed.', pitwallOpening: "I'm opening the Pit Wall.",
@@ -51,16 +51,17 @@ export function fuelMinutesSentence(m: number, lang: SpokenLang): string {
   return lang === 'it' ? `Benzina per ${numberWords(m, 'it')} minuti impostata.` : `Fuel for ${numberWords(m, 'en')} minutes set.`
 }
 
-/** "Dieci litri messi." */
+/** "Dieci litri messi."; zero is "Benzina tolta." */
 export function litresSentence(l: number, lang: SpokenLang): string {
+  if (l === 0) return FIXED[lang].noFuel
   if (l === 1) return FIXED[lang].oneLitre
   const words = numberWords(l, lang)
   return `${words.charAt(0).toUpperCase()}${words.slice(1)} ${lang === 'it' ? 'litri messi.' : 'litres set.'}`
 }
 
-/** "Non ci stanno, il massimo è centoventi litri." */
+/** "Sono troppi litri, il massimo è centoventi." */
 export function tankSentence(max: number, lang: SpokenLang): string {
-  return lang === 'it' ? `Non ci stanno, il massimo è ${numberWords(max, 'it')} litri.` : `They won't fit, the tank holds ${numberWords(max, 'en')} litres.`
+  return lang === 'it' ? `Sono troppi litri, il massimo è ${numberWords(max, 'it')}.` : `That's too many litres, the maximum is ${numberWords(max, 'en')}.`
 }
 
 /** Every sentence, for the clip generator. */

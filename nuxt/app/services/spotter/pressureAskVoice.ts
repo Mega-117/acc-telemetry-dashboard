@@ -1,4 +1,4 @@
-// Owner 21/12 (decisions/2026-12-21-sara-esito-comandi-ctrlk.md): main asks "Correzione pressioni pronta, la applico?"
+// Owner 21/12 (decisions/2026-12-21-sara-esito-comandi-ctrlk.md): main asks "La correzione pressioni è pronta..."
 // once per correction (desktop-app main.js checkPressureAsk); this window says it only while the car is still stopped
 // (Astra 21/12) and tells main when it finished saying it - the yes/no window runs from there.
 import { FIXED } from './answerPieces'
