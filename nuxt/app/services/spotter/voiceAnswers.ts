@@ -7,10 +7,10 @@ export type AnswerLang = 'it' | 'en'
 type Fixed = keyof typeof FIXED.it
 
 /** What main answered to a voice order (intent ids: logger_core/voice_commands/intents.py). */
-export interface OrderOutcome { outcome: string, code?: string, litres?: number, minutes?: number, capped?: boolean, open?: boolean, opening?: boolean }
+export interface OrderOutcome { outcome: string, code?: string, litres?: number, minutes?: number, capped?: boolean, open?: boolean, opening?: boolean, newSet?: boolean | null }
 
 const DONE: Record<string, Fixed> = {
-  box_no_tyres: 'noTyres', box_tyres: 'tyres', box_tyres_wet: 'wet', box_tyres_dry: 'dry',
+  box_no_tyres: 'noTyres', box_tyres_wet: 'wet', box_tyres_dry: 'dry',
   box_repair: 'repair', box_no_repair: 'noRepair', box_yes: 'stopSet',
   ck_pressure_fix: 'pressureFixed', ck_pressure_estimate: 'pressureEstimated', ck_fuel_full: 'fuelFull',
 }
@@ -28,6 +28,8 @@ export function orderAnswer(intent: string, order: OrderOutcome | null | undefin
   // the Pit Wall already as asked counts as done
   if (order?.outcome !== 'done' && order?.outcome !== 'unchanged') return F.failed
   switch (intent) {
+    // owner 22/12: no unused set seen in the game - the tyres are ticked and she says just that, never "new"
+    case 'box_tyres': return order.newSet === false ? F.dry : F.tyres
     case 'box_litres': return between(order.litres, MAX_LITRES) ? litresSentence(order.litres, lang) : F.failed
     case 'ck_fuel_minutes': return between(order.minutes, MAX_MINUTES) ? fuelMinutesSentence(order.minutes, lang) : F.failed
     case 'ck_fuel_session': return order.capped ? F.fuelCapped : F.fuelSession

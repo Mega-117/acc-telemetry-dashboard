@@ -43,7 +43,7 @@ export default {
       previousAction: { title: 'Voce precedente', description: 'Passa alla voce precedente; dentro un valore lo diminuisce. Tienilo premuto per ripetere.' },
       activateAction: { title: 'Conferma', description: 'Attiva la voce selezionata.' },
       mainMenu: { title: 'Indietro', description: 'Esce dal valore che stai modificando, poi dal pannello aperto, poi chiude Ctrl+K.' },
-      talkToSpotter: { title: 'Parla con lo spotter', description: 'Tienilo premuto e chiedi quello che ti serve, con parole tue: distacchi, passo di chi ti sta davanti, benzina, quanto manca, se devi spingere. In Impostazioni spotter puoi scegliere di premere una volta per aprire e una per chiudere; con un tasto della tastiera è sempre così.' },
+      talkToSpotter: { title: 'Parla con lo spotter', description: 'Tienilo premuto e di’ una delle frasi che compaiono sullo schermo, per esempio «Metti dieci litri». In Impostazioni spotter puoi scegliere di premere una volta per aprire e una per chiudere; con un tasto della tastiera è sempre così.' },
     },
     // commandCapture.ts / wheelBindingModel.ts, shared with the onboarding command setup.
     error: {

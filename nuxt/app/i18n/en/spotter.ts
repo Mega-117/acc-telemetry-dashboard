@@ -21,7 +21,7 @@ export default {
     pressureAlertsTitle: 'Pressure corrections at the end of the third lap of each stint',
     pressureAlertsSessions: 'Sessions enabled for pressure alerts',
     radio: 'Spotter beta',
-    radioTitle: "Spotter radio calls: rivals, lapped cars, damage, pressures, pit stops, stint; in qualifying traffic, gap and final position",
+    radioTitle: 'Spotter radio calls: pit stops, damage, pressures, weather, penalties and pit exit',
     radioSessions: 'Qualifying and race · also from Ctrl+K',
     radioNoPractice: 'The spotter works in qualifying and in the race',
     targetVoice: 'Target voice',

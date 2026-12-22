@@ -21,7 +21,7 @@ export default {
     pressureAlertsTitle: 'Correzioni pressioni alla fine del terzo giro di ogni stint',
     pressureAlertsSessions: 'Sessioni abilitate per gli avvisi pressioni',
     radio: 'Spotter beta',
-    radioTitle: 'Avvisi radio dello spotter: rivali, doppiati, danni, pressioni, soste, stint; in qualifica traffico, varco e posizione finale',
+    radioTitle: 'Avvisi radio dello spotter: soste, danni, pressioni, meteo, penalità e uscita dai box',
     radioSessions: 'Qualifica e gara · anche dal Ctrl+K',
     radioNoPractice: 'Lo spotter lavora in qualifica e in gara',
     targetVoice: 'Voce target',

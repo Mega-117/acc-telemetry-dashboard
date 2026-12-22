@@ -18,7 +18,7 @@ const shown = () => document.querySelector('[data-app-news]')
 /** A new start of the program: the session's memory is empty, localStorage stays. */
 async function start() {
   states.clear()
-  const wrapper = mount(AppNews)
+  const wrapper = mount(AppNews, { global: { stubs: { NuxtLink: true } } })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -28,6 +28,7 @@ beforeEach(() => {
   localStorage.clear(); states.clear(); notes.length = 0; setLocale('it')
   intro.decided = ref(true); intro.visible = ref(false); intro.firstTime = ref(false)
   version = async () => ({ suite: `${APP_NEWS_VERSION}-dev.9`, baseVersion: APP_NEWS_VERSION })
+  vi.stubGlobal('useRuntimeConfig', () => ({ app: { baseURL: '/' } }))
   vi.stubGlobal('useState', (key: string, init: () => unknown) => { if (!states.has(key)) states.set(key, ref(init())); return states.get(key) })
   Object.assign(window, { electronAPI: { localIdentityRole: 'primary', getSuiteVersion: () => version() } })
 })
@@ -36,7 +37,7 @@ afterEach(() => { mounted.splice(0).forEach(w => w.unmount()); vi.restoreAllMock
 describe('Novità', () => {
   it('opens once per PC: closing it is what marks it seen, a program closed before shows it again', async () => {
     const first = await start()
-    expect(shown()?.textContent).toContain('Arriva Sara')
+    expect(shown()?.textContent).toContain('Nuova automazione Box')
     expect(document.body.textContent).toContain(`Versione ${APP_NEWS_VERSION}`)
     first.unmount(); await nextTick()
     const second = await start()
@@ -100,7 +101,7 @@ describe('Novità', () => {
     useAppNews().close(); await flushPromises()
     expect(await useAppNews().showIfNew()).toBe(false)
     useAppNews().open(); await flushPromises()
-    expect(shown()?.textContent).toContain('Meet Sara')
+    expect(shown()?.textContent).toContain('New Box automation')
   })
 
   it('an introduction that starts over news opened by hand hides them until it is closed (Astra 22/12)', async () => {
@@ -121,7 +122,7 @@ describe('Novità', () => {
     first.unmount(); await nextTick()
     // same program, same memory: the next account is new and gets the introduction only
     intro.firstTime.value = true; intro.visible.value = true
-    mounted.push(mount(AppNews)); await flushPromises()
+    mounted.push(mount(AppNews, { global: { stubs: { NuxtLink: true } } })); await flushPromises()
     expect(shown()).toBeNull()
     intro.visible.value = false; await flushPromises()
     expect(shown()).toBeNull()

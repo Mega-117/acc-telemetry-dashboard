@@ -14,7 +14,7 @@ vi.mock('~/composables/useWheelInputBridge', () => ({ useWheelInputBridge: () =>
 vi.mock('~/composables/usePresentationVisibility', () => ({ usePresentationVisibility: () => mock.windowVisible }))
 vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPublicPath: (p: string) => p }) }))
 
-const ORDER: WheelControlAction[] = ['togglePalette', 'nextAction', 'previousAction', 'activateAction', 'mainMenu']
+const ORDER: WheelControlAction[] = ['togglePalette', 'nextAction', 'previousAction', 'activateAction', 'mainMenu', 'talkToSpotter']
 const binding = (button: number) => ({ deviceId: 'Wheel', deviceLabel: 'Wheel', button })
 
 beforeEach(() => {
@@ -79,7 +79,7 @@ describe('OnboardingCommands (PIP-571)', () => {
     wrapper.unmount()
   })
 
-  it('wheel path: assigns the five commands one at a time, practises the panel and finishes', async () => {
+  it('wheel path: assigns the six commands one at a time, practises the panel and finishes', async () => {
     const wrapper = mount(OnboardingCommands, { props: { wheelAvailable: true } }); await flushPromises(); await answerYes(wrapper)
     await flushPromises()
     expect(mock.bridge.start).toHaveBeenCalledTimes(1)
@@ -91,8 +91,10 @@ describe('OnboardingCommands (PIP-571)', () => {
       expect(mock.bridge.beginCapture).toHaveBeenLastCalledWith(action)
       expect(wrapper.get(`[data-slot="${action}"] .cmd__bind-key`).text()).toBe('premi un tasto…')
       expect(wrapper.find(`[data-slot="${action}"]`).classes()).toContain('now')
-      // Only Indietro can be skipped.
-      expect(wrapper.find('[data-cmd-skip]').exists()).toBe(action === 'mainMenu')
+      // Only Indietro and the spotter's button (owner 22/12) can be skipped.
+      expect(wrapper.find('[data-cmd-skip]').exists()).toBe(['mainMenu', 'talkToSpotter'].includes(action))
+      // the spotter's button has nothing to do with the menu: its own words, not the menu copy
+      if (action === 'talkToSpotter') expect(wrapper.get('[data-cmd-demo]').text()).toContain('Metti dieci litri')
       const i = ORDER.indexOf(action)
       await pressAndSave(action, i + 1)
       if (i < ORDER.length - 1) {
@@ -136,6 +138,8 @@ describe('OnboardingCommands (PIP-571)', () => {
     await wrapper.get('[data-cmd-skip]').trigger('click'); await flushPromises()
     expect(mock.bridge.cancelCapture).toHaveBeenCalled()
     expect(mock.bridge.state.value.bindings.mainMenu).toBeNull()
+    expect(wrapper.get('[data-slot="talkToSpotter"]').classes()).toContain('now')
+    await wrapper.get('[data-cmd-skip]').trigger('click'); await flushPromises()
     expect(wrapper.find('[data-cmd-screen="practice"]').exists()).toBe(true)
     expect(wrapper.find('[data-task="back"]').exists()).toBe(false)
     await tap('togglePalette'); await tap('nextAction'); await tap('nextAction'); await tap('previousAction'); await tap('activateAction')
@@ -368,7 +372,7 @@ describe('OnboardingCommands (PIP-571)', () => {
     await toggle(true)
     expect(mock.bridge.beginCapture).toHaveBeenLastCalledWith('togglePalette')
     // Practice: test mode off while hidden (the wheel drives the real panel again), on when back.
-    for (const [a, b] of [['togglePalette', 26], ['nextAction', 24], ['previousAction', 23], ['activateAction', 32], ['mainMenu', 34]] as const) await pressAndSave(a, b)
+    for (const [a, b] of [['togglePalette', 26], ['nextAction', 24], ['previousAction', 23], ['activateAction', 32], ['mainMenu', 34], ['talkToSpotter', 8]] as const) await pressAndSave(a, b)
     expect(wrapper.find('[data-cmd-screen="practice"]').exists()).toBe(true)
     expect(mock.bridge.testMode.value).toBe(true)
     await toggle(false)
@@ -407,7 +411,7 @@ describe('OnboardingCommands (PIP-571)', () => {
 
   it('PIP-749: "Lo faccio dopo" opened right after the last exercise does not strand the practice', async () => {
     const wrapper = mount(OnboardingCommands, { props: { wheelAvailable: true } }); await flushPromises(); await answerYes(wrapper)
-    for (const [a, b] of [['togglePalette', 26], ['nextAction', 24], ['previousAction', 23], ['activateAction', 32], ['mainMenu', 34]] as const) await pressAndSave(a, b)
+    for (const [a, b] of [['togglePalette', 26], ['nextAction', 24], ['previousAction', 23], ['activateAction', 32], ['mainMenu', 34], ['talkToSpotter', 8]] as const) await pressAndSave(a, b)
     expect(wrapper.find('[data-cmd-screen="practice"]').exists()).toBe(true)
     for (const action of ['togglePalette', 'nextAction', 'nextAction', 'previousAction', 'activateAction', 'mainMenu', 'togglePalette'] as const) await tap(action)
     // The confirmation opens inside the 900 ms before "ready", then the pilot cancels it.

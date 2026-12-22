@@ -45,6 +45,8 @@ const REQUIRED: Array<{ id: WheelControlAction; title: TranslationKey; does: Tra
   { id: 'previousAction', title: 'onboarding.commands.actions.previousAction', does: 'onboarding.commands.actions.previousActionDoes' },
   { id: 'activateAction', title: 'onboarding.commands.actions.activateAction', does: 'onboarding.commands.actions.activateActionDoes' },
   { id: 'mainMenu', title: 'onboarding.commands.actions.mainMenu', does: 'onboarding.commands.actions.mainMenuDoes', optional: true },
+  // owner 22/12: the voice orders need it, and a new user never sees the window "Novità" that invites to set it
+  { id: 'talkToSpotter', title: 'onboarding.commands.actions.talkToSpotter', does: 'onboarding.commands.actions.talkToSpotterDoes', optional: true },
 ]
 const STEP_SAVED_MS = 900
 const PRACTICE_DONE_MS = 900
@@ -96,7 +98,8 @@ let demoTimer: ReturnType<typeof setInterval> | null = null
 function playDemo() {
   if (demoTimer) clearInterval(demoTimer)
   const id = current.value.id
-  demo.value = { open: true, selected: id === 'previousAction' ? 3 : 0, confirmed: null }
+  demo.value = { open: id !== 'talkToSpotter', selected: id === 'previousAction' ? 3 : 0, confirmed: null }
+  if (id === 'talkToSpotter') { demoTimer = null; return }          // nothing to do with the menu: its own words instead
   demoTimer = setInterval(() => {
     const d = demo.value, tiles = PRACTICE_TILES.length
     if (id === 'togglePalette') demo.value = { ...d, open: !d.open }
@@ -385,7 +388,7 @@ onBeforeUnmount(() => { void releaseAll() })
       </div>
       <div class="cmd__mock" data-cmd-demo>
         <OnboardingPanelReplica v-if="demo.open" :selected="demo.selected" :confirmed="demo.confirmed" :status="t(current.does)" />
-        <div v-else class="cmd__closed">{{ t('onboarding.commands.menuClosed') }}</div>
+        <div v-else class="cmd__closed">{{ current.id === 'talkToSpotter' ? t(current.does) : t('onboarding.commands.menuClosed') }}</div>
       </div>
     </div>
 

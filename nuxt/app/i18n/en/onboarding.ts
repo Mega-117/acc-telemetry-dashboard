@@ -63,7 +63,7 @@ export default {
       chooseLead: 'Then you open the quick panel while driving, no mouse. It takes a minute.',
       chooseAria: 'How you use the quick panel',
       chooseWheel: 'Yes, set up my wheel',
-      chooseWheelNote: 'Assign 5 keys and try the panel',
+      chooseWheelNote: 'Assign the keys and try the panel',
       chooseKeyboard: 'No, keyboard and mouse',
       chooseKeyboardNote: 'Try the panel with Ctrl+K',
       aria: 'Panel commands',
@@ -130,6 +130,8 @@ export default {
         activateActionDoes: 'Activates the selected item.',
         mainMenu: 'Back',
         mainMenuDoes: 'Leaves the open item.',
+        talkToSpotter: 'Talk to the spotter',
+        talkToSpotterDoes: 'Hold it and say a command, such as “Add ten litres”.',
       },
       tasks: {
         open: 'Open the menu',

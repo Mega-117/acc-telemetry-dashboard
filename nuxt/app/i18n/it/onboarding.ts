@@ -62,7 +62,7 @@ export default {
       chooseLead: 'Così in guida apri il pannello rapido senza mouse. Ci vuole un minuto.',
       chooseAria: 'Come usi il pannello rapido',
       chooseWheel: 'Sì, imposto il volante',
-      chooseWheelNote: 'Assegni 5 tasti e provi il pannello',
+      chooseWheelNote: 'Assegni i tasti e provi il pannello',
       chooseKeyboard: 'No, uso tastiera e mouse',
       chooseKeyboardNote: 'Provi il pannello con Ctrl+K',
       aria: 'Comandi del pannello',
@@ -129,6 +129,8 @@ export default {
         activateActionDoes: 'Attiva la voce selezionata.',
         mainMenu: 'Indietro',
         mainMenuDoes: 'Esce dalla voce aperta.',
+        talkToSpotter: 'Parla con lo spotter',
+        talkToSpotterDoes: 'Tienilo premuto e di’ un comando, per esempio «Metti dieci litri».',
       },
       tasks: {
         open: 'Apri il menu',

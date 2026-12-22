@@ -2,9 +2,11 @@
 // PIP-809 (21/12): the window of the pilot UI, as the race calendar form (PIP-641): the page behind dimmed and
 // blurred, a see-through panel with the section line, eyebrow + title, a close button, content and a footer for the
 // actions. Esc (anywhere while open) and the close button emit close. Focus goes to the panel when it opens, Tab stays
-// inside it, and it returns to what had it before when the window closes (review 21/12).
+// inside it, and it returns to what had it before when the window closes (review 21/12). A long content scrolls under a
+// still header, with the app's own scrollbar (owner 22/12).
 import { X } from '@lucide/vue'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import ScrollArea from '~/components/ui/ScrollArea.vue'
 import { useI18n } from '~/i18n'
 
 const props = withDefaults(defineProps<{ open: boolean, title: string, eyebrow?: string, width?: number, teleport?: boolean }>(), { eyebrow: '', width: 680, teleport: true })
@@ -45,7 +47,7 @@ onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEven
             <div><span v-if="eyebrow" class="rc-modal__eyebrow">{{ eyebrow }}</span><h2>{{ title }}</h2></div>
             <button type="button" class="rc-modal__close" :aria-label="t('common.close')" @click="emit('close')"><X :size="20" aria-hidden="true" /></button>
           </header>
-          <div class="rc-modal__body"><slot /></div>
+          <ScrollArea class="rc-modal__body" themed :label="title"><slot /></ScrollArea>
           <footer v-if="$slots.footer"><slot name="footer" /></footer>
         </section>
       </div>
@@ -56,8 +58,11 @@ onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEven
 <style scoped lang="scss">
 @use '@/assets/scss/racing-modal' as modal;
 .rc-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
-.rc-modal { display: grid; gap: 20px; max-height: calc(100dvh - 84px); overflow: auto; padding: 28px; border: 1px solid; color: var(--rc-ink); @include modal.panel; }
+.rc-modal { display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; max-height: calc(100dvh - 84px); overflow: hidden; padding: 28px; border: 1px solid; color: var(--rc-ink); @include modal.panel; }
 .rc-modal:focus { outline: none; }
+/* the scrollbar stands in the window's right padding, not over the content */
+.rc-modal__body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; margin-right: -18px; padding-right: 12px; }
+.rc-modal__body:focus-visible { outline: 1px solid var(--rc-field-edge); outline-offset: 2px; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
 h2 { margin: 0; @include modal.title; }
 .rc-modal__eyebrow { display: block; margin-bottom: 7px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }

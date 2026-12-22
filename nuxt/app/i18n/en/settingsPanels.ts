@@ -44,7 +44,7 @@ export default {
       previousAction: { title: 'Previous item', description: 'Moves to the previous item; inside a value it decreases it. Hold to repeat.' },
       activateAction: { title: 'Confirm', description: 'Activates the selected item.' },
       mainMenu: { title: 'Back', description: 'Leaves the value you are editing, then the open panel, then closes Ctrl+K.' },
-      talkToSpotter: { title: 'Talk to the spotter', description: 'Hold it and ask what you need, in your own words: gaps, the pace of the car ahead, fuel, time left, whether to push. In the spotter settings you can choose press to open, press to close; a keyboard key always works that way.' },
+      talkToSpotter: { title: 'Talk to the spotter', description: 'Hold it and say one of the sentences shown on screen, such as “Add ten litres”. In the spotter settings you can choose press to open, press to close; a keyboard key always works that way.' },
     },
     error: {
       binding_conflict: 'This button is already assigned to another command.',
