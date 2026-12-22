@@ -1,6 +1,6 @@
 // PIP-807: the squelch is short and plays straight to the output (never through the voice queue).
 import { describe, expect, it, vi } from 'vitest'
-import { playRadioSquelch, playRadioSquelchFile, SQUELCH_SHAPE } from '~/services/audio/radioSquelch'
+import { playRadioSquelch, playRadioSquelchFile, SQUELCH_SHAPE, SQUELCH_VOLUME } from '~/services/audio/radioSquelch'
 
 function fakeContext() {
   const node = () => ({ connect: vi.fn(function (this: unknown, next: unknown) { return next }) })
@@ -38,7 +38,9 @@ describe('recorded squelch', () => {
     const fallback = vi.fn()
     const loud = { play: async () => {}, volume: 1 }
     playRadioSquelchFile('open', () => loud as unknown as HTMLAudioElement, fallback)
-    expect(loud.volume).toBe(0.3)
+    expect(loud.volume).toBe(SQUELCH_VOLUME.open)
+    playRadioSquelchFile('close', () => loud as unknown as HTMLAudioElement, fallback)
+    expect(loud.volume).toBe(SQUELCH_VOLUME.close)
     playRadioSquelchFile('open', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     playRadioSquelchFile('close', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     await Promise.resolve()
