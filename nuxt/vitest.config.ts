@@ -22,6 +22,8 @@ export default defineConfig({
     // crashed inside V8 while loading jsdom with zero failing tests. A fixed cap keeps
     // CPU/memory bounded locally and in CI without changing the test model.
     maxWorkers: 4,
+    // 22/12: a limit is for a test that hangs; the default 5 s also caught healthy ones on a PC busy with the gate.
+    testTimeout: 20_000,
     environment: 'node',
     globals: true,
     setupFiles: ['tests/setup/uiLanguage.ts'],
