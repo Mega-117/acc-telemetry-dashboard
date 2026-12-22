@@ -132,6 +132,7 @@ export default {
         mainMenuDoes: 'Leaves the open item.',
         talkToSpotter: 'Talk to the spotter',
         talkToSpotterDoes: 'Hold it and say a command, such as “Add ten litres”.',
+        talkToSpotterKey: 'Press it, say a command (such as “Add ten litres”) and press it again.',
       },
       tasks: {
         open: 'Open the menu',

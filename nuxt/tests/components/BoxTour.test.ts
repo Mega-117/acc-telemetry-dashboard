@@ -30,4 +30,16 @@ describe('Box in the news', () => {
     expect(w.get('.ck').attributes('data-view')).toBe('stop'); expect(w.text()).toContain('Sosta proposta')
     w.unmount()
   })
+
+  it('the keyboard\'s focus in it stops it, leaving starts it again', async () => {
+    const w = mount(BoxTour, { global: { stubs: { transition: false } } })
+    const button = w.findAll('ol button')[0]!
+    button.element.matches = (s: string) => s === ':focus-visible'
+    await button.trigger('focusin')
+    await vi.advanceTimersByTimeAsync(upTo(BOX_TOUR_START[1]!) + 50)
+    const lit = () => w.findAll('ol button').findIndex(b => b.attributes('aria-current') === 'step')
+    expect(lit()).toBe(0)
+    await button.trigger('focusout'); await vi.advanceTimersByTimeAsync(upTo(BOX_TOUR_START[1]!)); expect(lit()).toBe(1)
+    w.unmount()
+  })
 })

@@ -27,6 +27,7 @@ export default {
       stopped: 'Da fermo, ai box o in griglia',
       try: 'Vuoi provare se ti capisce? In Impostazioni spotter premi',
       tryThen: 'e poi «Prova da fermo».',
+      tryFirst: 'Vuoi provare se ti capisce? Apri Impostazioni spotter e premi «Prova da fermo».',
     },
     box: {
       title: 'Nuova automazione Box',

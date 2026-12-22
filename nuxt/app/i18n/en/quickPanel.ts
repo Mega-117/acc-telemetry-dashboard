@@ -36,11 +36,13 @@ export default {
     spotterSettings: {
       intro: {
         wheel: 'Wheel · Hold, speak and release.',
+        wheelToggle: 'Wheel · Press once to start and again to finish.',
         keyboard: 'Keyboard · Press once to start and again to finish.',
         test: 'Stationary test',
         demo: 'Test: nothing changes in the game.',
         hold: 'Hold button {n}.',
         press: 'Press key {n}.',
+        pressButton: 'Press button {n}.',
         meter: 'Microphone level',
         ask: 'Say',
         release: 'Release the button and listen.',

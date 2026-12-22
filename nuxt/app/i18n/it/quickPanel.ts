@@ -36,11 +36,13 @@ export default {
     spotterSettings: {
       intro: {
         wheel: 'Volante · Tieni premuto, parla e rilascia.',
+        wheelToggle: 'Volante · Premi per iniziare e ripremi per finire.',
         keyboard: 'Tastiera · Premi per iniziare e ripremi per finire.',
         test: 'Prova da fermo',
         demo: 'Prova: nel gioco non cambia niente.',
         hold: 'Tieni premuto il pulsante {n}.',
         press: 'Premi il tasto {n}.',
+        pressButton: 'Premi il pulsante {n}.',
         meter: 'Livello microfono',
         ask: 'Di’',
         release: 'Rilascia il pulsante e ascolta.',

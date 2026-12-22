@@ -17,10 +17,15 @@ const { selectedVoice } = useSpotterVoiceSettings()
 const lang = computed(() => spotterIsEnglish(selectedVoice.value) ? 'en' as const : 'it' as const)
 const sentence = (intent: string) => [...voicePanelRows('driving', lang.value), ...voicePanelRows('stopped', lang.value)]
   .find(row => row.intent === intent)!.parts.map(part => part.text).join('')
+// owner 16/12: a wheel's button can also be "press to open, press to close"; a keyboard key always is
+const toggle = shallowRef(false)
+const twice = computed(() => toggle.value || !!binding.value?.key)
 const button = computed(() => binding.value?.key || String(binding.value?.number ?? ''))
 const canTest = computed(() => props.stationary && demo.available && !!binding.value)
 const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retry','mic_open_pending','cancelled','skipped','playback_error','playback_timeout','missing_phrase','session_changed'].includes(demo.status))
+type TalkModeApi = { spotterGetTalkMode?: () => Promise<{ talkMode?: string }> }
 onMounted(async () => {
+  void (window as Window & { electronAPI?: TalkModeApi }).electronAPI?.spotterGetTalkMode?.().then(r => { toggle.value = r?.talkMode === 'toggle' }).catch(() => {})
   binding.value = await (window as Window & {
     electronAPI?: { voiceQuestionBinding?: () => Promise<typeof binding.value> }
   }).electronAPI?.voiceQuestionBinding?.().catch(() => null) ?? null
@@ -32,7 +37,7 @@ onBeforeUnmount(() => { if (demo.active) resetDemo() })
   <div class="guide" data-testid="voice-intro">
     <div v-if="!demo.active" class="examples">
       <strong>{{ t('quickPanel.spotterSettings.intro.heading') }}</strong>
-      <p>{{ t('quickPanel.spotterSettings.intro.wheel') }}</p>
+      <p>{{ t(toggle ? 'quickPanel.spotterSettings.intro.wheelToggle' : 'quickPanel.spotterSettings.intro.wheel') }}</p>
       <p>{{ t('quickPanel.spotterSettings.intro.keyboard') }}</p>
       <b>{{ t('quickPanel.spotterSettings.intro.examples') }}</b>
       <div v-for="k in ['box_no_tyres','box_litres','ck_fuel_full']" :key="k">•　{{ sentence(k) }}</div>
@@ -41,13 +46,13 @@ onBeforeUnmount(() => { if (demo.active) resetDemo() })
     <template v-else>
       <div><b class="badge">DEMO</b> {{ t('quickPanel.spotterSettings.intro.demo') }}</div>
       <div class="device"><span>{{ binding?.deviceLabel }}</span><strong>{{ binding?.key || t('commands.buttonNumber', { number: button }) }}</strong></div>
-      <div class="step"><b>1</b>{{ t(binding?.key ? 'quickPanel.spotterSettings.intro.press' : 'quickPanel.spotterSettings.intro.hold', { n: button }) }}</div>
+      <div class="step"><b>1</b>{{ t(binding?.key ? 'quickPanel.spotterSettings.intro.press' : toggle ? 'quickPanel.spotterSettings.intro.pressButton' : 'quickPanel.spotterSettings.intro.hold', { n: button }) }}</div>
       <div class="meter">{{ t('quickPanel.spotterSettings.intro.meter') }}
         <div><i v-for="n in 28" :key="n" :class="{ lit: demo.level * 28 >= n }" /></div>
       </div>
       <div class="step"><b>2</b>{{ t('quickPanel.spotterSettings.intro.ask') }}</div>
       <strong class="question">«{{ sentence('box_litres') }}»</strong>
-      <div class="step"><b>3</b>{{ t(binding?.key ? 'quickPanel.spotterSettings.intro.again' : 'quickPanel.spotterSettings.intro.release') }}</div>
+      <div class="step"><b>3</b>{{ t(twice ? 'quickPanel.spotterSettings.intro.again' : 'quickPanel.spotterSettings.intro.release') }}</div>
       <div class="answer" :class="{ ok: demo.status === 'playback_ended' }" role="status">
         <template v-if="failed">{{ t('quickPanel.spotterSettings.intro.error') }}</template>
         <template v-else><span class="answer-label"><Check v-if="demo.status === 'playback_ended'" :size="14" /> {{ t('quickPanel.spotterSettings.intro.answer') }}</span>

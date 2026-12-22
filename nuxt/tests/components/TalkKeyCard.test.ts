@@ -62,6 +62,13 @@ describe('The talk key in the news', () => {
     w.unmount()
   })
 
+  it('closed right after "Imposta", before the desktop app answers: the listening on its way is cancelled', async () => {
+    const w = await make()
+    bridge.beginCapture.mockImplementation(() => new Promise(() => {}))
+    await w.get('button').trigger('click'); w.unmount()
+    expect(bridge.cancelCapture).toHaveBeenCalledTimes(1)
+  })
+
   it('a key and the "press again" choice are not held; closing while it listens stops listening', async () => {
     set({ bindings: { ...EMPTY_WHEEL_BINDINGS, talkToSpotter: { deviceId: 'keyboard:system', deviceLabel: 'Tastiera', button: 116, buttonLabel: 'F5' } } })
     const key = await make()

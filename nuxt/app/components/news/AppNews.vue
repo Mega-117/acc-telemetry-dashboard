@@ -20,6 +20,9 @@ const intro = useOnboardingIntro()
 const { t, locale } = useI18n()
 const orders = computed(() => (['driving', 'stopped'] as const).map(list => ({ list, rows: voicePanelRows(list, locale.value) })))
 
+// the spotter's settings open on their guide the first time: the info button is there only after it (SpotterSettingsPanel)
+const guideSeen = typeof window !== 'undefined' && window.localStorage.getItem('acc.spotter.voiceIntroSeen') === '1'
+
 const free = () => intro.decided.value && !intro.visible.value
 watch([intro.decided, intro.visible], () => {
   // first time in Racer Core: nothing is "new" for this user
@@ -52,7 +55,8 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
             </ul>
           </div>
         </div>
-        <p class="note">{{ t('news.voice.try') }} <Info :size="14" aria-hidden="true" /> {{ t('news.voice.tryThen') }}</p>
+        <p v-if="guideSeen" class="note">{{ t('news.voice.try') }} <Info :size="14" aria-hidden="true" /> {{ t('news.voice.tryThen') }}</p>
+        <p v-else class="note">{{ t('news.voice.tryFirst') }}</p>
       </section>
       <section>
         <h3>{{ t('news.box.title') }}</h3>

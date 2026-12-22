@@ -35,20 +35,22 @@ const title = computed(() => ({ empty: t('news.voice.empty'), listen: t('news.vo
 const line = computed(() => error.value || (moment.value === 'listen' ? keyHint.value || t(noWheel.value ? 'news.voice.noWheel' : 'news.voice.where')
   : moment.value === 'set' ? t(toggle.value || keyboard.value ? 'news.voice.toggle' : 'news.voice.hold') : t('news.voice.why')))
 // done = a key saved while this card was listening
-let before = ''
+let before = '', asking = false
 watch(waiting, (now, was) => { if (was && !now) chosen.value = !!binding.value && JSON.stringify(binding.value) !== before })
 
 function choose() {
   tried.value = true; chosen.value = false
   before = JSON.stringify(binding.value)
-  void bridge.beginCapture('talkToSpotter')
+  asking = true
+  void Promise.resolve(bridge.beginCapture('talkToSpotter')).finally(() => { asking = false })
 }
 onMounted(() => {
   void Promise.resolve(bridge.start()).catch(() => {})
   const api = (window as Window & { electronAPI?: { spotterGetTalkMode?: () => Promise<{ talkMode?: string }> } }).electronAPI
   void api?.spotterGetTalkMode?.().then(r => { toggle.value = r?.talkMode === 'toggle' }).catch(() => {})
 })
-onBeforeUnmount(() => { if (waiting.value) void bridge.cancelCapture() })
+// closed before the desktop app answered "listening": the request is still on its way and is cancelled too (Astra 22/12)
+onBeforeUnmount(() => { if (waiting.value || asking) void bridge.cancelCapture() })
 </script>
 
 <template>
@@ -96,7 +98,7 @@ onBeforeUnmount(() => { if (waiting.value) void bridge.cancelCapture() })
 @keyframes taken { from { transform: translateY(5px) scale(.94); box-shadow: 0 0 0 var(--rc-key-side); } }
 p { flex: 1; min-width: 0; margin: 0; }
 strong { display: block; margin-bottom: 2px; color: var(--rc-ink); font-size: 18px; line-height: 1.3; }
-.error { color: var(--rc-notice); }
+.error { color: var(--rc-warning); }
 @media (max-width: 560px) { .talk { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .listen .ring, .listen .cap, .finger, .chosen .cap { animation: none; } .listen .ring:first-child { opacity: .7; transform: scale(1.3); } }
 </style>

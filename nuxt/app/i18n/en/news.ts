@@ -28,6 +28,7 @@ export default {
       stopped: 'Stopped, in the pits or on the grid',
       try: 'Want to check it understands you? In Spotter settings press',
       tryThen: 'and then “Stationary test”.',
+      tryFirst: 'Want to check it understands you? Open Spotter settings and press “Stationary test”.',
     },
     box: {
       title: 'New Box automation',

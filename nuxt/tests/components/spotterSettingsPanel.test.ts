@@ -44,7 +44,7 @@ describe('voice questions intro (PIP-801, owner 14/12)', () => {
   it('shown until "Ho capito", then never again', async () => {
     window.localStorage.clear()
     const panel = mount(SpotterSettingsPanel)
-    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Parla con Sara')
+    expect(panel.find('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
     await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
     expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
     expect(window.localStorage.getItem('acc.spotter.voiceIntroSeen')).toBe('1')
@@ -56,7 +56,7 @@ it('can reopen the short help from the wheel after dismissal', async () => {
   window.localStorage.setItem('acc.spotter.voiceIntroSeen', '1')
   const panel = mount(SpotterSettingsPanel)
   await panel.get('[data-overlay-wheel-action="spotter-voice-info"]').trigger('click')
-  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Parla con Sara')
+  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Parla con lo spotter')
   await panel.get('[data-overlay-wheel-action="spotter-voice-intro-ok"]').trigger('click')
   expect(panel.find('[data-testid="voice-intro"]').exists()).toBe(false)
 })
@@ -76,5 +76,16 @@ it('the radio key switch reads and writes the talk mode', async () => {
   await sw.trigger('click'); await new Promise(r => setTimeout(r, 0))
   expect(sent).toEqual(['toggle'])
   expect(w.get('[data-overlay-wheel-action="spotter-talk-toggle"]').attributes('aria-checked')).toBe('true')
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI
+})
+
+it('the stationary test says press and press again when the radio key works that way (Astra 22/12)', async () => {
+  window.localStorage.clear()
+  ;(window as unknown as { electronAPI: unknown }).electronAPI = {
+    spotterGetTalkMode: async () => ({ talkMode: 'toggle' }), voiceQuestionBinding: async () => ({ deviceLabel: 'Fanatec', number: 8 }),
+  }
+  const panel = mount(SpotterSettingsPanel, { props: { stationary: true } })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(panel.get('[data-testid="voice-intro"]').text()).toContain('Volante · Premi per iniziare e ripremi per finire.')
   delete (window as unknown as { electronAPI?: unknown }).electronAPI
 })

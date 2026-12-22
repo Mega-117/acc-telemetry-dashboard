@@ -112,6 +112,7 @@ ol button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px;
 .view-leave-active { transition: opacity 90ms ease; }
 .view-enter-from { opacity: 0; transform: translateX(12px); }
 .view-leave-to { opacity: 0; }
+.tour:hover .box__spin, .tour:has(:focus-visible) .box__spin { animation-play-state: paused; }
 @media (max-width: 780px) { .tour { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .view-enter-active, .view-leave-active, .now { transition: none; } }
 </style>

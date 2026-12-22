@@ -7,7 +7,7 @@ const done = { outcome: 'done' }
 
 describe('the outcome of a voice order', () => {
   it.each([
-    ['box_no_tyres', done, 'Gomme tolte.'], ['box_tyres', done, 'Gomme nuove impostate.'],
+    ['box_no_tyres', done, 'Gomme tolte.'], ['box_tyres', done, 'Gomme da asciutto impostate.'], ['box_tyres', { ...done, compound: 'wet' }, 'Gomme da bagnato impostate.'],
     ['box_tyres', { ...done, newSet: true }, 'Gomme nuove impostate.'], ['box_tyres', { ...done, newSet: false }, 'Gomme da asciutto impostate.'],
     ['box_tyres_wet', done, 'Gomme da bagnato impostate.'], ['box_tyres_dry', done, 'Gomme da asciutto impostate.'],
     ['box_litres', { outcome: 'done', litres: 10 }, 'Dieci litri messi.'], ['box_litres', { outcome: 'done', litres: 1 }, 'Un litro messo.'],

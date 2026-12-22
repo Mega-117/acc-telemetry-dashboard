@@ -131,6 +131,7 @@ export default {
         mainMenuDoes: 'Esce dalla voce aperta.',
         talkToSpotter: 'Parla con lo spotter',
         talkToSpotterDoes: 'Tienilo premuto e di’ un comando, per esempio «Metti dieci litri».',
+        talkToSpotterKey: 'Premilo, di’ un comando (per esempio «Metti dieci litri») e ripremilo.',
       },
       tasks: {
         open: 'Apri il menu',
