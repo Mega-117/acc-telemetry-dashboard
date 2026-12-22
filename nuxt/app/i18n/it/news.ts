@@ -1,0 +1,47 @@
+// Window "Novità": what is new in the version named in services/news/appNews.ts (text approved by the owner, 22/12).
+export default {
+  news: {
+    version: 'Versione {version}',
+    title: 'Novità',
+    intro: 'Arriva Sara, la voce che ti segue in pista, e Box, che prepara partenza e soste per te.',
+    panelText: 'Che cosa è cambiato con la versione {version}.',
+    replay: 'Vedi le novità',
+    sara: {
+      title: 'Sara, in pista con te',
+      warnLead: 'Ti avvisa a voce:',
+      warn: 'auto ferme davanti, uscita dai box, meteo, danni e penalità.',
+      stopLead: 'Pit window e soste:',
+      stop: 'ti dice quando si apre, quando rientrare e se la sosta è valida.',
+      sideLead: 'Auto a destra e a sinistra:',
+      side: 'si accende da Ctrl+K, Impostazioni spotter.',
+      talkLead: 'Parla con Sara:',
+      talk: 'tieni premuto il tasto e vedi le frasi che capisce, come «Togli le gomme» o «Metti dieci litri».',
+    },
+    box: {
+      title: 'Box, partenza e soste',
+      gridLead: 'In griglia:',
+      grid: 'calcola pressioni, condotti e benzina e, se confermi, li scrive nel setup.',
+      raceLead: 'In gara:',
+      race: 'ti propone la sosta. Rispondi sì o no, a voce o dal volante, e il menu dei box è pronto.',
+      nowLead: 'Sosta ora:',
+      now: 'un pulsante e la sosta si prepara subito.',
+    },
+    tyres: {
+      title: 'Pressioni e benzina',
+      pressureLead: 'Pressioni più precise,',
+      pressure: 'su asciutto e bagnato: contano pista, acqua, assetto e condotti.',
+      fuelLead: 'Benzina a voce da fermo:',
+      fuel: 'per i minuti che vuoi, per tutta la sessione o il pieno.',
+    },
+    program: {
+      title: 'Programma',
+      updateLead: 'Aggiornamenti molto più veloci',
+      update: 'dalla prossima versione.',
+      fastLead: 'Avvio e cambio pagina più rapidi.',
+      evoLead: 'Assetto Corsa EVO:',
+      evo: 'apri la telemetria dei giri fatti su questo PC.',
+      overlayLead: 'Overlay info:',
+      overlay: 'tempo dello stint e delta restano visibili anche dopo la sosta.',
+    },
+  },
+} as const

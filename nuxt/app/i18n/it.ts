@@ -6,6 +6,7 @@ import privacy from './it/privacy'
 import profile from './it/profile'
 import settingsPanels from './it/settingsPanels'
 import onboarding from './it/onboarding'
+import news from './it/news'
 import common from './it/common'
 import overview from './it/overview'
 import sessions from './it/sessions'
@@ -34,6 +35,7 @@ export default {
   ...profile,
   ...settingsPanels,
   ...onboarding,
+  ...news,
   ...common,
   ...overview,
   ...sessions,

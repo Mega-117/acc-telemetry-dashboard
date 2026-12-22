@@ -208,3 +208,18 @@ describe('useOnboardingIntro (PIP-571 / PIP-757)', () => {
     expect(readLocalSeenVersion(window.localStorage, 'u1')).toBe(0)
   })
 })
+
+describe('what the window "Novità" waits for', () => {
+  it('is decided only after the profile answered, and tells a new user from one with an older introduction', async () => {
+    for (const [uid, profile, isNew] of [['new-user', {}, true], ['old-user', { onboarding: { seenVersion: 1 } }, false]] as const) {
+      relaunch(); mock.profiles.set(uid, profile); mock.currentUser.value = { uid }; mock.slow = true
+      const intro = useOnboardingIntro()
+      const running = intro.showIfFirstTime()
+      await flush()
+      expect(intro.decided.value).toBe(false)
+      mock.release(); mock.slow = false
+      expect(await running).toBe(true)
+      expect([intro.decided.value, intro.visible.value, intro.firstTime.value]).toEqual([true, true, isNew])
+    }
+  })
+})

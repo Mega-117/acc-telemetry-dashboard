@@ -29,6 +29,8 @@ export type FeatureUseNote =
   | { event: 'sync.sessions', uploaded: number, unchanged: number, skipped: number, errors: number, stuck: number, offline: number, cycleFailed?: number, failCode?: number }
   /** PIP-784 point 8: the voice alerts kept on, language and voice (codes: services/usage/voiceSettingsNote.ts). */
   | { event: 'voice.settings', voice: number, lang: number, laps: number, refs: number, pressure: number, target: number, spotter: number }
+  /** The window "Novità": reason 1 by itself after the update, 2 from Impostazioni. */
+  | { event: 'news.opened', reason: number }
   /** PIP-757: the introduction opened, stayed closed thanks to the profile, or opened twice for the account (KO). */
   | OnboardingNote
 

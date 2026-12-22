@@ -3,6 +3,7 @@
 // Dashboard Layout - Wraps authenticated pages
 // ============================================
 
+import AppNews from '~/components/news/AppNews.vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useConfirmedLogout } from '~/composables/useConfirmedLogout'
 import { provideHeaderBack } from '~/composables/useHeaderBack'
@@ -81,6 +82,8 @@ const handleGoToSettings = () => {
     <ElectronLocalProfileStatus />
     <!-- PIP-571: introduzione al primo avvio, una volta per utente e installazione -->
     <OnboardingIntro />
+    <!-- Owner 22/12: what is new, once per PC after an update -->
+    <AppNews />
     <!-- PIP-698: no privacy window; the usage choice made at registration is applied once, silently -->
     <RegistrationUsageChoice />
     <!-- Page Content with transitions -->

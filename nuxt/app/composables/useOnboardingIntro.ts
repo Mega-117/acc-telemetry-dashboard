@@ -4,6 +4,7 @@
 // halfway do not bring it back. Impostazioni reopens it from the start at any time.
 // The rule (profile + this PC's copy, the higher wins) lives in services/onboarding/onboardingSeen.ts.
 import { doc } from 'firebase/firestore'
+import { computed } from 'vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { trackedRunTransaction } from '~/composables/useFirebaseTracker'
 import { db } from '~/config/firebase'
@@ -57,11 +58,15 @@ export function useOnboardingIntro() {
   // Per account in this session: 'running' while the profile is awaited, 'done' once decided (it never
   // reopens by itself). A cancelled evaluation (the account changed) is released, so it runs again.
   const evaluation = useState<Record<string, 'running' | 'done'>>('onboarding-intro-evaluation', () => ({}))
+  // The window "Novità" waits for this decision, and is skipped for a new user
+  // (not for one who already knew the program and gets a newer introduction: Astra 22/12).
+  const firstTime = useState<boolean>('onboarding-intro-first-time', () => false)
   // PIP-749: bumped by every open, so a reopen while the window is already up restarts it.
   const openings = useState<number>('onboarding-intro-openings', () => 0)
   // PIP-757: one per app session: "seen" holds here even when localStorage refuses every write.
   const memory = useState<OnboardingMemory>('onboarding-intro-memory', createOnboardingMemory).value
   const { currentUser } = useFirebaseAuth()
+  const decided = computed(() => evaluation.value[currentUser.value?.uid ?? ''] === 'done')
 
   /** Opens the intro by itself only when this account has not seen the current version anywhere. */
   const showIfFirstTime = async (): Promise<boolean> => {
@@ -82,6 +87,7 @@ export function useOnboardingIntro() {
     evaluation.value = { ...evaluation.value, [uid]: 'done' }
     if (result === 'closed' || !isCurrent() || visible.value) return false
     startPhase.value = 'tour'
+    firstTime.value = result === 'firstTime'
     visible.value = true
     return true
   }
@@ -91,6 +97,7 @@ export function useOnboardingIntro() {
     const uid = currentUser.value?.uid
     if (uid) evaluation.value = { ...evaluation.value, [uid]: 'done' }
     startPhase.value = 'tour'
+    firstTime.value = false
     visible.value = true
     openings.value++
     noteFeatureUse({ event: 'onboarding.opened', reason: REASON_CODE.manual, remote: 0 })
@@ -104,5 +111,5 @@ export function useOnboardingIntro() {
   /** PIP-749: the account changed while the window was open: it was not theirs, drop it. */
   const abandon = () => { visible.value = false }
 
-  return { visible, startPhase, openings, showIfFirstTime, open, close, abandon }
+  return { visible, startPhase, openings, decided, firstTime, showIfFirstTime, open, close, abandon }
 }

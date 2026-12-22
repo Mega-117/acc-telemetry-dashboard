@@ -6,6 +6,7 @@ import privacy from './en/privacy'
 import profile from './en/profile'
 import settingsPanels from './en/settingsPanels'
 import onboarding from './en/onboarding'
+import news from './en/news'
 import common from './en/common'
 import overview from './en/overview'
 import sessions from './en/sessions'
@@ -34,6 +35,7 @@ const en: PartialDictionary = {
   ...profile,
   ...settingsPanels,
   ...onboarding,
+  ...news,
   ...common,
   ...overview,
   ...sessions,
