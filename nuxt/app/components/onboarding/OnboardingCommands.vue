@@ -388,7 +388,7 @@ onBeforeUnmount(() => { void releaseAll() })
       </div>
       <div class="cmd__mock" data-cmd-demo>
         <OnboardingPanelReplica v-if="demo.open" :selected="demo.selected" :confirmed="demo.confirmed" :status="t(current.does)" />
-        <div v-else class="cmd__closed">{{ current.id === 'talkToSpotter' ? t(currentBinding?.deviceId === 'keyboard:system' ? 'onboarding.commands.talkToSpotterKey' : current.does) : t('onboarding.commands.menuClosed') }}</div>
+        <div v-else class="cmd__closed">{{ current.id === 'talkToSpotter' ? t(currentBinding?.deviceId === 'keyboard:system' ? 'onboarding.commands.actions.talkToSpotterKey' : current.does) : t('onboarding.commands.menuClosed') }}</div>
       </div>
     </div>
 

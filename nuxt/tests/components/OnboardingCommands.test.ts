@@ -131,6 +131,17 @@ describe('OnboardingCommands (PIP-571)', () => {
     wrapper.unmount()
   })
 
+  it('the spotter\'s button on the keyboard is pressed twice, not held: the words say so', async () => {
+    const wrapper = mount(OnboardingCommands, { props: { wheelAvailable: true } }); await flushPromises(); await answerYes(wrapper)
+    for (const [i, action] of ORDER.slice(0, 5).entries()) await pressAndSave(action, i + 1)
+    expect(wrapper.get('[data-cmd-demo]').text()).toContain('Tienilo premuto')
+    const s = mock.bridge.state
+    s.value = { ...s.value, capture: null, bindings: { ...s.value.bindings, talkToSpotter: { deviceId: 'keyboard:system', deviceLabel: 'Tastiera', button: 116, buttonLabel: 'F5' } }, operation: { ok: true, saved: true } }
+    await flushPromises()
+    expect(wrapper.get('[data-cmd-demo]').text()).toContain('ripremilo')
+    wrapper.unmount()
+  })
+
   it('Indietro is optional: skipping it leaves it unassigned and drops its exercise', async () => {
     const wrapper = mount(OnboardingCommands, { props: { wheelAvailable: true } }); await flushPromises(); await answerYes(wrapper)
     for (const [i, action] of ORDER.slice(0, 4).entries()) await pressAndSave(action, i + 1)

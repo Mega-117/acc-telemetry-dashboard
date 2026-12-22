@@ -106,7 +106,7 @@ describe('design tokens', () => {
     expect(tokens.length).toBeGreaterThan(40)
     expect(tokens.find(t => t.name === '--rc-red')).toMatchObject({ value: '#ff0024', group: 'Brand and actions' })
     expect(tokens.find(t => t.name === '--rc-red-strong')?.value).toBe('#eb0020')
-    expect(new Set(tokens.map(t => t.group))).toEqual(new Set(['Brand and actions', 'Text', 'Surfaces and lines', 'Cards over the game', 'Session colours', 'States', 'Fonts', 'Text sizes', 'Spaces', 'Controls', 'Motion']))
+    expect(new Set(tokens.map(t => t.group))).toEqual(new Set(['Brand and actions', 'Text', 'Surfaces and lines', 'Cards over the game', 'Session colours', 'States', 'Small Ctrl+K copies', 'Fonts', 'Text sizes', 'Spaces', 'Controls', 'Motion']))
   })
 })
 
