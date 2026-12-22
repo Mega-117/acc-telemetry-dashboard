@@ -20,7 +20,7 @@ const SILENT = new Set(['no-press', 'auth', 'not-a-command'])
 
 // The reasons that have a sentence; every other code is in the diary only.
 const REASONS: Record<string, Fixed> = { 'mandatory-tyres': 'mandatory', 'dry-track': 'dryTrack', 'in-pits': 'inPits', 'not-needed': 'fuelEnough',
-  'question-open': 'questionOpen', 'refuel-not-allowed': 'noRefuel' }
+  'question-open': 'questionOpen' }
 
 const between = (n: number | undefined, max: number): n is number => Number.isInteger(n) && n! >= 1 && n! <= max
 
