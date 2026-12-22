@@ -11,7 +11,7 @@ interface QuestionPhase { phase?: string, id?: string, at?: number }
 interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, reason?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
 }
 
 const MIN_SPEECH_SAMPLES = 16000 * 0.3          // a press shorter than 0.3 s is not a question
@@ -159,6 +159,8 @@ export function useVoiceQuestions(opts: {
         await opts.speak(orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang), demoNow, { correlationId: press.id, scenarioId: 'demo_order' })
         return
       }
+      // PIP-816 (owner 22/12): the key pressed by mistake, a breath, a noise - nobody spoke, so nobody answers
+      if (res?.ok && res.reason === 'silence') { opts.record?.({ kind: 'voice_question', correlationId: press.id, outcome: 'silent', reason: 'nothing_said' }); return }
       const order = res?.box ?? res?.ctrlk
       // the same order said again while it is being done: a word only if the first "ricevuto" was never heard
       if (order?.outcome === 'repeated' && order.of) acknowledge(order.of)

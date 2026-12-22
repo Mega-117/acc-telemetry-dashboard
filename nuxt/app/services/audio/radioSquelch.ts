@@ -6,8 +6,8 @@
 export type SquelchKind = 'open' | 'close'
 
 export const SQUELCH_SHAPE: Record<SquelchKind, { seconds: number, centreHz: number, gain: number }> = {
-  open: { seconds: 0.16, centreHz: 2200, gain: 0.6 },
-  close: { seconds: 0.09, centreHz: 1600, gain: 0.5 },
+  open: { seconds: 0.2, centreHz: 2200, gain: 0.95 },
+  close: { seconds: 0.14, centreHz: 1600, gain: 0.9 },
 }
 
 export function playRadioSquelch(kind: SquelchKind, makeContext: () => AudioContext = () => new AudioContext()) {
@@ -47,6 +47,6 @@ export function playRadioSquelchFile(kind: SquelchKind, makeAudio: (path: string
   fallback: (kind: SquelchKind) => unknown = playRadioSquelch) {
   let audio: HTMLAudioElement
   try { audio = makeAudio(SQUELCH_FILES[kind]) } catch { fallback(kind); return }
-  audio.volume = 1          // owner 22/12: louder - the files themselves were raised by 9 dB, to Sara's own level
+  audio.volume = 1          // owner 22/12: louder, twice - the files are now the recorded click on a dense band of radio hiss, 10 dB over the first
   void audio.play().catch(() => { try { fallback(kind) } catch { /* no audio device: silent */ } })
 }

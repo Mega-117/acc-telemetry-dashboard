@@ -366,6 +366,9 @@ it('the diary keeps the sentence that PLAYED and the outcome behind it', async (
   expect(await ask()).toMatchObject({ reason: 'ctrlk:refused:on-track', answer: 'Non sono riuscita ad applicarla, riprova.' })
   result = { ok: true, intent: null }
   expect(await ask()).toMatchObject({ reason: 'not_understood', answer: 'Non ho capito, ripeti.' })
+  result = { ok: true, intent: null, reason: 'silence' }          // owner 22/12: nothing said, nothing answered
+  expect(await ask()).toMatchObject({ outcome: 'silent', reason: 'nothing_said' })
+  result = { ok: true, intent: null, reason: 'empty' }
   fallback = true
   expect(await ask()).toMatchObject({ reason: 'clip_error' })
   result = { ok: true, intent: 'ck_fuel_full', ctrlk: { outcome: 'refused', code: 'no-press' } }
