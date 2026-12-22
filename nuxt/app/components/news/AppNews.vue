@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Window "Novità" (owner 22/12: draft approved). It waits for the introduction to decide: a new user sees that one
 // instead, and never both together.
-import { watch } from 'vue'
+import { onBeforeUnmount, watch } from 'vue'
 import RcModal from '~/components/ui/RcModal.vue'
 import { useAppNews } from '~/composables/useAppNews'
 import { useOnboardingIntro } from '~/composables/useOnboardingIntro'
@@ -15,13 +15,14 @@ const { t } = useI18n()
 const free = () => intro.decided.value && !intro.visible.value
 watch([intro.decided, intro.visible], () => {
   // first time in Racer Core: nothing is "new" for this user
-  if (intro.visible.value && intro.firstTime.value) news.markSeen()
+  if (intro.visible.value && intro.firstTime.value) { news.markSeen(); news.drop() }
   else if (free()) void news.showIfNew(free)
 }, { immediate: true })
+onBeforeUnmount(news.drop)   // the account left: the next one starts from its own introduction
 </script>
 
 <template>
-  <RcModal :open="news.visible.value" :eyebrow="t('news.version', { version: APP_NEWS_VERSION })" :title="t('news.title')" @close="news.close()">
+  <RcModal :open="news.visible.value && !intro.visible.value" :eyebrow="t('news.version', { version: APP_NEWS_VERSION })" :title="t('news.title')" @close="news.close()">
     <div class="news" data-app-news>
       <p>{{ t('news.intro') }}</p>
       <section v-for="group in APP_NEWS" :key="group.title">

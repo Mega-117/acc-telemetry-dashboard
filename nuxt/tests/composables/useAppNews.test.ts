@@ -42,7 +42,7 @@ describe('Novità', () => {
     const second = await start()
     expect(shown()).not.toBeNull()
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await flushPromises()
-    expect(localStorage.getItem(APP_NEWS_SEEN_KEY)).toBe(APP_NEWS_VERSION)
+    expect(localStorage.getItem(APP_NEWS_SEEN_KEY)).toBe('1')
     second.unmount(); await nextTick()
     await start()
     expect(shown()).toBeNull()
@@ -55,7 +55,7 @@ describe('Novità', () => {
       expect(shown()).toBeNull()
     }
     Object.assign(window, { electronAPI: { localIdentityRole: 'primary', getSuiteVersion: () => version() } })
-    for (const answer of [{ suite: '0.5.6' }, { suite: null }, null, 'reject']) {
+    for (const answer of [{ suite: '0.5.6' }, { suite: null }, { suite: '0.5.6', baseVersion: '0.5.5xxx' }, { suite: '0.5.6', baseVersion: '0.5.5' }, { suite: '0.5.5xxx' }, null, 'reject']) {
       version = async () => { if (answer === 'reject') throw new Error('no'); return answer }
       ;(await start()).unmount()
       expect(shown()).toBeNull()
@@ -70,7 +70,7 @@ describe('Novità', () => {
     intro.firstTime.value = true; intro.visible.value = true; intro.decided.value = true; await flushPromises()
     intro.visible.value = false; await flushPromises()
     expect(shown()).toBeNull()
-    expect(localStorage.getItem(APP_NEWS_SEEN_KEY)).toBe(APP_NEWS_VERSION)
+    expect(localStorage.getItem(APP_NEWS_SEEN_KEY)).toBe('1')
   })
 
   it('shows the news after a newer introduction to someone who already knew the program (0.5.4 -> 0.5.5)', async () => {
@@ -103,9 +103,42 @@ describe('Novità', () => {
     expect(shown()?.textContent).toContain('Meet Sara')
   })
 
+  it('an introduction that starts over news opened by hand hides them until it is closed (Astra 22/12)', async () => {
+    intro.decided.value = false
+    await start()
+    useAppNews().open(); await flushPromises()
+    expect(shown()).not.toBeNull()
+    intro.visible.value = true; intro.decided.value = true; await flushPromises()
+    expect(shown()).toBeNull()
+    expect(localStorage.getItem(APP_NEWS_SEEN_KEY)).toBeNull()
+    intro.visible.value = false; await flushPromises()
+    expect(shown()).not.toBeNull()
+  })
+
+  it('news left open by an account that went away do not stay for the next one (Fable 22/12)', async () => {
+    const first = await start()
+    expect(shown()).not.toBeNull()
+    first.unmount(); await nextTick()
+    // same program, same memory: the next account is new and gets the introduction only
+    intro.firstTime.value = true; intro.visible.value = true
+    mounted.push(mount(AppNews)); await flushPromises()
+    expect(shown()).toBeNull()
+    intro.visible.value = false; await flushPromises()
+    expect(shown()).toBeNull()
+  })
+
+  it('remembers each version apart: going back to an older one does not forget the newer', async () => {
+    localStorage.setItem('rc:news-seen:0.5.6', '1')
+    await start()
+    useAppNews().close(); await flushPromises()
+    expect(localStorage.getItem('rc:news-seen:0.5.6')).toBe('1')
+    expect(localStorage.getItem(`rc:news-seen:${APP_NEWS_VERSION}`)).toBe('1')
+  })
+
   it('reads the base version', () => {
     expect([baseVersion({ suite: '0.5.5-dev.12' }), baseVersion({ suite: '0.5.6', baseVersion: '0.5.6' }), baseVersion({ suite: 'x' }), baseVersion(null)])
       .toEqual(['0.5.5', '0.5.6', null, null])
-    expect(newsToShow({ suite: APP_NEWS_VERSION }, '0.5.4')).toBe(true)
+    expect(newsToShow({ suite: APP_NEWS_VERSION }, false)).toBe(true)
+    expect(newsToShow({ suite: APP_NEWS_VERSION }, true)).toBe(false)
   })
 })

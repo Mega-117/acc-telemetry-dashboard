@@ -4,7 +4,8 @@ import type { TranslationKey } from '~/i18n'
 
 /** The base version the texts talk about: 0.5.5-dev.8, 0.5.5-dev.9 and 0.5.5 are the same news. */
 export const APP_NEWS_VERSION = '0.5.5'
-export const APP_NEWS_SEEN_KEY = 'rc:news-seen'
+/** One key per version: going back to an older one does not forget what was closed in the newer. */
+export const APP_NEWS_SEEN_KEY = `rc:news-seen:${APP_NEWS_VERSION}`
 
 export interface NewsItem { lead: TranslationKey, text?: TranslationKey }
 export const APP_NEWS: readonly { title: TranslationKey, items: readonly NewsItem[] }[] = [
@@ -33,12 +34,13 @@ export const APP_NEWS: readonly { title: TranslationKey, items: readonly NewsIte
 
 export interface SuiteVersion { suite?: string | null, baseVersion?: string | null }
 
-/** 0.5.5-dev.9 -> 0.5.5; null when it cannot be read (then the window never opens by itself). */
+/** 0.5.5-dev.9 -> 0.5.5; null when it cannot be read or the two disagree (then the window never opens by itself). */
 export function baseVersion(version: SuiteVersion | null | undefined): string | null {
-  return /^\d+\.\d+\.\d+/.exec(String(version?.baseVersion || version?.suite || ''))?.[0] ?? null
+  const installed = /^(\d+\.\d+\.\d+)(?:-dev(?:\.\d+)?)?$/.exec(String(version?.suite ?? ''))?.[1] ?? null
+  return version?.baseVersion && version.baseVersion !== installed ? null : installed
 }
 
 /** Whether the window opens by itself: these news are of the installed version and this PC has not closed them yet. */
-export function newsToShow(version: SuiteVersion | null | undefined, seen: string | null): boolean {
-  return baseVersion(version) === APP_NEWS_VERSION && seen !== APP_NEWS_VERSION
+export function newsToShow(version: SuiteVersion | null | undefined, seen: boolean): boolean {
+  return baseVersion(version) === APP_NEWS_VERSION && !seen
 }

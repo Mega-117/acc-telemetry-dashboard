@@ -1,3 +1,4 @@
+import { createHudShownTracker } from '~/services/overlay/hudShownReport'
 import { describe, expect, it, vi } from 'vitest'
 import { createShiftTraceAggregator, type ShiftTraceFrame } from '~/services/overlay/shiftTrace'
 import { createValueEpisodeCounter, VALUE_EPISODE_REPORT_MS } from '~/services/overlay/valueEpisodes'
@@ -342,7 +343,6 @@ describe('02/11 hud.shift health', () => {
 
 describe('PIP-710 hud.shown', () => {
   it('at every completed lap says which lap it shows and how long it held retained data', async () => {
-    const { createHudShownTracker } = await import('~/services/overlay/hudShownReport')
     const reports: unknown[] = []
     const tracker = createHudShownTracker(r => reports.push(r))
     tracker.feed({ now: 0, laps: 4, fresh: true, live: true, focused: false })
@@ -355,7 +355,6 @@ describe('PIP-710 hud.shown', () => {
 
   // PIP-784 (3c): Info adds what its stint and delta rows showed at that lap.
   it('a window can add what its rows showed at the lap', async () => {
-    const { createHudShownTracker } = await import('~/services/overlay/hudShownReport')
     const reports: unknown[] = []
     let stint: 'value' | 'blank' | 'off' = 'blank'
     const tracker = createHudShownTracker(r => reports.push(r), () => ({ stint, delta: 'value' }))
@@ -370,7 +369,6 @@ describe('PIP-710 hud.shown', () => {
   })
 
   it('no report when the lap count does not move or the game is not live', async () => {
-    const { createHudShownTracker } = await import('~/services/overlay/hudShownReport')
     const reports: unknown[] = []
     const tracker = createHudShownTracker(r => reports.push(r))
     tracker.feed({ now: 0, laps: 4, fresh: true, live: true, focused: false })
