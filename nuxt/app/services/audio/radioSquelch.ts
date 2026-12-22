@@ -47,6 +47,6 @@ export function playRadioSquelchFile(kind: SquelchKind, makeAudio: (path: string
   fallback: (kind: SquelchKind) => unknown = playRadioSquelch) {
   let audio: HTMLAudioElement
   try { audio = makeAudio(SQUELCH_FILES[kind]) } catch { fallback(kind); return }
-  audio.volume = 1          // owner 22/12: louder, twice - the files are now the recorded click on a dense band of radio hiss, 10 dB over the first
+  audio.volume = 0.3        // owner 22/12, 22:10: "molto di piu' basso" after the 10 dB raise of 20:56 - ten and a half down
   void audio.play().catch(() => { try { fallback(kind) } catch { /* no audio device: silent */ } })
 }

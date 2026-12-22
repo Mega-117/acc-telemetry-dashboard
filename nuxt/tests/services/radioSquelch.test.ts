@@ -36,9 +36,9 @@ describe('recorded squelch', () => {
   it('plays the file for open and close, falls back on failure', async () => {
     const played: string[] = []
     const fallback = vi.fn()
-    const loud = { play: async () => {}, volume: 0.2 }
+    const loud = { play: async () => {}, volume: 1 }
     playRadioSquelchFile('open', () => loud as unknown as HTMLAudioElement, fallback)
-    expect(loud.volume).toBe(1)
+    expect(loud.volume).toBe(0.3)
     playRadioSquelchFile('open', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     playRadioSquelchFile('close', path => ({ play: async () => { played.push(path) }, volume: 1 }) as unknown as HTMLAudioElement, fallback)
     await Promise.resolve()
