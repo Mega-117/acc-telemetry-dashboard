@@ -26,7 +26,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
   // or horizontal ones, whatever preference was saved; no layout switch.
   it('gives ACC its own single layout regardless of old preferences', () => {
     expect(source).toContain("const isAccQuickPanel = computed(() => simulatorPresence.gameId.value === 'acc')")
-    expect(source).toContain('const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value)')
+    expect(source).toContain('const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value || isNewsOpen.value)')
     expect(source).toMatch(/const isHorizontalQuickPanel = computed\(\(\) => phase\.value === 'launcher' && !usesAccLayout\.value[\s\S]{0,200}?quickPanelLayout\.value === 'horizontal'\)/)
     // PIP-705: the vertical/horizontal switch is gone and an old saved 'horizontal' is ignored.
     expect(source).not.toContain('QuickPanelLayoutToggle')
@@ -178,7 +178,11 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('<button v-if="!waitingForSimulator" type="button" class="launcher-tool-button quick-panel-timer"')
     expect(source).toContain('<div v-if="!waitingForSimulator" class="quick-panel-main"')
     expect(styles).toContain('.launcher-tools__header:has(.quick-panel-waiting--header)')
-    expect(source).toMatch(/const waitingForSimulator = computed\(\(\) => !isFullQuickPanelPreview\.value\s*&& simulatorPresence\.gameId\.value !== 'synthetic'\s*&& !quickPanelSupport\.value\.quickVoiceControls && !quickPanelSupport\.value\.quickAutomations\)/)
+    expect(source).toMatch(/const waitingForSimulator = computed\(\(\) => !isFullQuickPanelPreview\.value && !isNewsOpen\.value\s*&& simulatorPresence\.gameId\.value !== 'synthetic'\s*&& !quickPanelSupport\.value\.quickVoiceControls && !quickPanelSupport\.value\.quickAutomations\)/)
+    // PIP-817 R3: "Novità" can be opened with the game closed too; its fade is only of the commands, never of a session's HUD
+    expect(source).toContain('const newsShown = computed(() => (usesAccLayout.value || waitingForSimulator.value) && appNews.shown.value && !racingNow.value)')
+    expect(source).toContain('<button v-if="newsShown" type="button" class="launcher-tool-button ck-news"')
+    expect(source).toContain("useViewFade(overlayCard, () => !usesAccLayout.value || phase.value !== 'launcher' ? ''")
     // PIP-510: the layout follows the game from the menus on, through useSimulatorPresence.
     expect(source).toContain('const support = computed(() => gameUiSupport(simulatorPresence.gameId.value))')
     expect(styles).toContain('.training-overlay--launcher .quick-panel-waiting {')
@@ -228,8 +232,9 @@ describe('ACC Control K single layout (PIP-556)', () => {
     // Same height as the grid logo: centred on the two rows of commands.
     expect(acc).toContain('margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5;')
     expect(styles).toContain('.ck-shell--plain { display: contents; }')
-    // Avvisi and Notifiche anchor the mark at the grid height too.
-    expect(acc).toContain('.quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }')
+    // PIP-817 R8 (owner 23/12): the mark that is seen is half way up the panel in every view, and follows its height.
+    expect(acc).toMatch(/\.ck-logo-anchor \{[^}]*top: 50%; transform: translateY\(-50%\);/)
+    expect(source).not.toMatch(/ckLogoBox\.value\.top/)
   })
   it('views replace the commands inside the same two rows instead of stretching the frame', () => {
     expect(acc).toMatch(/\.quick-panel-notifications, \.quick-panel-spotter-settings, \.quick-panel-news \{\s*grid-area: 1 \/ 2 \/ 3 \/ -1;[\s\S]{0,80}?height: 2 \* \$ck-cell \+ \$ck-gap;/)

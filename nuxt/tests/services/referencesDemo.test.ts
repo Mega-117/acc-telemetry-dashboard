@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { calloutPlace, DEMO_CLICKS, DEMO_END, DEMO_HAND, DEMO_STEPS, DEMO_STILLS, demoScene } from '~/services/voice/referencesDemo'
+import { calloutPlace, DEMO_CLICKS, DEMO_END, DEMO_HAND, DEMO_STEPS, DEMO_STILLS, demoScene, STILL_MS } from '~/services/voice/referencesDemo'
 
 describe('the demonstration of the references (PIP-817, N10)', () => {
-  it('lasts about eleven seconds: point made, words written, heard, saved', () => {
-    expect(DEMO_END).toBeLessThan(12)
+  it('lasts 18-20 seconds (R10): point made, words written, heard, saved', () => {
+    expect(DEMO_END).toBeGreaterThanOrEqual(18)
+    expect(DEMO_END).toBeLessThanOrEqual(20)
     expect(demoScene(1)).toEqual({ made: false, editing: false, typed: 0, listening: false, saved: false })
-    expect(demoScene(4)).toMatchObject({ made: true, editing: true, typed: 0 })
-    expect(demoScene(7)).toMatchObject({ typed: 1, listening: true, saved: false })
-    expect(demoScene(9.2)).toMatchObject({ editing: true, listening: false, saved: true })
-    expect(demoScene(10)).toMatchObject({ made: true, editing: false, saved: true })
+    expect(demoScene(8)).toMatchObject({ made: true, editing: true, typed: 0 })
+    expect(demoScene(14)).toMatchObject({ typed: 1, listening: true, saved: false })
+    expect(demoScene(16)).toMatchObject({ editing: true, listening: false, saved: true })
+    expect(demoScene(18)).toMatchObject({ made: true, editing: false, saved: true })
   })
   it('the hand is on its button at every press, and off the box while writing', () => {
     const where = DEMO_CLICKS.map((c) => {
@@ -20,6 +21,7 @@ describe('the demonstration of the references (PIP-817, N10)', () => {
   })
   it('less motion: one picture for each step', () => {
     expect(DEMO_STILLS.map(t => DEMO_STEPS.findIndex(s => t >= s.from && t < s.to))).toEqual([0, 1, 2])
+    expect(DEMO_STILLS.length * STILL_MS / 1000).toBeCloseTo(19, 0)
   })
   it('the callout stands beside what it explains, and always inside the window', () => {
     const size = { w: 280, h: 88 }

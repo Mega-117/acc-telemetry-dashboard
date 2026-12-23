@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RcNew from '~/components/ui/RcNew.vue'
+import { useVoiceLabFirst } from '~/composables/useVoiceLabFirst'
 import { hasReferencesPage } from '~/services/voice/referencesPage'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
@@ -44,6 +46,7 @@ const { consultedGame } = useGameContext()
 const support = computed(() => gameUiSupport(consultedGame.value))
 const selectedVariant = ref('')
 const voiceLabRuntime = useVoiceLabRuntime()
+const labOpened = useVoiceLabFirst().opened
 const {
   selectedVoice,
   pressureWarningSessionModes,
@@ -306,6 +309,7 @@ onMounted(() => {
               {{ t('spotter.refresh') }}
             </button>
           </div>
+          <p v-if="labAvailable && !labOpened" class="lab-new"><RcNew />{{ t('spotter.makeYours') }}</p>
           <NuxtLink
             class="rc-btn rc-btn--primary"
             v-if="labAvailable"
@@ -367,6 +371,7 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 @media(max-width: 940px) { .feature-head,.feature-row { grid-template-columns: minmax(140px,1fr) 261px minmax(260px,1.5fr); } }
 @media(max-width: 780px) { .voice-profile { grid-template-columns: 1fr; }.feature-head { display: none; }.feature-row { grid-template-columns: 1fr auto; }.feature-row :deep(.session-mode-picker) { grid-column: 1 / -1; }.feature-control { justify-content: flex-end; }.voice-card { height: 110px; }.spotter-hero h1 { font-size: 28px; } }
 
+.lab-new { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--rc-ink); font-size: 13px; }
 .features { flex: 1; display: flex; flex-direction: column; }.feature-row { flex: 1; min-height: 92px; }
 .feature-note { margin: 0; min-height: 46px; display: flex; align-items: center; border-left: 1px solid #ffffff45; padding-left: 16px; color: #aaa; font-size: 12px; }
 .feature-row :deep(.session-mode-picker) { min-height: 46px; display: flex; align-items: center; border-left: 1px solid #ffffff45; padding-left: 16px; }

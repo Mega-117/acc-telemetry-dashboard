@@ -4,7 +4,7 @@
 // said while the first is still being written - each press keeps its own id and session, the desktop app runs them in turn.
 import { failureAnswer, orderAnswer, type AnswerLang, type OrderOutcome } from '~/services/spotter/voiceAnswers'
 import { FIXED } from '~/services/spotter/answerPieces'
-import { voiceDemo, demoAnswer, demoStationary, type HeardOrder } from '~/services/spotter/voiceDemo'
+import { voiceDemo, demoAnswer, demoMoving, type HeardOrder } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
 interface QuestionPhase { phase?: string, id?: string, at?: number }
@@ -39,7 +39,7 @@ export function useVoiceQuestions(opts: {
   let demoAnswering = false                          // the Voice Lab demo shows one press at a time
   let demo: number | null = null
   const demoCurrent = (token: number) => voiceDemo.active && token === voiceDemo.generation &&
-    demoStationary((opts.fast() ?? {}) as Parameters<typeof demoStationary>[0])
+    !demoMoving((opts.fast() ?? {}) as Parameters<typeof demoMoving>[0])
   let correlationId = ''
   const stage = (outcome: string, scenarioId?: string, press: { id: string, demo: number | null } = { id: correlationId, demo }) =>
     {
@@ -148,15 +148,17 @@ export function useVoiceQuestions(opts: {
       if (pcm.length < MIN_SPEECH_SAMPLES) { tell('too_short'); return }
       tell('captured')
       const lang = opts.lang(), session = opts.session()
-      if (session !== pressedIn) { tell('session_changed'); return }                   // asked in one session, released in the next: not answered
+      // a rehearsal is of no session: the game may start or close meanwhile (Astra 23/12)
+      const sameSession = () => press.demo !== null || opts.session() === session
+      if (press.demo === null && session !== pressedIn) { tell('session_changed'); return }                   // asked in one session, released in the next: not answered
       running.set(press.id, { ackHeard: false, current: () => !disposed && opts.session() === session && opts.lang() === lang })
       // PIP-807 (Codex Sol 16/12): the demo never acts on Box - main is told, and acts only after a real press
       const res = await api?.voiceQuestionTranscribe?.({ pcmBase64: pcmToBase64(pcm), lang, id: press.id, demo: press.demo !== null }).catch(() => null)
         .finally(() => running.delete(press.id))
-      if (disposed || opts.session() !== session) return  // another session: the answer is not true any more
+      if (disposed || !sameSession()) return  // another session: the answer is not true any more
       const scenarioId = res?.intent ?? undefined
       tell(res?.ok ? (scenarioId ? 'recognized' : 'unrecognized') : res?.error ?? 'failed', scenarioId)
-      const current = () => !disposed && opts.session() === session && opts.lang() === lang
+      const current = () => !disposed && sameSession() && opts.lang() === lang
       if (press.demo !== null) {
         const token = press.demo, id = press.id
         const demoNow = () => demoCurrent(token) && voiceDemo.id === id && current()

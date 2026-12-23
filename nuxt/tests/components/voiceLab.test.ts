@@ -81,6 +81,7 @@ function mockPairWrite() {
   })
 }
 
+const states = new Map<string, unknown>()
 async function mount(section = 'script', admin = true, query: Record<string, string> = {}) {
   mocks.auth.isAdmin = ref(admin)
   vi.stubGlobal('useRoute', () => ({ query: { section, ...query } }))
@@ -98,6 +99,8 @@ beforeEach(() => {
   useGameContext().selectGame('acc')
   localStorage.removeItem('rc.voiceLab.stale.v1')
   localStorage.removeItem('rc.voiceLab.pending.v1')
+  states.clear(); vi.stubGlobal('useState', (key: string, init: () => unknown) => { if (!states.has(key)) states.set(key, ref(init())); return states.get(key) })
+  localStorage.setItem('rc:refs-guide-seen', '1')
   vi.resetAllMocks(); vi.useFakeTimers()
   host = document.createElement('div'); document.body.append(host)
   vi.stubGlobal('definePageMeta', () => {})
@@ -157,7 +160,7 @@ describe('Voice Lab user interactions', () => {
     expect(wentTo).toEqual([{ path: '/dev-voice-lab', query: { section: 'references' } }])
     const layer = () => document.querySelector('[data-refs-demo]')
     expect(layer()).not.toBeNull()
-    await vi.advanceTimersByTimeAsync(7200); await settle()            // the third picture: the editor with the example's words
+    await vi.advanceTimersByTimeAsync(13_000); await settle()            // the third picture: the editor with the example's words
     expect(words()).toBe('Frena alla macchia a sinistra.')
     mocks.runtime.writeVoicePoints.mockResolvedValue({ ok: true })
     host.querySelector<HTMLButtonElement>('.point-save')!.click(); await settle(); host.querySelector<HTMLButtonElement>('.remove-point')!.click(); await settle()
@@ -167,6 +170,30 @@ describe('Voice Lab user interactions', () => {
     expect(document.activeElement).toBe(host.querySelector('.point-nav button'))
     expect(mocks.runtime.writeVoicePoints.mock.calls.slice(writesBefore).filter(([p]) => /macchia|refs-demo/.test(JSON.stringify(p)))).toEqual([])
     expect(mocks.runtime.synthesize.mock.calls.filter(([p]) => JSON.stringify(p).includes('macchia'))).toEqual([])
+  })
+
+  // PIP-817 R13 (owner 23/12): by itself at the first entry, once; "Rivedi la guida" whenever asked
+  it('the guide starts by itself the first time only, and again when asked', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.stubGlobal('useRuntimeConfig', () => ({ app: { baseURL: '/' }, public: {} }))
+    localStorage.removeItem('rc:refs-guide-seen')
+    const layer = () => document.querySelector('[data-refs-demo]')
+    const enter = async () => {
+      mocks.auth.isAdmin = ref(false)
+      vi.stubGlobal('useRoute', () => ({ path: '/dev-voice-lab', query: { section: 'references' } }))
+      app = createApp(VoiceLab); app.config.warnHandler = () => {}; app.mount(host)
+      await settle(); await vi.advanceTimersByTimeAsync(8500); await settle()
+    }
+    await enter()
+    expect(layer()).not.toBeNull()
+    expect(localStorage.getItem('rc:refs-guide-seen')).toBe('1')
+    expect(localStorage.getItem('rc:voice-lab-opened')).toBe('1')
+    layer()!.querySelector<HTMLElement>('button')!.click(); await settle()
+    expect(layer()).toBeNull()
+    app!.unmount(); await enter()
+    expect(layer()).toBeNull()
+    host.querySelector<HTMLButtonElement>('[data-refs-guide]')!.click(); await settle()
+    expect(layer()).not.toBeNull()
   })
 
   it('in English the page of the references speaks English', async () => {

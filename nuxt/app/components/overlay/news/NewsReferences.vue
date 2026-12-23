@@ -2,7 +2,7 @@
 // PIP-817 (rule N8): how a reference is made, in three moments that follow one another, and the way to the page where it
 // is really done - the desktop window, on the references, with its demonstration.
 import { computed, onMounted, ref } from 'vue'
-import { Pointer } from '@lucide/vue'
+import HandPointer from '~/components/ui/HandPointer.vue'
 import TrackReferenceMap from '~/components/voice/TrackReferenceMap.vue'
 import SpotterFace from './SpotterFace.vue'
 import { useNewsTour } from '~/composables/useNewsTour'
@@ -10,7 +10,7 @@ import { useI18n } from '~/i18n'
 import { REFS_TRACK, SPA_REFERENCES } from '~/services/news/refsTour'
 import { loadTrackShape, type TrackShape, type TrackShapeApi } from '~/services/voice/trackShape'
 
-const props = defineProps<{ api: (TrackShapeApi & { overlayOpenReferences?: () => Promise<{ ok?: boolean } | null> }) | null | undefined, stationary: boolean, moving: boolean }>()
+const props = defineProps<{ api: (TrackShapeApi & { overlayOpenReferences?: () => Promise<{ ok?: boolean } | null> }) | null | undefined, moving: boolean }>()
 const emit = defineEmits<{ select: [action: string] }>()
 const { t } = useI18n()
 const NEW = 4
@@ -42,7 +42,7 @@ onMounted(async () => {
           <g v-for="xy in [at(place)]" :key="String(xy)">
             <g v-if="xy && frame.step === 0" :transform="`translate(${xy[0]} ${xy[1]})`">
               <circle r="26" class="ring" :class="{ tap: frame.tap }" />
-              <Pointer class="hand" :class="{ tap: frame.tap }" :size="76" :x="-26" :y="-8" :stroke-width="1.5" />
+              <HandPointer class="hand" :class="{ tap: frame.tap }" :size="76" x="-26" y="-8" />
             </g>
             <circle v-if="xy && frame.step === 2" class="now" :cx="xy[0]" :cy="xy[1]" r="26" />
           </g>
@@ -66,7 +66,7 @@ onMounted(async () => {
 .map :deep(.track-ref-map__road) { fill: var(--rc-ink-eyebrow); stroke-width: 2; }
 .ring { fill: color-mix(in srgb, var(--rc-wheel) 13%, transparent); stroke: var(--rc-wheel); stroke-width: 4; transition: r 200ms ease; }
 .ring.tap { r: 38px; }
-.hand { color: var(--rc-ink); fill: var(--rc-key-bottom); transition: transform 200ms ease; }
+.hand { transition: transform 200ms ease; }
 .hand.tap { transform: scale(.88); }
 .now { fill: none; stroke: var(--rc-success); stroke-width: 5; }
 .field { display: flex; align-items: center; box-sizing: border-box; height: 52px; padding: 0 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--rc-ink) 31%, transparent); background: var(--rc-overlay-shadow); color: var(--rc-ink); font-size: 14px; white-space: nowrap; }

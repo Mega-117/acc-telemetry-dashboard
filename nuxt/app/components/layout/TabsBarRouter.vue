@@ -4,6 +4,9 @@
 // Auto-detects active tab from current route
 // ============================================
 
+import RcNew from '~/components/ui/RcNew.vue'
+import { useVoiceLabFirst } from '~/composables/useVoiceLabFirst'
+import { hasReferencesPage } from '~/services/voice/referencesPage'
 import { useFeatureAccess } from '~/composables/useFeatureAccess'
 import { usePitwallStore } from '~/composables/usePitwallStore'
 import { usePitwallConceptMode } from '~/composables/usePitwallConceptMode'
@@ -27,6 +30,10 @@ const { canAccess } = useFeatureAccess()
 const canAccessHud = canAccess('hud')
 // Quante cose aspettano una decisione sul Pit Wall: si vede dalla scheda.
 const { pendingNoticeCount: pitwallPending } = usePitwallStore()
+
+// PIP-817 (rule R12): "New" shows the way to the Voice Lab until its first opening; never on the site, where it is not
+const labOpened = useVoiceLabFirst().opened
+const labIsNew = computed(() => hasReferencesPage() && !labOpened.value)
 
 const baseTabs = [
   { id: 'panoramica', label: 'nav.overview', to: '/panoramica' },
@@ -99,6 +106,7 @@ function onTabClick(tab: { id: string }) {
         @click="onTabClick(tab)"
       >
         {{ t(tab.label as TranslationKey) }}
+        <RcNew v-if="tab.id === 'spotter' && labIsNew" class="tab__new" />
         <span
           v-if="tab.id === 'pitwall' && pitwallPending"
           class="tab__badge"
@@ -160,6 +168,8 @@ function onTabClick(tab: { id: string }) {
 @media (max-width: 1000px) {
   .tabsbar__inner { margin-inline: 72px 16px; overflow-x: auto; justify-content: flex-start; }
 }
+
+.tab__new { margin-left: 6px; vertical-align: 1px; }
 
 .tab {
   position: relative;

@@ -244,7 +244,7 @@ onMounted(() => {
         <!-- La campanella del Pit Wall: sempre montata, suona anche fuori da /pitwall. -->
         <LayoutGameSelector />
         <PitwallConceptBell />
-        <button v-if="newsButton.shown.value" type="button" class="news-button" :title="t('controlKNews.button')" :aria-label="t('controlKNews.aria')" @click="news.open(); news.markSeen()">
+        <button v-if="newsButton.current.value" type="button" class="news-button" :title="t('controlKNews.button')" :aria-label="t('controlKNews.aria')" @click="news.open(); news.markSeen()">
           <Sparkles :size="20" aria-hidden="true" /><i v-if="newsButton.dot.value" aria-hidden="true" />
         </button>
         <UiNotificationBell v-if="showNotificationBell" />

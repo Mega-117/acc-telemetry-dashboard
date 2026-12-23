@@ -27,7 +27,9 @@ let wrapper: ReturnType<typeof mount> | undefined
 beforeEach(() => {
   useGameContext().selectGame('acc')
   fake.points = []
+  localStorage.removeItem('rc:voice-lab-opened')
   vi.stubGlobal('definePageMeta', vi.fn())
+  vi.stubGlobal('useState', (_key: string, init: () => unknown) => ref(init()))
   fake.settings = { selectedVoice: ref('if_sara'), voiceLabel: ref('Sara'), adaptiveCoachMode: ref('focus') }
   for (const name of ['referencesEnabled', 'coachEnabled', 'adaptiveCoachEnabled', 'pressureWarningsEnabled']) fake.settings[name] = ref(true)
   for (const name of ['referenceSessionModes', 'adaptiveCoachSessionModes', 'lapTimeSessionModes', 'pressureWarningSessionModes', 'targetLapSessionModes']) fake.settings[name] = ref(['practice'])
@@ -35,6 +37,14 @@ beforeEach(() => {
   fake.settings.spotterRadioEnabled = ref(false)
 })
 afterEach(() => { wrapper?.unmount(); vi.unstubAllGlobals() })
+
+it('"New" by the Voice Lab goes once it has been opened (PIP-817 R12)', async () => {
+  localStorage.setItem('rc:voice-lab-opened', '1')
+  wrapper = mount(Spotter, { global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' }, NuxtLink: { template: '<a><slot /></a>' } } } })
+  await flushPromises()
+  expect(wrapper.find('.lab-new').exists()).toBe(false)
+  expect(wrapper.find('.reference-panel a').exists()).toBe(true)
+})
 
 describe('Spotter racing controls', () => {
   it('separates legacy ACC references and same-name game variants, including the editor link', async () => {
@@ -115,6 +125,7 @@ it.each([[1, true], [0, false]])('built program, desktop bundle %i: link to the 
     wrapper = mount(Spotter, { global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' }, NuxtLink: { template: '<a><slot /></a>' } } } })
     await flushPromises()
     expect(wrapper.find('.reference-panel a').exists()).toBe(link)
+    expect(wrapper.find('.lab-new').exists()).toBe(link)          // R12: "New", never where the page is not
     expect(wrapper.find('.admin-links').exists()).toBe(false)
     expect(wrapper.find('.reference-metrics').exists()).toBe(true)
   } finally { vi.unstubAllEnvs() }

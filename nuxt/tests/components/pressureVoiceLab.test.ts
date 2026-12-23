@@ -21,6 +21,8 @@ describe('pressure standard script admin flow', () => {
     mocks.auth.isAdmin = ref(false)
     mocks.synthesize.mockReset().mockResolvedValue(new Blob(['wav'], { type: 'audio/wav' }))
     vi.stubGlobal('definePageMeta', () => {})
+    localStorage.setItem('rc:refs-guide-seen', '1')
+    vi.stubGlobal('useState', (_key: string, init: () => unknown) => ref(init()))
     vi.stubGlobal('useRoute', () => ({ query: { section: 'script', scenario: 'pressureAdjustmentNeeded' } }))
     HTMLElement.prototype.scrollIntoView = vi.fn()
     const fetch = vi.fn(async (url: string, options?: any) => {

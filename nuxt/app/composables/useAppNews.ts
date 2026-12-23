@@ -31,7 +31,8 @@ export function useAppNewsButton() {
     hidden.value = true
     try { window.localStorage.setItem(APP_NEWS_HIDDEN_KEY, '1') } catch { /* this session remembers */ }
   }
-  return { shown: computed(() => current.value && !hidden.value), dot: computed(() => !seen.value && !noticed.value), markSeen, hide }
+  // rule R1 (owner 23/12): the desktop's button is always there; "Nascondi" is only of Ctrl+K
+  return { current, shown: computed(() => current.value && !hidden.value), dot: computed(() => !seen.value && !noticed.value), markSeen, hide }
 }
 
 export function useAppNews() {

@@ -19,7 +19,7 @@ import { composedLapTimeName, composedLapTimePaths, lapTimeParts, lapTimeSentenc
 import { playRadioSquelchFile } from '~/services/audio/radioSquelch'
 import { createLapTimePrefetcher, LAP_TIME_SENTENCE_SPEED, temporaryAudioUrl } from '~/services/spotter/lapTimePrefetch'
 import { ANSWER_PRIORITY, createVoiceAnswerSpeaker } from '~/services/spotter/voiceAnswerSpeaker'
-import { voiceDemo, resetDemo, demoStationary } from '~/services/spotter/voiceDemo'
+import { voiceDemo, resetDemo, demoMoving, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 import { composeWav } from '~/services/audio/wavConcat'
 import { createVoicePlaybackQueue, type VoiceCue } from '~/services/audio/voicePlaybackQueue'
@@ -455,8 +455,8 @@ const voiceQuestions = useVoiceQuestions({
   speak: answerSpeaker,
 })
 watch(() => voiceDemo.generation, () => voiceQuestions.cancelDemo(), { flush: 'sync' })
-watch(() => demoStationary(fastState.value), stationary => {
-  if (!stationary && voiceDemo.active) resetDemo()
+watch(() => demoMoving(fastState.value), moving => {
+  if (moving && voiceDemo.active) resetDemo()
 }, { flush: 'sync' })
 function decodeSpotterAudio(buffer: ArrayBuffer) {
   return new OfflineAudioContext(1, 1, 24000).decodeAudioData(buffer)

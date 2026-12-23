@@ -37,6 +37,8 @@ import { onBeforeRouteLeave } from 'vue-router'
 import ReferenceNumber from '~/components/voice/ReferenceNumber.vue'
 import { ArrowLeft, Trash2, VolumeX, ChevronRight, Check, MapPinPlus } from '@lucide/vue'
 import ReferencesDemo from '~/components/voice/ReferencesDemo.vue'
+import RcButton from '~/components/ui/RcButton.vue'
+import { useVoiceLabFirst } from '~/composables/useVoiceLabFirst'
 import { demoScene as demoSceneAt, type DemoScene } from '~/services/voice/referencesDemo'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import VoiceReferenceMapPanel from '~/components/voice/VoiceReferenceMapPanel.vue'
@@ -507,19 +509,29 @@ function endDemo() {
     else backToList.value?.focus()           // the open reference was drawn again: the keyboard starts from it
   })
 }
-function demoStarted() { demoEnded.value = false; noteFeatureUse({ event: 'refs.demo', phase: 1, changed: 0 }) }
+const first = useVoiceLabFirst()
+function demoStarted() { demoEnded.value = false; first.markGuided(); noteFeatureUse({ event: 'refs.demo', phase: 1, changed: 0 }) }
 // asked from Ctrl+K or from the window "Novità": it waits for the references and the map (8 s at most), and only once
-watch(() => route.query.demo, async (asked) => {
-  if (asked === undefined) return
-  const { demo: _asked, ...query } = route.query
+async function pageReady() {
   const until = Date.now() + 8000
   await nextTick()
   while (Date.now() < until && (!voiceLabMounted || referencesBusy.value || (referenceMap.value?.availability ?? 'loading') === 'loading')) await new Promise(resolve => setTimeout(resolve, 100))
+  return voiceLabMounted && !referencesBusy.value          // still loading: the references would change under the demonstration
+}
+watch(() => route.query.demo, async (asked) => {
+  if (asked === undefined) return
+  const { demo: _asked, ...query } = route.query
+  const ready = await pageReady()
   if (!voiceLabMounted) return
-  const ready = !referencesBusy.value          // still loading: the references would change under the demonstration
   await navigateTo({ path: route.path, query }, { replace: true })
   if (ready) startDemo()
 }, { immediate: true })
+// rule R13 (owner 23/12): the first time the references are opened it starts by itself, once; not over something already open
+watch(() => voiceLabSection.value === 'references', async (references) => {
+  if (!references || first.guided.value || route.query.demo !== undefined) return
+  if (await pageReady() && !first.guided.value && voiceLabSection.value === 'references' && !selectedReferenceId.value) startDemo()
+}, { immediate: true })
+onMounted(() => first.markOpened())
 const deleteDialog = ref<HTMLDialogElement | null>(null)
 const listEl = ref<InstanceType<typeof ScrollArea> | null>(null)
 let listOffset = 0
@@ -1901,6 +1913,7 @@ onBeforeUnmount(() => {
               </label>
             </div>
             <div class="reference-audio">
+              <RcButton compact data-refs-guide :disabled="demoRunning" @click="startDemo">{{ t('refsEditor.guide') }}</RcButton>
               <div class="reference-preview">
                 <span>{{ t('refsEditor.preview') }}</span>
                 <div v-rc-switch class="rc-switch rc-switch--compact" role="group" :aria-label="t('refsEditor.preview')">
@@ -2230,6 +2243,7 @@ onBeforeUnmount(() => {
 @use '@/assets/scss/racing-modal' as modal;
 @use '@/assets/scss/variables' as *;
 @use '@/assets/scss/racing-settings' as controls;
+.reference-audio [data-refs-guide] { align-self: flex-end; border: 0; border-radius: 0; }
 .demo-before :deep([data-ref-id='refs-demo']) { visibility: hidden; }
 
 // PIP-807 phase 4: the in-app leave dialog

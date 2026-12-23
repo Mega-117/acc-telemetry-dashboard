@@ -45,7 +45,7 @@ describe('demonstration of the references', () => {
   })
   it('plays to the end once, then asks: again or try', async () => {
     const w = start()
-    await vi.advanceTimersByTimeAsync(14_000); await flushPromises()
+    await vi.advanceTimersByTimeAsync(21_000); await flushPromises()
     expect(w.emitted('finished')).toHaveLength(1)
     const scenes = w.emitted('scene')!.map(s => s[0] as { made: boolean, saved: boolean })
     expect(scenes[0]!.made).toBe(false)
@@ -55,7 +55,7 @@ describe('demonstration of the references', () => {
     again!.click(); await flushPromises()
     expect(w.emitted('started')).toHaveLength(2)
     expect(layer().querySelector('.end')).toBeNull()
-    await vi.advanceTimersByTimeAsync(14_000); await flushPromises()
+    await vi.advanceTimersByTimeAsync(21_000); await flushPromises()
     ;[...layer().querySelectorAll<HTMLElement>('.end button')].at(-1)!.click()
     expect(w.emitted('close')).toHaveLength(1)
   })

@@ -1,5 +1,5 @@
 // PIP-817 (rules N4-N6, approved states of 23/12): what the card "Parla con lo spotter" shows. Pure: the key as the desktop
-// app tells it, the rehearsal as the audio window tells it, and whether the car is stopped.
+// app tells it, the rehearsal as the audio window tells it, and whether the car is moving.
 export interface TalkKey {
   binding: { deviceLabel?: string, key?: string, number?: number } | null
   /** press to open, press to close (a keyboard key always works so) */
@@ -9,7 +9,7 @@ export interface TalkKey {
   last: { outcome: string, reason?: string } | null
 }
 export type TalkState = 'empty' | 'noWheel' | 'taken' | 'notSaved' | 'wait' | 'hold' | 'listen' | 'think' | 'answer' | 'again'
-  | 'off' | 'unheard' | 'unknown' | 'mic' | 'loading' | 'broken' | 'moving' | 'noGame'
+  | 'off' | 'unheard' | 'unknown' | 'mic' | 'loading' | 'broken' | 'moving'
 export type TalkTone = 'red' | 'yellow' | 'green' | 'grey'
 export type TalkButton = 'set' | 'cancel' | 'change' | null
 
@@ -23,10 +23,10 @@ const LOOK: Record<TalkState, [TalkTone, TalkButton]> = {
   empty: ['red', 'set'], noWheel: ['red', 'set'], taken: ['yellow', 'change'], notSaved: ['red', 'change'], wait: ['yellow', 'cancel'],
   hold: ['yellow', 'change'], listen: ['yellow', null], think: ['yellow', null], answer: ['green', null], again: ['yellow', 'change'],
   unheard: ['yellow', 'change'], unknown: ['yellow', 'change'], mic: ['red', 'change'], loading: ['yellow', 'change'], broken: ['red', 'change'],
-  off: ['grey', 'change'], moving: ['grey', 'change'], noGame: ['grey', 'change'],
+  off: ['grey', 'change'], moving: ['grey', 'change'],
 }
 
-export function talkView(key: TalkKey, rehearsal: { status: string, said: string, available: boolean }, car: { fresh: boolean, stationary: boolean }) {
+export function talkView(key: TalkKey, rehearsal: { status: string, said: string, available: boolean }, moving: boolean) {
   const look = (state: TalkState) => {
     const [tone, button] = LOOK[state]
     return { state, tone, button: button === 'change' && !key.binding ? 'set' as const : button }
@@ -34,11 +34,11 @@ export function talkView(key: TalkKey, rehearsal: { status: string, said: string
   if (key.waiting) return look('wait')
   // once the key is pressed for a rehearsal, or the car moves, what went wrong while choosing is past
   const state = REHEARSAL[rehearsal.status]
-  const failed = !state && !rehearsal.said && (car.stationary || !key.binding) && key.last?.outcome === 'failed' ? key.last.reason : null
+  const failed = !state && !rehearsal.said && (!moving || !key.binding) && key.last?.outcome === 'failed' ? key.last.reason : null
   if (failed === 'binding_conflict' || failed === 'capture_ambiguous') return look('taken')
   if (failed === 'settings_write_failed') return look('notSaved')
   if (!key.binding) return look(key.wheel ? 'empty' : 'noWheel')
-  if (!car.stationary) return look(car.fresh ? 'moving' : 'noGame')
+  if (moving) return look('moving')
   // the voice does not listen here: a press would be a real order, so none is asked for
   if (!rehearsal.available) return look('off')
   // said but not finished yet: whatever step the voice is at

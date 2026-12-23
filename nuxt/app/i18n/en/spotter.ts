@@ -35,6 +35,7 @@ export default {
     disabled: 'Disabled',
     loading: 'Loading…',
     refresh: 'Refresh',
+    makeYours: 'Make your own track references',
     manageVoiceLab: 'Manage in Voice Lab',
     noReferences: 'No reference recorded',
     allDisabled: 'All references are disabled',

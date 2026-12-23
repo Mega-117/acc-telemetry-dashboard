@@ -20,6 +20,13 @@ export function demoStationary(state: { isFresh?: boolean, speedKmh?: number | n
   return state.isFresh === true && typeof state.speedKmh === 'number' && Math.abs(state.speedKmh) <= 0.5
 }
 
+/** Owner 23/12 (PIP-817, rule R3): with the car going the talk key gives real orders; anywhere else - the game's menus, the
+ * pause, the game closed, the pits, the grid - with the guide open it only rehearses. */
+export function demoMoving(state: { isFresh?: boolean, speedKmh?: number | null, cockpit?: string | null }) {
+  return state.isFresh === true && typeof state.speedKmh === 'number' && Math.abs(state.speedKmh) > 0.5
+    && state.cockpit === 'cockpit'          // the logger's own answer: never a real order on a guess (Astra 23/12)
+}
+
 const LISTS = ['driving', 'stopped'] as const
 const taught = new Set(LISTS.flatMap(list => voicePanelRows(list, 'it').map(row => row.intent)))
 

@@ -2,8 +2,9 @@
 // PIP-817 (rules N4-N6, states approved on 23/12): the talk key chosen here, the real list of sentences, and a rehearsal
 // with the real voice where nothing happens in the game. One button, always in the same place.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Check, Mic, Plus, Pointer } from '@lucide/vue'
+import { Check, Mic, Plus } from '@lucide/vue'
 import VoiceCommandIcons from '~/components/spotter/VoiceCommandIcons.vue'
+import HandPointer from '~/components/ui/HandPointer.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import RcSegmented from '~/components/ui/RcSegmented.vue'
 import SpotterFace from './SpotterFace.vue'
@@ -14,7 +15,7 @@ import { heardRow, heardSentence, resetDemo, voiceDemo as demo } from '~/service
 import { spotterIsEnglish } from '~/services/spotter/spotterRadioVoice'
 import { voicePanelRows } from '~/services/spotter/voicePanel'
 
-const props = defineProps<{ api: TalkKeyApi | null | undefined, fresh: boolean, stationary: boolean }>()
+const props = defineProps<{ api: TalkKeyApi | null | undefined, moving: boolean }>()
 const emit = defineEmits<{ select: [action: string] }>()
 const { t } = useI18n()
 const { selectedVoice } = useSpotterVoiceSettings()
@@ -40,15 +41,15 @@ function take(next: TalkKey | null | undefined) {
   key.value = next
   known.value = true
 }
-const view = computed(() => talkView(key.value, demo, { fresh: props.fresh, stationary: props.stationary }))
+const view = computed(() => talkView(key.value, demo, props.moving))
 const cap = computed(() => key.value.binding?.key ?? String(key.value.binding?.number ?? ''))
 const twice = computed(() => key.value.toggle || !!key.value.binding?.key)
 const heard = computed(() => demo.heard && ['answer', 'again'].includes(view.value.state) ? heardRow(demo.heard, lang.value) : null)
 watch(heard, row => { if (row) list.value = row.list })
 watch(() => demo.status, (status) => { if (status === 'playback_ended') worked.value = true; if (status === 'demo_start') justSet.value = false })
 
-// rule N5: the talk key rehearses only while the card may rehearse; moving, or leaving, it gives real orders again
-const rehearsing = computed(() => props.stationary && demo.available && !!key.value.binding && !key.value.waiting)
+// rules N5 and R3: with this view open the talk key rehearses; with the car moving, or leaving, it gives real orders
+const rehearsing = computed(() => !props.moving && demo.available && !key.value.waiting)
 watch(rehearsing, on => { if (on !== demo.active) resetDemo(on) }, { immediate: true })
 watch(() => demo.active, (active) => { if (!active && rehearsing.value) resetDemo(true) })
 
@@ -93,7 +94,7 @@ onBeforeUnmount(() => {
           <Plus v-else :size="24" />
         </span>
         <i v-if="view.state === 'hold' && justSet" class="tick"><Check :size="13" :stroke-width="4" /></i>
-        <Pointer v-if="finger" class="finger" :size="36" :stroke-width="1.6" />
+        <HandPointer v-if="finger" class="finger" />
       </span>
       <div class="words" role="status" aria-live="polite">
         <span v-if="good" class="good"><Check :size="14" :stroke-width="3.5" />{{ good }}</span>
@@ -133,7 +134,7 @@ onBeforeUnmount(() => {
 .cap.square { border-radius: 9px; }
 .cap b { font-size: 24px; font-weight: 800; line-height: 1; }
 .cap b.long { max-width: 46px; overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
-.finger { position: absolute; left: 28px; top: 30px; fill: var(--rc-surface-2); color: var(--rc-ink); }
+.finger { position: absolute; left: 28px; top: 30px; }
 .tick { position: absolute; left: -5px; bottom: -3px; display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--rc-field); border-radius: 50%; background: var(--rc-success); color: var(--rc-on-ink); }
 .words { flex: 1; min-width: 0; }
 strong { display: block; color: var(--rc-ink); font-size: 16px; font-weight: 700; line-height: 1.25; }

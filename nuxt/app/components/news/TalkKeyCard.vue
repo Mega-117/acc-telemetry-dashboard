@@ -3,7 +3,8 @@
 // "Imposta", a finger that presses the key, the key taken with its name on it (no microphone: it looked like "speak now"). Same capture as Impostazioni → Comandi. Held while
 // speaking, unless the driver chose "press to open, press to close"; a keyboard key always works that way.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Check, Plus, Pointer } from '@lucide/vue'
+import { Check, Plus } from '@lucide/vue'
+import HandPointer from '~/components/ui/HandPointer.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { useKeyboardCapture } from '~/composables/useKeyboardCapture'
 import { useWheelInputBridge } from '~/composables/useWheelInputBridge'
@@ -61,7 +62,7 @@ onBeforeUnmount(() => { if (waiting.value || asking) void bridge.cancelCapture()
         <Plus v-if="moment === 'empty'" :size="26" />
         <b v-else-if="moment === 'set'" :class="{ long: cap.length > 3 }">{{ cap }}</b>
       </span>
-      <Pointer v-if="moment === 'listen'" class="finger" :size="38" :stroke-width="1.6" />
+      <HandPointer v-if="moment === 'listen'" class="finger" :size="38" />
       <span v-if="moment === 'set'" class="tick"><Check :size="14" :stroke-width="3.5" /></span>
     </span>
     <p role="status"><strong>{{ title }}</strong><span :class="{ error }">{{ line }}</span></p>
@@ -87,7 +88,7 @@ onBeforeUnmount(() => { if (waiting.value || asking) void bridge.cancelCapture()
 .listen .ring:nth-child(2) { animation-delay: .6s; }
 .listen .ring:nth-child(3) { animation-delay: 1.2s; }
 .listen .cap { animation: press 1.8s ease-in-out infinite; }
-.finger { position: absolute; left: 41px; top: 42px; fill: var(--rc-surface-2); color: var(--rc-ink); animation: tap 1.8s ease-in-out infinite; }
+.finger { position: absolute; left: 41px; top: 42px; animation: tap 1.8s ease-in-out infinite; }
 .set .cap { border-color: var(--rc-on); }
 .chosen .cap { background: var(--rc-on); color: var(--rc-on-ink); animation: taken 320ms ease-out; }
 .tick { position: absolute; right: 12px; bottom: 10px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--rc-surface-2); border-radius: 50%; background: var(--rc-on); color: var(--rc-on-ink); }

@@ -41,7 +41,8 @@ import {
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Sparkles, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
-import { demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
+import { useViewFade } from '~/composables/useViewFade'
+import { demoMoving, demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
 import ControlKNews from '~/components/overlay/ControlKNews.vue'
 import { useAppNewsButton } from '~/composables/useAppNews'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
@@ -156,7 +157,9 @@ const previewAllQuickPanelButtons = ref(false)
 const isFullQuickPanelPreview = computed(() => showQuickPanelDevTools && previewAllQuickPanelButtons.value)
 // PIP-556: ACC has its own single layout (Guida/Pausa), neither vertical nor horizontal.
 // The development preview shows the same full ACC set.
-const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value)
+// PIP-817 (rule R3): "Novità" opens with the game closed too, in the look of the ACC panel
+const isNewsOpen = ref(false)
+const usesAccLayout = computed(() => isAccQuickPanel.value || isFullQuickPanelPreview.value || isNewsOpen.value)
 const isHorizontalQuickPanel = computed(() => phase.value === 'launcher' && !usesAccLayout.value
   && !isTargetSetupOpen.value && !isSectorReferenceSetupOpen.value && !isFuelSetupOpen.value && !isQuickTimerOpen.value && !isEngineerOpen.value && !isStopPopup.value
   && quickPanelLayout.value === 'horizontal')
@@ -256,7 +259,6 @@ function closeSpotterSettings() {
 // PIP-817 (owner 23/12, rules N1-N3): "Novità", the last button of Ctrl+K, until "Nascondi"; never while racing or qualifying.
 const appNews = useAppNewsButton()
 const newsPanel = ref<InstanceType<typeof ControlKNews> | null>(null)
-const isNewsOpen = ref(false)
 const newsPoint = ref<'talk' | 'strategy' | 'references' | null>(null)
 function openNews() {
   isNotificationsOpen.value = isToolsViewOpen.value = isVoiceViewOpen.value = isSpotterSettingsOpen.value = false
@@ -746,7 +748,7 @@ const controlKContextSettle = usePresentationInterval(updateControlKContext, 500
 onMounted(() => controlKContextSettle.start())
 const effectiveControlKContext = computed<ControlKContext>(() => isFullQuickPanelPreview.value ? 'pause' : controlKContext.value)
 const racingNow = computed(() => effectiveControlKContext.value === 'drive' && ['race', 'qualify'].includes(voiceSessionMode.value ?? ''))
-const newsShown = computed(() => usesAccLayout.value && appNews.shown.value && !racingNow.value)
+const newsShown = computed(() => (usesAccLayout.value || waitingForSimulator.value) && appNews.shown.value && !racingNow.value)
 watch(racingNow, async (racing) => {
   if (!racing || !isNewsOpen.value) return
   isNewsOpen.value = false
@@ -1068,7 +1070,7 @@ const showAllQuickPanelButtons = computed(() => isCarStoppedWithEngineOff.value
 // PIP-509: no supported simulator detected -> waiting placeholder (dev synthetic source excluded).
 // Owner 12/12 (PIP-792): Box and Stima pressioni work only with a GT3 car - otherwise off in their place (the preview shows them on).
 const boxForCar = computed(() => isFullQuickPanelPreview.value || isAccGt3Car(fastState.value.context?.car))
-const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value
+const waitingForSimulator = computed(() => !isFullQuickPanelPreview.value && !isNewsOpen.value
   && simulatorPresence.gameId.value !== 'synthetic'
   && !quickPanelSupport.value.quickVoiceControls && !quickPanelSupport.value.quickAutomations)
 // Owner 12/12 (PIP-792): the game closed (or the car is no GT3) - Box closes and the waiting card is seen again.
@@ -1105,7 +1107,7 @@ const contentKey = computed(() => {
 // on screen and glides to the place of the mark in the new view (grid, editor or
 // Guida row), whose own mark is only a placeholder.
 const overlayCard = ref<HTMLElement | null>(null)
-const ckLogoBox = ref<{ top: number, left: number, width: number, height: number } | null>(null)
+const ckLogoBox = ref<{ left: number, width: number, height: number } | null>(null)
 function syncCkLogo() {
   const card = overlayCard.value
   if (!card || !usesAccLayout.value || phase.value !== 'launcher') { ckLogoBox.value = null; return }
@@ -1114,12 +1116,13 @@ function syncCkLogo() {
   if (!placeholder || !placeholder.getClientRects().length) return
   // Layout offsets, not the on-screen box: the swap moves and scales the leaving
   // and entering views for a moment, and the mark must not follow that motion.
-  let top = 0, left = 0
+  // Only the column: the height is always the middle of the panel, which it follows while it grows (rule R8, 23/12).
+  let left = 0
   for (let node: HTMLElement | null = placeholder; node && node !== card; node = node.offsetParent as HTMLElement | null) {
-    top += node.offsetTop; left += node.offsetLeft
-    if (node.offsetParent && node.offsetParent !== card) { top += (node.offsetParent as HTMLElement).clientTop; left += (node.offsetParent as HTMLElement).clientLeft }
+    left += node.offsetLeft
+    if (node.offsetParent && node.offsetParent !== card) left += (node.offsetParent as HTMLElement).clientLeft
   }
-  const next = { top, left, width: placeholder.offsetWidth, height: placeholder.offsetHeight }
+  const next = { left, width: placeholder.offsetWidth, height: placeholder.offsetHeight }
   const box = ckLogoBox.value
   if (!box || Object.entries(next).some(([key, value]) => Math.abs(value - box[key as keyof typeof box]) > 0.5)) ckLogoBox.value = next
 }
@@ -1130,8 +1133,10 @@ watch(overlayCard, card => {
   if (card && typeof ResizeObserver !== 'undefined') { ckLogoResize = new ResizeObserver(() => syncCkLogo()); ckLogoResize.observe(card) }
 })
 onBeforeUnmount(() => ckLogoResize?.disconnect())
+useViewFade(overlayCard, () => !usesAccLayout.value || phase.value !== 'launcher' ? '' : [effectiveControlKContext.value, isNewsOpen.value ? `news-${newsPoint.value ?? 'list'}` : isSpotterSettingsOpen.value ? 'spotter'
+  : isVoiceViewOpen.value ? 'voice' : isToolsViewOpen.value ? 'tools' : isNotificationsOpen.value ? 'notifications' : 'main'].join('/'), () => `${contentKey.value}/${waitingForSimulator.value}`)
 const ckLogoStyle = computed(() => ckLogoBox.value && {
-  top: `${ckLogoBox.value.top}px`, left: `${ckLogoBox.value.left}px`, width: `${ckLogoBox.value.width}px`, height: `${ckLogoBox.value.height}px`,
+  left: `${ckLogoBox.value.left}px`, width: `${ckLogoBox.value.width}px`, height: `${ckLogoBox.value.height}px`,
 })
 const overlaySizePreset = computed<OverlaySizePreset>(() => {
   if (phase.value === 'launcher') return 'launcher'
@@ -1886,7 +1891,7 @@ onBeforeUnmount(() => {
                       <small v-if="usesAccLayout ? notificationUnread > 0 : notificationCount > 0" class="quick-action-badge"
                         :class="{ 'quick-action-badge--error': notificationErrors > 0 }" aria-hidden="true">{{ usesAccLayout ? notificationUnread : notificationCount }}</small>
                     </button>
-                    <button v-if="newsShown && !waitingForSimulator" type="button" class="launcher-tool-button ck-news" :title="t('controlKNews.button')"
+                    <button v-if="newsShown" type="button" class="launcher-tool-button ck-news" :title="t('controlKNews.button')"
                       :aria-label="t('controlKNews.aria')" data-overlay-wheel-action="news" @click="openNews">
                       <Sparkles :size="20" aria-hidden="true" /><span>{{ t('controlKNews.button') }}</span><i v-if="appNews.dot.value" class="ck-news__dot" aria-hidden="true" />
                     </button>
@@ -2039,7 +2044,7 @@ onBeforeUnmount(() => {
                       <div id="quick-panel-horizontal-feedback" class="quick-panel-horizontal-feedback" />
                     </div>
                     <section v-if="isNewsOpen && !waitingForSimulator" class="quick-panel-news">
-                      <ControlKNews ref="newsPanel" v-model:point="newsPoint" :api="getOverlayApi()" :fresh="fastState.isFresh === true" :stationary="demoStationary(fastState)"
+                      <ControlKNews ref="newsPanel" v-model:point="newsPoint" :api="getOverlayApi()" :moving="demoMoving(fastState)"
                         @back="closeNews" @hide="hideNews" @select="actionSelection.preferWhenAvailable([$event], 'news-back')" />
                     </section>
                     <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-spotter-settings"

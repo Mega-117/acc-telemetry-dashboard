@@ -3,8 +3,8 @@
 // arrow say what to look at. It only draws: the page shows the scene it is told, nothing is created or saved, and the
 // clicks never reach the page. Salta or Esc ends it at any moment.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { Pointer } from '@lucide/vue'
 import SpotterFace from '~/components/overlay/news/SpotterFace.vue'
+import HandPointer from '~/components/ui/HandPointer.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { usePublicPath } from '~/composables/usePublicPath'
 import type { VoiceId } from '~/config/voiceCatalog'
@@ -56,7 +56,7 @@ const frame = computed(() => {
 })
 const done = computed(() => !ended.value && now.value >= DEMO_STEPS[2].to && now.value < DEMO_END ? boxes.value : null)
 // the page behind: blurred like a window's backdrop, but lighter; what the step talks about stays sharp
-const veil = computed(() => ended.value || still ? 1 : between(0.2, 0.6) * (1 - between(9.7, 10)))
+const veil = computed(() => ended.value || still ? 1 : between(0.2, 0.6) * (1 - between(DEMO_STEPS[2].to, DEMO_STEPS[2].to + 0.3)))
 const hole = computed(() => {
   const all = `M0 ${top.value}H${view.value.w}V${view.value.h}H0Z`, b = target.value, point = index.value === 2 ? boxes.value.point : null
   const dot = point ? `M${point.x + point.w / 2 - 30} ${point.y + point.h / 2}a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z` : ''
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
         <button ref="skipButton" type="button" @click="emit('close')">{{ t('controlKNews.demo.skip') }}</button>
       </div>
       <div v-if="say" class="say" :style="say"><SpotterFace :voice="voice" /><b>«{{ phrase }}»</b></div>
-      <Pointer v-if="hand" class="hand" :size="58" :stroke-width="1.4" aria-hidden="true"
+      <HandPointer v-if="hand" class="hand" :size="58" :stroke-width="1.2"
         :style="{ transform: `translate(${hand.x - 20}px, ${hand.y - 4}px) scale(${hand.press ? .86 : 1})` }" />
       <div v-if="ended" class="end">
         <strong>{{ t('controlKNews.demo.end') }}</strong>
@@ -233,7 +233,7 @@ svg { display: block; }
 .tip button:hover { color: var(--rc-ink); }
 .tip button:focus-visible { outline: 2px solid var(--rc-ink); }
 .say { position: absolute; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 340px; min-height: 80px; padding: 10px 16px; border: 1px solid var(--rc-success); background: var(--rc-field); font-size: 16px; font-weight: 700; line-height: 1.3; }
-.hand { position: absolute; top: 0; left: 0; fill: var(--rc-ink); color: var(--rc-overlay-card); filter: drop-shadow(0 4px 5px var(--rc-field)); transform-origin: 20px 4px; pointer-events: none; }
+.hand { position: absolute; top: 0; left: 0; filter: drop-shadow(0 4px 5px var(--rc-field)); transform-origin: 20px 4px; pointer-events: none; }
 .end { top: 50%; left: 50%; display: grid; justify-items: center; gap: 26px; width: min(480px, calc(100vw - 32px)); padding: 38px 20px; border-top: 3px solid var(--rc-wheel); transform: translate(-50%, -50%); }
 .end strong { font-size: 30px; }
 .end div { display: flex; gap: 14px; }

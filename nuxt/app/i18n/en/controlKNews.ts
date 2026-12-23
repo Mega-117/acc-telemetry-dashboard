@@ -2,6 +2,7 @@ import type { PartialDictionary } from '../types'
 
 export default {
   controlKNews: {
+    fresh: 'New',
     title: "What's new",
     button: "What's new",
     aria: "What's new in this version",
@@ -32,7 +33,6 @@ export default {
       loading: { title: 'One moment…', line: 'Getting ready. Try again.' },
       broken: { title: 'Voice not ready', line: 'Try again shortly.' },
       moving: { title: 'Try when stopped', line: 'On track orders are real.' },
-      noGame: { title: 'Try when stopped', line: 'In the pits or on the grid.' },
       off: { title: 'No rehearsal now', line: 'The key gives real orders.' },
     },
     strategy: {

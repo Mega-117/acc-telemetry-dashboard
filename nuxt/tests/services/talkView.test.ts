@@ -4,8 +4,8 @@ import { demoAnswer, heardRow, heardSentence } from '~/services/spotter/voiceDem
 import { voicePanelRows } from '~/services/spotter/voicePanel'
 
 const key = (over: Partial<TalkKey> = {}): TalkKey => ({ binding: { number: 8 }, toggle: false, wheel: true, waiting: false, last: null, ...over })
-const still = { fresh: true, stationary: true }, quiet = { status: '', said: '' }
-const of = (k: TalkKey, r: { status: string, said: string, available?: boolean } = quiet, car = still) => { const v = talkView(k, { available: true, ...r }, car); return [v.state, v.tone, v.button] }
+const quiet = { status: '', said: '' }
+const of = (k: TalkKey, r: { status: string, said: string, available?: boolean } = quiet, moving = false) => { const v = talkView(k, { available: true, ...r }, moving); return [v.state, v.tone, v.button] }
 
 describe('the card "Parla con lo spotter" (N4-N6)', () => {
   it('one button in one place: Imposta, Annulla, Cambia; none while speaking and while the spotter answers', () => {
@@ -30,15 +30,15 @@ describe('the card "Parla con lo spotter" (N4-N6)', () => {
   it('a wrong choice is past as soon as the key is used, or the car moves', () => {
     const taken = key({ last: { outcome: 'failed', reason: 'binding_conflict' } })
     expect(of(taken, { status: 'demo_start', said: '' })[0]).toBe('listen')
-    expect(of(taken, quiet, { fresh: true, stationary: false })[0]).toBe('moving')
+    expect(of(taken, quiet, true)[0]).toBe('moving')
     expect(of(taken)[0]).toBe('taken')
   })
   it('where nobody listens it does not ask to press: the key would give a real order', () => {
     expect(of(key(), { ...quiet, available: false })).toEqual(['off', 'grey', 'change'])
   })
-  it('never offers a rehearsal with the car moving or without fresh data', () => {
-    expect(of(key(), { status: 'demo_start', said: '' }, { fresh: true, stationary: false })).toEqual(['moving', 'grey', 'change'])
-    expect(of(key(), quiet, { fresh: false, stationary: false })[0]).toBe('noGame')
+  it('never offers a rehearsal with the car moving; with no game it does (R3)', () => {
+    expect(of(key(), { status: 'demo_start', said: '' }, true)).toEqual(['moving', 'grey', 'change'])
+    expect(of(key(), quiet)[0]).toBe('hold')
   })
 })
 

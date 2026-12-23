@@ -20,7 +20,7 @@ let tell: (key: unknown) => void
 const states = new Map<string, ReturnType<typeof ref>>()
 const mounted: { unmount: () => void }[] = []
 function open(props = {}) {
-  const w = mount(ControlKNews, { props: { api, fresh: true, stationary: true, ...props }, global: { stubs: { TrackReferenceMap: true, BoxTourPanel: true, UiResponsiveImage: true } } })
+  const w = mount(ControlKNews, { props: { api, moving: false, ...props }, global: { stubs: { TrackReferenceMap: true, BoxTourPanel: true, UiResponsiveImage: true } } })
   mounted.push(w)
   return w
 }
@@ -64,24 +64,24 @@ describe('Novità in Ctrl+K', () => {
     expect(w.attributes('data-point')).toBe('list')
   })
 
-  it('rehearses only while the car is stopped, and gives the key back on leaving', async () => {
+  it('rehearses until the car moves, and gives the key back on leaving', async () => {
     const w = open()
     await press(w, 'news-talk')
     expect(voiceDemo.active).toBe(true)
-    await w.setProps({ stationary: false })
+    await w.setProps({ moving: true })
     expect(voiceDemo.active).toBe(false)
     expect(w.get('[data-news-talk]').attributes('data-state')).toBe('moving')
-    await w.setProps({ stationary: true })
+    await w.setProps({ moving: false })
     expect(voiceDemo.active).toBe(true)
     await press(w, 'news-back')
     expect(voiceDemo.active).toBe(false)
   })
 
-  it('without a key there is no rehearsal: the talk key keeps its real use', async () => {
+  it('without a key it asks for one; the key taken meanwhile elsewhere already rehearses (R3)', async () => {
     api.overlayTalkKeyGet = async () => ({ ...BOUND, binding: null })
     const w = open()
     await press(w, 'news-talk')
-    expect(voiceDemo.active).toBe(false)
+    expect(voiceDemo.active).toBe(true)
     expect(w.get('[data-news-talk]').attributes('data-state')).toBe('empty')
   })
 
@@ -136,9 +136,9 @@ describe('Novità in Ctrl+K', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
     const w = open()
     await press(w, 'news-references')
-    await w.setProps({ stationary: false })
+    await w.setProps({ moving: true })
     expect(w.get('[data-overlay-wheel-action="news-open-references"]').attributes('disabled')).toBeDefined()
-    await w.setProps({ stationary: true })
+    await w.setProps({ moving: false })
     await press(w, 'news-open-references')
     expect(api.overlayOpenReferences).toHaveBeenCalledOnce()
   })
@@ -187,6 +187,8 @@ describe('the button Novità, in Ctrl+K and in the desktop bar', () => {
     const button = await host()
     button.hide()
     states.clear()
-    expect((await host()).shown.value).toBe(false)
+    const later = await host()
+    expect(later.shown.value).toBe(false)
+    expect(later.current.value).toBe(true)          // the desktop's own button stays (R1)
   })
 })

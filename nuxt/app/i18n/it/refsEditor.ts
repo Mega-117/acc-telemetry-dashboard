@@ -1,6 +1,7 @@
 // PIP-817 (rule N11): the page where every driver makes the track references.
 export default {
   refsEditor: {
+    guide: 'Rivedi la guida',
     engine: {
       online: 'Motore vocale pronto',
       offline: 'Motore vocale spento',

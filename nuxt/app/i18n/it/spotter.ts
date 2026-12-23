@@ -35,6 +35,7 @@ export default {
     disabled: 'Disattivati',
     loading: 'Caricamento…',
     refresh: 'Aggiorna',
+    makeYours: 'Crea i tuoi riferimenti in pista',
     manageVoiceLab: 'Gestisci in Voice Lab',
     noReferences: 'Nessun riferimento registrato',
     allDisabled: 'Tutti i riferimenti sono disattivati',

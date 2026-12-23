@@ -1,6 +1,7 @@
 // PIP-817 (owner 23/12): "Novità" inside Ctrl+K. Titles of two or three words, never on two lines.
 export default {
   controlKNews: {
+    fresh: 'New',
     title: 'Novità',
     button: 'Novità',
     aria: 'Novità di questa versione',
@@ -31,7 +32,6 @@ export default {
       loading: { title: 'Un attimo…', line: 'Preparo l’ascolto. Riprova.' },
       broken: { title: 'Voce non pronta', line: 'Riprova tra poco.' },
       moving: { title: 'Prova da fermo', line: 'In pista dà ordini veri.' },
-      noGame: { title: 'Prova da fermo', line: 'Ai box o in griglia.' },
       off: { title: 'Prova non disponibile', line: 'Il tasto dà ordini veri.' },
     },
     strategy: {

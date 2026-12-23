@@ -2819,6 +2819,10 @@ button.is-active {
   min-width: 0; min-height: 34px; padding: 6px 12px; font-size: 12px; white-space: nowrap;
 }
 // In either layout (the horizontal one stacks the header in a narrow column) the waiting header is one row.
+.training-overlay--launcher .quick-panel-waiting--header ~ .quick-panel-header-actions .ck-news {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; padding: 0 12px;
+  span { font: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
+}
 .training-overlay--launcher .launcher-tools__header:has(.quick-panel-waiting--header) {
   display: flex; flex-direction: row; align-items: center; width: auto; height: auto; gap: 12px;
 }
@@ -2959,8 +2963,6 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
 
   // Views replace the ten commands inside the same two rows.
   .launcher-tools.ck--pause.ck--view {
-    // The mark stays where the grid puts it, whatever the height of the view.
-    .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
       .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .ck-news) { display: none; }
     &:has(.quick-panel-news) .ck-status:not(.ck-status--error, .ck-status--progress) { display: none; }
@@ -3000,15 +3002,9 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .fuel-apply { order: 6; justify-self: stretch; width: auto; min-height: 38px; padding: 0 16px; border: 1px solid #ff002480; color: #fff; background: #ff00241a; font-size: 13px; }
     :is(button, input, .fuel-status) { border-radius: 0; }
   }
-  // PIP-611: views that change inside the panel (Notifiche, Avvisi, back to the
-  // commands, Guida <-> Pausa, a new notification card) enter softly like the
-  // editors: an element shown again replays the animation. `backwards` only, so
-  // hover and pressed styles are untouched once it has played.
+  // PIP-611: a new card enters softly. The change of a whole view is one fade for everything (useViewFade, rule R7).
   .launcher-tools.ck {
-    :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference, .ck-tools, .ck-tools-title, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button, .ck-news,
-      .ck-view-close, .quick-panel-notifications, .quick-panel-news, .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading,
-      .fuel-status, .pressure-plan, .control-k-request, .quick-panel-pressure-status, .pressure-test__result, .pressure-test__error) {
+    :is(.fuel-status, .pressure-plan, .control-k-request, .quick-panel-pressure-status, .pressure-test__result, .pressure-test__error) {
       animation: ck-view-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
   }
@@ -3088,6 +3084,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='spotter-radio'] { order: 6; }
     .quick-panel-notifications-button { order: 7; }
     .ck-news { order: 8; width: $ck-drive-cell; height: $ck-drive-cell; min-height: $ck-drive-cell; padding-top: 7px; }
+    // rule R9 (owner 23/12): two lines ("Correggi pressioni") stay inside the smaller cell
+    :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'], .quick-panel-notifications-button, .ck-voice-alerts, .ck-news) { gap: 2px; padding-top: 5px; }
     &.ck--no-track-references [data-overlay-wheel-action='references'],
     &.ck--no-target [data-overlay-wheel-action='target-voice'],
     &.ck--no-notifications .quick-panel-notifications-button { display: none; }
@@ -3132,15 +3130,30 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
 // swap); the mark inside each view only gives it its place.
 .training-overlay {
   .ck-logo-anchor {
-    position: absolute; z-index: 2; object-fit: contain; pointer-events: none;
-    transition: top 260ms cubic-bezier(0.16, 1, 0.3, 1), left 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    // rule R8 (owner 23/12): always half way up the panel, in every view and while it changes size
+    position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); object-fit: contain; pointer-events: none;
+    transition: left 260ms cubic-bezier(0.16, 1, 0.3, 1),
       width 260ms cubic-bezier(0.16, 1, 0.3, 1), height 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .ck-logo-anchored .overlay-content .quick-panel-logo { visibility: hidden; }
+  // rule R7: the picture of the view that leaves (useViewFade); the same times for a change of the whole content
+  .ck-view-picture { position: absolute; z-index: 1; max-width: none; max-height: none; margin: 0; overflow: hidden; pointer-events: none;
+    &, * { animation: none !important; transition: none !important; } }
+  &--acc {
+    .content-swap-leave-active { transition: opacity 110ms ease-in; }
+    .content-swap-enter-active { transition: opacity 140ms ease-out; transition-delay: 0ms; }
+    .content-swap-enter-active > * { transition: none; }
+    .content-swap-leave-to, .content-swap-enter-from, .content-swap-enter-from > * { transform: none; filter: none; }
+    .content-swap-enter-from > * { opacity: 1; }
+    // rule R6 (owner 23/12): one square language, the yellow selection included
+    .overlay-content :is(.rc-switch, .rc-switch *, .rc-btn, button[data-overlay-wheel-action]:not(.racing-switch)) { border-radius: 0; clip-path: none; }
+    .overlay-content .rc-btn { border: 1px solid var(--rc-btn-edge); &::before, &::after { display: none; } }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .training-overlay .ck-logo-anchor { transition: none; }
   .training-overlay .launcher-tools.ck * { animation: none !important; }
+  .training-overlay--acc :is(.content-swap-enter-active, .content-swap-leave-active) { transition-duration: 1ms !important; }
 }
 .training-overlay {
   // Outside ACC the editor wrappers add no box of their own.

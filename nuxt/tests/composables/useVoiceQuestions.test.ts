@@ -1,6 +1,6 @@
 // PIP-801 (owner 14/12): push-to-talk in the audio window - record on press, answer on release (Sol 14/12 cases).
 import { describe, expect, it, vi } from 'vitest'
-import { resetDemo, voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
+import { resetDemo, voiceDemo, demoMoving, demoStationary } from '~/services/spotter/voiceDemo'
 import { useVoiceQuestions } from '~/composables/useVoiceQuestions'
 
 const pcm = (seconds: number) => new Int16Array(Math.round(16000 * seconds))
@@ -26,8 +26,33 @@ describe('useVoiceQuestions', () => {
     expect(demoStationary({ isFresh: false, speedKmh: 0 })).toBe(false)
     expect(demoStationary({ cockpit: 'paused', isFresh: true, speedKmh: 80 })).toBe(false)
   })
+  it('only a car that goes stops the rehearsal: menus, pause, replay, no game, pits and grid do not (PIP-817 R3)', () => {
+    expect(demoMoving({ isFresh: true, speedKmh: 80, cockpit: 'cockpit' })).toBe(true)
+    expect(demoMoving({ isFresh: true, speedKmh: -3, cockpit: 'cockpit' })).toBe(true)
+    expect(demoMoving({ isFresh: true, speedKmh: 80 })).toBe(false)
+    for (const cockpit of ['paused', 'menu', 'setup-menu', 'replay', 'not-live']) expect(demoMoving({ isFresh: true, speedKmh: 80, cockpit }), cockpit).toBe(false)
+    expect(demoMoving({ isFresh: true, speedKmh: 0, cockpit: 'cockpit' })).toBe(false)
+    expect(demoMoving({ isFresh: true, speedKmh: null })).toBe(false)
+    expect(demoMoving({ isFresh: false, speedKmh: 80, cockpit: 'cockpit' })).toBe(false)
+    expect(demoMoving({})).toBe(false)
+  })
+  it('rehearses with the game closed, and the game that starts meanwhile does not take the answer away (R3)', async () => {
+    const { vq, spoken, api, setSession } = setup({ ok: true, intent: 'box_litres', litres: 10 })
+    try {
+      resetDemo(true)
+      await vq.onPhase({ phase: 'start' })
+      setSession('B')
+      await vq.onPhase({ phase: 'stop' })
+      expect(api.voiceQuestionTranscribe).toHaveBeenLastCalledWith(expect.objectContaining({ demo: true }))
+      expect(spoken).toEqual(['Dieci litri messi.'])
+      // the session that changes while the sentence is being understood
+      api.voiceQuestionTranscribe.mockImplementationOnce(async () => { setSession('C'); return { ok: true, intent: 'box_litres', litres: 10 } })
+      await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+      expect(spoken).toHaveLength(2)
+    } finally { resetDemo() }
+  })
   it('the stationary demo writes nothing, answers every sentence of the lists as done and dies with it (PIP-817 N5)', async () => {
-    const fast = { isFresh: true, speedKmh: 0 }
+    const fast = { isFresh: true, speedKmh: 0, cockpit: 'cockpit' }
     const result: Record<string, unknown> = { ok: true, intent: 'box_litres', litres: 10, box: { outcome: 'demo' } }
     const { vq, spoken, currents, api } = setup(result, { fast })
     const ask = async () => { await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' }) }
@@ -61,7 +86,7 @@ describe('useVoiceQuestions', () => {
     } finally { resetDemo() }
   })
   it('a rehearsal interrupted lets go of the button, a real question does not (PIP-817)', async () => {
-    const fast = { isFresh: true, speedKmh: 0 }
+    const fast = { isFresh: true, speedKmh: 0, cockpit: 'cockpit' }
     const { vq, api } = setup({ ok: true }, { fast })
     const cancel = (api as Record<string, unknown>).voiceQuestionCancel = vi.fn(async () => true)
     try {

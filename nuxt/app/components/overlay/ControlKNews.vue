@@ -12,7 +12,7 @@ import type { TalkKeyApi } from '~/services/news/talkView'
 import type { TrackShapeApi } from '~/services/voice/trackShape'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 
-const props = defineProps<{ api: (TalkKeyApi & TrackShapeApi & { overlayOpenReferences?: () => Promise<{ ok?: boolean } | null> }) | null | undefined, fresh: boolean, stationary: boolean }>()
+const props = defineProps<{ api: (TalkKeyApi & TrackShapeApi & { overlayOpenReferences?: () => Promise<{ ok?: boolean } | null> }) | null | undefined, moving: boolean }>()
 const emit = defineEmits<{ back: [], hide: [], select: [action: string] }>()
 const { t } = useI18n()
 /** kept by the panel: Box passing in front takes this view away and gives it back where it was */
@@ -49,9 +49,9 @@ defineExpose({ back })
         <component :is="p.icon" :size="20" aria-hidden="true" /><span>{{ t(`controlKNews.${p.id}.title`) }}</span><ChevronRight :size="18" aria-hidden="true" />
       </button>
     </div>
-    <NewsTalk v-else-if="point === 'talk'" :api="props.api" :fresh="fresh" :stationary="stationary" @select="emit('select', $event)" />
+    <NewsTalk v-else-if="point === 'talk'" :api="props.api" :moving="moving" @select="emit('select', $event)" />
     <NewsStrategy v-else-if="point === 'strategy'" @done="back" @select="emit('select', $event)" />
-    <NewsReferences v-else :api="props.api" :stationary="stationary" :moving="fresh && !stationary" @select="emit('select', $event)" />
+    <NewsReferences v-else :api="props.api" :moving="moving" @select="emit('select', $event)" />
   </section>
 </template>
 

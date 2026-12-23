@@ -3,26 +3,27 @@
 export interface DemoScene { made: boolean, editing: boolean, typed: number, listening: boolean, saved: boolean }
 export type DemoTarget = 'track' | 'map' | 'point' | 'phrase' | 'listen' | 'save' | 'editor' | 'row' | 'away'
 
-export const DEMO_END = 11.2
+// Owner 23/12 (rule R10): slow enough to read - after what each step does there are two seconds of rest.
+export const DEMO_END = 19.4
 export const DEMO_STEPS = [
-  { from: 0.4, to: 2.0, target: 'track', text: 'track' },
-  { from: 2.0, to: 4.0, target: 'map', text: 'tap' },
-  { from: 4.0, to: 9.7, target: 'editor', text: 'write' },
+  { from: 0.5, to: 4.8, target: 'track', text: 'track' },
+  { from: 4.8, to: 9.0, target: 'map', text: 'tap' },
+  { from: 9.0, to: 17.6, target: 'editor', text: 'write' },
 ] as const
-export const DEMO_CLICKS: readonly number[] = [1.3, 3.0, 6.7, 9.0]
+export const DEMO_CLICKS: readonly number[] = [2.4, 6.6, 13.0, 15.9]
 /** Where the hand is: it leaves the box while the words are being written. */
 export const DEMO_HAND: ReadonlyArray<readonly [at: number, target: DemoTarget]> = [
-  [0.4, 'away'], [1.1, 'track'], [1.6, 'track'], [2.6, 'point'], [4.1, 'point'], [4.7, 'phrase'], [6.0, 'phrase'], [6.5, 'listen'],
-  [8.3, 'listen'], [8.8, 'save'], [9.3, 'save'], [10, 'away'],
+  [0.8, 'away'], [2.0, 'track'], [4.9, 'track'], [6.2, 'point'], [9.2, 'point'], [9.9, 'phrase'], [12.1, 'phrase'], [12.7, 'listen'],
+  [14.8, 'listen'], [15.5, 'save'], [17.6, 'save'], [18.3, 'away'],
 ]
 /** With no motion: one still picture for each step, then the end. */
-export const DEMO_STILLS: readonly number[] = [1.65, 3.4, 6.6]
-export const STILL_MS = 3500
+export const DEMO_STILLS: readonly number[] = [2.9, 7.4, 12.5]
+export const STILL_MS = 6400
 
 export function demoScene(t: number): DemoScene {
   return {
-    made: t >= 3.05, editing: t >= 3.3 && t < 9.7, typed: Math.min(1, Math.max(0, (t - 4.7) / 1.5)),
-    listening: t >= 6.75 && t < 8.6, saved: t >= 9.05,
+    made: t >= 6.65, editing: t >= 6.9 && t < 17.6, typed: Math.min(1, Math.max(0, (t - 10) / 2.1)),
+    listening: t >= 13.05 && t < 15.2, saved: t >= 15.95,
   }
 }
 
