@@ -34,7 +34,8 @@ describe('ESLint unused TypeScript declarations', () => {
     const results = await eslint.lintFiles(['app/**/*.{ts,vue}'])
 
     expect(noUnusedVarsViolations(results)).toEqual([])
-  }, 30_000)
+    // 23/12: 16-22 s on a normal GitHub runner, over 30 on a slow one (site not deployed); the limit only stops a hang
+  }, 120_000)
 
   it('detects an unused TypeScript declaration', () => {
     expect(noUnusedVarsViolations([{
