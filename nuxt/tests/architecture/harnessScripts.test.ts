@@ -21,9 +21,12 @@ describe('catalog photos (run_visual)', () => {
       .toEqual({ changed: ['nuxt/app/A.vue'], playwright: ['--grep', 'two words', '--update-snapshots'] })
     expect(splitArguments(['nuxt/app/A B.vue'])).toEqual({ changed: ['nuxt/app/A B.vue'], playwright: [] })
   })
-  it('a Storybook is recognised as this checkout only from the folder its process runs from', () => {
+  // Windows only: the command line has a Windows path, which no folder of the Linux runner can match (23/12, CI red)
+  it.runIf(process.platform === 'win32')('a Storybook is recognised as this checkout from the folder its process runs from', () => {
     const mine = `"node"   "${NUXT}\\node_modules\\.bin\\\\..\\@nuxt\\cli\\bin\\nuxi.mjs" dev --host localhost --port 3600`
     expect(checkoutOf(mine)).toBe(realpathSync(NUXT).toLowerCase())
+  })
+  it('a Storybook that cannot be told is never taken for this checkout', () => {
     expect(checkoutOf('"node" "C:\\elsewhere\\nuxt\\node_modules\\nuxi.mjs" dev')).toBeNull() // folder that does not exist
     expect(checkoutOf('')).toBeNull()
   })

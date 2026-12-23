@@ -56,7 +56,7 @@
  "app/components/cards/ActivityCard.vue": 33,
  "app/components/cards/FeaturedCarCard.vue": 16,
  "app/components/cards/TrackImagePlaceholder.vue": 1,
- "app/components/cards/TrackPerformanceCard.vue": 14,
+ "app/components/cards/TrackPerformanceCard.vue": 15,
  "app/components/charts/TrackTimesChart.vue": 8,
  "app/components/dati/BoxPanel.vue": 18,
  "app/components/dev/FirebaseProbe.vue": 17,

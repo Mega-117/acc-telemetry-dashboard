@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
-import { agreedReading, compareCounts, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
+import { agreedReading, compareCounts, lintStyles, nextBaseline, normalizePath } from '../../scripts/quality_ratchet.mjs'
 
 describe('quality ratchet', () => {
   it('a worsening counts only from two identical readings (gate 21/12: .nuxt rewritten under Knip)', () => {
@@ -71,5 +71,12 @@ describe('quality ratchet as a command', () => {
     const out = spawnSync(process.execPath, [script, 'nessun-controllo'], { encoding: 'utf8' })
     expect(out.status).toBe(2)
     expect(out.stderr).toContain('uso: quality_ratchet.mjs')
+  })
+  it('counts the same hand-written colors with Windows and Linux line endings (23/12: red only on GitHub)', async () => {
+    const { default: stylelint } = await import('stylelint')
+    const file = '<style scoped lang="scss">\n.a {\n  color: #fff;\n  background:\n    // note\n    linear-gradient(to right, transparent 85%, rgba(1, 2, 3, 0.9) 100%),\n\n    // note\n    linear-gradient(to top, transparent 0%, rgba(1, 2, 3, 0.7) 80%);\n}\n</style>\n'
+    const count = async (text: string) => (await lintStyles(stylelint, 'app/components/Fixture.vue', text)).warnings.length
+    expect(await count(file)).toBe(2)
+    expect(await count(file.replaceAll('\n', '\r\n'))).toBe(2)
   })
 })

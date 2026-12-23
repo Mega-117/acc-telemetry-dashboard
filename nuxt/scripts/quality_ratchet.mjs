@@ -8,8 +8,8 @@
 // Baselines: quality-baselines/<check>.json, keyed by path with "/" separators. A check that sees nothing, or a tool
 // that fails, is a FAIL: an empty scan would otherwise look clean (Codex 17/12).
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { existsSync, globSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -67,19 +67,27 @@ function saveBaseline(name, data) {
   renameSync(`${file}.tmp`, file) // atomic: a half-written baseline never exists
 }
 
+/** One file as Stylelint sees it with Linux line endings. 23/12: with CRLF the rule misses a color in a value that holds // notes on
+ * several lines, so the same commit counted 14 on the owner's PC and 15 on GitHub, and the site was not deployed. */
+export async function lintStyles(stylelint, file, text) {
+  const { results } = await stylelint.lint({ code: text.replaceAll('\r\n', '\n'), codeFilename: resolve(ROOT, file),
+    configFile: resolve(ROOT, 'stylelint.tokens.config.cjs'), cwd: ROOT })
+  return results[0]
+}
+
 async function styleTokens() {
   const { default: stylelint } = await import('stylelint')
-  const result = await stylelint.lint({ files: 'app/**/*.{vue,scss}', configFile: resolve(ROOT, 'stylelint.tokens.config.cjs'), cwd: ROOT })
-  if (result.results.length < MIN_STYLE_FILES) throw new Error(`Stylelint ha letto solo ${result.results.length} file`)
+  const files = globSync('app/**/*.{vue,scss}', { cwd: ROOT }).map(normalizePath)
+  if (files.length < MIN_STYLE_FILES) throw new Error(`Stylelint ha letto solo ${files.length} file`)
   const counts = {}
   const unreadable = []
-  for (const r of result.results) {
-    const file = normalizePath(relative(ROOT, r.source))
+  for (const file of files) {
+    const r = await lintStyles(stylelint, file, readFileSync(resolve(ROOT, file), 'utf8'))
     if (r.warnings.some(w => w.rule === 'CssSyntaxError')) unreadable.push(file)
     const n = r.warnings.filter(w => w.rule === 'scale-unlimited/declaration-strict-value').length
     if (n) counts[file] = n
   }
-  return { counts, unreadable, seen: result.results.length }
+  return { counts, unreadable, seen: files.length }
 }
 
 // A file kept unused on purpose: if Knip does not report it, Knip did not really analyze the project (Codex 17/12).
