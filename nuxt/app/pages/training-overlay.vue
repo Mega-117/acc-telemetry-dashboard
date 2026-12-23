@@ -38,10 +38,12 @@ import {
   resolveAutoAdvanceSeconds,
   type OverlayOriginCorner, type OverlayOriginMode,
 } from '~/composables/useOverlaySettings'
-import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
+import { ArrowLeft, Bell, ChevronLeft, ChevronRight, CircleCheck, CircleMinus, Timer, Power, Check, LoaderCircle, Target, Flag, Info, Sparkles, Toolbox, X, Volume2, Wrench } from '@lucide/vue'
 import ControlKViewHeader from '~/components/overlay/ControlKViewHeader.vue'
 import SpotterSettingsPanel from '~/components/overlay/SpotterSettingsPanel.vue'
 import { demoStationary, voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
+import ControlKNews from '~/components/overlay/ControlKNews.vue'
+import { useAppNewsButton } from '~/composables/useAppNews'
 import ControlKEngineerPanel from '~/components/overlay/ControlKEngineerPanel.vue'
 import { stopPopupAsk } from '~/services/overlay/stopPopup'
 import { createGridPopup } from '~/services/overlay/gridPopup'
@@ -251,6 +253,23 @@ function closeSpotterSettings() {
   isVoiceViewOpen.value = true
   void nextTick(() => { if (isVoiceViewOpen.value) actionSelection.select('spotter-settings') })
 }
+// PIP-817 (owner 23/12, rules N1-N3): "Novità", the last button of Ctrl+K, until "Nascondi"; never while racing or qualifying.
+const appNews = useAppNewsButton()
+const newsPanel = ref<InstanceType<typeof ControlKNews> | null>(null)
+const isNewsOpen = ref(false)
+const newsPoint = ref<'talk' | 'strategy' | 'references' | null>(null)
+function openNews() {
+  isNotificationsOpen.value = isToolsViewOpen.value = isVoiceViewOpen.value = isSpotterSettingsOpen.value = false
+  newsPoint.value = null
+  isNewsOpen.value = true
+  appNews.markSeen()
+}
+function closeNews() {
+  if (!isNewsOpen.value) return
+  isNewsOpen.value = false
+  void nextTick(() => actionSelection.select(newsShown.value ? 'news' : 'pitwall'))
+}
+function hideNews() { appNews.hide(); closeNews() }
 const notificationsBody = ref<HTMLElement | null>(null)
 const notificationCount = ref(0)
 let notificationErrorCount = 0
@@ -332,6 +351,7 @@ function showNotificationPage(step: 1 | -1) {
   countNotifications()
 }
 function openNotifications() {
+  isNewsOpen.value = false
   isSpotterSettingsOpen.value = false
   isVoiceViewOpen.value = false
   isToolsViewOpen.value = false
@@ -725,9 +745,17 @@ watch(fastState, updateControlKContext, { immediate: true })
 const controlKContextSettle = usePresentationInterval(updateControlKContext, 500)
 onMounted(() => controlKContextSettle.start())
 const effectiveControlKContext = computed<ControlKContext>(() => isFullQuickPanelPreview.value ? 'pause' : controlKContext.value)
+const racingNow = computed(() => effectiveControlKContext.value === 'drive' && ['race', 'qualify'].includes(voiceSessionMode.value ?? ''))
+const newsShown = computed(() => usesAccLayout.value && appNews.shown.value && !racingNow.value)
+watch(racingNow, async (racing) => {
+  if (!racing || !isNewsOpen.value) return
+  isNewsOpen.value = false
+  await nextTick()
+  if (!isStopPopup.value && !isEngineerOpen.value) actionSelection.refresh()
+})
 function traceNavigation(command: 'open' | 'back' | 'selection' | 'resume') {
   const view = isStopPopup.value ? 'popup' : isEngineerOpen.value ? 'box'
-    : isSpotterSettingsOpen.value ? 'spotter' : isVoiceViewOpen.value ? 'voice'
+    : isNewsOpen.value ? 'news' : isSpotterSettingsOpen.value ? 'spotter' : isVoiceViewOpen.value ? 'voice'
       : isToolsViewOpen.value ? 'tools' : isNotificationsOpen.value ? 'notifications' : 'main'
   const selection = selectedWheelActionId.value || 'none'
   const ok = actionSelection.available().some(b => b.dataset.overlayWheelAction === selection)
@@ -786,7 +814,7 @@ const controlKStatus = computed<ControlKStatusMessage | null>(() => pickControlK
 const accLayoutClasses = computed(() => usesAccLayout.value ? [
   'ck', `ck--${effectiveControlKContext.value}`,
   {
-    'ck--view': isNotificationsOpen.value || isSpotterSettingsOpen.value || isVoiceViewOpen.value || isToolsViewOpen.value,
+    'ck--view': isNewsOpen.value || isNotificationsOpen.value || isSpotterSettingsOpen.value || isVoiceViewOpen.value || isToolsViewOpen.value,
     'ck--voice-view': isVoiceViewOpen.value,
     'ck--tools-view': isToolsViewOpen.value,
     'ck--no-track-references': !isFullQuickPanelPreview.value && trackVoiceReferences.available.value === false,
@@ -1341,6 +1369,7 @@ async function prepareOverlayReopen(revision?: number) {
   actionSelection.resetPointer()
   if (resetsOverlayMenuOnHide(phase.value)) {
     isFuelSetupOpen.value = false
+    isNewsOpen.value = false
     isVoiceViewOpen.value = false
     isToolsViewOpen.value = false
     isSpotterSettingsOpen.value = false   // PIP-800: reopening Ctrl+K never lands on Imposta spotter
@@ -1393,6 +1422,7 @@ function runBoxBack(): boolean {
 function runBackAction() {
   traceNavigation('back')
   if (runBoxBack()) return
+  if (isNewsOpen.value) { newsPanel.value?.back(); return }
   if (isSpotterSettingsOpen.value) { closeSpotterSettings(); return }   // PIP-800: Back goes back to Avvisi
   if (isNotificationsOpen.value) { closeNotifications(); return }
   if (isVoiceViewOpen.value) { closeVoiceView(); return }
@@ -1696,7 +1726,7 @@ watch(isShortcutStopConfirmOpen, (open) => {
 watch(
   [() => fastState.value.commonLive?.gameId, phase, placementActive, selectedTrainingId, selectedModeId, soundEnabled, originMode, originCorner,
     spotterEnabled, trackVoiceReferencesEnabled, isTrainingPickerOpen, isSettingsOpen, isTargetSetupOpen, isSectorReferenceSetupOpen, isFuelSetupOpen, isQuickTimerOpen, isNotificationsOpen, notificationCount, quickTimer.status, liveHudResizeKey,
-    isVoiceViewOpen, isSpotterSettingsOpen, isToolsViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
+    isVoiceViewOpen, isSpotterSettingsOpen, isNewsOpen, newsShown, isToolsViewOpen, effectiveControlKContext, () => trackVoiceReferences.available.value, infoTargetActive],
   () => { scheduleOverlaySizeSync(); actionSelection.refresh() },
   { flush: 'post' }
 )
@@ -1856,11 +1886,15 @@ onBeforeUnmount(() => {
                       <small v-if="usesAccLayout ? notificationUnread > 0 : notificationCount > 0" class="quick-action-badge"
                         :class="{ 'quick-action-badge--error': notificationErrors > 0 }" aria-hidden="true">{{ usesAccLayout ? notificationUnread : notificationCount }}</small>
                     </button>
+                    <button v-if="newsShown && !waitingForSimulator" type="button" class="launcher-tool-button ck-news" :title="t('controlKNews.button')"
+                      :aria-label="t('controlKNews.aria')" data-overlay-wheel-action="news" @click="openNews">
+                      <Sparkles :size="20" aria-hidden="true" /><span>{{ t('controlKNews.button') }}</span><i v-if="appNews.dot.value" class="ck-news__dot" aria-hidden="true" />
+                    </button>
                     </div>
                   </header>
                   <div class="launcher-tools__actions">
                     <!-- PIP-509: no simulator yet -> no partial tools (the waiting note is in the header, PIP-657). -->
-                    <div v-if="!waitingForSimulator" class="quick-panel-main" :class="{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen }" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
+                    <div v-if="!waitingForSimulator" class="quick-panel-main" :class="{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen || isNewsOpen }" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                     <div class="quick-panel-categories">
                     <section v-if="usesAccLayout || !quickPanelSupport.quickAutomations || showAllQuickPanelButtons || !fastState.isEngineRunning" class="quick-panel-section" data-quick-panel-section="references" :aria-label="t('controlK.referencesAria')">
                       <h2 class="quick-panel-heading">{{ t('controlK.references') }}</h2>
@@ -2001,9 +2035,13 @@ onBeforeUnmount(() => {
                     </div>
                     <div id="quick-panel-pressure-test-feedback" class="quick-panel-pressure-test-feedback" />
                     <!-- PIP-518: horizontal layout keeps every message in one column, last on the right. -->
-                    <div v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
+                    <div v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen && !isNewsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined" @click.capture="guardQuickPanelPreview">
                       <div id="quick-panel-horizontal-feedback" class="quick-panel-horizontal-feedback" />
                     </div>
+                    <section v-if="isNewsOpen && !waitingForSimulator" class="quick-panel-news">
+                      <ControlKNews ref="newsPanel" v-model:point="newsPoint" :api="getOverlayApi()" :fresh="fastState.isFresh === true" :stationary="demoStationary(fastState)"
+                        @back="closeNews" @hide="hideNews" @select="actionSelection.preferWhenAvailable([$event], 'news-back')" />
+                    </section>
                     <section v-if="isSpotterSettingsOpen && !waitingForSimulator" class="quick-panel-spotter-settings"
                       :aria-label="t('quickPanel.spotterSettings.title')">
                       <SpotterSettingsPanel :stationary="demoStationary(fastState)" @back="closeSpotterSettings"

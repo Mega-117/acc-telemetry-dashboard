@@ -79,7 +79,7 @@ export default defineNuxtConfig({
   ...(desktopBundle ? { hooks: { 'pages:extend': removeDesktopExcludedPages } } : {}),
   // Every build (installer, online site, any other): the dev-server-only pages are not built at all (owner 06/12).
   ...(isDev ? {} : { hooks: { 'pages:extend': (pages: { path: string }[]) => {
-    removeDevServerOnlyPages(pages)
+    removeDevServerOnlyPages(pages, Boolean(desktopBundle))
     if (desktopBundle) removeDesktopExcludedPages(pages)
   } } }),
 

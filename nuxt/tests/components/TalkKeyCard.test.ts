@@ -28,6 +28,18 @@ const make = async () => {
 }
 
 describe('The talk key in the news', () => {
+  it('leaves alone the wait asked from Ctrl+K: no key taken, nothing cancelled (PIP-817)', async () => {
+    const w = await make()
+    set({ capture: { action: 'talkToSpotter', only: 'controller' } }); await flushPromises()
+    expect(w.text()).not.toContain('Premi ora il pulsante')
+    const key = new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', cancelable: true, bubbles: true })
+    window.dispatchEvent(key); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'k', code: 'KeyK' }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(key.defaultPrevented).toBe(false)
+    expect(bridge.captureKey).not.toHaveBeenCalled()
+    w.unmount()
+    expect(bridge.cancelCapture).not.toHaveBeenCalled()
+  })
   it('invites who has none, listens, and says what was chosen', async () => {
     const w = await make()
     expect(w.text()).toContain('Imposta qui il tasto dello spotter')

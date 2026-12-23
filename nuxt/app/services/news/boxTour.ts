@@ -32,3 +32,7 @@ export const BOX_TOUR: readonly BoxTourFrame[] = [
 export const BOX_TOUR_START: readonly number[] = [0, 1, 2].map(step => BOX_TOUR.findIndex(f => f.step === step))
 /** With no motion: the proposal, the plan, the stop's question. */
 export const BOX_TOUR_STILL: readonly number[] = [0, BOX_TOUR.findIndex(f => f.view === 'plan'), BOX_TOUR_START[2]!]
+
+/** The film of Ctrl+K (PIP-817, rule N7): the same moments without the way to the panel - in a race it comes by itself. */
+export const RACE_FILM: readonly BoxTourFrame[] = BOX_TOUR.filter(f => f.view !== 'main')
+export const RACE_FILM_START: readonly number[] = [0, 1, 2].map(step => RACE_FILM.findIndex(f => f.step === step))

@@ -4,6 +4,8 @@
 // ============================================
 
 import AppNews from '~/components/news/AppNews.vue'
+import { useAppNews } from '~/composables/useAppNews'
+import { hasReferencesPage, referencesDemoLink } from '~/services/voice/referencesPage'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useConfirmedLogout } from '~/composables/useConfirmedLogout'
 import { provideHeaderBack } from '~/composables/useHeaderBack'
@@ -21,6 +23,22 @@ const pageNav = shallowRef<HTMLElement | null>(null)
 provide('dashboardPageNav', pageNav)
 // Each newly mounted page owns its scroll position. Do not reset the outgoing
 // page while an asynchronous destination is still preparing.
+
+// PIP-817 (rule N8): "Aprili nel programma" of Ctrl+K - this window may be starting now, or already open
+type AskedPageApi = { takeAskedPage?: () => Promise<string | null>, onPageAsked?: (callback: () => void) => () => void }
+const news = useAppNews()
+let stopAsked: (() => void) | undefined
+async function goToAskedPage(api: AskedPageApi | undefined) {
+  if (await api?.takeAskedPage?.().catch(() => null) !== 'references-demo' || !hasReferencesPage()) return
+  if (news.visible.value) news.close()
+  await navigateTo(referencesDemoLink(useRouter().currentRoute.value) as never)
+}
+onMounted(() => {
+  const api = (window as Window & { electronAPI?: AskedPageApi }).electronAPI
+  stopAsked = api?.onPageAsked?.(() => { void goToAskedPage(api) })
+  void goToAskedPage(api)
+})
+onBeforeUnmount(() => stopAsked?.())
 
 // Inject profile navigation from app.vue
 const goToProfile = inject<() => void>('goToProfile')

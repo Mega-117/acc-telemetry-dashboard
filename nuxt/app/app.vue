@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pageKey } from '~/services/voice/referencesPage'
 import RcButton from '~/components/ui/RcButton.vue'
 import { useGameContext } from '~/composables/useGameContext'
 const { consultedGame } = useGameContext()
@@ -798,7 +799,7 @@ provide('goToSettings', handleGoToSettings)
         <div v-else-if="shellState === 'dashboard'" key="dashboard" class="dashboard-wrapper">
           <NuxtLayout>
             <!-- Overview owns its game-change sequence; remounting skips the logo hold. -->
-      <NuxtPage :page-key="route => ['panoramica', 'sessioni', 'piste'].includes(String(route.name)) ? route.fullPath : `${consultedGame}:${route.fullPath}`" />
+      <NuxtPage :page-key="route => ['panoramica', 'sessioni', 'piste'].includes(String(route.name)) ? route.fullPath : `${consultedGame}:${pageKey(route)}`" />
           </NuxtLayout>
         </div>
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, nextTick, ref } from 'vue'
+import { createApp, nextTick, reactive, ref } from 'vue'
 import { setLocale } from '~/i18n'
 import { useGameContext } from '~/composables/useGameContext'
 import VoiceLab from '~/pages/dev-voice-lab.vue'
@@ -137,6 +137,47 @@ afterEach(async () => {
 })
 
 describe('Voice Lab user interactions', () => {
+  // PIP-817 N10: the real page, a reference open and a text not saved yet
+  it('the demonstration changes, saves and loses nothing of the driver', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))          // three still pictures: no animation frames to wait for
+    vi.stubGlobal('useRuntimeConfig', () => ({ app: { baseURL: '/' }, public: {} }))
+    const wentTo: unknown[] = []
+    vi.stubGlobal('navigateTo', async (to: unknown) => { wentTo.push(to) })
+    const query = reactive<Record<string, string>>({ section: 'references' })
+    mocks.auth.isAdmin = ref(false)
+    vi.stubGlobal('useRoute', () => ({ path: '/dev-voice-lab', query }))
+    app = createApp(VoiceLab); app.config.warnHandler = () => {}; app.mount(host)
+    await settle(); await openPoint()
+    mocks.runtime.writeVoicePoints.mockRejectedValue(new Error('disk'))
+    await input('.reference-row textarea', 'La mia frase')
+    await vi.advanceTimersByTimeAsync(5000); await settle()
+    const writesBefore = mocks.runtime.writeVoicePoints.mock.calls.length
+    const words = () => host.querySelector<HTMLTextAreaElement>('.reference-row textarea')?.value
+    query.demo = '1'; await settle(); await vi.advanceTimersByTimeAsync(300); await settle()
+    expect(wentTo).toEqual([{ path: '/dev-voice-lab', query: { section: 'references' } }])
+    const layer = () => document.querySelector('[data-refs-demo]')
+    expect(layer()).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(7200); await settle()            // the third picture: the editor with the example's words
+    expect(words()).toBe('Frena alla macchia a sinistra.')
+    mocks.runtime.writeVoicePoints.mockResolvedValue({ ok: true })
+    host.querySelector<HTMLButtonElement>('.point-save')!.click(); await settle(); host.querySelector<HTMLButtonElement>('.remove-point')!.click(); await settle()
+    layer()!.querySelector<HTMLElement>('button')!.click(); await settle()
+    expect(layer()).toBeNull()
+    expect(words()).toBe('La mia frase')
+    expect(document.activeElement).toBe(host.querySelector('.point-nav button'))
+    expect(mocks.runtime.writeVoicePoints.mock.calls.slice(writesBefore).filter(([p]) => /macchia|refs-demo/.test(JSON.stringify(p)))).toEqual([])
+    expect(mocks.runtime.synthesize.mock.calls.filter(([p]) => JSON.stringify(p).includes('macchia'))).toEqual([])
+  })
+
+  it('in English the page of the references speaks English', async () => {
+    setLocale('en')
+    try {
+      await mount('references', false)
+      expect(host.textContent).toContain('All points')
+      expect(host.textContent).not.toMatch(/Tutti i punti|Salva|Ascolta|Motore|Elimina|Pista|Altre azioni|Sul punto/)
+    } finally { setLocale('it') }
+  })
+
   it('locks ACC standard and cancels synthesis even before audio starts', async () => {
     await mount('references', false, { game: 'evo', variant: 'short' })
     expect(host.querySelector('.rc-switch--compact .rc-switch__indicator')).not.toBeNull()
@@ -606,7 +647,7 @@ it('keeps the submitted locale through an IT to EN switch during the pair acknow
     release({updated:1,appliedVoices:['if_sara','im_nicola'],appliedPaths:{if_sara:'s.wav',im_nicola:'n.wav'}})
     await settle()
     expect(host.querySelector<HTMLTextAreaElement>('.point textarea')?.value).toBe('Brake now')
-    expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Salva')
+    expect(host.querySelector('.point-save')?.textContent?.trim()).toBe('Save')
     expect(window.dispatchEvent(new Event('beforeunload',{cancelable:true}))).toBe(true)
   } finally { setLocale('it'); await settle() }
 })

@@ -30,7 +30,8 @@ export interface WheelControlsState {
   available: boolean
   bindings: Record<WheelControlAction, WheelBinding | null>
   devices: WheelDeviceSnapshot[]
-  capture: null | { action: WheelControlAction; deviceId?: string }
+  /** only: asked from Ctrl+K (PIP-817) - a wheel's button answers, this window's keyboard and cards leave it alone */
+  capture: null | { action: WheelControlAction; deviceId?: string; only?: 'controller' }
   lastError: string | null
   ambiguousDeviceIds: string[]
   operation?: { ok: boolean; reason?: string; conflictingAction?: WheelControlAction; saved?: boolean }

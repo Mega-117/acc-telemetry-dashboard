@@ -26,9 +26,9 @@ describe('useVoiceQuestions', () => {
     expect(demoStationary({ isFresh: false, speedKmh: 0 })).toBe(false)
     expect(demoStationary({ cockpit: 'paused', isFresh: true, speedKmh: 80 })).toBe(false)
   })
-  it('the stationary demo writes nothing, answers only its own order and dies with it', async () => {
+  it('the stationary demo writes nothing, answers every sentence of the lists as done and dies with it (PIP-817 N5)', async () => {
     const fast = { isFresh: true, speedKmh: 0 }
-    const result = { ok: true, intent: 'box_litres', box: { outcome: 'demo' } }
+    const result: Record<string, unknown> = { ok: true, intent: 'box_litres', litres: 10, box: { outcome: 'demo' } }
     const { vq, spoken, currents, api } = setup(result, { fast })
     const ask = async () => { await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' }) }
     try {
@@ -42,12 +42,38 @@ describe('useVoiceQuestions', () => {
       await ask()
       expect(api.voiceQuestionTranscribe).toHaveBeenCalledTimes(1)
       fast.speedKmh = 0
+      result.litres = 0
+      await ask()
+      expect(voiceDemo).toMatchObject({ said: 'Benzina tolta.', heard: { intent: 'box_litres', value: 0 } })
+      delete result.litres
       result.intent = 'ck_fuel_full'
       await ask()
-      expect(voiceDemo.status).toBe('demo_retry')
+      expect(spoken).toEqual(['Dieci litri messi.', 'Benzina tolta.', 'Pieno impostato.'])
+      for (const [answer, status] of [[{ ok: true, intent: 'box_yes' }, 'demo_retry'], [{ ok: true, intent: 'box_litres', litres: 300 }, 'demo_retry'],
+        [{ ok: true, intent: null, reason: 'silence' }, 'demo_silent'], [{ ok: false, error: 'loading' }, 'loading']] as const) {
+        api.voiceQuestionTranscribe.mockResolvedValueOnce(answer)
+        await ask()
+        expect(voiceDemo).toMatchObject({ status, said: '', heard: null })
+      }
       resetDemo()
       expect(currents[0]!()).toBe(false)
-      expect(spoken).toHaveLength(1)
+      expect(spoken).toHaveLength(3)
+    } finally { resetDemo() }
+  })
+  it('a rehearsal interrupted lets go of the button, a real question does not (PIP-817)', async () => {
+    const fast = { isFresh: true, speedKmh: 0 }
+    const { vq, api } = setup({ ok: true }, { fast })
+    const cancel = (api as Record<string, unknown>).voiceQuestionCancel = vi.fn(async () => true)
+    try {
+      await vq.onPhase({ phase: 'start', id: 'question-1' }); vq.cancelDemo()
+      expect(cancel).not.toHaveBeenCalled()
+      await vq.onPhase({ phase: 'cancel', id: 'question-1' })
+      resetDemo(true)
+      await vq.onPhase({ phase: 'start', id: 'question-2' }); vq.cancelDemo()
+      expect(cancel).toHaveBeenCalledWith('question-2')
+      fast.speedKmh = 15
+      await vq.onPhase({ phase: 'start', id: 'question-3' })
+      expect(cancel).toHaveBeenLastCalledWith('question-3')
     } finally { resetDemo() }
   })
   describe('PIP-816: the order acknowledged while it is being done', () => {

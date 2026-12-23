@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ChevronDown, Check } from '@lucide/vue'
+import { useI18n } from '~/i18n'
+const { t, locale } = useI18n()
+const number = (n: number) => n.toLocaleString(locale.value === 'it' ? 'it-IT' : 'en-GB')
 const props = defineProps<{ seconds: number }>()
 const emit = defineEmits<{ change: [seconds: number] }>()
 const expanded = ref(false)
 const open = ref(false)
 const picker = ref<HTMLButtonElement>()
 const label = computed(() => props.seconds
-  ? Math.abs(props.seconds).toLocaleString('it-IT') + (props.seconds < 0 ? ' s prima' : ' s dopo') : 'Sul punto')
+  ? t(props.seconds < 0 ? 'refsEditor.timing.before' : 'refsEditor.timing.after', { s: number(Math.abs(props.seconds)) }) : t('refsEditor.timing.at'))
 function choose(value: number) {
   emit('change', value)
   open.value = false
@@ -20,17 +23,17 @@ function blur(event: FocusEvent) {
 <template>
   <div class="when" :class="{ expanded, open }" @focusout="blur" @keydown.esc.stop="open = false; picker?.focus()">
     <button class="summary" type="button" :aria-expanded="expanded" @click="expanded = !expanded; open = false">
-      Anticipo e ritardo <span :class="{ custom: seconds }">{{ label }}</span><ChevronDown :size="18" />
+      {{ t('refsEditor.timing.title') }} <span :class="{ custom: seconds }">{{ label }}</span><ChevronDown :size="18" />
     </button>
     <div class="drawer" :inert="!expanded">
       <button ref="picker" class="pick" :aria-expanded="open" type="button" @click="open = !open">{{ label }} <ChevronDown :size="16" /></button>
-      <div class="options" :inert="!open" role="group" aria-label="Anticipo o ritardo in secondi">
-        <button type="button" :aria-pressed="seconds === 0" @click="choose(0)">Sul punto <Check v-if="!seconds" :size="15" /></button>
+      <div class="options" :inert="!open" role="group" :aria-label="t('refsEditor.timing.aria')">
+        <button type="button" :aria-pressed="seconds === 0" @click="choose(0)">{{ t('refsEditor.timing.at') }} <Check v-if="!seconds" :size="15" /></button>
         <div v-for="direction in [-1, 1]" :key="direction">
-          <strong>{{ direction < 0 ? 'Prima' : 'Dopo' }}</strong>
+          <strong>{{ t(direction < 0 ? 'refsEditor.timing.early' : 'refsEditor.timing.late') }}</strong>
           <button v-for="n in 10" :key="n" type="button" :aria-pressed="seconds === direction*n/2"
-            :aria-label="(n/2).toLocaleString('it-IT') + (direction < 0 ? ' s prima' : ' s dopo')" @click="choose(direction*n/2)">
-            {{ (n/2).toLocaleString('it-IT') }} s <Check v-if="seconds === direction*n/2" :size="14" />
+            :aria-label="t(direction < 0 ? 'refsEditor.timing.before' : 'refsEditor.timing.after', { s: number(n/2) })" @click="choose(direction*n/2)">
+            {{ number(n/2) }} s <Check v-if="seconds === direction*n/2" :size="14" />
           </button>
         </div>
       </div>

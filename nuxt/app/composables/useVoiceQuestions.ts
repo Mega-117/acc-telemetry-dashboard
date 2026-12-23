@@ -4,14 +4,16 @@
 // said while the first is still being written - each press keeps its own id and session, the desktop app runs them in turn.
 import { failureAnswer, orderAnswer, type AnswerLang, type OrderOutcome } from '~/services/spotter/voiceAnswers'
 import { FIXED } from '~/services/spotter/answerPieces'
-import { voiceDemo, demoStationary } from '~/services/spotter/voiceDemo'
+import { voiceDemo, demoAnswer, demoStationary, type HeardOrder } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
 interface QuestionPhase { phase?: string, id?: string, at?: number }
 interface QuestionTrace { correlationId: string, scenarioId?: string }
 export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, reason?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
+  /** PIP-817: the question held open now is dropped, its button too. */
+  voiceQuestionCancel?: (id: string) => Promise<boolean>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, litres?: number, minutes?: number, reason?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
 }
 
 const MIN_SPEECH_SAMPLES = 16000 * 0.3          // a press shorter than 0.3 s is not a question
@@ -47,6 +49,8 @@ export function useVoiceQuestions(opts: {
       }
       opts.record?.({ kind: 'voice_question', correlationId: press.id, scenarioId, outcome })
     }
+  // with "press to open, press to close" the button stays open until told: the next press must be a new question
+  const letGo = (id: string | undefined) => { if (id) void opts.api()?.voiceQuestionCancel?.(id)?.catch(() => false) }
   let disposed = false
   // PIP-816: the orders being done - "Ricevuto, applico." belongs to its press and is dropped once the outcome is there
   const running = new Map<string, { current: () => boolean, ackHeard: boolean }>()
@@ -70,6 +74,7 @@ export function useVoiceQuestions(opts: {
     if (payload?.phase === 'start') {
       if (demoAnswering && voiceDemo.active) {
         opts.record?.({ kind: 'voice_question', correlationId: payload.id ?? correlationId, outcome: 'busy' })
+        letGo(payload.id)
         return
       }
       if (recording) {
@@ -82,8 +87,10 @@ export function useVoiceQuestions(opts: {
       demo = voiceDemo.active ? voiceDemo.generation : null
       const token = demo, id = correlationId
       if (token !== null) {
-        if (!demoCurrent(token)) { stage('demo_moving'); return }
+        if (!demoCurrent(token)) { stage('demo_moving'); letGo(id); return }
         voiceDemo.id = id
+        voiceDemo.heard = null
+        voiceDemo.said = ''
         stage('demo_start')
       }
       const opening = opts.startRecording ? opts.startRecording() : startMicRecording(15, token === null ? undefined : level => {
@@ -154,9 +161,15 @@ export function useVoiceQuestions(opts: {
         const token = press.demo, id = press.id
         const demoNow = () => demoCurrent(token) && voiceDemo.id === id && current()
         if (!demoNow()) { tell('demo_cancelled'); return }
-        // the demo asks for "metti dieci litri": nothing is written, main ran nothing
-        if (!res?.ok || res.intent !== 'box_litres') { tell('demo_retry'); return }
-        await opts.speak(orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang), demoNow, { correlationId: press.id, scenarioId: 'demo_order' })
+        // PIP-817 (N5): any sentence of the lists gets the answer of an order done; nothing is written, main ran nothing
+        if (res && !res.ok && (res.error === 'loading' || res.error === 'unavailable')) return        // its status is told above
+        if (res?.ok && res.reason === 'silence') { tell('demo_silent'); return }
+        const order: HeardOrder | null = res?.ok && res.intent ? { intent: res.intent, value: res.litres ?? res.minutes ?? null } : null
+        const said = order ? demoAnswer(order, lang) : ''
+        if (!said) { tell('demo_retry'); return }
+        voiceDemo.heard = order
+        voiceDemo.said = said
+        await opts.speak(said, demoNow, { correlationId: press.id, scenarioId: 'demo_order' })
         return
       }
       // PIP-816 (owner 22/12): the key pressed by mistake, a breath, a noise - nobody spoke, so nobody answers
@@ -196,6 +209,7 @@ export function useVoiceQuestions(opts: {
     discard(recording)
     recording = null
     stage('demo_cancelled')
+    letGo(correlationId)
   }
   return { attach, onPhase, cancelDemo }
 }

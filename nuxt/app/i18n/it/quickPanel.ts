@@ -3,6 +3,7 @@
 export default {
   quickPanel: {
     hints: {
+      news: 'Novità: cosa puoi fare adesso.',
       coach: 'Annuncia il tempo sul giro.',
       references: 'Annuncia i riferimenti di frenata.',
       pressureAudio: 'Avvisa quando le pressioni non sono ottimali.',

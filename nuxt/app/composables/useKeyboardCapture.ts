@@ -19,7 +19,7 @@ export function useKeyboardCapture(bridge: KeyboardCaptureBridge) {
   const reset = () => { pendingKey = null; keyHint.value = '' }
   const onKeyDown = (event: KeyboardEvent) => {
     const capture = bridge.state.value.capture
-    if (!capture) return
+    if (!capture || capture.only) return
     if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); void bridge.cancelCapture(); pendingKey = null; return }
     if (capture.deviceId && capture.deviceId !== 'keyboard:system') return
     event.preventDefault()

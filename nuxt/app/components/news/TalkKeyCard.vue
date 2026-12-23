@@ -25,7 +25,7 @@ const cap = computed(() => {
 })
 const name = computed(() => keyboard.value ? t('news.voice.key', { key: cap.value }) : /^\d+$/.test(cap.value) ? t('commands.buttonNumber', { number: cap.value }) : cap.value)
 const toggle = ref(false)
-const waiting = computed(() => state.value.capture?.action === 'talkToSpotter')
+const waiting = computed(() => state.value.capture?.action === 'talkToSpotter' && !state.value.capture.only)
 const ready = computed(() => canBeginAutoCapture(state.value, bridge.testMode.value))
 const noWheel = computed(() => !state.value.devices.some(d => d.kind !== 'keyboard' && d.deviceId !== 'keyboard:system'))
 const tried = ref(false), chosen = ref(false)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hasReferencesPage } from '~/services/voice/referencesPage'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { gameLabel, gameUiSupport } from '~/services/telemetry/gameCatalog'
@@ -96,7 +97,9 @@ const referenceStatusLabel = computed(() => {
   if (missingReferences.value === 0) return t('spotter.audioReady')
   return t('spotter.audioToRegenerate')
 })
-const labAvailable = import.meta.env.DEV
+// PIP-817 (owner 23/12): references are for every driver; the training script and the engine's state stay on the dev server
+const labAvailable = hasReferencesPage()
+const labTools = import.meta.env.DEV
 const referenceVoiceLabLink = computed(() => `/dev-voice-lab?section=references&game=${encodeURIComponent(consultedGame.value)}&variant=${encodeURIComponent(selectedVariant.value)}&track=${encodeURIComponent(selectedTrack.value)}`)
 
 
@@ -133,7 +136,7 @@ async function checkRuntime() {
 
 onMounted(() => {
   void loadCatalog()
-  if (labAvailable) void checkRuntime()
+  if (labTools) void checkRuntime()
 })
 </script>
 
@@ -313,7 +316,7 @@ onMounted(() => {
         </section>
       </div>
           <p
-            v-if="labAvailable && isAdmin"
+            v-if="labTools && isAdmin"
             class="runtime-status"
             role="status"
             :class="{ 'is-warning': runtimeState !== 'online' }"
@@ -321,7 +324,7 @@ onMounted(() => {
             {{ runtimeMessage }}
           </p>
           <nav
-            v-if="labAvailable && isAdmin"
+            v-if="labTools && isAdmin"
             class="admin-links"
             :aria-label="t('spotter.toolsAria')"
           >

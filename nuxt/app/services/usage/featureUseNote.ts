@@ -4,6 +4,9 @@
 import type { OnboardingNote } from '~/services/onboarding/onboardingSeen'
 
 export type FeatureUseNote =
+  /** PIP-817: a point of "Novità" opened in Ctrl+K; the demonstration on the references page. */
+  | { event: 'news.point', point: number }
+  | { event: 'refs.demo', phase: number, changed: number }
   | { event: 'stats.opened', sessions: number }
   | { event: 'telemetry.opened', laps: number }
   | { event: 'laps.share_pasted', laps: number }

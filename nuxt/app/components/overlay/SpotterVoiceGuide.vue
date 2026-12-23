@@ -22,7 +22,7 @@ const toggle = shallowRef(false)
 const twice = computed(() => toggle.value || !!binding.value?.key)
 const button = computed(() => binding.value?.key || String(binding.value?.number ?? ''))
 const canTest = computed(() => props.stationary && demo.available && !!binding.value)
-const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retry','mic_open_pending','cancelled','skipped','playback_error','playback_timeout','missing_phrase','session_changed'].includes(demo.status))
+const failed = computed(() => ['failed','too_short','mic_unavailable','demo_retry','demo_silent','loading','unavailable','mic_open_pending','cancelled','skipped','playback_error','playback_timeout','missing_phrase','session_changed'].includes(demo.status))
 type TalkModeApi = { spotterGetTalkMode?: () => Promise<{ talkMode?: string }> }
 onMounted(async () => {
   void (window as Window & { electronAPI?: TalkModeApi }).electronAPI?.spotterGetTalkMode?.().then(r => { toggle.value = r?.talkMode === 'toggle' }).catch(() => {})
@@ -56,7 +56,7 @@ onBeforeUnmount(() => { if (demo.active) resetDemo() })
       <div class="answer" :class="{ ok: demo.status === 'playback_ended' }" role="status">
         <template v-if="failed">{{ t('quickPanel.spotterSettings.intro.error') }}</template>
         <template v-else><span class="answer-label"><Check v-if="demo.status === 'playback_ended'" :size="14" /> {{ t('quickPanel.spotterSettings.intro.answer') }}</span>
-          <strong>«{{ orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang) }}»</strong></template>
+          <strong>«{{ demo.said || orderAnswer('box_litres', { outcome: 'done', litres: 10 }, lang) }}»</strong></template>
       </div>
     </template>
     <button type="button" class="test" data-overlay-wheel-action="spotter-voice-test" :disabled="!canTest" @click="resetDemo(true)">

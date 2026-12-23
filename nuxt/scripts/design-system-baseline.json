@@ -84,6 +84,9 @@
   "components/UsagePreference.vue": {
     "checkbox": 1
   },
+  "components/voice/ReferencesDemo.vue": {
+    "dialog": 1
+  },
   "pages/dati.vue": {
     "select": 2,
     "rc-switch": 1

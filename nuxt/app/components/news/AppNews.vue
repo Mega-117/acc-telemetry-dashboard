@@ -9,11 +9,13 @@ import SpotterSettingsTour from '~/components/news/SpotterSettingsTour.vue'
 import TalkKeyCard from '~/components/news/TalkKeyCard.vue'
 import TrackReferencesTour from '~/components/news/TrackReferencesTour.vue'
 import VoiceCommandIcons from '~/components/spotter/VoiceCommandIcons.vue'
+import RcButton from '~/components/ui/RcButton.vue'
 import RcModal from '~/components/ui/RcModal.vue'
 import { useAppNews } from '~/composables/useAppNews'
 import { useOnboardingIntro } from '~/composables/useOnboardingIntro'
 import { useI18n } from '~/i18n'
 import { APP_NEWS_VERSION } from '~/services/news/appNews'
+import { hasReferencesPage, referencesDemoLink } from '~/services/voice/referencesPage'
 import { voicePanelRows } from '~/services/spotter/voicePanel'
 
 const news = useAppNews()
@@ -23,6 +25,10 @@ const orders = computed(() => (['driving', 'stopped'] as const).map(list => ({ l
 
 // the spotter's settings open on their guide the first time: the info button is there only after it (SpotterSettingsPanel)
 const guideSeen = typeof window !== 'undefined' && window.localStorage.getItem('acc.spotter.voiceIntroSeen') === '1'
+
+// PIP-817 (rule N10): the demonstration on the real page
+const canMake = hasReferencesPage()
+function watchDemo() { news.close(); void navigateTo(referencesDemoLink(useRouter().currentRoute.value) as never) }
 
 const free = () => intro.decided.value && !intro.visible.value
 watch([intro.decided, intro.visible], () => {
@@ -64,6 +70,7 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
         <h3>{{ t('news.refs.title') }}</h3>
         <p class="lead">{{ t('news.refs.text') }}</p>
         <TrackReferencesTour />
+        <RcButton v-if="canMake" class="watch" data-news-refs-demo @click="watchDemo">{{ t('controlKNews.demo.watch') }}</RcButton>
       </section>
       <section>
         <h3>{{ t('news.box.title') }}</h3>
@@ -97,6 +104,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .orders li > span { white-space: pre-wrap; }
 .orders b { color: var(--rc-ink); font-weight: 700; }
 .orders svg { flex: 0 0 16px; width: 16px; height: 16px; opacity: .8; }
+.watch { margin-top: 24px; }
 .note { margin-top: 20px; color: var(--rc-ink-eyebrow); font-size: 13px; }
 .note svg { display: inline; vertical-align: -2px; }
 @media (max-width: 640px) { .orders { grid-template-columns: 1fr; } }

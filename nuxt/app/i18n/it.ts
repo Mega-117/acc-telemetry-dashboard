@@ -20,6 +20,8 @@ import coach from './it/coach'
 import pitwall from './it/pitwall'
 import pitwallConcept from './it/pitwallConcept'
 import controlK from './it/controlK'
+import controlKNews from './it/controlKNews'
+import refsEditor from './it/refsEditor'
 import box from './it/box'
 import quickPanel from './it/quickPanel'
 import hud from './it/hud'
@@ -49,6 +51,8 @@ export default {
   ...pitwall,
   ...pitwallConcept,
   ...controlK,
+  ...controlKNews,
+  ...refsEditor,
   ...box,
   ...quickPanel,
   ...hud,

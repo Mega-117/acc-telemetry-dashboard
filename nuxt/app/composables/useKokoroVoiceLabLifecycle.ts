@@ -1,4 +1,5 @@
 import { useAppNotifications } from './useAppNotifications'
+import { useI18n } from '~/i18n'
 import { PRODUCT } from '../../shared/productIdentity'
 import { useVoiceLabRuntime } from './useVoiceLabRuntime'
 
@@ -17,6 +18,7 @@ export function useKokoroVoiceLabLifecycle() {
   const isVoiceLabActive = useState('kokoro-voice-lab-active', () => false)
   const workCount = useState('kokoro-voice-lab-work-count', () => 0)
   const { push } = useAppNotifications()
+  const { t } = useI18n()
   const voiceLabRuntime = useVoiceLabRuntime()
 
   function cancelShutdown() {
@@ -40,21 +42,21 @@ export function useKokoroVoiceLabLifecycle() {
     if (isVoiceLabActive.value || isVoiceLabPathActive() || isWorking()) return
 
     cancelShutdown()
-    push('Il motore vocale si spegnerà tra 10 secondi.', 'info')
+    push(t('refsEditor.engine.closing'), 'info')
     idleShutdownHandle = setTimeout(async () => {
       idleShutdownHandle = null
       if (isVoiceLabActive.value || isVoiceLabPathActive() || isWorking()) return
       try {
         const result = await voiceLabRuntime.kokoroStop() as { status: string; message?: string }
         if (result.status === 'stopped' || result.status === 'already-stopped' || result.status === 'offline') {
-          push('Motore vocale spento.', 'success')
+          push(t('refsEditor.engine.closed'), 'success')
           return
         }
         if (result.status === 'skipped') {
-          push(result.message || `Motore vocale non spento: non è stato avviato da ${PRODUCT.displayName}.`, 'info')
+          push(result.message || t('refsEditor.engine.kept', { app: PRODUCT.displayName }), 'info')
         }
       } catch (error: any) {
-        push(`Spegnimento del motore vocale non riuscito: ${error?.data?.statusMessage || error?.message || 'errore'}`, 'error')
+        push(t('refsEditor.engine.notClosed', { why: error?.data?.statusMessage || error?.message || t('refsEditor.error') }), 'error')
       }
     }, KOKORO_IDLE_SHUTDOWN_MS)
   }

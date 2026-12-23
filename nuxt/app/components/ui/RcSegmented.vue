@@ -6,8 +6,8 @@ import { nextTick, useId } from 'vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 
 const props = withDefaults(defineProps<{
-  /** panel: id of the element the tab shows (tabs mode), so a screen reader can go from the tab to its content. */
-  options: ReadonlyArray<{ value: T, label: string, title?: string, panel?: string }>
+  /** action: the wheel's name of the option, in Ctrl+K. panel: id of the element the tab shows (tabs mode), so a screen reader can go from the tab to its content. */
+  options: ReadonlyArray<{ value: T, label: string, title?: string, panel?: string, action?: string }>
   mode?: 'tabs' | 'toggle'
   compact?: boolean
 }>(), { mode: 'toggle', compact: false })
@@ -41,7 +41,7 @@ function onKey(event: KeyboardEvent) {
       :aria-selected="mode === 'tabs' ? model === o.value : undefined"
       :aria-pressed="mode === 'toggle' ? model === o.value : undefined"
       :tabindex="mode === 'tabs' ? (model === o.value ? 0 : -1) : undefined"
-      :class="{ active: model === o.value }" @click="model = o.value"
+      :data-overlay-wheel-action="o.action" :class="{ active: model === o.value }" @click="model = o.value"
     >{{ o.label }}</button>
   </div>
 </template>

@@ -2883,10 +2883,10 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
 
     // One square language for every command.
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button) {
+      .quick-reference, .ck-tools, .ck-voice-alerts, .ck-news, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button) {
       position: relative; box-sizing: border-box; width: $ck-cell; height: $ck-cell; min-height: $ck-cell; margin: 0;
     }
-    :is(.ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
+    :is(.ck-tools, .ck-voice-alerts, .ck-news, .quick-panel-timer, .quick-panel-notifications-button) {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
       padding: 6px 2px; font-size: 10px; font-weight: 500; line-height: 1.1; letter-spacing: 0; text-transform: none;
       span { font: inherit; letter-spacing: 0; text-transform: none; }
@@ -2895,7 +2895,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     // two-line box below it, so neighbouring texts line up (Correggi used a 16 px
     // icon and centred differently). Voice switches keep their ON/OFF line.
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference > .launcher-tool-button, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) {
+      .quick-reference > .launcher-tool-button, .ck-tools, .ck-voice-alerts, .ck-news, .quick-panel-timer, .quick-panel-notifications-button) {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
       padding: 8px 2px 0; font-size: 11px; font-weight: 500; line-height: 12px; text-align: center;
       > svg:not(.quick-reference-check) { width: 20px; height: 20px; flex: none; }
@@ -2910,6 +2910,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     @media (prefers-reduced-motion: reduce) { .ck-bell-pulse { animation: none; } }
     // Unavailable but pressable: dimmed, a press explains why in the status line.
     [data-unavailable] { opacity: .45; }
+    // PIP-817: something new in "Novità", until it is opened - still, never blinking.
+    .ck-news__dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--rc-red); }
     .quick-action-badge--error { border-color: #ff6b6b88; color: #fecaca; }
     .quick-panel-logo { width: 48px; height: 24px; align-self: center; justify-self: center; }
 
@@ -2929,11 +2931,11 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     display: grid;
     grid-template-columns: 56px repeat(5, $ck-cell);
     grid-template-rows: minmax($ck-cell, auto) minmax($ck-cell, auto) auto;
-    // PIP-784 (owner 09/12): second row Box, Strumenti, Avvisi, Notifiche; the free cell on the right stays free.
+    // PIP-784 (owner 09/12): second row Box, Strumenti, Avvisi, Notifiche; the last cell is Novità (PIP-817), free once hidden.
     // Target lap, target sectors and the timer live in the Strumenti view (below).
     grid-template-areas:
       'logo est cor fmin fses pit'
-      'logo eng tools voice bell .'
+      'logo eng tools voice bell news'
       'status status status status status status';
     .quick-panel-logo { grid-area: logo; }
     .pressure-test__button { grid-area: est; }
@@ -2945,6 +2947,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-tools { grid-area: tools; }
     .ck-voice-alerts { grid-area: voice; }
     .quick-panel-notifications-button { grid-area: bell; }
+    .ck-news { grid-area: news; }
     .ck-status { grid-area: status; }
     .quick-panel-voice-button, .ck-view-close { display: none; }
   }
@@ -2959,10 +2962,11 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     // The mark stays where the grid puts it, whatever the height of the view.
     .quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'], [data-overlay-wheel-action='engineer'],
-      .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button) { display: none; }
+      .quick-reference, .ck-tools, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .ck-news) { display: none; }
+    &:has(.quick-panel-news) .ck-status:not(.ck-status--error, .ck-status--progress) { display: none; }
     &:has(.quick-panel-spotter-settings .guide) .ck-status:not(.ck-status--error, .ck-status--progress) { display:none; }
-    &:has(.quick-panel-spotter-settings) :is(.ck-status--empty, .quick-panel-dev) { display: none; }
-    .quick-panel-notifications, .quick-panel-spotter-settings {
+    &:has(.quick-panel-spotter-settings, .quick-panel-news) :is(.ck-status--empty, .quick-panel-dev) { display: none; }
+    .quick-panel-notifications, .quick-panel-spotter-settings, .quick-panel-news {
       grid-area: 1 / 2 / 3 / -1; align-content: start; gap: 10px; min-height: 2 * $ck-cell + $ck-gap; min-width: 0;
     }
     .quick-panel-notifications__body { display: grid; gap: 0; }
@@ -3002,8 +3006,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
   // hover and pressed styles are untouched once it has played.
   .launcher-tools.ck {
     :is(.pressure-test__button, .launcher-tool-button--pressure, .fuel-open, [data-overlay-wheel-action='pitwall'],
-      .quick-reference, .ck-tools, .ck-tools-title, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button,
-      .ck-view-close, .quick-panel-notifications, .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading,
+      .quick-reference, .ck-tools, .ck-tools-title, .ck-voice-alerts, .quick-panel-timer, .quick-panel-notifications-button, .quick-panel-voice-button, .ck-news,
+      .ck-view-close, .quick-panel-notifications, .quick-panel-news, .quick-panel-section[data-quick-panel-section='voice'] > .quick-panel-heading,
       .fuel-status, .pressure-plan, .control-k-request, .quick-panel-pressure-status, .pressure-test__result, .pressure-test__error) {
       animation: ck-view-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
@@ -3083,6 +3087,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='target-voice'] { order: 6; }
     [data-overlay-wheel-action='spotter-radio'] { order: 6; }
     .quick-panel-notifications-button { order: 7; }
+    .ck-news { order: 8; width: $ck-drive-cell; height: $ck-drive-cell; min-height: $ck-drive-cell; padding-top: 7px; }
     &.ck--no-track-references [data-overlay-wheel-action='references'],
     &.ck--no-target [data-overlay-wheel-action='target-voice'],
     &.ck--no-notifications .quick-panel-notifications-button { display: none; }
@@ -3092,7 +3097,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     .ck-status--empty { display: none; }
     &.ck--view {
       :is([data-overlay-wheel-action='engineer'], .launcher-tool-button--pressure, [data-overlay-wheel-action='pitwall'],
-        .quick-panel-voice-button, .quick-panel-notifications-button, .ck-voice-alerts) { display: none; }
+        .quick-panel-voice-button, .quick-panel-notifications-button, .ck-voice-alerts, .ck-news) { display: none; }
+      .quick-panel-news { flex: 0 0 380px; min-width: 0; align-self: start; }
       .quick-panel-spotter-settings { flex: 0 0 344px; min-width: 0; align-self: start; }
       .quick-panel-notifications { order: 0; flex: 0 0 360px; max-height: 180px; overflow: hidden auto; }
     }

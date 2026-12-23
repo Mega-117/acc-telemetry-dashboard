@@ -7,6 +7,8 @@ import { PRODUCT } from '../../../shared/productIdentity'
 import { computed, ref, onMounted } from 'vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useDevToolsAccess } from '~/composables/useDevToolsAccess'
+import { Sparkles } from '@lucide/vue'
+import { useAppNews, useAppNewsButton } from '~/composables/useAppNews'
 import PitwallConceptBell from '~/components/pitwall/concept/PitwallConceptBell.vue'
 import { useI18n } from '~/i18n'
 
@@ -28,6 +30,9 @@ const { isCoach, isAdmin } = useFirebaseAuth()
 const { canAccessDevTools } = useDevToolsAccess()
 const displayName = computed(() => props.userName ?? t('topBar.user'))
 const showVoiceControls = false
+// PIP-817 (rule N2): the window "Novità" at hand, until "Nascondi"
+const news = useAppNews()
+const newsButton = useAppNewsButton()
 const showNotificationBell = false
 
 const goToCoachArea = () => {
@@ -239,6 +244,9 @@ onMounted(() => {
         <!-- La campanella del Pit Wall: sempre montata, suona anche fuori da /pitwall. -->
         <LayoutGameSelector />
         <PitwallConceptBell />
+        <button v-if="newsButton.shown.value" type="button" class="news-button" :title="t('controlKNews.button')" :aria-label="t('controlKNews.aria')" @click="news.open(); news.markSeen()">
+          <Sparkles :size="20" aria-hidden="true" /><i v-if="newsButton.dot.value" aria-hidden="true" />
+        </button>
         <UiNotificationBell v-if="showNotificationBell" />
         <UiUserDropdown
           :user-name="displayName"
@@ -386,6 +394,13 @@ onMounted(() => {
   50% { opacity: 0.6; }
 }
 
+.news-button {
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px; margin-right: 8px;
+  border: 1px solid color-mix(in srgb, var(--rc-ink) 52%, transparent); background: transparent; color: var(--rc-ink-soft); cursor: pointer;
+  &:hover { border-color: var(--rc-red); background: color-mix(in srgb, var(--rc-red) 8%, transparent); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }
+  i { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--rc-red); }
+}
 .topbar__user {
   display: flex;
   align-items: center;

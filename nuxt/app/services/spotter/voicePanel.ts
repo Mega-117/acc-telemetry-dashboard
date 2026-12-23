@@ -15,6 +15,8 @@ export function voicePanelRows(list: VoicePanelList, lang: AnswerLang) {
   return shown.map((row, i) => ({
     key: `${row.intent}-${i}`,
     intent: row.intent, icon: row.icon,
+    // the number inside the sentence: "dieci litri" and "la benzina" (0) are one order with different litres
+    value: 'value' in row ? row.value as number : null,
     // "Metti |dieci litri|": the words between the bars are the ones that tell the orders apart, in bold
     parts: row[lang].split('|').map((text, i) => ({ text, bold: i % 2 === 1 })).filter(part => part.text),
   }))

@@ -36,6 +36,9 @@ import { useHeaderBack } from '~/composables/useHeaderBack'
 import { onBeforeRouteLeave } from 'vue-router'
 import ReferenceNumber from '~/components/voice/ReferenceNumber.vue'
 import { ArrowLeft, Trash2, VolumeX, ChevronRight, Check, MapPinPlus } from '@lucide/vue'
+import ReferencesDemo from '~/components/voice/ReferencesDemo.vue'
+import { demoScene as demoSceneAt, type DemoScene } from '~/services/voice/referencesDemo'
+import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import VoiceReferenceMapPanel from '~/components/voice/VoiceReferenceMapPanel.vue'
 
 const pageNav = inject<Ref<HTMLElement | null> | null>('dashboardPageNav', null)
@@ -88,13 +91,12 @@ interface TrackVoicePointCatalog {
   points: TrackVoicePoint[]
 }
 
-const TTS_SERVER = 'http://localhost:5111'
 // PIP-667: the Voice Lab follows the interface language. Italian writes the Italian text and generates
 // Sara/Nicola; English the English text and Heart/Michael. Separate tracks: the other language is never touched.
-const { locale: labLanguage } = useI18n()
+const { locale: labLanguage, t } = useI18n()
 const labVoices = computed(() => voicesForLanguage(labLanguage.value))
 const labVoiceIds = computed<SpotterVoiceId[]>(() => labVoices.value.map(voice => voice.id))
-const labVoiceNames = computed(() => labVoices.value.map(voice => voice.label).join(' e '))
+const labVoiceNames = computed(() => labVoices.value.map(voice => voice.label).join(` ${t('refsEditor.and')} `))
 const isEnglishLab = computed(() => labLanguage.value === 'en')
 function voiceName(voice: string) {
   return isVoiceId(voice) ? voiceEntry(voice).label : voice
@@ -151,12 +153,13 @@ const pendingRegenKeys = ref<string[]>([])
 const batchBusy = ref(false)
 const batchStatus = ref('')
 const chatterboxDevEnabled = import.meta.dev
-const voiceLabSection = ref<'script' | 'references' | 'coach' | 'chatterbox'>(
-  route.query.section === 'references' ? 'references'
+type VoiceLabSection = 'script' | 'references' | 'coach' | 'chatterbox'
+const askedSection: VoiceLabSection = route.query.section === 'references' ? 'references'
   : route.query.section === 'coach' ? 'coach'
-  : route.query.section === 'chatterbox' && chatterboxDevEnabled ? 'chatterbox'
-  : 'script',
-)
+    : route.query.section === 'chatterbox' && chatterboxDevEnabled ? 'chatterbox'
+      : 'script'
+// PIP-817 (rule N9): who is not an admin is on the references from the first moment - an address typed by hand reads nothing else
+const voiceLabSection = ref<VoiceLabSection>(hasFullVoiceLabAccess.value ? askedSection : 'references')
 
 // Stato per riga (PIP-138): una sola fonte tipizzata invece di stringhe sparse.
 type RowState = 'idle' | 'saving' | 'generating' | 'done' | 'error'
@@ -352,13 +355,13 @@ const referencesNeedingAudioUpdate = computed(() => referenceRows.value.filter(r
 
 const updateHint = computed(() => {
   const count = referencesNeedingAudioUpdate.value.length
-  if (!count) return 'Tutti i riferimenti attivi hanno audio aggiornato'
-  return count === 1 ? 'Aggiorna l’audio di un riferimento' : `Aggiorna l’audio di ${count} riferimenti`
+  if (!count) return t('refsEditor.allCurrent')
+  return count === 1 ? t('refsEditor.updateOne') : t('refsEditor.updateMany', { n: count })
 })
 const generateReferencesLabel = computed(() => {
   const count = referencesNeedingAudioUpdate.value.length
-  if (!count) return 'Audio aggiornato'
-  return `Aggiorna audio (${count})`
+  if (!count) return t('refsEditor.current')
+  return t('refsEditor.update', { n: count })
 })
 
 function patchReferenceRow(entry: TrackVoicePoint, patch: Partial<TrackVoicePoint>) {
@@ -458,6 +461,65 @@ const mapReferences = computed(() => referenceRows.value.map(entry => ({ id: poi
 
 const selectedReference = computed(() => referenceRows.value.find(row => pointScopedId(row) === selectedReferenceId.value))
 const selectedNumber = computed(() => selectedReference.value ? referenceRows.value.indexOf(selectedReference.value) + 1 : 0)
+
+// ─── Dimostrazione (PIP-817, rule N10) ──────────────────────────────────────
+// What the page SHOWS while the demonstration runs: the first reference gives its place to a made-up one. The real
+// references, the open one and its draft are never touched, and the handlers that save never hear of it.
+const labRoot = ref<HTMLElement | null>(null)
+const referenceMap = ref<InstanceType<typeof VoiceReferenceMapPanel> | null>(null)
+const demoRunning = ref(false)
+const demo = ref<DemoScene | null>(null)
+const demoPhrase = computed(() => t('news.refs.says.p1'))
+const demoRow = computed(() => {
+  if (!demo.value) return null
+  const typed = demoPhrase.value.slice(0, Math.round(demo.value.typed * demoPhrase.value.length))
+  const first = referenceRows.value[0]
+  return { ...(first ?? { track: selectedReferenceTrack.value, type: 'braking_reference', normalized_car_position: 0.12, speed: normalizeTrackVoiceSpeed(undefined), timing_offset_sec: 0, label: '' }),
+    id: 'refs-demo', text: typed, text_en: typed, label: '', enabled: true } as (typeof referenceRows.value)[number]
+})
+const shownRows = computed(() => demoRow.value ? [demoRow.value, ...referenceRows.value.slice(1)] : referenceRows.value)
+const listedRows = computed(() => shownRows.value.map((row, i) => ({ row, n: i + 1 })).filter(({ row }) => row !== demoRow.value || demo.value?.saved))
+const shownMap = computed(() => demoRow.value
+  ? [{ id: 'refs-demo', muted: false, position: demoRow.value.normalized_car_position ?? 0 }, ...mapReferences.value.slice(1)] : mapReferences.value)
+const shownReference = computed(() => demo.value ? (demo.value.editing ? demoRow.value! : undefined) : selectedReference.value)
+const shownNumber = computed(() => demo.value ? 1 : selectedNumber.value)
+const shownSelectedId = computed(() => demo.value ? (demo.value.made ? 'refs-demo' : null) : selectedReferenceId.value)
+const demoFingerprint = () => JSON.stringify([selectedReferenceId.value, referenceCatalog.value.points.map(p => [p.id, p.text, p.text_en, p.normalized_car_position, p.enabled])])
+let demoBefore = '', demoListTop = 0, demoSection: VoiceLabSection = 'references'
+function startDemo() {
+  if (demoRunning.value) return
+  demoSection = voiceLabSection.value
+  voiceLabSection.value = 'references'
+  stopReference()
+  demoBefore = demoFingerprint()
+  demoListTop = listEl.value?.$el.scrollTop ?? 0
+  demo.value = demoSceneAt(0)
+  demoRunning.value = true
+}
+const demoEnded = ref(false)
+function endDemo() {
+  demo.value = null
+  demoRunning.value = false
+  voiceLabSection.value = demoSection
+  noteFeatureUse({ event: 'refs.demo', phase: demoEnded.value ? 2 : 3, changed: demoFingerprint() === demoBefore ? 0 : 1 })
+  void nextTick(() => {
+    if (listEl.value) listEl.value.$el.scrollTop = demoListTop
+    else backToList.value?.focus()           // the open reference was drawn again: the keyboard starts from it
+  })
+}
+function demoStarted() { demoEnded.value = false; noteFeatureUse({ event: 'refs.demo', phase: 1, changed: 0 }) }
+// asked from Ctrl+K or from the window "Novità": it waits for the references and the map (8 s at most), and only once
+watch(() => route.query.demo, async (asked) => {
+  if (asked === undefined) return
+  const { demo: _asked, ...query } = route.query
+  const until = Date.now() + 8000
+  await nextTick()
+  while (Date.now() < until && (!voiceLabMounted || referencesBusy.value || (referenceMap.value?.availability ?? 'loading') === 'loading')) await new Promise(resolve => setTimeout(resolve, 100))
+  if (!voiceLabMounted) return
+  const ready = !referencesBusy.value          // still loading: the references would change under the demonstration
+  await navigateTo({ path: route.path, query }, { replace: true })
+  if (ready) startDemo()
+}, { immediate: true })
 const deleteDialog = ref<HTMLDialogElement | null>(null)
 const listEl = ref<InstanceType<typeof ScrollArea> | null>(null)
 let listOffset = 0
@@ -534,7 +596,6 @@ function cancelRemoval() {
   else dialog?.removeAttribute('open')
 }
 
-const referenceMap = ref<InstanceType<typeof VoiceReferenceMapPanel> | null>(null)
 const addingReference = ref(false)
 let trackRevision = 0
 async function addReferenceAt(position: number) {
@@ -559,7 +620,7 @@ async function addReferenceAt(position: number) {
     if (made && revision === trackRevision) selectReference(pointScopedId(made))
   } catch (error) {
     if (revision !== trackRevision) return
-    referencesError.value = `Riferimento non creato: ${(error as Error | null)?.message || 'errore'}`
+    referencesError.value = t('refsEditor.notCreated', { why: (error as Error | null)?.message || t('refsEditor.error') })
   } finally {
     addingReference.value = false
   }
@@ -593,7 +654,7 @@ async function moveReference(id: string, position: number) {
     // (Sol 14/12: not saved - the dot goes back where the reference still is)
     if (latest()) patchReferenceRow(entry, { normalized_car_position: savedReferencePositions.get(id) ?? entry.normalized_car_position })
     if (revision !== trackRevision || !latest()) return
-    referencesError.value = `Riferimento non spostato: ${(error as Error | null)?.message || 'errore'}`
+    referencesError.value = t('refsEditor.notMoved', { why: (error as Error | null)?.message || t('refsEditor.error') })
   } finally {
     pendingReferenceMoves.delete(write)
   }
@@ -620,11 +681,11 @@ async function removeReference(entry: TrackVoicePoint) {
     referenceCatalog.value.points = referenceCatalog.value.points.filter(p => pointScopedId(p) !== key || p.track !== track)
     if (selectedReferenceId.value === key) void returnToList(index)
     publishTrackVoiceReferencesChanged()
-    if (revision === trackRevision) referencesStatus.value = 'Punto eliminato.'
+    if (revision === trackRevision) referencesStatus.value = t('refsEditor.removed')
   } catch (error) {
     if (unsavedReferences.has(key)) scheduleReferenceAutoSave(key)
     if (revision !== trackRevision) return
-    referencesError.value = `Eliminazione fallita: ${(error as Error | null)?.message || 'errore'}`
+    referencesError.value = t('refsEditor.notRemoved', { why: (error as Error | null)?.message || t('refsEditor.error') })
   } finally {
     cancelRemoval()
     referencesBusy.value = false
@@ -655,11 +716,11 @@ async function loadReferences() {
   await Promise.allSettled([...pendingReferenceMoves])
   const saved = await flushReferenceAutoSaves()
   if (saved.includes(false)) {
-    referencesError.value = 'Un testo non è stato salvato: ricarica annullata per non perderlo.'
+    referencesError.value = t('refsEditor.notReloaded')
     referencesBusy.value = false
     return
   }
-  referencesStatus.value = 'Carico riferimenti...'
+  referencesStatus.value = t('refsEditor.loadingShort')
   try {
     const fresh = await voiceLabRuntime.readVoicePoints<TrackVoicePointCatalog>()
     // a row typed in while reading keeps what is on screen (its own autosave is scheduled)
@@ -690,7 +751,7 @@ async function loadReferences() {
     syncReferenceVoiceFromTrack()
     referencesStatus.value = ''
   } catch (error: any) {
-    referencesError.value = `Riferimenti non caricati: ${error?.data?.statusMessage || error?.message || 'errore'}`
+    referencesError.value = t('refsEditor.notLoaded', { why: error?.data?.statusMessage || error?.message || t('refsEditor.error') })
   } finally {
     referencesBusy.value = false
   }
@@ -769,7 +830,7 @@ async function playReference(entry: TrackVoicePoint) {
   const failed = () => {
     if (generation !== previewGeneration) return
     stopReference()
-    listenError.value = 'Anteprima non disponibile. Riprova.'
+    listenError.value = t('refsEditor.noPreview')
   }
   try {
     const blob = await synthesize(referenceText(entry).trim(), referenceVoiceId.value, entry.speed ?? 1.15)
@@ -788,6 +849,8 @@ let scopeRevision = 0
 let editRevision = 0
 const applying = ref(false)
 const application = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+const shownApplication = computed(() => demo.value ? (demo.value.saved ? 'saved' : 'idle') : application.value)
+const shownPhase = computed(() => demo.value ? (demo.value.listening ? 'playing' : 'idle') : previewPhase.value)
 function invalidateApplication() {
   editRevision++
   application.value = 'idle'
@@ -810,12 +873,12 @@ function noteEdit(entry: TrackVoicePoint, patch: Partial<TrackVoicePoint>) {
   editDraft(entry, patch)
   setPending(id, originalDrafts.get(key) !== draftSignature({...entry, ...patch}))
 }
-const leaveMessage = 'Ci sono modifiche da applicare. Uscire senza aggiornare le tracce?'
+const leaveMessage = () => t('refsEditor.leave')
 function warnOnClose(event: BeforeUnloadEvent) {
   if (!pendingApplications.size && !unsavedReferences.size) return
   void flushReferenceAutoSaves()
   // Electron cancels a prevented reload silently. Ask explicitly in this renderer only.
-  if ('electronAPI' in window && window.confirm(leaveMessage)) return
+  if ('electronAPI' in window && window.confirm(leaveMessage())) return
   event.preventDefault()
   event.returnValue = true
 }
@@ -932,11 +995,16 @@ function latestReferenceRow(id: string) {
   return rawReferencePoint(id)
 }
 
+// a point without words in this language; the names given by the page itself follow the language and the number shown
+function rowName(row: { label?: string, text?: string, text_en?: string }, n: number) {
+  const own = /^Riferimento \d+$/.test(row.label || '') ? '' : row.label
+  return referenceText(row) || own || t('refsEditor.point', { n })
+}
+
 async function resetAllReferenceTimingOffsets() {
   if (referencesBatchBusy.value || !referenceRows.value.length) return
   const confirmed = window.confirm(
-    `Riportare tutti i ${referenceRows.value.length} riferimenti di ${selectedReferenceTrack.value} a “Sul punto”? `
-    + 'Vale per tutte le voci. I testi non cambiano.',
+    t('refsEditor.resetAsk', { n: referenceRows.value.length, track: selectedReferenceTrack.value }),
   )
   if (!confirmed) return
   if (applying.value) return
@@ -951,8 +1019,8 @@ async function resetAllReferenceTimingOffsets() {
       editDraft(current, { timing_offset_sec: 0 })
       if (await saveReference(resetEntry)) ok += 1
     }
-    referencesStatus.value = `Timing ripristinato su ${ok}/${referenceRows.value.length} riferimenti.`
-    if (ok === referenceRows.value.length) pushToast(`Timing riferimenti ${selectedReferenceTrack.value}: reset a 0s`, 'success')
+    referencesStatus.value = t('refsEditor.resetDone', { ok, total: referenceRows.value.length })
+    if (ok === referenceRows.value.length) pushToast(t('refsEditor.resetToast', { track: selectedReferenceTrack.value }), 'success')
   } finally {
     referencesBatchBusy.value = false
   }
@@ -978,17 +1046,17 @@ async function generateAllReferences(): Promise<boolean> {
       markReferenceAudioStale(rowId)
       if (!voiceLabMounted || revision !== scopeRevision) return false
       const current = latestReferenceRow(rowId)
-      referencesStatus.value = `Genero riferimenti ${i + 1}/${rowsToGenerate.length}...`
+      referencesStatus.value = t('refsEditor.batch', { i: i + 1, total: rowsToGenerate.length })
       if (current && current.enabled !== false && await applyReference(current, true)) ok += voices.length
-      else if (current && !referenceText(current).trim()) referencesError.value = 'Frase vuota: tracce non generate.'
+      else if (current && !referenceText(current).trim()) referencesError.value = t('refsEditor.empty')
       if (!voiceLabMounted || revision !== scopeRevision) return false
     }
-    referencesStatus.value = `Generate ${ok}/${total} tracce ${names} per ${selectedReferenceTrack.value}.`
-    if (ok === total) pushToast(`Riferimenti ${selectedReferenceTrack.value}: WAV ${names} generati`, 'success')
-    else pushToast(`Generate ${ok}/${total}: controlla le righe in errore`, 'error')
+    referencesStatus.value = t('refsEditor.batchDone', { ok, total, names, track: selectedReferenceTrack.value })
+    if (ok === total) pushToast(t('refsEditor.batchToast', { names, track: selectedReferenceTrack.value }), 'success')
+    else pushToast(t('refsEditor.batchToastKo', { ok, total }), 'error')
     return ok === total
   } finally {
-    if (voiceLabMounted && revision !== scopeRevision) referencesStatus.value = 'Aggiornamento interrotto per cambio di contesto.'
+    if (voiceLabMounted && revision !== scopeRevision) referencesStatus.value = t('refsEditor.batchStopped')
     referencesBatchBusy.value = false
   }
 }
@@ -1190,12 +1258,12 @@ async function probeServer(): Promise<'ready' | 'warming' | 'error' | 'offline'>
 
 async function ensureKokoro() {
   serverState.value = 'checking'
-  serverMessage.value = 'Controllo motore vocale...'
+  serverMessage.value = t('refsEditor.engine.checking')
   const initialProbe = await probeServer()
   if (!voiceLabMounted) return
   if (initialProbe === 'ready') {
     serverState.value = 'online'
-    serverMessage.value = `${labVoiceNames.value} pronte su ${TTS_SERVER}: sintesi verificata.`
+    serverMessage.value = t('refsEditor.engine.verified', { names: labVoiceNames.value })
     return
   }
   if (initialProbe === 'warming') {
@@ -1206,7 +1274,7 @@ async function ensureKokoro() {
   // Autostart (PIP-100): il dev server lancia Kokoro come processo figlio.
   if (initialProbe !== 'warming') {
     serverState.value = 'starting'
-    serverMessage.value = 'Avvio il motore vocale e lo preparo con una prova di voce…'
+    serverMessage.value = t('refsEditor.engine.warming')
     startBootTimer()
     try {
       const startResult = await voiceLabRuntime.kokoroStart() as { status?: string; message?: string }
@@ -1214,7 +1282,7 @@ async function ensureKokoro() {
     } catch (error: any) {
       stopBootTimer()
       serverState.value = 'error'
-      serverMessage.value = `Avvio automatico fallito: ${error?.data?.statusMessage || error?.message || 'errore'}. Dettagli in kokoro_tts_err.log.`
+      serverMessage.value = t('refsEditor.engine.failed', { why: error?.data?.statusMessage || error?.message || t('refsEditor.error') })
       return
     }
   }
@@ -1227,7 +1295,7 @@ async function ensureKokoro() {
     if (probe === 'ready') {
       stopBootTimer()
       serverState.value = 'online'
-      serverMessage.value = `${labVoiceNames.value} pronte su ${TTS_SERVER}: sintesi verificata.`
+      serverMessage.value = t('refsEditor.engine.verified', { names: labVoiceNames.value })
       return
     }
     if (probe === 'error') {
@@ -1238,7 +1306,7 @@ async function ensureKokoro() {
     if (Date.now() > deadline) {
       stopBootTimer()
       serverState.value = 'offline'
-      serverMessage.value = 'Il motore vocale non si è avviato in tempo. Dettagli in kokoro_tts_err.log.'
+      serverMessage.value = t('refsEditor.engine.late')
       return
     }
     bootPollHandle = setTimeout(poll, KOKORO_BOOT_POLL_MS)
@@ -1653,6 +1721,7 @@ watch(isReferenceOnlyMode, (referenceOnly) => {
     voiceLabSection.value = 'references'
     return
   }
+  voiceLabSection.value = askedSection        // the role can arrive after the page
   if (voiceLabMounted && !adminDataLoaded) void loadAdminVoiceLabData()
 }, { immediate: true })
 
@@ -1670,6 +1739,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  if (demoRunning.value) endDemo()
   stopReference()
   voiceLabMounted = false
   window.removeEventListener('beforeunload', warnOnClose)
@@ -1687,13 +1757,15 @@ onBeforeUnmount(() => {
 
 <template>
   <LayoutPageContainer>
-    <section class="voice-lab">
+    <section ref="labRoot" class="voice-lab">
+      <ReferencesDemo v-if="demoRunning && labRoot" :root="labRoot" :voice="referenceVoiceId" :phrase="demoPhrase"
+        @scene="demo = $event" @started="demoStarted" @finished="demoEnded = true" @close="endDemo" />
       <Teleport :to="pageNav || 'body'" :disabled="!pageNav">
           <div class="lab-engine" :data-state="serverState" data-testid="voice-lab-server-card">
-            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ serverState === 'online' ? 'Motore vocale pronto' : serverState === 'offline' ? 'Motore vocale spento' : serverState === 'error' ? 'Errore motore vocale' : 'Avvio motore vocale…' }}</strong>
+            <strong role="status" :title="serverState === 'starting' ? bootElapsed + ' s' : undefined">{{ t(`refsEditor.engine.${serverState === 'online' || serverState === 'offline' || serverState === 'error' ? serverState : 'starting'}`) }}</strong>
             <template v-if="serverState === 'offline' || serverState === 'error'">
               <small id="lab-engine-error">{{ serverMessage }}</small>
-              <button type="button" aria-describedby="lab-engine-error" :title="serverMessage" @click="ensureKokoro">Riprova avvio</button>
+              <button type="button" aria-describedby="lab-engine-error" :title="serverMessage" @click="ensureKokoro">{{ t('refsEditor.engine.retry') }}</button>
             </template>
           </div>
       </Teleport>
@@ -1810,28 +1882,28 @@ onBeforeUnmount(() => {
           <div class="reference-track-select" :class="{ standard: consultedGame === 'acc' }">
             <div class="reference-filters">
               <label v-if="consultedGame !== 'acc'">
-                Gioco
-                <select v-model="selectedReferenceGame" aria-label="Gioco riferimenti" @change="changeReferenceScope">
+                {{ t('refsEditor.game') }}
+                <select v-model="selectedReferenceGame" :aria-label="t('refsEditor.gameAria')" @change="changeReferenceScope">
                   <option v-for="game in availableReferenceGames" :key="game" :value="game">{{ game.toUpperCase() }}</option>
                 </select>
               </label>
               <label v-if="consultedGame !== 'acc'">
-                Variante
-                <select v-model="selectedReferenceVariant" aria-label="Variante riferimenti" @change="changeReferenceScope">
+                {{ t('refsEditor.variant') }}
+                <select v-model="selectedReferenceVariant" :aria-label="t('refsEditor.variantAria')" @change="changeReferenceScope">
                   <option v-for="variant in availableReferenceVariants" :key="variant ?? 'default'" :value="variant">{{ variant ?? 'Standard' }}</option>
                 </select>
               </label>
               <label>
-                Pista
-                <select ref="trackSelect" v-model="selectedReferenceTrack" aria-label="Pista riferimenti" @change="changeReferenceTrack">
+                {{ t('refsEditor.track') }}
+                <select ref="trackSelect" v-model="selectedReferenceTrack" data-ref-track :aria-label="t('refsEditor.trackAria')" @change="changeReferenceTrack">
                   <option v-for="track in availableReferenceTracks" :key="track" :value="track">{{ track }}</option>
                 </select>
               </label>
             </div>
             <div class="reference-audio">
               <div class="reference-preview">
-                <span>Voce di anteprima</span>
-                <div v-rc-switch class="rc-switch rc-switch--compact" role="group" aria-label="Voce di anteprima">
+                <span>{{ t('refsEditor.preview') }}</span>
+                <div v-rc-switch class="rc-switch rc-switch--compact" role="group" :aria-label="t('refsEditor.preview')">
                   <button v-for="voice in labVoices" :key="voice.id" type="button" :aria-pressed="referenceVoiceId === voice.id" :disabled="referencesBatchBusy" @click="setReferenceVoice(voice.id)">{{ voice.label }}</button>
                 </div>
               </div>
@@ -1844,78 +1916,78 @@ onBeforeUnmount(() => {
 
         <!-- owner 14/12 (PIP-801): the map on the left (stays in view), the references on the right, as approved -->
         <div class="reference-layout">
-        <VoiceReferenceMapPanel ref="referenceMap" class="reference-layout__map" :track="selectedReferenceTrack" :game="selectedReferenceGame"
-          :variant="selectedReferenceVariant" :references="mapReferences" :selected-id="selectedReferenceId"
+        <VoiceReferenceMapPanel ref="referenceMap" class="reference-layout__map" :class="{ 'demo-before': demo && !demo.made }" :track="selectedReferenceTrack" :game="selectedReferenceGame"
+          :variant="selectedReferenceVariant" :references="shownMap" :selected-id="shownSelectedId"
           @select="selectReference" @add="addReferenceAt" @move="moveReference" />
         <div class="reference-layout__list" :key="selectedReferenceTrack">
 
-        <div v-if="!referenceRows.length" class="reference-invite">
-          <span v-if="referencesBusy" role="status" aria-busy="true">Carico riferimenti…</span>
+        <div v-if="!shownRows.length" class="reference-invite">
+          <span v-if="referencesBusy" role="status" aria-busy="true">{{ t('refsEditor.loading') }}</span>
           <span v-else-if="referencesError" role="alert">{{ referencesError }}</span>
-          <span v-else-if="referenceMap?.availability === 'unavailable'" role="status">Nessun riferimento per questa pista.</span>
-          <span v-else-if="referenceMap?.availability !== 'ready'" role="status" aria-busy="true">Carico la mappa…</span>
-          <span v-else-if="addingReference" role="status" aria-busy="true">Creazione in corso…</span>
+          <span v-else-if="referenceMap?.availability === 'unavailable'" role="status">{{ t('refsEditor.none') }}</span>
+          <span v-else-if="referenceMap?.availability !== 'ready'" role="status" aria-busy="true">{{ t('refsEditor.loadingMap') }}</span>
+          <span v-else-if="addingReference" role="status" aria-busy="true">{{ t('refsEditor.creating') }}</span>
           <template v-else>
             <MapPinPlus :size="30" aria-hidden="true" />
-            <h2>Aggiungi il primo riferimento</h2>
-            <p>Clicca sul tracciato nel punto in cui vuoi sentire la frase. Poi scrivi il messaggio e premi Salva.</p>
+            <h2>{{ t('refsEditor.firstTitle') }}</h2>
+            <p>{{ t('refsEditor.firstText') }}</p>
           </template>
         </div>
         <Transition v-else :css="false" @enter="enterPanel" @leave="leavePanel">
-        <ScrollArea v-if="!selectedReference" ref="listEl" class="point-list" themed label="Riferimenti pista">
-          <button v-for="(row, i) of referenceRows" :key="pointScopedId(row)" type="button" :class="{ muted: row.enabled === false }" :title="(row.enabled === false ? 'Disattivo in pista · ' : '') + (referenceText(row) || row.label || '')" :aria-description="row.enabled === false ? 'Disattivo in pista' : undefined" @click="selectReference(pointScopedId(row), true)">
-            <b><svg viewBox="-15 -15 30 30"><ReferenceNumber :number="i+1" /></svg></b>
-            <span>{{ referenceText(row) || row.label }}</span>
+        <ScrollArea v-if="!shownReference" ref="listEl" class="point-list" themed :label="t('refsEditor.list')">
+          <button v-for="{ row, n } of listedRows" :key="pointScopedId(row)" type="button" :class="{ muted: row.enabled === false }" :title="(row.enabled === false ? t('refsEditor.offTitle') + ' · ' : '') + rowName(row, n)" :aria-description="row.enabled === false ? t('refsEditor.offTitle') : undefined" @click="selectReference(pointScopedId(row), true)">
+            <b><svg viewBox="-15 -15 30 30"><ReferenceNumber :number="n" /></svg></b>
+            <span>{{ rowName(row, n) }}</span>
             <VolumeX v-if="row.enabled === false" :size="17" aria-hidden="true" />
             <ChevronRight class="row-arrow" :size="16" aria-hidden="true" />
           </button>
         </ScrollArea>
-        <article v-else class="reference-row point" :key="pointScopedId(selectedReference)">
+        <article v-else class="reference-row point" :key="pointScopedId(shownReference)">
           <div class="point-nav">
-            <button type="button" ref="backToList" @click="returnToList()"><ArrowLeft :size="17" /> Tutti i punti</button>
-            <span>{{ selectedReference.enabled === false ? 'Disattivo' : 'Attivo in pista' }}</span>
-            <RacingSwitch class="reference-availability" label="Usa in pista" :model-value="selectedReference.enabled !== false"
-              :disabled="referencesBatchBusy || referenceRowBusy(selectedReference)" @update:model-value="toggleReferenceEnabled(selectedReference)" />
+            <button type="button" ref="backToList" @click="returnToList()"><ArrowLeft :size="17" /> {{ t('refsEditor.all') }}</button>
+            <span>{{ shownReference.enabled === false ? t('refsEditor.off') : t('refsEditor.on') }}</span>
+            <RacingSwitch class="reference-availability" :label="t('refsEditor.use')" :model-value="shownReference.enabled !== false"
+              :disabled="referencesBatchBusy || referenceRowBusy(shownReference)" @update:model-value="selectedReference && toggleReferenceEnabled(selectedReference)" />
           </div>
           <div class="point-name">
-            <b :class="{ muted: selectedReference.enabled === false }"><svg viewBox="-15 -15 30 30"><ReferenceNumber :number="selectedNumber" /></svg></b> Frase
-            <button type="button" class="remove-point" :disabled="applying || referencesBusy || referencesBatchBusy || referenceRowBusy(selectedReference)" @click="askRemoval"><Trash2 :size="16" /> Elimina</button>
+            <b :class="{ muted: shownReference.enabled === false }"><svg viewBox="-15 -15 30 30"><ReferenceNumber :number="shownNumber" /></svg></b> {{ t('refsEditor.phrase') }}
+            <button type="button" class="remove-point" :disabled="applying || referencesBusy || referencesBatchBusy || referenceRowBusy(shownReference)" @click="askRemoval"><Trash2 :size="16" /> {{ t('refsEditor.remove') }}</button>
           </div>
-          <textarea :value="referenceText(selectedReference)" aria-label="Frase" rows="2" maxlength="280" :disabled="referencesBatchBusy" @input="updateReferenceText(selectedReference, $event)" />
-          <small v-if="referenceText(selectedReference).length >= 250">{{ referenceText(selectedReference).length }}/280</small>
+          <textarea :value="referenceText(shownReference)" :aria-label="t('refsEditor.phrase')" rows="2" maxlength="280" :disabled="referencesBatchBusy" @input="selectedReference && updateReferenceText(selectedReference, $event)" />
+          <small v-if="referenceText(shownReference).length >= 250">{{ referenceText(shownReference).length }}/280</small>
           <div class="point-audio">
-            <label>Velocità voce
-              <select :value="selectedReference.speed" aria-label="Velocità voce" :disabled="referencesBatchBusy" @change="updateReferenceSpeed(selectedReference, $event)">
-                <option v-for="speed in TRACK_VOICE_SPEED_OPTIONS" :key="speed" :value="speed">{{ String(speed).replace('.', ',') }}×</option>
+            <label>{{ t('refsEditor.speed') }}
+              <select :value="shownReference.speed" :aria-label="t('refsEditor.speed')" :disabled="referencesBatchBusy" @change="selectedReference && updateReferenceSpeed(selectedReference, $event)">
+                <option v-for="speed in TRACK_VOICE_SPEED_OPTIONS" :key="speed" :value="speed">{{ labLanguage === 'it' ? String(speed).replace('.', ',') : speed }}×</option>
               </select>
             </label>
-            <button type="button" class="reference-listen rc-btn" :disabled="applying || previewPhase === 'idle' && (selectedReference.enabled === false || !referenceText(selectedReference).trim() || serverState !== 'online')" @click="playReference(selectedReference)"
-              :aria-label="previewPhase === 'pending' ? 'Annulla preparazione' : undefined">
-              <i v-if="previewPhase === 'playing'" aria-hidden="true"><i /><i /><i /></i>
-              <template v-if="previewPhase === 'idle'">
+            <button type="button" class="reference-listen rc-btn" :disabled="!demo && (applying || shownPhase === 'idle' && (shownReference.enabled === false || !referenceText(shownReference).trim() || serverState !== 'online'))" @click="selectedReference && playReference(selectedReference)"
+              :aria-label="shownPhase === 'pending' ? t('refsEditor.cancelPreview') : undefined">
+              <i v-if="shownPhase === 'playing'" aria-hidden="true"><i /><i /><i /></i>
+              <template v-if="shownPhase === 'idle'">
                 <svg aria-hidden="true" width="9" height="9" viewBox="0 0 9 9"><path fill="currentColor" d="M0 0 9 4.5 0 9Z" /></svg>
-                Ascolta
+                {{ t('refsEditor.listen') }}
               </template>
-              <template v-else>{{ previewPhase === 'playing' ? 'Ferma' : 'Preparazione…' }}</template>
+              <template v-else>{{ shownPhase === 'playing' ? t('refsEditor.stop') : t('refsEditor.preparing') }}</template>
             </button>
-            <button type="button" class="point-save rc-btn rc-btn--primary" :class="{ saved: application === 'saved' }"
-              :disabled="applying || referencesBusy || referencesBatchBusy || !referenceText(selectedReference).trim() || serverState !== 'online'"
-              aria-live="polite" :aria-busy="application === 'saving'" @click="applyReference(selectedReference)">
-              <i v-if="application === 'saving'" aria-hidden="true" />
-              <Check v-if="application === 'saved'" :size="16" aria-hidden="true" />
-              {{ application === 'saving' ? 'Salvo…' : application === 'saved' ? 'Salvato' : application === 'error' ? 'Riprova' : 'Salva' }}
+            <button type="button" class="point-save rc-btn rc-btn--primary" :class="{ saved: shownApplication === 'saved' }"
+              :disabled="!demo && (applying || referencesBusy || referencesBatchBusy || !referenceText(shownReference).trim() || serverState !== 'online')"
+              aria-live="polite" :aria-busy="shownApplication === 'saving'" @click="selectedReference && applyReference(selectedReference)">
+              <i v-if="shownApplication === 'saving'" aria-hidden="true" />
+              <Check v-if="shownApplication === 'saved'" :size="16" aria-hidden="true" />
+              {{ t(`refsEditor.${shownApplication === 'saving' ? 'saving' : shownApplication === 'saved' ? 'saved' : shownApplication === 'error' ? 'retry' : 'save'}`) }}
             </button>
           </div>
-          <div class="listen-error" role="alert">{{ application === 'error' ? 'Tracce non confermate. Riprova.' : listenError }}</div>
-          <ReferenceTiming :seconds="selectedReference.timing_offset_sec" @change="updateReferenceTimingOffset(selectedReference, $event)" />
-          <small v-if="referenceRowState(selectedReference) === 'error'" role="alert">{{ referenceTasks[pointScopedId(selectedReference)]?.message }}</small>
+          <div class="listen-error" role="alert">{{ demo ? '' : shownApplication === 'error' ? t('refsEditor.unconfirmed') : listenError }}</div>
+          <ReferenceTiming :seconds="shownReference.timing_offset_sec" @change="selectedReference && updateReferenceTimingOffset(selectedReference, $event)" />
+          <small v-if="referenceRowState(shownReference) === 'error'" role="alert">{{ referenceTasks[pointScopedId(shownReference)]?.message }}</small>
           <dialog ref="deleteDialog" aria-labelledby="remove-title">
-            <h2 id="remove-title">Eliminare il punto {{ selectedNumber }}?</h2>
-            <p>{{ referenceText(selectedReference) || selectedReference.label }}</p>
-            <strong>L’azione è definitiva.</strong>
+            <h2 id="remove-title">{{ t('refsEditor.removeTitle', { n: shownNumber }) }}</h2>
+            <p>{{ rowName(shownReference, shownNumber) }}</p>
+            <strong>{{ t('refsEditor.removeForever') }}</strong>
             <div>
-              <button autofocus type="button" @click="cancelRemoval">Annulla</button>
-              <button type="button" class="danger" :disabled="applying || referencesBusy || referencesBatchBusy || referenceRowBusy(selectedReference)" @click="removeReference(selectedReference)">Elimina</button>
+              <button autofocus type="button" @click="cancelRemoval">{{ t('refsEditor.cancel') }}</button>
+              <button type="button" class="danger" :disabled="applying || referencesBusy || referencesBatchBusy || referenceRowBusy(shownReference)" @click="selectedReference && removeReference(selectedReference)">{{ t('refsEditor.remove') }}</button>
             </div>
           </dialog>
         </article>
@@ -1923,13 +1995,13 @@ onBeforeUnmount(() => {
         </div>
         </div>
         <details class="reference-global-actions">
-          <summary>Altre azioni</summary>
+          <summary>{{ t('refsEditor.more') }}</summary>
           <span role="status" :title="referencesError || referencesStatus" :class="{ failed: referencesError }">{{ referencesError || referencesStatus }}</span>
           <button type="button" class="update" :title="updateHint" :aria-description="updateHint" :disabled="serverState !== 'online' || applying || referencesBusy || referencesBatchBusy || !referencesNeedingAudioUpdate.length" @click="generateAllReferences">
-            {{ referencesBatchBusy ? 'Genero...' : generateReferencesLabel }}
+            {{ referencesBatchBusy ? t('refsEditor.generating') : generateReferencesLabel }}
           </button>
-          <button type="button" class="secondary" :disabled="applying || referencesBusy || referencesBatchBusy" @click="loadReferences">Ricarica</button>
-          <button type="button" class="secondary" :disabled="applying || referencesBusy || referencesBatchBusy || !referenceRows.length" @click="resetAllReferenceTimingOffsets">Azzera anticipi/ritardi</button>
+          <button type="button" class="secondary" :disabled="applying || referencesBusy || referencesBatchBusy" @click="loadReferences">{{ t('refsEditor.reload') }}</button>
+          <button type="button" class="secondary" :disabled="applying || referencesBusy || referencesBatchBusy || !referenceRows.length" @click="resetAllReferenceTimingOffsets">{{ t('refsEditor.resetTiming') }}</button>
         </details>
       </section>
 
@@ -2158,6 +2230,7 @@ onBeforeUnmount(() => {
 @use '@/assets/scss/racing-modal' as modal;
 @use '@/assets/scss/variables' as *;
 @use '@/assets/scss/racing-settings' as controls;
+.demo-before :deep([data-ref-id='refs-demo']) { visibility: hidden; }
 
 // PIP-807 phase 4: the in-app leave dialog
 .lab-leave { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .6); }

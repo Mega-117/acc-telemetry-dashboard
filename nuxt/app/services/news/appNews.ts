@@ -5,6 +5,10 @@ export const APP_NEWS_VERSION = '0.5.5'
 /** One key per version: going back to an older one does not forget what was closed in the newer. */
 export const APP_NEWS_SEEN_KEY = `rc:news-seen:${APP_NEWS_VERSION}`
 
+/** PIP-817: "Nascondi" - the two buttons (Ctrl+K and top bar) go away until the news of another version. */
+export const APP_NEWS_HIDDEN_KEY = `rc:news-hidden:${APP_NEWS_VERSION}`
+export const APP_NEWS_NOTICED_KEY = `rc:news-noticed:${APP_NEWS_VERSION}`
+
 export interface SuiteVersion { suite?: string | null, baseVersion?: string | null }
 
 /** 0.5.5-dev.9 -> 0.5.5; null when it cannot be read or the two disagree (then the window never opens by itself). */

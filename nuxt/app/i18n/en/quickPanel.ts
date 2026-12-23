@@ -3,6 +3,7 @@ import type { PartialDictionary } from '../types'
 export default {
   quickPanel: {
     hints: {
+      news: "What's new: what you can do now.",
       coach: 'Announces the lap time.',
       references: 'Announces the braking references.',
       pressureAudio: 'Warns when pressures are off target.',

@@ -107,12 +107,15 @@ it('06/11: with the switch off (the shipped value) the Feedback coach row is not
   fake.coachOn = true
 })
 
-it('keeps reference metrics without a Voice Lab link outside development', async () => {
+// PIP-817 (owner 23/12): the installed program lets every driver make references; the online site cannot save any
+it.each([[1, true], [0, false]])('built program, desktop bundle %i: link to the references page %s, never the admin tools', async (desktopUiContract, link) => {
   vi.stubEnv('DEV', false)
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { desktopUiContract } }))
   try {
     wrapper = mount(Spotter, { global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' }, NuxtLink: { template: '<a><slot /></a>' } } } })
     await flushPromises()
-    expect(wrapper.find('.reference-panel a').exists()).toBe(false)
+    expect(wrapper.find('.reference-panel a').exists()).toBe(link)
+    expect(wrapper.find('.admin-links').exists()).toBe(false)
     expect(wrapper.find('.reference-metrics').exists()).toBe(true)
   } finally { vi.unstubAllEnvs() }
 })

@@ -4,10 +4,12 @@ import ReferenceNumber from './ReferenceNumber.vue'
 // track, a click off the road does nothing. Positions are ACC's lap positions (trackReferenceGeometry.ts); the map is
 // drawn as ACC shows it (the track map's own rotation).
 import { computed, ref } from 'vue'
+import { useI18n } from '~/i18n'
 import { lapPositionOnRoad, pointAtLap, projectOnLap, type WorldPoint } from '~/services/voice/trackReferenceGeometry'
 
 export interface MapReference { id: string, n: number, position: number, selected?: boolean, muted?: boolean }
 
+const { t } = useI18n()
 const props = withDefaults(defineProps<{
   centre: ReadonlyArray<WorldPoint>
   edges?: { left: ReadonlyArray<WorldPoint>, right: ReadonlyArray<WorldPoint> } | null
@@ -248,16 +250,16 @@ defineExpose({ toScreen, toWorld })
     </svg>
     <template v-if="!viewOnly">
     <div class="track-ref-map__tools">
-      <button type="button" aria-label="Zoom avanti" @click="zoomBy(1.5)">＋</button>
-      <button type="button" aria-label="Zoom indietro" @click="zoomBy(1 / 1.5)">－</button>
-      <button type="button" @click="recentre">Centra</button>
+      <button type="button" :aria-label="t('refsEditor.map.zoomIn')" @click="zoomBy(1.5)">＋</button>
+      <button type="button" :aria-label="t('refsEditor.map.zoomOut')" @click="zoomBy(1 / 1.5)">－</button>
+      <button type="button" @click="recentre">{{ t('refsEditor.map.centre') }}</button>
     </div>
-    <p v-if="zoneNotice" class="track-ref-map__zone-notice" role="status">Troppo vicino al traguardo: mettilo prima della linea.</p>
+    <p v-if="zoneNotice" class="track-ref-map__zone-notice" role="status">{{ t('refsEditor.map.tooClose') }}</p>
     <p v-else-if="dotsInZone.length" class="track-ref-map__zone-notice" role="status" data-testid="track-ref-zone-dots">
-      {{ dotsInZone.length === 1 ? `Il punto ${dotsInZone[0]} è` : `I punti ${dotsInZone.join(', ')} sono` }} troppo vicini al traguardo: spostali prima della linea.
+      {{ t(dotsInZone.length === 1 ? 'refsEditor.map.dotClose' : 'refsEditor.map.dotsClose', { n: dotsInZone.join(', ') }) }}
     </p>
     <p class="track-ref-map__hint">
-      <span>Clic sull'asfalto: nuovo punto</span><span>Trascina: sposta lungo la pista</span><span>Fuori pista: niente</span>
+      <span>{{ t('refsEditor.map.hintAdd') }}</span><span>{{ t('refsEditor.map.hintDrag') }}</span><span>{{ t('refsEditor.map.hintOff') }}</span>
     </p>
     </template>
   </div>

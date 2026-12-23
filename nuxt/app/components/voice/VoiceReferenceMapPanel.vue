@@ -4,8 +4,10 @@
 // the desktop app the map says so and the list below works as before.
 import { computed, ref, watch } from 'vue'
 import TrackReferenceMap, { type MapReference } from '~/components/voice/TrackReferenceMap.vue'
+import { useI18n } from '~/i18n'
 import type { WorldPoint } from '~/services/voice/trackReferenceGeometry'
 
+const { t } = useI18n()
 const props = defineProps<{
   track: string
   game: string
@@ -32,7 +34,7 @@ async function load() {
   geometry.value = null
   const api = (globalThis as { electronAPI?: DesktopTrackApi }).electronAPI
   if (!api?.hudOverlayGetTrackMap) {
-    message.value = "La mappa della pista è nell'app desktop: aprila dalla Suite."
+    message.value = t('refsEditor.map.desktop')
     return
   }
   const track = props.track
@@ -43,16 +45,16 @@ async function load() {
     const map = await api.hudOverlayGetTrackMap(track, props.game, props.variant)
     if (!current()) return
     if (map?.status !== 'available' || map.fallback || !map.points?.length) {
-      message.value = `Nessuna sagoma per ${track}.`
+      message.value = t('refsEditor.map.none', { track })
       return
     }
     const edges = (await api.hudOverlayGetTrackEdges?.(track, props.game, props.variant)) ?? null
     if (!current()) return
     geometry.value = { centre: map.points, edges, offsetM: map.splineOffsetM ?? 0, rotationDeg: map.rotationDeg ?? 0 }
-    message.value = map.splineOffsetM ? '' : 'Pista mai misurata: la posizione dei punti è approssimata di qualche metro.'
+    message.value = map.splineOffsetM ? '' : t('refsEditor.map.rough')
   } catch {
     if (!current()) return
-    message.value = 'Mappa della pista non disponibile.'
+    message.value = t('refsEditor.map.failed')
   }
 }
 watch(() => [props.track, props.game, props.variant], load, { immediate: true })

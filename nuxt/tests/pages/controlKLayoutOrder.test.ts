@@ -66,7 +66,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(block).toMatch(/> \.quick-panel-heading \{ position: absolute; top: 0; left: 0; width: 100%;/) // Tools title over its buttons
     // The one-line hint stays under the row; PIP-532 moved everything else to Notifiche.
     expect(source.indexOf('id="quick-panel-horizontal-feedback"')).toBeGreaterThan(source.indexOf('class="quick-panel-horizontal-side"'))
-    expect(source).toContain('v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined"')
+    expect(source).toContain('v-show="isHorizontalQuickPanel && !waitingForSimulator && !isNotificationsOpen && !isSpotterSettingsOpen && !isNewsOpen" class="quick-panel-horizontal-side" :inert="isFullQuickPanelPreview || undefined"')
     // The wheel follows the screen order in both layouts.
     expect(source).toContain("() => !!overlayRoot.value?.querySelector('.overlay-content--launcher .launcher-tools'),")
   })
@@ -117,7 +117,7 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('sectorReferenceSetup.value?.handleWheelCommand?.(command)')
     // PIP-532: the notifications view is closed first, then the timer.
     // PIP-556: then the voice alerts view.
-    expect(source).toMatch(/function runBackAction\(\) \{\s*traceNavigation\('back'\)\s*if \(runBoxBack\(\)\) return\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*traceNavigation\('back'\)\s*if \(runBoxBack\(\)\) return\s*if \(isNewsOpen\.value\) \{ newsPanel\.value\?\.back\(\); return \}\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}\s*if \(isVoiceViewOpen\.value\) \{ closeVoiceView\(\); return \}\s*if \(isQuickTimerOpen\.value\) \{ leaveQuickTimer\(\); return \}/)
     expect(source).toContain("function openFuelSetup() { isFuelSetupOpen.value = true; void nextTick(() => actionSelection.select(usesAccLayout.value ? 'fuel-minutes' : 'fuel-plus')) }")
     expect(source).toContain("selectedWheelActionId.value = 'target-time'")
     expect(source).toContain("<span>{{ t('controlK.targetLap') }}</span>")
@@ -140,9 +140,9 @@ describe('Ctrl+K layout order (PIP-509)', () => {
     expect(source).toContain('v-if="(usesAccLayout || notificationCount > 0) && !isNotificationsOpen"')
     expect(source).toContain(':disabled="notificationCount === 0"')
     // Open view hides the buttons; X / wheel Back closes it; a new error opens it.
-    expect(source).toContain(":class=\"{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen }\"")
+    expect(source).toContain(":class=\"{ 'quick-panel-main--behind-notifications': isNotificationsOpen || isSpotterSettingsOpen || isNewsOpen }\"")
     expect(styles).toContain('.quick-panel-main--behind-notifications { display: none !important; }')
-    expect(source).toMatch(/function runBackAction\(\) \{\s*traceNavigation\('back'\)\s*if \(runBoxBack\(\)\) return\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
+    expect(source).toMatch(/function runBackAction\(\) \{\s*traceNavigation\('back'\)\s*if \(runBoxBack\(\)\) return\s*if \(isNewsOpen\.value\) \{ newsPanel\.value\?\.back\(\); return \}\s*if \(isSpotterSettingsOpen\.value\) \{ closeSpotterSettings\(\); return \}[^\n]*\s*if \(isNotificationsOpen\.value\) \{ closeNotifications\(\); return \}/)
     // PIP-556: Notifiche never opens by itself; viewing it marks errors as read.
     const count = source.slice(source.indexOf('function countNotifications()'), source.indexOf('function openNotifications()'))
     expect(count).not.toContain('openNotifications()')
@@ -191,7 +191,7 @@ describe('ACC Control K single layout (PIP-556)', () => {
   it('Pausa is a fixed two-row grid with every command in a fixed place, plus one status line', () => {
     expect(acc).toContain("'logo est cor fmin fses pit'")
     // PIP-784 (owner 09/12): second row Box, Strumenti, Avvisi, Notifiche; the right cell stays free
-    expect(acc).toContain("'logo eng tools voice bell .'")
+    expect(acc).toContain("'logo eng tools voice bell news'")
     expect(acc).not.toContain("'. eng . . . .'")
     expect(acc).toContain("'status status status status status status'")
     expect(acc).toMatch(/\.ck-status \{[\s\S]{0,200}?height: 20px;[\s\S]{0,120}?white-space: nowrap;/)
@@ -232,7 +232,7 @@ describe('ACC Control K single layout (PIP-556)', () => {
     expect(acc).toContain('.quick-panel-logo { align-self: start; margin-top: (2 * $ck-cell + $ck-gap - 24px) * .5; }')
   })
   it('views replace the commands inside the same two rows instead of stretching the frame', () => {
-    expect(acc).toMatch(/\.quick-panel-notifications, \.quick-panel-spotter-settings \{\s*grid-area: 1 \/ 2 \/ 3 \/ -1;[\s\S]{0,80}?height: 2 \* \$ck-cell \+ \$ck-gap;/)
+    expect(acc).toMatch(/\.quick-panel-notifications, \.quick-panel-spotter-settings, \.quick-panel-news \{\s*grid-area: 1 \/ 2 \/ 3 \/ -1;[\s\S]{0,80}?height: 2 \* \$ck-cell \+ \$ck-gap;/)
     expect(acc).toContain('&.overlay-content--target { width: $ck-width; }')
     expect(source).toContain('data-overlay-wheel-action="voice-alerts" @click="openVoiceView"')
     expect(source).toContain(`:data-overlay-wheel-action="isToolsViewOpen ? 'tools-close' : 'voice-close'" @click="closeOpenView"`)
@@ -266,7 +266,7 @@ describe('ACC Control K Strumenti (PIP-784)', () => {
     expect(source).toMatch(/if \(isTargetSetupOpen\.value\) \{ cancelInfoTargetSetup\(\); return \}[\s\S]{0,200}?if \(isToolsViewOpen\.value\) \{ closeToolsView\(\); return \}[\s\S]{0,200}?if \(phase\.value === 'launcher'\) \{ closeOverlay\(\); return \}/)
     // only one view at a time, reset when the panel is hidden, never while driving
     expect(source).toMatch(/function openVoiceView\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
-    expect(source).toMatch(/function openNotifications\(\) \{[\s\S]{0,80}?isToolsViewOpen\.value = false/)
+    expect(source).toMatch(/function openNotifications\(\) \{[\s\S]{0,120}?isToolsViewOpen\.value = false/)
     expect(source).toContain("watch(effectiveControlKContext, async context => {")
     expect(source).toContain("if (context !== 'drive') return")
     expect(source).toContain("isSpotterSettingsOpen.value = isVoiceViewOpen.value = isToolsViewOpen.value = false")

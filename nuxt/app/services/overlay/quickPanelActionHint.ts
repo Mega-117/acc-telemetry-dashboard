@@ -28,6 +28,7 @@ const hints: Record<string, TranslationKey> = {
   // PIP-784 (owner 09/12): the Strumenti button and its view
   tools: 'quickPanel.hints.tools',
   'tools-close': 'quickPanel.hints.toolsClose',
+  news: 'quickPanel.hints.news',
   notifications: 'quickPanel.hints.notifications',
   'notifications-close': 'quickPanel.hints.notificationsClose',
   'notifications-clear': 'quickPanel.hints.notificationsClear',

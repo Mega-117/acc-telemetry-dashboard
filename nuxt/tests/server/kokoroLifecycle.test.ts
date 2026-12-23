@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import italian from '../../app/i18n/it/refsEditor'
+import english from '../../app/i18n/en/refsEditor'
 import { useVoiceLabRuntime } from '../../app/composables/useVoiceLabRuntime'
 
+const refsEditor = italian.refsEditor, refsEditorEn = english.refsEditor
 const stopRoute = readFileSync(resolve(process.cwd(), 'server/api/dev/kokoro-stop.post.ts'), 'utf8')
 const voiceLab = readFileSync(resolve(process.cwd(), 'app/pages/dev-voice-lab.vue'), 'utf8')
 const app = readFileSync(resolve(process.cwd(), 'app/app.vue'), 'utf8')
@@ -39,21 +42,21 @@ describe('kokoro VoiceLab lifecycle', () => {
   it('rende espliciti autosave, anteprima e azioni globali per il pilota', () => {
     const toggle = readFileSync(resolve(process.cwd(), 'app/components/ui/RacingSwitch.vue'), 'utf8')
     const timing = readFileSync(resolve(process.cwd(), 'app/components/voice/ReferenceTiming.vue'), 'utf8')
-    expect(voiceLab).toContain('Voce di anteprima')
+    expect(refsEditor.preview).toBe('Voce di anteprima')
     expect(voiceLab).toContain('scheduleReferenceAutoSave(pointScopedId(entry))')
-    expect(voiceLab).toContain('aria-label="Frase"')
+    expect(voiceLab).toContain(`:aria-label="t('refsEditor.phrase')"`)
     expect(voiceLab).toContain('reference-listen')
-    expect(voiceLab).toContain('Velocità voce')
+    expect(refsEditor.speed).toBe('Velocità voce')
     expect(voiceLab).toContain('option v-for="speed in TRACK_VOICE_SPEED_OPTIONS"')
     expect(voiceLab).toContain('<ReferenceTiming')
-    expect(timing).toContain('Anticipo e ritardo')
-    expect(voiceLab).toContain('<RacingSwitch class="reference-availability" label="Usa in pista" :model-value="selectedReference.enabled !== false"')
+    expect(timing).toContain("t('refsEditor.timing.title')")
+    expect(voiceLab).toContain(`<RacingSwitch class="reference-availability" :label="t('refsEditor.use')" :model-value="shownReference.enabled !== false"`)
     expect(toggle).toContain('role="switch"')
     expect(toggle).toContain(':aria-checked="modelValue"')
-    expect(voiceLab).toContain('Aggiorna audio (')
-    expect(voiceLab).toContain('Azzera anticipi/ritardi')
+    expect(refsEditor.update).toContain('Aggiorna audio (')
+    expect(voiceLab).toContain("t('refsEditor.resetTiming')")
     expect(voiceLab).toContain('window.confirm(')
-    expect(voiceLab).toContain("Vale per tutte le voci. I testi non cambiano.")
+    expect(refsEditor.resetAsk).toContain('Vale per tutte le voci. I testi non cambiano.')
     expect(voiceLab).toContain('referencesWithStaleAudio')
     expect(voiceLab).toContain('referencesNeedingAudioUpdate')
     expect(voiceLab).toContain('flushReferenceAutoSaves()')
@@ -91,7 +94,9 @@ describe('voice engine wording shown to the pilot (audit 09/11)', () => {
   it('says "motore vocale" and "si spegnerà", never "Kokoro"', () => {
     expect(lifecycle).not.toMatch(shownKokoro)
     expect(voiceLab).not.toMatch(shownKokoro)
-    expect(lifecycle).toContain('Il motore vocale si spegnerà tra 10 secondi.')
+    expect(lifecycle).toContain("push(t('refsEditor.engine.closing')")
+    expect(refsEditor.engine.closing).toBe('Il motore vocale si spegnerà tra 10 secondi.')
+    for (const words of [refsEditor, refsEditorEn]) expect(JSON.stringify(words)).not.toMatch(/Kokoro|localhost|\.log/)
     expect(voiceLab).not.toContain('regola Kokoro)')
   })
 })
