@@ -1,0 +1,11 @@
+# Same rule as the main repository (PIP-805, 17/12): exceptions are exact values, never files or folders, so a real
+# secret next to them is still found. Owner's yes for this repository: 23/12.
+title = "Racer Core frontend gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "public Firebase web API key (shipped in every web client, guarded by the Firestore rules)"
+regexTarget = "secret"
+regexes = ['''^AIzaSyCx092q7up_BXFgK2e13A-IQ3uDjwf6J5A$''']
