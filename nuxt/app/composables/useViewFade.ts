@@ -6,6 +6,16 @@ import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 export const VIEW_OUT_MS = 110
 export const VIEW_IN_MS = 140
 
+/** A picture: seen as it was, never found by a reader or by its name. Its buttons keep the attribute their look hangs on;
+ * the wheel leaves out whatever is in a picture (useOverlayActionSelection.ts, actionButtons). */
+export function disarm(picture: HTMLElement) {
+  for (const el of [picture, ...picture.querySelectorAll('*')]) {
+    for (const name of ['id', 'role', 'aria-live']) el.removeAttribute(name)
+  }
+  picture.inert = true
+  picture.setAttribute('aria-hidden', 'true')
+}
+
 /** `swap`: a change of the whole content has its own transition with the same times (.content-swap): no picture for it. */
 export function useViewFade(card: Ref<HTMLElement | null>, view: () => string, swap: () => string) {
   let picture: HTMLElement | null = null
@@ -15,12 +25,7 @@ export function useViewFade(card: Ref<HTMLElement | null>, view: () => string, s
     const content = card.value?.querySelector<HTMLElement>('.overlay-content')
     if (now !== before || !content?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const copy = content.cloneNode(true) as HTMLElement
-    // never found by the wheel, by a reader or by whoever looks for an element by its name
-    for (const el of [copy, ...copy.querySelectorAll('*')]) {
-      for (const name of ['id', 'role', 'aria-live', 'data-overlay-wheel-action', 'data-overlay-wheel-last']) el.removeAttribute(name)
-    }
-    copy.inert = true
-    copy.setAttribute('aria-hidden', 'true')
+    disarm(copy)
     copy.classList.add('ck-view-picture')
     Object.assign(copy.style, { left: `${content.offsetLeft}px`, top: `${content.offsetTop}px`, width: `${content.offsetWidth}px`, height: `${content.offsetHeight}px` })
     picture = copy

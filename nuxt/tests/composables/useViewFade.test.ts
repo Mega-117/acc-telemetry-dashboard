@@ -3,6 +3,7 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { actionButtons } from '~/composables/useOverlayActionSelection'
 import { useViewFade } from '~/composables/useViewFade'
 
 const ends: (() => void)[] = []
@@ -28,8 +29,10 @@ describe('the change of view in Ctrl+K', () => {
     expect(wrapper.find('.overlay-content').text()).toBe('voice')
     expect(pictures().map(p => p.textContent)).toEqual(['main'])
     expect(pictures()[0]!.inert).toBe(true)
-    expect(pictures()[0]!.querySelector('[data-overlay-wheel-action], [id]')).toBeNull()
-    expect(wrapper.element.querySelectorAll('[data-overlay-wheel-action]')).toHaveLength(1)
+    expect(pictures()[0]!.querySelector('[id]')).toBeNull()
+    // the look of a button hangs on its action (order, size): the picture keeps it, the wheel does not see it
+    expect(pictures()[0]!.querySelector('[data-overlay-wheel-action="main"]')).not.toBeNull()
+    expect(actionButtons(wrapper.element).map(b => b.textContent)).toEqual(['voice'])
     ends[0]!()
     expect(pictures()).toEqual([])
   })

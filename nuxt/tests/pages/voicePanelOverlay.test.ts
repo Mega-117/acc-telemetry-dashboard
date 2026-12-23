@@ -2,7 +2,9 @@
 // PIP-813: the panel shown while the talk key is held - the approved draft's sentences, Ctrl+K hidden meanwhile.
 import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { actionButtons } from '~/composables/useOverlayActionSelection'
+import { stopHandOver } from '~/composables/usePanelHandOver'
 import { OVERLAY_REGION_API } from '~/composables/useOverlayRegionApi'
 import { PRESENTATION_VISIBLE } from '~/composables/usePresentationVisibility'
 import { voiceDemo, resetDemo } from '~/services/spotter/voiceDemo'
@@ -79,6 +81,82 @@ describe('voice panel', () => {
     expect(p.lines()).toEqual(['Sì / Accetto', 'No / Rifiuto', ...voicePanelRows('stopped', 'it').map(row => row.parts.map(part => part.text).join(''))])
     expect(voicePanelRows('pressure', 'en')[0]!.parts).toEqual([{ text: 'Yes', bold: true }, { text: ' / Accept', bold: false }])
     p.page.unmount()
+  })
+
+  // owner 23/12: the same mark and the same change of size and content as inside Ctrl+K, both ways
+  describe('one panel with Ctrl+K', () => {
+    type Run = { el: Element, frames: Record<string, string | number>[], cancelled: boolean, onfinish: null | (() => void) }
+    let runs: Run[] = []
+    const box = (el: Element, width: number, height: number, left = 0) => { el.getBoundingClientRect = () => ({ left, top: 0, width, height, right: left + width, bottom: height, x: left, y: 0, toJSON: () => '' }); el.getClientRects = () => [{}] as never }
+    const live = (el: Element) => runs.filter(r => r.el === el && !r.cancelled)
+    let region: HTMLElement
+    beforeEach(() => {
+      runs = []
+      HTMLElement.prototype.animate = function (this: Element, frames: never) { const run: Run = { el: this, frames, cancelled: false, onfinish: null }; runs.push(run); return Object.assign(run, { cancel: () => { run.cancelled = true } }) as never } as never
+      window.matchMedia = (() => ({ matches: false })) as never
+      region = document.createElement('div')
+      region.innerHTML = '<div class="training-overlay"><section class="overlay-card"><img class="ck-logo-anchor"><div class="overlay-content"><button id="a" data-overlay-wheel-action="box">Box</button></div></section></div>'
+      Object.assign(region.dataset, { surfaceRegion: 'training', presentationHidden: 'false' })
+      document.body.append(region)
+      box(region.querySelector('.overlay-card')!, 378, 86)
+      Object.defineProperty(region.querySelector('.ck-logo-anchor')!, 'offsetWidth', { value: 40 })
+    })
+    afterEach(() => { region.remove(); stopHandOver(); delete (HTMLElement.prototype as Partial<HTMLElement>).animate })
+
+    it('pressed: the list starts with the size of Ctrl+K and its mark, a picture of it fades; released: the way back', async () => {
+      const p = await panel(), ck = region.querySelector('.overlay-card')!
+      p.emit({ list: 'driving', corner: 'top-left' }); p.visible.value = true
+      await nextTick(); await nextTick()
+      const card = p.page.find('.card').element
+      expect(live(card)[0]!.frames[0]).toMatchObject({ width: '378px', height: '86px', maxWidth: 'none' })
+      expect(p.page.find('img').attributes('style')).toContain('width: 40px')
+      const picture = card.querySelector('.panel-picture')!
+      expect(picture.textContent).toBe('Box')
+      expect(picture.querySelector('[id]')).toBeNull()
+      expect(actionButtons(card)).toEqual([])
+      live(picture)[0]!.onfinish!()
+      expect(card.querySelector('.panel-picture')).toBeNull()
+      box(card, 346, 372)
+      p.page.find<HTMLElement>('.list').element.style.opacity = '0.3'      // released while it was still appearing
+      p.emit({ closing: true }); await nextTick(); await nextTick()
+      expect(voicePanel.shown).toBe(false)
+      expect(p.lines()).toEqual([])
+      expect(live(ck)[0]!.frames).toMatchObject([{ width: '346px', height: '372px' }, { width: '378px', height: '86px' }])
+      expect(ck.querySelector('.panel-picture')!.textContent).toContain('Sosta')
+      expect(live(ck.querySelector('.panel-picture')!)[0]!.frames[0]).toEqual({ opacity: 0.3 })
+      // pressed again at once: nothing of the way back is left
+      p.emit({ list: 'driving', corner: 'top-left' }); await nextTick(); await nextTick()
+      expect(live(ck)).toEqual([])
+      expect(ck.querySelector('.panel-picture')).toBeNull()
+      expect(p.lines()).toHaveLength(11)
+      p.page.unmount()
+    })
+    it('without Ctrl+K it appears, and fades before it goes', async () => {
+      region.dataset.presentationHidden = 'true'
+      const p = await panel()
+      p.emit({ list: 'driving', corner: 'top-left' }); p.visible.value = true
+      await nextTick(); await nextTick()
+      const card = p.page.find<HTMLElement>('.card').element
+      expect(live(card)[0]!.frames).toEqual([{ opacity: 0 }, { opacity: 1 }])
+      card.style.opacity = '0.5'
+      p.emit({ closing: true }); await nextTick(); await nextTick()
+      expect(voicePanel.shown).toBe(false)
+      expect(p.lines()).toHaveLength(11)
+      expect(live(card).at(-1)!.frames).toEqual([{ opacity: 0.5 }, { opacity: 0 }])
+      live(card).at(-1)!.onfinish!(); await nextTick()
+      expect(p.lines()).toEqual([])
+      p.page.unmount()
+    })
+    it('less motion: no animation, no picture', async () => {
+      window.matchMedia = (() => ({ matches: true })) as never
+      const p = await panel()
+      p.emit({ list: 'driving', corner: 'top-left' }); p.visible.value = true
+      await nextTick(); await nextTick()
+      expect(runs).toEqual([])
+      expect(document.querySelector('.panel-picture')).toBeNull()
+      expect(p.lines()).toHaveLength(11)
+      p.page.unmount()
+    })
   })
 
   it('English rows keep their spaces around the bold words', () => {

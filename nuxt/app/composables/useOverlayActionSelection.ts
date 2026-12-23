@@ -3,6 +3,8 @@ import { nextOverlayActionId, resolveOverlayActivation } from '~/services/overla
 import type { OverlayPointerState } from './useOverlayInteractionContract'
 
 const SELECTOR = 'button[data-overlay-wheel-action]'
+/** The real ones: the picture of a view that is leaving (useViewFade) keeps its attributes, because its look hangs on them. */
+export const actionButtons = (root: ParentNode | null | undefined, selector = SELECTOR) => Array.from(root?.querySelectorAll<HTMLButtonElement>(selector) ?? []).filter(button => !button.closest('.ck-view-picture'))
 
 /** One selection for native pointer, non-focusable Electron pointer and wheel input. */
 export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled: () => boolean, visualOrder: () => boolean = () => false) {
@@ -20,7 +22,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
 
   function available() {
     if (!enabled() || !root.value) return []
-    const buttons = Array.from(root.value.querySelectorAll<HTMLButtonElement>(SELECTOR)).filter(button =>
+    const buttons = Array.from(actionButtons(root.value)).filter(button =>
       !button.disabled && !button.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]')
       && button.getClientRects().length > 0 && getComputedStyle(button).visibility !== 'hidden',
     )
@@ -43,7 +45,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
   }
 
   function paint() {
-    root.value?.querySelectorAll<HTMLButtonElement>(SELECTOR).forEach(button => {
+    actionButtons(root.value).forEach(button => {
       const selected = enabled() && button.dataset.overlayWheelAction === selectedId.value
       button.toggleAttribute('data-overlay-selected', selected)
       if (selected) button.setAttribute('aria-current', 'true')
@@ -63,7 +65,7 @@ export function useOverlayActionSelection(root: Ref<HTMLElement | null>, enabled
   }
   function previous() { next(-1) }
   function selectedBusyButton() {
-    return Array.from(root.value?.querySelectorAll<HTMLButtonElement>(SELECTOR) ?? [])
+    return Array.from(actionButtons(root.value))
       .find(button => button.dataset.overlayWheelAction === selectedId.value
         && button.getAttribute('aria-busy') === 'true')
   }

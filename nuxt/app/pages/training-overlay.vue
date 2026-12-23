@@ -66,7 +66,7 @@ import PitwallOverlayButton from '~/components/pitwall/PitwallOverlayButton.vue'
 import ControlKFriendRequests from '~/components/overlay/ControlKFriendRequests.vue'
 import { resolveOverlayKeyboardCommand, type OverlayInputCommand } from '~/services/overlay/overlayInputModel'
 import { resetsOverlayMenuOnHide } from '~/services/overlay/overlayActionNavigation'
-import { useOverlayActionSelection } from '~/composables/useOverlayActionSelection'
+import { actionButtons, useOverlayActionSelection } from '~/composables/useOverlayActionSelection'
 import {
   normalizeQaBotSnapshot,
   qaBotPresentation,
@@ -243,7 +243,7 @@ function openSpotterSettings() {
   isSpotterSettingsOpen.value = true
   void nextTick(() => {
     if (!isSpotterSettingsOpen.value) return
-    if (overlayRoot.value?.querySelector('[data-overlay-wheel-action="spotter-voice-intro-ok"]'))
+    if (actionButtons(overlayRoot.value, '[data-overlay-wheel-action="spotter-voice-intro-ok"]').length)
       actionSelection.preferWhenAvailable(['spotter-voice-test'], 'spotter-voice-intro-ok')
     else actionSelection.select('spotter-group-side')
   })
@@ -1413,14 +1413,14 @@ async function prepareOverlayReopen(revision?: number) {
 function runBoxBack(): boolean {
   // PIP-786 (Astra 06/12): an answer in the veil ("Torna indietro") is closed first - Back never declines the stop
   // or leaves Box while the driver is only dismissing an error
-  const veilBack = overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-outcome-back"]')
+  const veilBack = actionButtons(overlayRoot.value, '[data-overlay-wheel-action="engineer-outcome-back"]')[0]
   if (veilBack) { veilBack.click(); return true }
   if (isStopPopup.value) {
-    overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-stop-decline"]:not(:disabled)')?.click()
+    actionButtons(overlayRoot.value, '[data-overlay-wheel-action="engineer-stop-decline"]:not(:disabled)')[0]?.click()
     return true
   }
   if (!isEngineerOpen.value) return false
-  if (!overlayRoot.value?.querySelector<HTMLButtonElement>('[data-overlay-wheel-action="engineer-close"]')?.disabled) closeEngineer()
+  if (!actionButtons(overlayRoot.value, '[data-overlay-wheel-action="engineer-close"]')[0]?.disabled) closeEngineer()
   return true
 }
 
