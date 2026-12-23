@@ -12,9 +12,11 @@ export const voiceDemo = reactive({
   available: false, active: false, generation: 0, level: 0, status: '', id: '',
   // PIP-817: the order understood and the sentence said for it (never run in the game)
   heard: null as HeardOrder | null, said: '',
+  // rule O8: the rehearsal's own Pit Wall, as its last answer left it (nothing really opens); null = as the real one
+  pitwallOpen: null as boolean | null,
 })
 export function resetDemo(active = false) {
-  Object.assign(voiceDemo, { active, generation: voiceDemo.generation + 1, level: 0, status: '', id: '', heard: null, said: '' })
+  Object.assign(voiceDemo, { active, generation: voiceDemo.generation + 1, level: 0, status: '', id: '', heard: null, said: '', pitwallOpen: null })
 }
 export function demoStationary(state: { isFresh?: boolean, speedKmh?: number | null, cockpit?: string | null }) {
   return state.isFresh === true && typeof state.speedKmh === 'number' && Math.abs(state.speedKmh) <= 0.5
@@ -25,6 +27,11 @@ export function demoStationary(state: { isFresh?: boolean, speedKmh?: number | n
 export function demoMoving(state: { isFresh?: boolean, speedKmh?: number | null, cockpit?: string | null }) {
   return state.isFresh === true && typeof state.speedKmh === 'number' && Math.abs(state.speedKmh) > 0.5
     && state.cockpit === 'cockpit'          // the logger's own answer: never a real order on a guess (Astra 23/12)
+}
+
+/** Rule O8: "Il Pit Wall" without its verb (`bare`) does the opposite of what the rehearsal last answered. */
+export function demoPitwall(intent: string, bare: boolean): string {
+  return bare && voiceDemo.pitwallOpen !== null ? (voiceDemo.pitwallOpen ? 'ck_pitwall_close' : 'ck_pitwall_open') : intent
 }
 
 const LISTS = ['driving', 'stopped'] as const

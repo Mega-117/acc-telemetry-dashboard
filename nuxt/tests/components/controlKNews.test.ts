@@ -132,6 +132,19 @@ describe('Novità in Ctrl+K', () => {
     expect(w.findAll('li.hit')).toHaveLength(1)
   })
 
+  // 23/12, the owner's test: «Mi senti?» was not understood and the card vanished - its state had the name of the class that hides it
+  it('a sentence not understood keeps the card in sight, with its words', async () => {
+    const w = open()
+    await press(w, 'news-talk')
+    const source = (await import('node:fs')).readFileSync('app/components/overlay/news/NewsTalk.vue', 'utf8')
+    const hides = /\.card\.([\w-]+) \{ visibility: hidden/.exec(source)![1]!
+    for (const status of ['demo_retry', 'unrecognized', 'demo_silent', 'too_short', 'mic_open_pending', 'failed']) {
+      Object.assign(voiceDemo, { status, said: '', heard: null }); await nextTick()
+      expect(w.get('.card').classes(), status).not.toContain(hides)
+      expect(w.get('.card strong').text(), status).not.toBe('')
+    }
+  })
+
   it('opens the references in the program, never while the car moves', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
     const w = open()

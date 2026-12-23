@@ -241,7 +241,8 @@ const { t } = useI18n()
 }
 
 .race-hud__switcher { position:absolute; top:calc(7px * var(--hud-scale)); right:calc(7px * var(--hud-scale)); z-index:20; display:flex; overflow:hidden; border:1px solid #666; border-radius:999px; background:#050608; opacity:0; transition:opacity 120ms ease; -webkit-app-region:no-drag; }
-.hud-overlay__panel:hover .race-hud__switcher { opacity:1; }
+// (PIP-817: the window hears the mouse only over its buttons; the class comes from the desktop app)
+.hud-overlay__panel:hover .race-hud__switcher, :is(.overlay-pointer-surface-hovered *) .race-hud__switcher { opacity:1; }
 .race-hud__switcher button { min-width:calc(52px * var(--hud-scale)); padding:calc(4px * var(--hud-scale)) calc(7px * var(--hud-scale)); border:0; background:transparent; color:#aaa; font:900 max(10px,calc(11px * var(--hud-scale)))/1 Inter,"Segoe UI",sans-serif; cursor:pointer; }
 .race-hud__switcher button+button { border-left:1px solid #555; }.race-hud__switcher button.active { background:#f28a20;color:#050608; }
 @media (prefers-reduced-motion: reduce) { .race-hud__switcher { transition:none; } }

@@ -4,7 +4,7 @@
 // said while the first is still being written - each press keeps its own id and session, the desktop app runs them in turn.
 import { failureAnswer, orderAnswer, type AnswerLang, type OrderOutcome } from '~/services/spotter/voiceAnswers'
 import { FIXED } from '~/services/spotter/answerPieces'
-import { voiceDemo, demoAnswer, demoMoving, type HeardOrder } from '~/services/spotter/voiceDemo'
+import { voiceDemo, demoAnswer, demoMoving, demoPitwall, type HeardOrder } from '~/services/spotter/voiceDemo'
 import { pcmToBase64, startMicRecording, type MicRecording } from '~/services/audio/micCapture'
 
 interface QuestionPhase { phase?: string, id?: string, at?: number }
@@ -13,7 +13,7 @@ export interface VoiceQuestionApi {
   onVoiceQuestionPhase?: (cb: (payload: QuestionPhase) => void) => () => void
   /** PIP-817: the question held open now is dropped, its button too. */
   voiceQuestionCancel?: (id: string) => Promise<boolean>
-  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, litres?: number, minutes?: number, reason?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
+  voiceQuestionTranscribe?: (payload: { pcmBase64: string, lang: AnswerLang, id?: string, demo?: boolean }) => Promise<{ ok: boolean, intent?: string | null, bare?: boolean, litres?: number, minutes?: number, reason?: string | null, error?: string, box?: OrderOutcome, ctrlk?: OrderOutcome }>
 }
 
 const MIN_SPEECH_SAMPLES = 16000 * 0.3          // a press shorter than 0.3 s is not a question
@@ -166,11 +166,12 @@ export function useVoiceQuestions(opts: {
         // PIP-817 (N5): any sentence of the lists gets the answer of an order done; nothing is written, main ran nothing
         if (res && !res.ok && (res.error === 'loading' || res.error === 'unavailable')) return        // its status is told above
         if (res?.ok && res.reason === 'silence') { tell('demo_silent'); return }
-        const order: HeardOrder | null = res?.ok && res.intent ? { intent: res.intent, value: res.litres ?? res.minutes ?? null } : null
+        const order: HeardOrder | null = res?.ok && res.intent ? { intent: demoPitwall(res.intent, res.bare === true), value: res.litres ?? res.minutes ?? null } : null
         const said = order ? demoAnswer(order, lang) : ''
         if (!said) { tell('demo_retry'); return }
         voiceDemo.heard = order
         voiceDemo.said = said
+        if (order!.intent === 'ck_pitwall_open' || order!.intent === 'ck_pitwall_close') voiceDemo.pitwallOpen = order!.intent === 'ck_pitwall_open'
         await opts.speak(said, demoNow, { correlationId: press.id, scenarioId: 'demo_order' })
         return
       }

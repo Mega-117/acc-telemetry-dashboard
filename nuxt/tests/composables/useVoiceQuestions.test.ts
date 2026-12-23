@@ -51,6 +51,30 @@ describe('useVoiceQuestions', () => {
       expect(spoken).toHaveLength(2)
     } finally { resetDemo() }
   })
+  it('«Il Pit Wall» with no verb turns in the rehearsal, and leaving forgets it (rule O8, 23/12)', async () => {
+    const bare = { ok: true, intent: 'ck_pitwall_open', bare: true }
+    const { vq, api, spoken } = setup(bare)
+    const ask = async (result?: unknown) => {
+      if (result) api.voiceQuestionTranscribe.mockResolvedValueOnce(result)
+      await vq.onPhase({ phase: 'start' }); await vq.onPhase({ phase: 'stop' })
+    }
+    try {
+      resetDemo(true)
+      await ask(); await ask(); await ask()
+      await ask({ ok: true, intent: 'ck_pitwall_open' })
+      await ask()
+      const [open, closed] = spoken
+      expect(open).not.toBe(closed)
+      expect(spoken).toEqual([open, closed, open, open, closed])
+      resetDemo(true)
+      await ask()
+      expect(spoken.at(-1)).toBe(open)
+      // left while the sentence was being understood: never said, never remembered
+      api.voiceQuestionTranscribe.mockImplementationOnce(async () => { resetDemo(true); return bare })
+      await ask()
+      expect(voiceDemo.pitwallOpen).toBeNull()
+    } finally { resetDemo() }
+  })
   it('the stationary demo writes nothing, answers every sentence of the lists as done and dies with it (PIP-817 N5)', async () => {
     const fast = { isFresh: true, speedKmh: 0, cockpit: 'cockpit' }
     const result: Record<string, unknown> = { ok: true, intent: 'box_litres', litres: 10, box: { outcome: 'demo' } }

@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="talk" data-news-talk :data-state="view.state">
     <VoiceCommandIcons />
-    <div class="card" :class="[view.tone, view.state, { unknown: !known }]">
+    <div class="card" :class="[view.tone, view.state, { 'not-read': !known }]">
       <SpotterFace v-if="view.state === 'answer'" />
       <span v-else class="stage" aria-hidden="true">
         <span class="cap" :class="{ square: !!key.binding?.key && view.state !== 'wait' }">
@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .talk { display: grid; gap: 8px; min-width: 0; }
 .card { --tone: var(--rc-wheel); display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 108px; padding: 0 12px; border: 1px solid var(--tone); background: color-mix(in srgb, var(--rc-field) 40%, transparent); transition: border-color 200ms ease; }
-.card.unknown { visibility: hidden; }
+.card.not-read { visibility: hidden; }
 .card.red { --tone: var(--racing-race); }
 .card.green { --tone: var(--rc-success); }
 .card.grey { --tone: var(--rc-field-edge); }
