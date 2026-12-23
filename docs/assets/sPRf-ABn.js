@@ -1,0 +1,1 @@
+import{aH as a,cj as t,ax as o,cR as n,a0 as s}from"./BSiAUIu1.js";const _={class:"page-container","data-page-scroll":""},c=a({__name:"PageContainer",setup(r){return(e,p)=>(t(),o("div",_,[n(e.$slots,"default",{},void 0,!0)]))}}),i=Object.assign(s(c,[["__scopeId","data-v-3b5d0396"]]),{__name:"LayoutPageContainer"});export{i as _};
