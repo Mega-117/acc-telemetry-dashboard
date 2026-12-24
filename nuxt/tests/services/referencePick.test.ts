@@ -7,6 +7,9 @@ import { useReferenceLibrary, type Entry } from '~/composables/useReferenceLibra
 import { clearLibraryCache } from '~/services/telemetry/libraryCache'
 import type { LapTraceView } from '~/services/telemetry/lapTraceChart'
 
+// PIP-821: a load without its own loadNickname asked the real Firestore
+vi.mock('~/repositories/publicProfileRepository', () => ({ loadPublicNickname: vi.fn(async () => null) }))
+
 const notes = vi.hoisted(() => [] as unknown[])
 vi.mock('~/services/usage/featureUseNote', () => ({ noteFeatureUse: (n: unknown) => { notes.push(n) } }))
 

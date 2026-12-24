@@ -25,8 +25,8 @@ assert.match(service, /trackKey/, 'Session list projection entries must include 
 assert.match(service, /carKey/, 'Session list projection entries must include normalized carKey.')
 assert.match(service, /carCategory/, 'Session list projection entries must include carCategory.')
 
-const lightweightIndex = pager.indexOf('const lightweightSource = await loadLightweightSessionSource')
-const heavyOwnerIndex = pager.indexOf('if (isOwner && isElectron.value && globalOnline.value)')
+const lightweightIndex = pager.indexOf('const lightweightSource = canReadCloud.value ? await loadLightweightSessionSource')
+const heavyOwnerIndex = pager.indexOf('if (isOwner && isElectron.value && canReadCloud.value)')
 assert.ok(lightweightIndex >= 0, 'SessionPager must try the lightweight session source.')
 assert.ok(heavyOwnerIndex >= 0, 'SessionPager must keep the existing heavy fallback.')
 assert.ok(lightweightIndex < heavyOwnerIndex, 'SessionPager must try projection/sessionIndex before the heavy sessions query fallback.')
@@ -36,8 +36,9 @@ assert.match(pager, /pageFromAllSessions/, 'Projection-backed filtering must pag
 
 assert.match(rebuild, /writeSessionListProjectionDocuments/, 'Full projection rebuild must write session list projection.')
 assert.match(delta, /applySessionListProjectionDeltas/, 'Incremental sync must update session list projection.')
-assert.match(sessioni, /filterReloadTimer/, 'Session filters must debounce reloads.')
-assert.match(sessioni, /setTimeout\(\(\) => \{\s*void reloadFirstPage\(true\)\s*\}, 300\)/s, 'Session filters must use a 300ms debounce.')
+assert.match(pager, /canReadCloud = computed\(\(\) => globalOnline\.value && cloudSessionReady\.value\)/, 'The cloud is read only online and with a session ready.')
+// PIP-728: a filter is one choice, the list reloads at once (the 300 ms wait is gone on purpose)
+assert.match(sessioni, /watch\(\s*\[filterGame, filterType, filterTrack, filterCarCategory, filterCar, filterTimeRange\],\s*\(\) => \{ void reloadFirstPage\(true\) \},\s*\{ flush: 'post' \}/, 'Session filters must reload the list at once (PIP-728).')
 assert.match(rules, /match \/sessionListMeta\/\{docId\}/, 'Firestore rules must allow sessionListMeta access.')
 assert.match(rules, /match \/sessionListPages\/\{pageId\}/, 'Firestore rules must allow sessionListPages access.')
 

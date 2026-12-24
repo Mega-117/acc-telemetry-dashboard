@@ -21,6 +21,8 @@ vi.mock('~/services/auth/authService', () => ({
 vi.mock('~/services/auth/userProvisioningService', () => ({
   ensureUserDocument: async () => ({ role: 'pilot', nickname: 'fixture' }),
 }))
+// the seat check of a login that gets through: without this it asked the real Firestore (PIP-821)
+vi.mock('~/services/auth/betaSeatService', () => ({ ensureBetaSeat: async () => 'granted' }))
 vi.mock('~/services/auth/localIdentityBridge', () => ({
   clearLocalUserIdentity: () => mock.clear(),
   saveLocalUserIdentity: () => mock.save(),

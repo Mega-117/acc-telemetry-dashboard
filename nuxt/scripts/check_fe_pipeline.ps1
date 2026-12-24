@@ -224,6 +224,15 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# PIP-821: written in May and June, launched by nobody until 24/12; the first one had been failing unseen since PIP-728
+foreach ($script in 'check_session_list_projection_budget.mjs', 'check_activity_7d_window.mjs') {
+    & $nodeExe (Join-Path $PSScriptRoot $script)
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "[PIPELINE_CHECK] $script failed"
+        exit 1
+    }
+}
+
 & $nodeExe (Join-Path $PSScriptRoot 'check-performance-assets.mjs')
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
