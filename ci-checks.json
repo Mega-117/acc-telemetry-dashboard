@@ -85,16 +85,6 @@
         "timeoutSeconds": 300
       },
       {
-        "id": "unit-tests",
-        "cwd": "nuxt",
-        "argv": [
-          "npm",
-          "run",
-          "test"
-        ],
-        "timeoutSeconds": 180
-      },
-      {
         "id": "coverage",
         "cwd": "nuxt",
         "argv": [

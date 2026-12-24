@@ -57,7 +57,7 @@ describe('CI publication contract', () => {
 
   it('runs every shared blocking check with declared runtimes and unchanged thresholds', () => {
     const frontend = checks.groups.frontend
-    for (const script of ['typecheck', 'test', 'test:coverage']) {
+    for (const script of ['typecheck', 'test:coverage']) {
       expect(frontend.some((s: { argv: string[] }) => JSON.stringify(s.argv) === JSON.stringify(['npm', 'run', script]))).toBe(true)
     }
     expect(frontend.find((s: { id: string }) => s.id === 'pipeline').argv).toEqual([

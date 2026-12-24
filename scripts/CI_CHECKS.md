@@ -17,8 +17,9 @@ Nella directory `nuxt`, installare le dipendenze con `npm ci`. Tornati nella roo
 python scripts/ci_checks.py --group all
 ```
 
-`--group frontend` esegue typecheck, lint, pipeline, unit test e coverage con emulatore
-RTDB demo. `--group python` esegue flake8 e pytest. `--list` mostra il piano senza
+`--group frontend` esegue typecheck, lint, pipeline e, in una corsa sola, tutti i test con la
+copertura (`nuxt/vitest.coverage.config.ts`): prima in parallelo, poi da sole le due prove
+con l'emulatore RTDB demo. `--group python` esegue flake8 e pytest. `--list` mostra il piano senza
 eseguirlo. Il gate desktop richiama entrambi e conserva i controlli aggiuntivi
 Electron/logger/emulatori.
 
@@ -32,7 +33,8 @@ dichiarate. Su Windows invoca npm col Node selezionato, evitando il Node implici
 accanto a `npm.cmd`; anche la pipeline PowerShell usa il PATH.
 I test che richiedono API browser dichiarano `@vitest-environment jsdom`.
 
-Ogni errore viene riportato nel riepilogo anche se i controlli successivi passano.
+Al primo errore il gruppo si ferma e dice che cosa non ha eseguito; con `--all` esegue tutto
+(per la diagnosi) e riporta ogni errore nel riepilogo.
 Solo pytest exit 5 (nessun test raccolto), se dichiarato, puo' essere neutro;
 exit 1 e timeout restano bloccanti. Un timeout chiude soltanto l'albero di processi
 avviato dal runner. Non eseguire i test su porte emulatori occupate da altri task.

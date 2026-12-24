@@ -31,12 +31,13 @@ class SharedChecksTests(unittest.TestCase):
             )
             self.assertEqual(runner.run_check(check, root), 0)
 
-    def test_nonzero_exit_is_preserved_and_group_runs_remaining_checks(self):
+    def test_nonzero_exit_is_preserved_and_the_first_red_stops_the_group(self):
         check = self.check("raise SystemExit(7)")
         self.assertEqual(runner.run_check(check), 7)
-        with patch.object(runner, "run_check", side_effect=[7, 0]) as run:
-            self.assertEqual(runner.run_group([check, check]), 1)
-            self.assertEqual(run.call_count, 2)
+        for run_all, calls in ((False, 1), (True, 2)):
+            with patch.object(runner, "run_check", side_effect=[7, 0]) as run:
+                self.assertEqual(runner.run_group([check, check], run_all=run_all), 1)
+                self.assertEqual(run.call_count, calls)
 
     def test_only_explicit_pytest_no_collection_is_accepted(self):
         pytest = {"argv": ["python", "-m", "pytest"], "allowNoTests": True}

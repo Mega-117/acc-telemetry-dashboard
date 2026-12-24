@@ -134,16 +134,21 @@ def run_check(check: dict, root: Path = ROOT) -> int:
         return 124
 
 
-def run_group(checks: list[dict], root: Path = ROOT) -> int:
+def run_group(checks: list[dict], root: Path = ROOT, run_all: bool = False) -> int:
+    """Stop at the first red (the checks go from the quickest to the longest); --all runs every one."""
     results = []
     for check in checks:
         code = run_check(check, root)
         passed = exit_is_success(check, code)
         results.append((check["id"], passed, code))
+        if not passed and not run_all:
+            break
     print("CI-CHECKS SUMMARY", flush=True)
     for name, passed, code in results:
         print(f"  {'PASS' if passed else 'FAIL'} {name} (exit {code})", flush=True)
-    return 0 if all(passed for _, passed, _ in results) else 1
+    for check in checks[len(results):]:
+        print(f"  STOP {check['id']} (not run: {results[-1][0]} is red; --all runs everything)", flush=True)
+    return 0 if len(results) == len(checks) and all(passed for _, passed, _ in results) else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -152,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--list", action="store_true", help="Print the shared plan without running it"
     )
+    parser.add_argument("--all", action="store_true", help="Run every check even after a red one")
     args = parser.parse_args(argv)
     groups = load_checks()
     checks = (
@@ -169,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
             "Use .node-version/.python-version and pip install -r requirements-ci.txt.", flush=True
         )
         return 1
-    return run_group(checks)
+    return run_group(checks, run_all=args.all)
 
 
 if __name__ == "__main__":
