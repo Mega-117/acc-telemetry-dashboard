@@ -1,12 +1,14 @@
 // PIP-821: a unit test never talks to a real service. On 24/12 the PIP-550 test faked the login but its beta seat check
 // went to the real Firestore: green with a fast line, 40 s and a red without one. Every connection that does not stay
 // on this PC is refused before it starts, and the test that asked for it fails with the address (a client that resolves
-// the name by itself, like Firestore's, shows the number).
+// the name by itself, like Firestore's, shows the number). Not covered: a bare DNS question or UDP; no test uses them.
 import net from 'node:net'
 import { afterEach } from 'vitest'
 
 const LOCAL = /^(localhost|127(\.\d{1,3}){3}|::1|::ffff:127(\.\d{1,3}){3}|0\.0\.0\.0|::)$/i
-const refused = new Set<string>()
+// one list for the whole process: the setup may be loaded again while the first guard stays in place
+const shared = globalThis as { racercoreRefusedHosts?: Set<string> }
+const refused = shared.racercoreRefusedHosts ??= new Set<string>()
 
 /** Host of a net.connect call; null when it stays on this PC (a pipe, a local port). */
 export function externalHost(args: unknown[]): string | null {
