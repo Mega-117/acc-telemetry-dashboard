@@ -135,7 +135,7 @@ def run_check(check: dict, root: Path = ROOT) -> int:
 
 
 def run_group(checks: list[dict], root: Path = ROOT, run_all: bool = False) -> int:
-    """Stop at the first red (the checks go from the quickest to the longest); --all runs every one."""
+    """Stop at the first red (the quickest checks come first); --all runs every one."""
     results = []
     for check in checks:
         code = run_check(check, root)
@@ -147,8 +147,10 @@ def run_group(checks: list[dict], root: Path = ROOT, run_all: bool = False) -> i
     for name, passed, code in results:
         print(f"  {'PASS' if passed else 'FAIL'} {name} (exit {code})", flush=True)
     for check in checks[len(results):]:
-        print(f"  STOP {check['id']} (not run: {results[-1][0]} is red; --all runs everything)", flush=True)
-    return 0 if len(results) == len(checks) and all(passed for _, passed, _ in results) else 1
+        red = results[-1][0]
+        print(f"  STOP {check['id']} (not run: {red} is red; --all runs everything)", flush=True)
+    complete = len(results) == len(checks)
+    return 0 if complete and all(passed for _, passed, _ in results) else 1
 
 
 def main(argv: list[str] | None = None) -> int:
