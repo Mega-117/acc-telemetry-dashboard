@@ -3370,7 +3370,10 @@ const gripZones = computed(() => {
 // 01/11: Telemetria uses the whole window in every view (pilot, coach, admin): the main column opens
 // (--app-main-max-width, set while the view is shown), the page keeps 24 px sides (0 inside the coach column,
 // which has its own).
-.session-detail-page--wide { padding-left: var(--app-wide-page-pad, 24px); padding-right: var(--app-wide-page-pad, 24px); }
+// Same sides as the menu and every other page (28 px, page scrollbar taken off the right); the coach layout sets its own.
+.session-detail-page--wide { padding-left: var(--app-wide-page-pad, var(--app-page-x)); padding-right: var(--app-wide-page-pad, calc(var(--app-page-x) - var(--app-page-scrollbar))); }
+// Telemetria keeps no room for the scrollbar: the whole 28 px stay there.
+.session-detail-wrapper--telemetry .session-detail-page--wide { padding-right: var(--app-wide-page-pad, var(--app-page-x)); }
 
 // NAV
 .nav-bar { display: flex; justify-content: space-between; margin-bottom: 20px; }
@@ -3483,10 +3486,10 @@ const gripZones = computed(() => {
   min-width: 180px;
 }
 .kpi-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); }
-.kpi-value { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: #fff; }
+.kpi-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; color: #fff; }
 .kpi-theo { font-size: 11px; color: rgba(255,255,255,0.5); }
 .kpi-delta {
-  font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600;
   small { font-weight: 400; opacity: 0.7; }
 }
 
@@ -3855,7 +3858,7 @@ const gripZones = computed(() => {
 }
 .stint-num { font-size: 11px; font-weight: 600; color: #fff; text-align: center; }
 .stint-delta { display: flex; align-items: center; gap: 6px; justify-self: end; padding: 4px 8px; border-radius: 4px; }
-.delta-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; }
+.delta-val { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 700; }
 .delta-lbl { font-size: 8px; font-weight: 700; opacity: 0.8; }
 .delta--faster { background: rgba($accent-success,0.12); color: $accent-success; .delta-val, .delta-lbl { color: $accent-success; } }
 .delta--ontarget { background: rgba($accent-success,0.12); color: $accent-success; .delta-val, .delta-lbl { color: $accent-success; } }
@@ -4044,7 +4047,7 @@ const gripZones = computed(() => {
 
   // Time values - monospace, prominent
   .metric-value {
-    font-family: 'JetBrains Mono', 'Monaco', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 15px;
     font-weight: 600;
     color: #fff;
@@ -4053,7 +4056,7 @@ const gripZones = computed(() => {
 
   // Delta badges - racing style with glow
   .metric-delta {
-    font-family: 'JetBrains Mono', 'Monaco', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.5px;
@@ -4198,7 +4201,7 @@ const gripZones = computed(() => {
   border-color: rgba($accent-warning, 0.2);
 }
 .theo-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.6); }
-.theo-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: #fff; }
+.theo-val { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: #fff; }
 
 // 5) LIMITED DATA
 .limited-data { padding: 10px 14px; background: rgba($accent-warning,0.1); border: 1px solid rgba($accent-warning,0.3); border-radius: 6px; font-size: 12px; color: $accent-warning; margin-bottom: 16px; }
@@ -4228,7 +4231,7 @@ const gripZones = computed(() => {
 }
 
 .empty-state-title {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 18px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.8);
@@ -4283,7 +4286,7 @@ const gripZones = computed(() => {
 }
 .tc-row { display: flex; align-items: center; gap: 10px; }
 .tc-label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.5); min-width: 90px; }
-.tc-value { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: #fff; }
+.tc-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; color: #fff; }
 .tc-dot {
   width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
   &.dot--fast { background: $accent-success; box-shadow: 0 0 6px rgba($accent-success, 0.5); }
@@ -4307,7 +4310,7 @@ const gripZones = computed(() => {
 }
 .tc-delta-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.5); letter-spacing: 1px; }
 .tc-delta-value {
-  font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700;
   &.faster { color: $accent-success; text-shadow: 0 0 8px rgba($accent-success, 0.4); }
   &.ontarget { color: $accent-success; text-shadow: 0 0 8px rgba($accent-success, 0.4); }
   &.close { color: $accent-warning; }
@@ -4316,7 +4319,7 @@ const gripZones = computed(() => {
 }
 // Inline delta (for column layout)
 .tc-delta-inline {
-  font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700;
   &.faster { color: $accent-success; }
   &.ontarget { color: $accent-success; }
   &.close { color: $accent-warning; }
@@ -4341,7 +4344,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.4);
 }
 .tc-duration-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 16px; font-weight: 700;
   color: #fff;
 }
@@ -4368,12 +4371,12 @@ const gripZones = computed(() => {
 }
 .tc-cons-simple { display: flex; align-items: center; gap: 12px; flex: 1; }
 .tc-cons-number {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 16px; font-weight: 700; color: #fff;
 }
 .tc-cons-desc { font-size: 11px; color: rgba(255,255,255,0.5); }
 .tc-cons-count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 13px; font-weight: 700; color: #fff;
   white-space: nowrap;
 }
@@ -4389,7 +4392,7 @@ const gripZones = computed(() => {
   &--target { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
 }
 .tc-cons-pct {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px; font-weight: 700; color: #3b82f6;
 }
 // Target time display
@@ -4403,7 +4406,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.5);
 }
 .tc-target-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 13px; font-weight: 600;
   color: #10b981;
 }
@@ -4486,11 +4489,11 @@ const gripZones = computed(() => {
 .laps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
 .laps-table th { padding: 10px 12px; background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; text-align: left; position: sticky; top: 0; }
 .laps-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); color: #fff; } // Bright white for active rows
-.laps-table .time { font-family: 'JetBrains Mono', monospace; color: #fff; font-weight: 600; }
+.laps-table .time { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
 
 // Delta column with colored badge-style backgrounds
 .laps-table .delta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: 10px;
   margin-top: 8px;
@@ -4532,7 +4535,7 @@ const gripZones = computed(() => {
     border: 1px solid rgba(239, 68, 68, 0.25);
   }
 }
-.laps-table .sector { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255,255,255,0.8); }
+.laps-table .sector { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 10px; color: rgba(255,255,255,0.8); }
 .laps-table .sector--best { color: #e040fb; font-weight: 700; }
 .laps-table tr.lap-best .time { color: #e040fb; font-weight: 700; }
 .laps-table .stato { text-align: center; }
@@ -4606,7 +4609,7 @@ const gripZones = computed(() => {
 }
 .grip-legend-laps {
   font-size: 10px; color: rgba(255,255,255,0.4);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
 }
 
 // RESPONSIVE
@@ -4770,7 +4773,7 @@ const gripZones = computed(() => {
   color: #3b82f6;
   font-size: 12px;
   font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: all 0.15s;
 
@@ -5019,7 +5022,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.5);
 }
 .ssc-target-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
   color: #fff;
@@ -5109,7 +5112,7 @@ const gripZones = computed(() => {
     letter-spacing: 1px;
   }
   &--value {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 17px;
     font-weight: 700;
     color: #fff;
@@ -5131,7 +5134,7 @@ const gripZones = computed(() => {
     color: #fff;
   }
   &--compact {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 13px;
     font-weight: 600;
     color: #fff;
@@ -5205,7 +5208,7 @@ const gripZones = computed(() => {
 }
 // Fixed width for delta boxes
 .ssc-delta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
   padding: 3px 10px;
@@ -5266,7 +5269,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.7);
 }
 .ssc-progress-count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 600;
   color: #fff;
@@ -5294,7 +5297,7 @@ const gripZones = computed(() => {
   background: rgba(239, 68, 68, 0.4);
 }
 .ssc-progress-pct {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
   min-width: 50px;
@@ -5570,7 +5573,7 @@ const gripZones = computed(() => {
   min-width: 40px;
 }
 .perfect-metric-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 700;
   color: #fff;
@@ -5583,7 +5586,7 @@ const gripZones = computed(() => {
   font-style: italic;
 }
 .perfect-theo-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   color: rgba(255,255,255,0.55);
   min-width: 80px;
@@ -5607,7 +5610,7 @@ const gripZones = computed(() => {
   margin-top: 4px;
 }
 .perfect-target-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 600;
   color: rgba(255,255,255,0.7);
@@ -5635,14 +5638,14 @@ const gripZones = computed(() => {
   min-width: 45px;
 }
 .perfect-progress-count {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
   color: rgba(255,255,255,0.7);
   min-width: 35px;
 }
 .perfect-progress-pct {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 700;
   min-width: 40px;
@@ -5681,7 +5684,7 @@ const gripZones = computed(() => {
   text-transform: uppercase;
 }
 .layout2-compare-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
   color: #fff;
@@ -5761,7 +5764,7 @@ const gripZones = computed(() => {
   margin-bottom: 4px;
 }
 .layout3-card-time {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 17px;
   font-weight: 700;
   color: #fff;
@@ -5842,7 +5845,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.5);
 }
 .layout4-col-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
   color: #fff;
@@ -5918,7 +5921,7 @@ const gripZones = computed(() => {
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 12px;
   border-radius: 4px;
   margin: 2px 0;
@@ -6164,7 +6167,7 @@ const gripZones = computed(() => {
   border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   // Altezza fissa uguale a placeholder per evitare micro-shift
   height: 24px;
   box-sizing: border-box;
@@ -6363,7 +6366,7 @@ const gripZones = computed(() => {
   align-items: center;
   justify-content: center;
   line-height: 1;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
 
   &--a {
     border-color: rgba(59, 130, 246, 0.3);
@@ -6448,7 +6451,7 @@ const gripZones = computed(() => {
 // Delta display (compact, no label)
 .stint-delta {
   margin-left: auto;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 6px;
@@ -6561,12 +6564,12 @@ const gripZones = computed(() => {
       padding: 6px 8px;
 
       &.time {
-        font-family: 'JetBrains Mono', monospace;
+        font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
         font-weight: 600;
       }
 
       &.sector {
-        font-family: 'JetBrains Mono', monospace;
+        font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
         font-size: 11px;
         color: rgba(255, 255, 255, 0.6);
       }

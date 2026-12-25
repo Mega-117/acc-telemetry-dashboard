@@ -170,7 +170,7 @@ defineProps<{
 }
 
 .car-name {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 28px;
   font-weight: 800;
   color: #fff;

@@ -39,7 +39,7 @@ async function confirm() {
   <section class="danger">
     <h3>{{ t('privacy.deletion.title') }}</h3>
     <p>{{ t('privacy.deletion.text') }}</p>
-    <RcButton type="button" compact class="danger__open" @click="open = true">{{ t('privacy.deletion.open') }}</RcButton>
+    <RcButton type="button" variant="danger" compact class="danger__open" @click="open = true">{{ t('privacy.deletion.open') }}</RcButton>
 
     <Teleport to="body">
       <div v-if="open" class="del-backdrop" @click.self="close">
@@ -63,10 +63,11 @@ async function confirm() {
   </section>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/assets/scss/racing-settings' as controls;
 .danger { border-top: 1px solid #ffffff20; margin-top: 24px; padding-top: 16px; }
-.danger h3 { margin: 0 0 6px; font-size: 14px; }
-.danger p { font-size: 13px; opacity: .75; line-height: 1.5; margin: 0 0 12px; }
+.danger h3 { @include controls.section-title; margin-bottom: 8px; }
+.danger p { color: var(--rc-ink-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
 .del-backdrop { position: fixed; inset: 0; z-index: 3100; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
 :global(body:has(.electron-titlebar)) .del-backdrop { top: 36px; }
 .del-modal { width: min(520px, 100%); padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: #fff; }

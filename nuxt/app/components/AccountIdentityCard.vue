@@ -118,11 +118,12 @@ async function sendPasswordReset() {
   </section>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/assets/scss/racing-settings' as controls;
 .identity-card { display: flex; flex-direction: column; }
 /* The same card title as the other Profile cards (their scoped style does not reach inside this component). */
 .card-head { margin-bottom: 18px; }
-.card-title { margin: 0; color: rgba(255, 255, 255, 0.92); font-size: 16px; font-weight: 550; border-left: 3px solid var(--racing-race); padding-left: 14px; }
+.card-title { @include controls.section-title; }
 /* Three side-by-side blocks on wide screens, one column below: each block reads top to bottom with its own action. */
 .identity-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; }
 .identity-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 4px 24px; border-left: 1px solid #ffffff1a; }

@@ -29,9 +29,6 @@
   "components/pages/IracingSessionDetailPage.vue": {
     "rc-switch": 1
   },
-  "components/pages/PistePage.vue": {
-    "select": 2
-  },
   "components/pages/PitwallPage.vue": {
     "select": 4
   },
@@ -42,9 +39,6 @@
   "components/pages/SessioniPage.vue": {
     "rc-btn": 1,
     "rc-switch": 1
-  },
-  "components/pages/StatistichePage.vue": {
-    "select": 6
   },
   "components/pages/TrackDetailPage.vue": {
     "select": 4
@@ -71,9 +65,6 @@
   },
   "components/spotter/SessionModePicker.vue": {
     "rc-btn": 1
-  },
-  "components/stats/ProgressChart.vue": {
-    "select": 1
   },
   "components/TutorialDialog.vue": {
     "dialog": 1

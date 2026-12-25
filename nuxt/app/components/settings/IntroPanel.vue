@@ -23,8 +23,9 @@ const { t } = useI18n()
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/racing-settings' as controls;
 .intro-panel { max-width: 600px; }
-h2 { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--racing-race); font-size: 20px; font-weight: 550; }
+h2 { @include controls.section-title; margin-bottom: 8px; }
 p { color: #aaa; line-height: 1.6; font-size: 13px; max-width: 520px; }
 button { margin-top: 16px; }
 #news-title { margin-top: 36px; }

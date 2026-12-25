@@ -2903,7 +2903,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
       padding: 8px 2px 0; font-size: 11px; font-weight: 500; line-height: 12px; text-align: center;
       > svg:not(.quick-reference-check) { width: 20px; height: 20px; flex: none; }
-      > span { display: flex; align-items: center; justify-content: center; min-height: 24px; white-space: normal; }
+      > span { display: flex; align-items: center; justify-content: center; min-height: 24px; white-space: normal; color: inherit; }
     }
     // Stima pressioni: square corners and the same surface as its neighbours.
     .pressure-test__button { border: 1px solid #ffffff30; border-radius: 0; background: #ffffff08; color: #eee; }
@@ -2916,7 +2916,9 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-unavailable] { opacity: .45; }
     // PIP-817: something new in "Novità", until it is opened - still, never blinking.
     .ck-news__dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--rc-red); }
-    .quick-action-badge--error { border-color: #ff6b6b88; color: #fecaca; }
+    // Bare text in the corner: with its frame a badge covered the edge of the icon ("5/5" on the speaker).
+    .quick-action-badge { padding: 0; border: 0; background: none; }
+    .quick-action-badge--error { color: #fecaca; }
     .quick-panel-logo { width: 48px; height: 24px; align-self: center; justify-self: center; }
 
     .ck-status {
@@ -3037,6 +3039,8 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
     [data-overlay-wheel-action='spotter-radio'] { grid-area: 2 / 6 / 3 / 7; }
     [data-overlay-wheel-action='spotter-settings'] {
       grid-area: 3 / 5 / 4 / 7; width: 100%; flex-direction: row; gap: 6px;
+      // It opens a view, it is not an ON/OFF: the surface of the other commands.
+      --quick-action-bg: var(--rc-surface-1); --quick-action-color: var(--rc-ink); border-color: var(--rc-field-edge);
     }
     .quick-panel-voice-button { display: flex; }
     .ck-status { grid-area: 4 / 1 / 5 / -1; }
@@ -3114,6 +3118,7 @@ $ck-width: 56px + 5 * $ck-cell + 5 * $ck-gap;
       .quick-panel-voice-button { display: flex; grid-row: 2; }
       [data-overlay-wheel-action='spotter-settings'] {
         grid-area: 3 / 4 / 4 / 7; width: 100%; height: 36px; min-height: 36px; flex-direction: row; gap: 6px;
+        --quick-action-bg: var(--rc-surface-1); --quick-action-color: var(--rc-ink); border-color: var(--rc-field-edge);
       }
       .ck-status { grid-area: 4 / 1 / 5 / -1; }
     }

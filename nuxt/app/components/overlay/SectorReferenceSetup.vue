@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatCarName, formatTrackName } from '~/utils/telemetryFormat'
 import { hudSourcePolicy } from '~/services/sim/hudSourceAdapter'
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -50,8 +51,10 @@ function bindContext() {
   draft.value = times ? times.map(formatSectorTime) : bestSectorDraft() ?? Array(boundContext.value.sectorCount ?? 3).fill('')
 }
 const formatSectorTime = formatSectorReferenceTime
+// Only raw keys (ferrari_296_gt3) are made readable: AC EVO already gives written names, the formatter would spoil their capitals.
+const readable = (name: string, format: (value: string) => string) => (/[\sA-Z]/.test(name) ? name : format(name))
 const contextLine = computed(() => boundContext.value
-  ? `${boundContext.value.track} · ${boundContext.value.car}${boundContext.value.variant ? ` · ${boundContext.value.variant}` : ''}`
+  ? `${readable(boundContext.value.track, formatTrackName)} · ${readable(boundContext.value.car, formatCarName)}${boundContext.value.variant ? ` · ${boundContext.value.variant}` : ''}`
   : t('hudSetup.sectors.noContext'))
 function bestSectorDraft(): string[] | null {
   const sectors = fastState.value.sectorHud?.sectors ?? []

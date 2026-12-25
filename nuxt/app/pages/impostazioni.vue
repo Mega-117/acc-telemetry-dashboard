@@ -66,7 +66,9 @@ onMounted(async () => {
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
 .settings-page { width: 100%; color: #fff; box-sizing: border-box; }
-.settings-content { @include controls.content-frame; }
+.settings-content { @include controls.content-frame;
+  // Same sides as every other page (PageContainer inside the dashboard): the column starts under the menu's first tab.
+  @media (min-width: 701px) { padding-left: var(--app-page-x); padding-right: calc(var(--app-page-x) - var(--app-page-scrollbar)); } }
 .settings-page__title { margin-bottom: 28px; }
 .settings-page__title h1 { margin: 0 0 8px; font-size: 34px; font-weight: 650; }
 .settings-page__title span { color: #aaa; font-size: 14px; }

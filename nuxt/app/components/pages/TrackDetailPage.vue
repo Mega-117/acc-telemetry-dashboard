@@ -256,7 +256,7 @@ function goToSession(id: string) {
           <h1 class="track-title">{{ track.name }}</h1>
           <span class="track-country-badge" :title="track.country">{{ track.countryCode }}</span>
         </div>
-        <p class="track-fullname">{{ track.fullName }}</p>
+        <p v-if="!track.name.toLowerCase().includes(track.fullName.toLowerCase())" class="track-fullname">{{ track.fullName }}</p>
         <div class="track-meta">
           <span class="meta-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -441,10 +441,10 @@ function goToSession(id: string) {
 .track-header-image { width: 104px; flex: 0 0 104px; aspect-ratio: 1; }
 .track-header-image img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .track-header-info { flex: 1; min-width: 0; }
-.track-title-row { display: flex; align-items: center; gap: 12px; }
+.track-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .track-title { @include controls.title; margin: 0; }
 .track-country-badge { border: 1px solid var(--rc-line); padding: 4px 8px; color: var(--rc-muted); font-size: 11px; }
-.track-fullname { margin: 8px 0 18px; color: var(--rc-muted); font-size: 13px; }
+.track-fullname { margin: 0 0 12px; color: var(--rc-muted); font-size: 13px; }
 .track-meta { display: flex; gap: 20px; flex-wrap: wrap; }
 .meta-item { display: inline-flex; align-items: center; gap: 8px; color: var(--rc-muted); font-size: 12px; }
 .meta-item svg { width: 14px; height: 14px; }
@@ -453,13 +453,12 @@ function goToSession(id: string) {
 .activity-summary-item { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
 .activity-summary-label { color: var(--rc-muted); font-size: 11px; }
 .activity-summary-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.track-filter { display: flex; flex-direction: column; gap: 8px; }
+.track-filter { display: flex; flex-direction: column; gap: 6px; }
 .track-filter label { font-size: 11px; color: var(--rc-muted); }
 .track-filter select, .race-reference-card__select { @include controls.select; background-color: transparent; width: 148px; }
-.track-history-filters { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 24px; }
-.track-filter--category, .track-filter--car { flex-direction: row; align-items: center; gap: 12px; }
+.track-history-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .track-filter--car select { width: min(260px, 65vw); }
-.track-filter--category select { width: 112px; }
+.track-filter--category select { width: 144px; }
 .track-filter--grip { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .page-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; align-items: start; grid-template-areas: "chart references" "sessions references"; }
 .main-content, .sidebar { min-width: 0; }

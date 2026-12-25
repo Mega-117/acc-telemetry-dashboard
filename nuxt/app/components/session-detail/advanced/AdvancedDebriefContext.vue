@@ -139,7 +139,7 @@ const sessionRisk = 'Pressione FL 27.6 psi a fine stint (fuori finestra → fred
 
   h2 {
     margin: 7px 0 6px;
-    font: 800 clamp(20px, 2.6vw, 30px)/1.05 'Outfit', sans-serif;
+    font: 800 clamp(20px, 2.6vw, 30px)/1.05 var(--rc-font-body);
     letter-spacing: -0.4px;
   }
 }
@@ -161,7 +161,7 @@ const sessionRisk = 'Pressione FL 27.6 psi a fine stint (fuori finestra → fred
   font-size: 11px;
   line-height: 1.55;
 
-  strong { color: #fff; font-family: 'JetBrains Mono', monospace; }
+  strong { color: #fff; font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
 }
 
 .adv-context-side {
@@ -237,7 +237,7 @@ const sessionRisk = 'Pressione FL 27.6 psi a fine stint (fuori finestra → fred
   display: block;
   margin: 5px 0 2px;
   color: #fff;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 17px;
 }
 

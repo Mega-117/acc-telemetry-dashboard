@@ -332,7 +332,7 @@ const degDots = [
 
 .stint-card-n {
   color: #fff;
-  font: 800 12px/1 'Outfit', sans-serif;
+  font: 800 12px/1 var(--rc-font-body);
 }
 
 .stint-card-intent {

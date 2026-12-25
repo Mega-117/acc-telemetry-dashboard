@@ -22,7 +22,7 @@ const cards = computed(() => {
 
 <template>
   <dl class="trend-cards" :aria-label="t('stats.trend.aria', { period: periodLabel })">
-    <div v-for="c in cards" :key="c.id" class="trend-card" :class="`trend-card--${c.id}`">
+    <div v-for="c in cards" :key="c.id" class="trend-card">
       <dt>{{ c.label }}</dt>
       <dd>
         <strong>{{ c.value }}</strong>
@@ -38,19 +38,15 @@ const cards = computed(() => {
 </template>
 
 <style scoped lang="scss">
+// Quattro numeri uguali: il colore resta solo alla tendenza (blu/giallo/verde altrove vogliono dire altro).
 .trend-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
-.trend-card { border: 1px solid rgba(255, 255, 255, 0.3960784314); border-left: 3px solid var(--kpi); padding: 14px 16px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--kpi) 16%, transparent), transparent 65%); }
-.trend-card--time { --kpi: #0076ff; }
-.trend-card--sessions { --kpi: #00c2d6; }
-.trend-card--laps { --kpi: #ffc400; }
-.trend-card--valid { --kpi: #22c55e; }
-dt { font: 400 12px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; color: #cfcfcf; }
-dd { margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
-strong { font: italic 700 clamp(26px, 2.4vw, 38px)/1 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; }
+.trend-card { border: 1px solid var(--rc-section-line); padding: 16px; }
+dt { font: 500 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
+dd { margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+strong { font: italic 700 clamp(26px, 2.4vw, 38px)/1 var(--rc-font-display); font-variant-numeric: tabular-nums; }
 .trend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
-.trend--up { color: #4ade80; }
-.trend--down { color: #fb923c; }
-.trend--flat { color: #bdbdbd; }
+.trend--up { color: var(--rc-success-text); }
+.trend--down { color: var(--rc-warning-text); }
+.trend--flat { color: var(--rc-ink-muted); }
 @media (max-width: 1100px) { .trend-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

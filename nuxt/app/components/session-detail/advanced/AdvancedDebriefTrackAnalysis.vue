@@ -269,7 +269,7 @@ const microsectors = [
 
 .track-label {
   fill: rgba(255, 255, 255, 0.55);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 8px;
 }
 

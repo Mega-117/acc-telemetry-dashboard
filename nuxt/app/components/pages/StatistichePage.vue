@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // PIP-619: Statistiche di attivita' (solo ACC). Lista sessioni gia' proiettata + un riepilogo
 // calcolato sul PC; per il coach gli stessi dati del pilota (contesto esplicito dalla pagina pilota).
+import RcButton from '~/components/ui/RcButton.vue'
+import RcSelect from '~/components/ui/RcSelect.vue'
 import { useTargetUserId, usePilotContext } from '~/composables/usePilotContext'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { loadStatsSummary, refreshOwnStats } from '~/repositories/statsRepository'
@@ -70,8 +72,6 @@ const periodLabel = computed(() => PERIODS.value.find(p => p.days === periodDays
 const carMax = computed(() => Math.max(1, ...cars.value.map(c => c.timeMs)))
 const weeks = computed(() => timeByWeek(filtered.value, Math.min(26, Math.max(4, Math.ceil((periodDays.value || 182) / 7))), nowMs.value))
 const weekMax = computed(() => Math.max(1, ...weeks.value.map(w => w.timeMs)))
-// Un colore per auto, diverso dal giallo qualifica e dal rosso gara (che hanno gia' un significato).
-const CAR_COLORS = ['#00c2d6', '#8b5cf6', '#ff7a1a', '#14b8a6', '#ec4899', '#84cc16']
 const weekLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 // "1h50", "2h", "15m": corto, come sopra le colonne del grafico Attivita'.
 const compactHours = (ms: number) => {
@@ -154,15 +154,15 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
       <header class="stats__head">
         <h1>{{ t('overview.activity.stats') }}</h1>
         <div class="stats__filters" role="group" :aria-label="t('stats.filters')">
-          <label>{{ t('stats.period') }}<select v-model.number="periodDays"><option v-for="p in PERIODS" :key="p.days" :value="p.days">{{ p.label }}</option></select></label>
-          <label>{{ t('sessions.list.track') }}<select v-model="trackKey"><option value="">{{ t('stats.all') }}</option><option v-for="tk in trackOptions" :key="tk.key" :value="tk.key">{{ tk.name }}</option></select></label>
-          <label>{{ t('sessions.list.car') }}<select v-model="carKey"><option value="">{{ t('stats.all') }}</option><option v-for="c in carOptions" :key="c.key" :value="c.key">{{ c.name }}</option></select></label>
-          <label>{{ t('sessions.list.type') }}<select v-model.number="sessionType"><option v-for="ty in TYPES" :key="ty.value" :value="ty.value">{{ ty.label }}</option></select></label>
+          <label>{{ t('stats.period') }}<RcSelect compact v-model="periodDays"><option v-for="p in PERIODS" :key="p.days" :value="p.days">{{ p.label }}</option></RcSelect></label>
+          <label>{{ t('sessions.list.track') }}<RcSelect compact v-model="trackKey"><option value="">{{ t('stats.all') }}</option><option v-for="tk in trackOptions" :key="tk.key" :value="tk.key">{{ tk.name }}</option></RcSelect></label>
+          <label>{{ t('sessions.list.car') }}<RcSelect compact width="car" v-model="carKey"><option value="">{{ t('stats.all') }}</option><option v-for="c in carOptions" :key="c.key" :value="c.key">{{ c.name }}</option></RcSelect></label>
+          <label>{{ t('sessions.list.type') }}<RcSelect compact v-model="sessionType"><option v-for="ty in TYPES" :key="ty.value" :value="ty.value">{{ ty.label }}</option></RcSelect></label>
         </div>
       </header>
 
       <p v-if="status === 'loading'" class="stats__note" role="status">{{ t('sessions.picker.loading') }}</p>
-      <p v-else-if="status === 'error'" class="stats__note" role="status">{{ t('overview.dataUnavailable') }} <button type="button" @click="load">{{ t('common.retry') }}</button></p>
+      <p v-else-if="status === 'error'" class="stats__note" role="status">{{ t('overview.dataUnavailable') }} <RcButton type="button" compact @click="load">{{ t('common.retry') }}</RcButton></p>
 
       <template v-else>
       <!-- PIP-633: prima "come sto andando" (tendenze, calendario, record, progressi), poi i dettagli. -->
@@ -176,9 +176,9 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
           <h2 id="stats-time">{{ t('stats.time.title') }}</h2>
           <p v-if="insights.cars" class="insight">{{ insights.cars }}</p>
           <ul class="car-bars">
-            <li v-for="(c, i) in cars" :key="c.carKey">
+            <li v-for="c in cars" :key="c.carKey">
               <div class="car-bars__label"><span>{{ formatCarName(c.car) }}</span><strong>{{ hours(c.timeMs) }}</strong></div>
-              <div class="car-bars__track"><span :style="{ width: `${Math.max(2, (c.timeMs / carMax) * 100)}%`, '--bar': CAR_COLORS[i % CAR_COLORS.length] }" /></div>
+              <div class="car-bars__track"><span :style="{ width: `${Math.max(2, (c.timeMs / carMax) * 100)}%` }" /></div>
               <small>{{ c.sessions }} {{ c.sessions === 1 ? t('stats.session') : t('stats.sessions') }} · {{ c.laps }} {{ c.laps === 1 ? t('sessions.list.lap') : t('sessions.list.lapsUnit') }} · {{ c.laps ? t('stats.time.validPct', { pct: Math.round((c.lapsValid / c.laps) * 100) }) : t('stats.time.noLaps') }}</small>
             </li>
             <li v-if="!cars.length" class="empty">{{ t('stats.time.empty') }}</li>
@@ -196,15 +196,15 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
         </section>
 
         <h2 class="stats__section">{{ t('stats.deeper') }}</h2>
-        <section class="stats-panel" aria-labelledby="stats-compare">
+        <section class="stats-panel stats-panel--list" aria-labelledby="stats-compare">
           <h2 id="stats-compare">{{ t('stats.compare.title') }}</h2>
           <p v-if="cars.length > 1" class="insight">{{ insights.compare }}</p>
           <div class="stats__pair">
-            <select v-model="carA" :aria-label="t('stats.compare.first')"><option v-for="c in cars" :key="c.carKey" :value="c.carKey">{{ formatCarName(c.car) }}</option></select>
+            <RcSelect compact v-model="carA" :aria-label="t('stats.compare.first')"><option v-for="c in cars" :key="c.carKey" :value="c.carKey">{{ formatCarName(c.car) }}</option></RcSelect>
             <span>{{ t('telemetry.versus') }}</span>
-            <select v-model="carB" :aria-label="t('stats.compare.second')"><option v-for="c in cars" :key="c.carKey" :value="c.carKey" :disabled="c.carKey === carA">{{ formatCarName(c.car) }}</option></select>
+            <RcSelect compact v-model="carB" :aria-label="t('stats.compare.second')"><option v-for="c in cars" :key="c.carKey" :value="c.carKey" :disabled="c.carKey === carA">{{ formatCarName(c.car) }}</option></RcSelect>
           </div>
-          <table class="stats-table">
+          <div class="stats-list" role="group" aria-labelledby="stats-compare"><table class="stats-table">
             <thead><tr><th>{{ t('sessions.list.track') }}</th><th>{{ t('stats.compare.firstShort') }}</th><th>{{ t('stats.compare.secondShort') }}</th><th :title="t('stats.compare.gapTitle')">{{ t('stats.compare.gap') }}</th><th>{{ t('stats.compare.hours') }}</th></tr></thead>
             <tbody>
               <tr v-for="r in comparison" :key="r.trackKey">
@@ -216,14 +216,14 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               </tr>
               <tr v-if="!comparison.length"><td colspan="5" class="empty">{{ t('stats.compare.empty') }}</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </section>
 
-        <section class="stats-panel" aria-labelledby="stats-sectors">
+        <section class="stats-panel stats-panel--list" aria-labelledby="stats-sectors">
           <h2 id="stats-sectors">{{ t('stats.ideal.title') }}</h2>
           <p v-if="insights.ideal" class="insight">{{ insights.ideal }}</p>
           <p class="stats__sub">{{ t('stats.ideal.sub') }}</p>
-          <table class="stats-table">
+          <div class="stats-list" role="group" aria-labelledby="stats-sectors"><table class="stats-table">
             <thead><tr><th>{{ t('stats.trackCar') }}</th><th>S1</th><th>S2</th><th>S3</th><th>{{ t('stats.ideal.ideal') }}</th><th>{{ t('sessions.common.best') }}</th><th :title="t('stats.ideal.marginTitle')">{{ t('sessionDetail.target.margin') }}</th></tr></thead>
             <tbody>
               <tr v-for="c in idealRows" :key="c.key">
@@ -233,7 +233,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               </tr>
               <tr v-if="!combos.length"><td colspan="7" class="empty">{{ summary ? t('stats.noData') : t('stats.fromApp') }}</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </section>
 
         <section class="stats-panel stats-panel--wide" aria-labelledby="stats-conditions">
@@ -267,64 +267,75 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 </template>
 
 <style scoped lang="scss">
-.stats { color: #f5f5f5; display: flex; flex-direction: column; gap: 16px; }
-.stats__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.stats__head h1 { margin: 0; font: italic 700 clamp(26px, 2.6vw, 40px)/1.1 'Racer Display', sans-serif; text-transform: uppercase; }
-.stats__filters { display: flex; flex-wrap: wrap; gap: 10px; }
-.stats__filters label { display: flex; flex-direction: column; gap: 3px; font: 400 11px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; color: #cfcfcf; }
-select { background: #0b0b0b; color: #f5f5f5; border: 1px solid #ffffff55; padding: 5px 8px; font-size: 13px; min-width: 130px; }
+@use '@/assets/scss/racing-settings' as controls;
+.stats { @include controls.tokens; display: flex; flex-direction: column; gap: 16px; }
+.stats__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
+.stats__head h1 { @include controls.title; margin: 0; }
+.stats__filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.stats__filters label { display: grid; gap: 6px; color: var(--rc-ink-muted); font-size: 11px; line-height: 1.2; }
 .stats__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.stats-panel { border: 1px solid rgba(255, 255, 255, 0.3960784314); padding: 14px 16px; min-width: 0; overflow-x: auto; }
-.stats-panel h2 { margin: 0 0 4px; font: italic 700 18px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
-.stats__sub { margin: 0 0 10px; font-size: 12px; color: #bdbdbd; }
-// La frase-sintesi: si legge prima di tutto il resto.
-.insight { margin: 6px 0 10px; padding: 8px 12px; border-left: 3px solid #0076ff; background: linear-gradient(90deg, #0076ff1f, transparent 70%); font-size: 14px; line-height: 1.4; color: #f5f5f5; }
-.stats__pair { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: #bdbdbd; }
-// Ore per auto: barra con nome e ore sopra, dettagli sotto.
-.car-bars { list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.car-bars__label { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.car-bars__label strong { font-variant-numeric: tabular-nums; }
-.car-bars__track { height: 8px; background: #ffffff14; margin: 5px 0 4px; }
-.car-bars__track span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--bar), color-mix(in srgb, var(--bar) 75%, #fff)); box-shadow: 0 0 10px color-mix(in srgb, var(--bar) 45%, transparent); }
-.car-bars__track { border-radius: 4px; }
-.car-bars small { font-size: 12px; color: #a8a8a8; }
-.car-bars .empty { color: #9a9a9a; font-size: 13px; }
-.stats__h3 { margin: 4px 0 8px; font: 400 12px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; color: #cfcfcf; }
+.stats-panel { border: 1px solid var(--rc-section-line); padding: 16px; min-width: 0; overflow-x: auto; }
+.stats-panel h2 { @include controls.section-title; }
+.stats__sub { margin: 0 0 12px; font-size: 12px; color: var(--rc-ink-muted); }
+// La frase-sintesi: si legge prima di tutto il resto, senza riquadro ne' colore (il blu e' delle prove libere).
+.insight { margin: 8px 0 12px; font-size: 14px; line-height: 1.4; color: var(--rc-ink); }
+.stats__pair { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; color: var(--rc-ink-muted); }
+// Wide enough for the longest car name ("Lamborghini Huracan GT3 Evo"): cut, two cars read the same.
+.stats__filters .racing-select--car { width: 232px; }
+.stats__pair .racing-select { flex: 0 1 232px; width: 232px; min-width: 0; }
+// Ore per auto: barra con nome e ore sopra, dettagli sotto. Un solo colore: conta la lunghezza.
+.car-bars { list-style: none; margin: 12px 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.car-bars__label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.car-bars__label strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.car-bars__track { height: 4px; background: var(--rc-surface-2); margin: 6px 0; }
+.car-bars__track span { display: block; height: 100%; background: var(--rc-ink-soft); }
+.car-bars small { font-size: 12px; color: var(--rc-ink-muted); }
+.car-bars .empty { color: var(--rc-ink-quiet); font-size: 13px; }
+.stats__h3 { margin: 4px 0 8px; font: 500 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
 .weeks { display: flex; gap: 6px; height: 150px; }
 .weeks__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 // Lo slot e' la colonna intera, leggera: anche le settimane vuote restano al loro posto, senza trattini.
-.weeks__slot { position: relative; flex: 1; display: flex; align-items: flex-end; padding-top: 18px; border-bottom: 1px solid #ffffff40;
-  background: repeating-linear-gradient(to top, #ffffff0a 0 1px, transparent 1px 33.33%); }
-.weeks__bar { position: relative; display: block; width: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #4da3ff, #0076ff); box-shadow: 0 0 10px #0076ff55; }
-.weeks__bar em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font: 600 11px/1 'Arial Narrow', 'Segoe UI', sans-serif; font-style: normal; color: #fff; white-space: nowrap; }
-.weeks__col small { text-align: center; font-size: 10px; color: #a8a8a8; white-space: nowrap; }
+.weeks__slot { position: relative; flex: 1; display: flex; align-items: flex-end; padding-top: 18px; border-bottom: 1px solid var(--rc-divider); }
+.weeks__bar { position: relative; display: block; width: 100%; background: var(--rc-ink-soft); }
+.weeks__bar em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--rc-font-body); font-variant-numeric: tabular-nums; color: var(--rc-ink); white-space: nowrap; }
+.weeks__col small { text-align: center; font-size: 11px; color: var(--rc-ink-muted); white-space: nowrap; }
 .weeks__date--hidden { visibility: hidden; }
 // Barra del distacco nel confronto tra auto.
 .gap-cell { position: relative; min-width: 110px; }
-.gap-cell__bar { display: inline-block; vertical-align: middle; height: 6px; max-width: 60px; margin-right: 8px; background: currentColor; opacity: .7; }
+.gap-cell__bar { display: inline-block; vertical-align: middle; height: 4px; max-width: 60px; margin-right: 8px; background: currentColor; opacity: .7; }
 // Margine del giro ideale: piu' tempo da guadagnare, colore piu' acceso.
-.margin { padding: 1px 6px; font-variant-numeric: tabular-nums; }
-.margin--big { background: #ef444433; color: #f87171; font-weight: 700; }
-.margin--mid { background: #f9731626; color: #fb923c; }
-.margin--small { color: #bdbdbd; }
+.margin { font-variant-numeric: tabular-nums; }
+.margin--big { color: var(--rc-danger-text); font-weight: 600; }
+.margin--mid { color: var(--rc-warning-text); }
+.margin--small { color: var(--rc-ink-muted); }
 // Distacco dal migliore della riga, dal verde al rosso.
-.heat-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-size: 11px; }
-.heat-legend span { padding: 2px 8px; }
-.heat--0 { background: #22c55e38; color: #4ade80; font-weight: 700; }
+.heat-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; font-size: 11px; }
+.heat-legend span { padding: 3px 8px; }
+.heat--0 { background: #22c55e38; color: #4ade80; font-weight: 600; }
 .heat--1 { background: #84cc1626; color: #a3e635; }
 .heat--2 { background: #facc1526; color: #fde047; }
 .heat--3 { background: #f9731630; color: #fb923c; }
 .heat--4 { background: #ef444433; color: #f87171; }
-.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
-.stats-table th { text-align: left; font: 400 11px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; color: #cfcfcf; padding: 4px 6px; border-bottom: 1px solid #ffffff40; white-space: nowrap; }
-.stats-table td { padding: 5px 6px; border-bottom: 1px solid #ffffff14; white-space: nowrap; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+.stats-table:last-child { margin-bottom: 0; }
+.stats-table th { text-align: left; font: 500 11px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); padding: 8px; border-bottom: 1px solid var(--rc-divider); white-space: nowrap; }
+.stats-table td { padding: 8px; border-bottom: 1px solid var(--rc-surface-2); white-space: nowrap; }
+.stats-table tr:last-child td { border-bottom: 0; }
 .stats-table td:first-child { white-space: normal; }
-.stats-table .empty { color: #9a9a9a; text-align: center; white-space: normal; }
-.worse { color: #f87171; }
-.better { color: #4ade80; }
-.stats__note { margin: 0; font-size: 12px; color: #bdbdbd; }
-.stats__note button { background: none; border: 1px solid #ffffff55; color: inherit; padding: 2px 8px; cursor: pointer; }
-.stats__section { grid-column: 1 / -1; margin: 12px 0 0; font: italic 700 22px/1.2 'Racer Display', sans-serif; text-transform: uppercase; color: #cfcfcf; }
+.stats-table :is(th, td):first-child { padding-left: 0; }
+.stats-table :is(th, td):last-child { padding-right: 0; }
+// The two long lists side by side (17 and 45 rows) scroll inside equal panels, instead of leaving half a page empty.
+// Short or empty lists keep their own height. No tabindex: Chromium lets the keyboard reach a scroller only when it scrolls.
+.stats-panel--list { display: flex; flex-direction: column; max-height: 620px; }
+.stats-list { flex: 1; min-height: 0; overflow: auto; padding-right: 8px; scrollbar-width: thin; scrollbar-color: var(--rc-divider) transparent; }
+.stats-list:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
+.stats-list th { position: sticky; top: 0; z-index: 1; background: var(--rc-page); }
+.stats-table .empty { color: var(--rc-ink-quiet); text-align: center; white-space: normal; }
+.worse { color: var(--rc-danger-text); }
+.better { color: var(--rc-success-text); }
+.stats__note { margin: 0; font-size: 12px; color: var(--rc-ink-muted); }
+.stats__section { @include controls.section-title; grid-column: 1 / -1; margin: 16px 0 0; font-size: 22px; }
 .stats-panel--wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .stats__grid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .stats__filters { width: 100%; } .stats__filters label { flex: 1 1 130px; } .stats__filters .racing-select, .stats__pair .racing-select { width: 100%; } }
 </style>

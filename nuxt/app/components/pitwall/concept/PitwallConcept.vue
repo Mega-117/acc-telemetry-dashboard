@@ -522,7 +522,7 @@ function add(personId: string) {
   .pwc-search input:focus-visible { outline: none; }
 
   h2, strong, b { font-family: var(--rc-font), sans-serif; }
-  .pwc-block__title { font-size: 12px; letter-spacing: .08em; }
+  .pwc-block__title { @include racing.section-title; letter-spacing: 0; color: var(--rc-ink); }
   .pwc-block__head { min-height: 34px; margin-bottom: 12px; }
   .pwc-link-btn { min-height: 32px; font-size: 12px; }
   button:focus-visible, input:focus-visible { outline-color: #fff; }

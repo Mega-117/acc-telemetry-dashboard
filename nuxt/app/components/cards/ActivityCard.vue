@@ -281,7 +281,7 @@ $color-race: var(--racing-race);
 .stats-link { flex-shrink: 0; }
 .card-content--link { cursor: pointer; }
 .card-title {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 18px;
   font-weight: 700;
   color: #fff;

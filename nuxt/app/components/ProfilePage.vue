@@ -555,7 +555,7 @@ watch(
             </RcButton>
           </div>
 
-          <div class="profile-card profile-card--secondary"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
+          <div class="profile-card profile-card--secondary preferences-card"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
           <div class="profile-card profile-card--secondary maintenance-card">
             <span class="section-kicker">{{ t('profile.maintenance.kicker') }}</span>
             <h3 class="card-title">{{ t('profile.maintenance.title') }}</h3>
@@ -1142,7 +1142,7 @@ $color-card: #121218;
     display: inline;
     margin-right: 6px;
     color: rgba(255, 255, 255, 0.5);
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 11px;
   }
 
@@ -1160,7 +1160,7 @@ $color-card: #121218;
 
   output {
     color: #fff;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 12px;
     text-align: right;
   }
@@ -1305,9 +1305,9 @@ $color-card: #121218;
 // Stato "fatto" sui bottoni rc-btn: verde temporaneo dopo salvataggio/revoca riuscita.
 .primary-action--success, .danger-action--success { color: #21ff83; background: #21ff8314; }
 .profile-card { @include controls.panel; }
-.profile-hero { margin-bottom: 32px; }
+.profile-hero { margin-bottom: 32px; padding-inline: 0; }
 .hero-copy h1 { font-size: 34px; font-weight: 650; }
-.card-title { font-size: 16px; font-weight: 550; border-left: 3px solid var(--racing-race); padding-left: 14px; }
+.card-title { @include controls.section-title; }
 .summary-cell, .setting-pill { border: 0; border-left: 1px solid #ffffff35; background: transparent; border-radius: 0; }
 .summary-cell strong { font-size: 14px; font-weight: 500; }
 .form-group input { @include controls.field; }
@@ -1321,11 +1321,18 @@ $color-card: #121218;
 .segmented-control, .segmented-control__item { border-radius: 0; }
 @media(max-width:700px) { .card-head { flex-wrap: wrap; }.scale-row,.slider-row { grid-template-columns: 1fr; }.profile-card { padding: 18px; }.hero-meta { font-size: 12px; } }
 .profile-page { @include controls.tokens; }
-.hero-copy h1 { @include controls.title; }.profile-page .slider-row input[type='range'] { @include controls.slider; }.profile-page .card-title { font-weight: 550; }.profile-page .summary-section h4 { font-weight: 500; }.profile-page .form-group span { font-weight: 500; }
-.profile-page--embedded { min-height: 0; }.profile-page--embedded .profile-main { padding-top: var(--app-content-top-space); }
+.hero-copy h1 { @include controls.title; }.profile-page .slider-row input[type='range'] { @include controls.slider; }.profile-page :is(.summary-section h4, .equipment-section h4, .summary-toggle span, .settings-toggle span) { color: var(--rc-ink); font: italic 700 13px/1.2 var(--rc-font-display); letter-spacing: .04em; text-transform: uppercase; }.profile-page .form-group span { font-weight: 500; }
+.profile-page--embedded { min-height: 0; }.profile-page--embedded .profile-main { padding-top: var(--app-content-top-space);
+  @media (min-width: 701px) { padding-left: var(--app-page-x); padding-right: calc(var(--app-page-x) - var(--app-page-scrollbar)); } }
 .profile-page .account-grid { width: 100%; gap: 20px; }
 // PIP-659: the account card spans the grid like the old preview did (its own styles live in AccountIdentityCard).
 .identity-card { grid-column: 1 / -1; }
 .profile-page .profile-card--secondary { min-height: 0; }
+// Preferences are twice as tall as the other two cards: they take the right column, the two short ones stack on the left.
+.profile-page .preferences-card { grid-column: 2; grid-row: span 2; }
+@media (max-width: 1100px) { .profile-page .preferences-card { grid-column: auto; grid-row: auto; } }
+.section-kicker { color: var(--rc-ink-eyebrow); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.maintenance-card .card-title { margin-bottom: 12px; }
+.summary-cell span, .setting-pill span, .setting-pill small { color: var(--rc-ink-muted); font-size: 11px; font-weight: 500; text-transform: none; }
 .profile-page .card-head { margin-bottom: 16px; }
 </style>

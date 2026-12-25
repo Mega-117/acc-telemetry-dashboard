@@ -5,6 +5,8 @@ import { computed, ref, watch } from 'vue'
 import { personalRecords, progressDelta, progressSeries, shortDate, type ProgressMetric } from '~/utils/statsJourney'
 import type { SessionDocument } from '~/types/telemetry'
 import { formatCarName, formatLapTime, formatTrackName } from '~/utils/telemetryFormat'
+import RcButton from '~/components/ui/RcButton.vue'
+import RcSelect from '~/components/ui/RcSelect.vue'
 import { useI18n, type TranslationKey } from '~/i18n'
 
 const props = defineProps<{ sessions: SessionDocument[], nowMs: number }>()
@@ -73,13 +75,13 @@ const metricLabel = computed(() => { const m = METRICS.find(x => x.id === metric
   <section class="progress" aria-labelledby="stats-progress">
     <div class="progress__head">
       <h2 id="stats-progress">{{ t('stats.progress.title') }}</h2>
-      <select v-model="comboKey" :aria-label="t('stats.progress.comboAria')">
+      <RcSelect compact v-model="comboKey" :aria-label="t('stats.progress.comboAria')">
         <option v-for="c in combos" :key="c.key" :value="c.key">{{ formatTrackName(c.track) }} · {{ formatCarName(c.car) }} ({{ c.sessions }})</option>
-      </select>
+      </RcSelect>
     </div>
     <p v-if="sentence" class="progress__sentence" :class="{ 'is-good': delta && delta.deltaMs < -50 }">{{ sentence }}</p>
     <div v-if="available.length > 1" class="progress__metrics" role="group" :aria-label="t('stats.progress.metricAria')">
-      <button v-for="m in available" :key="m.id" type="button" :class="{ active: m.id === metric }" :aria-pressed="m.id === metric" :style="{ '--m': m.color }" @click="metric = m.id">{{ t(m.label) }}</button>
+      <RcButton v-for="m in available" :key="m.id" type="button" toggle compact :pressed="m.id === metric" :style="{ '--rc-toggle-color': m.color }" @click="metric = m.id">{{ t(m.label) }}</RcButton>
     </div>
     <!-- Con un solo tempo disponibile non c'e' da scegliere, ma il nome resta visibile. -->
     <div v-else-if="available.length === 1" class="progress__metrics"><span class="active" :style="{ '--m': color }">{{ metricLabel }}</span></div>
@@ -88,8 +90,8 @@ const metricLabel = computed(() => { const m = METRICS.find(x => x.id === metric
       <g v-for="q in chart.pts" :key="q.v.date">
         <circle :cx="q.x" :cy="q.y" :r="q.outOfScale ? 3 : 4" :style="{ fill: color }" :opacity="q.outOfScale ? 0.25 : 0.45"><title>{{ dateLabel(q.v.date) }} · {{ formatLapTime(q.v.ms) }}{{ q.outOfScale ? ` (${t('stats.progress.outOfScale')})` : '' }}</title></circle>
       </g>
-      <polyline :points="chart.recordLine" fill="none" :style="{ stroke: color }" stroke-width="3" stroke-linejoin="round" class="progress__record" />
-      <circle :cx="chart.best.x" :cy="chart.best.y" r="6" fill="#fff" :style="{ stroke: color }" stroke-width="3" />
+      <polyline :points="chart.recordLine" fill="none" :style="{ stroke: color }" stroke-width="2" stroke-linejoin="round" />
+      <circle :cx="chart.best.x" :cy="chart.best.y" r="5" fill="#fff" :style="{ stroke: color }" stroke-width="2" />
       <text :x="Math.min(Math.max(chart.best.x, PAD + 30), W - PAD - 30)" :y="Math.max(14, chart.best.y - 12)" text-anchor="middle" class="progress__label">{{ t('stats.progress.record') }} {{ formatLapTime(chart.min) }}</text>
       <text :x="PAD" :y="H - 4" class="progress__axis">{{ dateLabel(points[0]!.date) }}</text>
       <text :x="W - PAD" :y="H - 4" text-anchor="end" class="progress__axis">{{ dateLabel(points[points.length - 1]!.date) }}</text>
@@ -107,26 +109,27 @@ const metricLabel = computed(() => { const m = METRICS.find(x => x.id === metric
 </template>
 
 <style scoped lang="scss">
-.progress { border: 1px solid rgba(255, 255, 255, 0.3960784314); padding: 14px 16px; min-width: 0; }
-h2 { margin: 0; font: italic 700 18px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+@use '@/assets/scss/racing-settings' as controls;
+.progress { border: 1px solid var(--rc-section-line); padding: 16px; min-width: 0; }
+h2 { @include controls.section-title; }
 .progress__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-select { background: #0b0b0b; color: #f5f5f5; border: 1px solid #ffffff55; padding: 5px 8px; font-size: 13px; max-width: 100%; }
-.progress__sentence { margin: 10px 0; padding: 8px 12px; border-left: 3px solid #0076ff; background: linear-gradient(90deg, #0076ff1f, transparent 70%); font-size: 14px; }
-.progress__sentence.is-good { border-left-color: #22c55e; background: linear-gradient(90deg, #22c55e24, transparent 70%); }
-.progress__metrics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.progress__metrics button { background: #ffffff10; border: 0; border-left: 3px solid var(--m); color: #d8d8d8; padding: 5px 10px; cursor: pointer; font: 500 12px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; }
-.progress__metrics button.active, .progress__metrics span.active { background: #ffffff26; color: #fff; }
-.progress__metrics span { border-left: 3px solid var(--m); padding: 5px 10px; font: 500 12px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; }
+.progress__head .racing-select { flex: 0 1 360px; width: 360px; min-width: 0; max-width: 100%; }
+.progress__head .racing-select:not(:has(option)) { display: none; }
+.progress__sentence { margin: 12px 0; font-size: 14px; line-height: 1.4; }
+.progress__sentence.is-good { color: var(--rc-success-text); }
+.progress__metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+// The chosen metric is read, not only seen: white text (blue and red stop under 4.5:1 on hover), colour on edge and surface.
+.progress__metrics :deep(.rc-btn.rc-btn--toggle[aria-pressed='true']) { color: var(--rc-ink); }
+.progress__metrics span { border-left: 2px solid var(--m); padding: 4px 8px; font-size: 12px; }
 .progress__chart { width: 100%; height: auto; display: block; }
-.progress__best { stroke: #ffffff33; stroke-dasharray: 4 4; }
-.progress__label { fill: #fff; font: 600 12px 'Segoe UI', sans-serif; }
-.progress__axis { fill: #a8a8a8; font: 11px 'Segoe UI', sans-serif; }
-.progress__empty { color: #9a9a9a; font-size: 13px; }
-.progress__record { filter: drop-shadow(0 0 4px currentColor); }
-.progress__legend { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 11px; color: #a8a8a8; }
-.progress__legend-line { display: inline-block; width: 18px; height: 3px; }
+.progress__best { stroke: var(--rc-divider); stroke-dasharray: 4 4; }
+.progress__label { fill: var(--rc-ink); font: 600 12px var(--rc-font-body); }
+.progress__axis { fill: var(--rc-ink-muted); font: 11px var(--rc-font-body); }
+.progress__empty { color: var(--rc-ink-quiet); font-size: 13px; }
+.progress__legend { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 11px; color: var(--rc-ink-muted); }
+.progress__legend-line { display: inline-block; width: 18px; height: 2px; }
 .progress__legend-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; opacity: .5; margin-left: 10px; }
-.progress__list { margin-top: 8px; font-size: 12px; color: #c4c4c4; }
-.progress__list summary { cursor: pointer; color: #a8a8a8; }
+.progress__list { margin-top: 12px; font-size: 12px; color: var(--rc-ink-check); }
+.progress__list summary { cursor: pointer; color: var(--rc-ink-muted); }
 .progress__list ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
 </style>

@@ -246,11 +246,11 @@ const closeMaintenanceNotification = () => {
 }
 
 .titlebar-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--rc-font-body);
   font-size: 13px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 

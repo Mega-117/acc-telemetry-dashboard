@@ -3,7 +3,7 @@
 // selettori scoped per componente in output.
 @use 'variables' as *;
 
-.mono { font-family: 'JetBrains Mono', monospace; }
+.mono { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
 
 .tone-ok { color: $accent-success; }
 .tone-warn { color: $accent-warning; }
@@ -21,7 +21,7 @@
 .band-title {
   margin: 0 0 12px;
   color: rgba(255, 255, 255, 0.46);
-  font: 800 10px/1 'Outfit', sans-serif;
+  font: 800 10px/1 var(--rc-font-body);
   letter-spacing: 1.35px;
   text-transform: uppercase;
 }

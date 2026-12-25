@@ -350,9 +350,9 @@ onMounted(() => {
 .spotter-hero h1 { margin: 0 0 26px; font-size: 34px; font-weight: 650; }
 .spotter-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 22px; align-items: stretch; }
 .spotter-main { min-width: 0; display: flex; flex-direction: column; }.racing-panel { border: 1px solid #ffffff40; background: #00000018; }
-h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); color: var(--racing-race); font-size: 16px; font-weight: 500; text-transform: uppercase; }
+h2 { @include controls.section-title; }
 .voice-profile { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin: 0; min-width: 0; padding: 16px 16px 28px; }
-.feature-row::before { content: ''; position: absolute; left: 20px; right: 20px; height: 1px; background: var(--rc-line); pointer-events: none; }
+.feature-row::before { content: ''; position: absolute; left: 16px; right: 16px; height: 1px; background: var(--rc-line); pointer-events: none; }
 .feature-row::before { top: 0; }
 .voice-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 720px; }
 .voice-card { position: relative; height: 120px; overflow: hidden; padding: 1px; border: 0; background: #777; clip-path: polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px); color: #fff; cursor: pointer; }
@@ -361,7 +361,7 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 .voice-card.is-active { background: #00ec9d; }.voice-card.is-active img { filter: none; }.voice-card:hover { background: #aaa; }.voice-card.is-active:hover { background: #21ff83; }.voice-card:focus-visible,.voice-card.is-active:focus-visible { background: #fff; outline: none; }
 .feature-head,.feature-row { display: grid; grid-template-columns: minmax(165px,.65fr) 261px minmax(360px,1.5fr); gap: 16px; align-items: center; padding: 20px; }
 .feature-head { padding-block: 13px; font-size: 11px; text-transform: uppercase; color: #aaa; }.feature-head span:last-child { grid-column: 3; }
-.feature-row { position: relative; min-height: 84px; }.feature-row h3 { margin: 0; border-left: 3px solid var(--racing-race); padding-left: 12px; font-size: 13px; font-weight: 500; text-transform: uppercase; }
+.feature-row { position: relative; min-height: 84px; }.feature-row h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .feature-control { display: flex; align-items: center; gap: 32px; min-height: 46px; border-left: 1px solid #ffffff45; padding-left: 22px; }.feature-control .select-shell { flex: 0 0 135px; }.feature-control select { min-width: 0; }
 .reference-panel { padding: 24px 20px; display: flex; flex-direction: column; }.reference-panel > .select-shell { width: 100%; margin-top: 24px; }
 .reference-metrics { margin: 28px 0 16px; flex: 1; display: flex; flex-direction: column; }.reference-metrics div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 70px; border-top: 1px solid #ffffff35; }.reference-metrics dt { font-size: 12px; text-transform: uppercase; color: #bfc7cc; }.reference-metrics dd { margin: 0; font-size: 26px; font-weight: 650; }
@@ -381,7 +381,7 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 @media(max-width: 1350px) { .reference-panel { max-width: none; }.reference-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; } }
 @media(max-width: 780px) { .feature-row { gap: 18px; }.feature-control { border: 0; padding-left: 0; }.feature-row :deep(.session-mode-picker) { padding: 14px 0 0; border-left: 0; border-top: 1px solid #ffffff25; }.voice-card .voice-wave { gap: 3px; left: 16px; }.reference-metrics { display: flex; } }
 .spotter-page { @include controls.tokens; }
-.spotter-hero h1 { @include controls.title; margin-bottom: 24px; }.feature-row h3 { font-size: 13px; font-weight: 500; }
+.spotter-hero h1 { @include controls.title; margin-bottom: 24px; }
 
 .spotter-page { padding-bottom: 0; }
 .spotter-hero { margin-bottom: 24px; }
@@ -395,6 +395,14 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 .feature-row :deep(.session-mode-buttons) { width: 100%; max-width: 390px; --rc-control-height: 34px; }
 .feature-row :deep(.session-mode-buttons button) { padding-block: 6px; }
 .reference-panel { padding: 20px; }
+.reference-panel h2 + p { margin: 6px 0 0; color: var(--rc-ink-muted); font-size: 12px; }
+.feature-head { color: var(--rc-ink-muted); text-transform: none; }
+.reference-metrics dt { text-transform: none; }
+// The middle column is as wide as the coach's drop-down; without it only a switch lives there, and four rows showed a hole.
+.feature-control:empty { border-left-color: transparent; }
+@media(min-width:941px) {
+  .features:not(:has(.select-shell)) :is(.feature-head,.feature-row) { grid-template-columns: minmax(180px,1fr) 96px minmax(360px,1.6fr); }
+}
 .reference-panel > .select-shell { margin-top: 20px; }
 .reference-metrics { flex: 0; margin: 24px 0 20px; }
 .reference-metrics div { min-height: 54px; flex: 0; }
@@ -405,6 +413,7 @@ h2 { margin: 0; padding-left: 14px; border-left: 3px solid var(--racing-race); c
 @media(min-width:1200px) and (max-width:1350px) {
   .spotter-grid { grid-template-columns: minmax(0,1fr) 260px; gap: 16px; }
   .feature-head,.feature-row { grid-template-columns: minmax(130px,.65fr) 244px minmax(280px,1.5fr); gap: 12px; }
+  .features:not(:has(.select-shell)) :is(.feature-head,.feature-row) { grid-template-columns: minmax(150px,1fr) 88px minmax(280px,1.6fr); }
   .feature-control { gap: 24px; padding-left: 12px; }
   .reference-metrics { display: flex; }
 }

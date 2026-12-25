@@ -101,7 +101,8 @@ onMounted(() => { void refresh(); polling.start() })
 .pressure-test { display: grid; gap: 6px; min-width: 0; grid-column: 1 / -1; order: 99; }
 .pressure-test--horizontal { flex: 0 0 64px; align-content: start; }
 .pressure-test__button { position: relative; width: 64px; height: 64px; padding: 8px 2px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid #626262; background: #292929; color: #eee; font: inherit; font-size: 10px; line-height: 11px; cursor: pointer; }
-.pressure-test__button .quick-action-badge { position: absolute; top: 3px; right: 3px; padding: 0 3px; border: 1px solid #ffffff30; color: #ffe27a; background: #0b0b0b; font-size: 9px; font-weight: 700; line-height: 12px; }
+/* No box around BETA: with its frame it covered a third of the gauge icon. */
+.pressure-test__button .quick-action-badge { position: absolute; top: 3px; right: 3px; padding: 0; border: 0; color: #ffe27a; background: none; font-size: 9px; font-weight: 700; line-height: 12px; }
 .pressure-test__feedback:empty { display: none; }
 .pressure-test__button:disabled { opacity: .5; cursor: default; }
 .pressure-test__button[aria-busy="true"] { opacity: 1; cursor: progress; }

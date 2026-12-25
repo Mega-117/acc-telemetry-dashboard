@@ -43,6 +43,8 @@ onBeforeUnmount(() => {
 </template>
 <style scoped>
 .usage-preference { border-top: 1px solid #ffffff20; margin-top: 24px; padding-top: 16px; }
-label { display: flex; gap: 8px; align-items: center; font-weight: 600; } input { accent-color: var(--color-primary, #ff6b35); }
-p { font-size: 13px; opacity: .75; line-height: 1.5; margin-top: 12px; }
+/* The look of RcCheckbox; the native box stays because the tick waits for the server (consent). */
+label { display: flex; align-items: flex-start; gap: 10px; color: var(--rc-ink-check); font-size: 13px; line-height: 1.4; cursor: pointer; }
+input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--rc-red); }
+p { margin: 8px 0 0; color: var(--rc-ink-muted); font-size: 12px; line-height: 1.5; }
 </style>

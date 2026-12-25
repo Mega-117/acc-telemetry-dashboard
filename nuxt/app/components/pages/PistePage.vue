@@ -4,6 +4,7 @@
 // Projection-first via telemetry gateway
 // ============================================
 
+import RcSelect from '~/components/ui/RcSelect.vue'
 import { getCarCategory, formatCarName } from '~/utils/telemetryFormat'
 import { TRACK_CARD_SIZES } from '~/utils/responsiveImage'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -103,15 +104,15 @@ function goToTrack(id: string) {
     <p v-else-if="!loading && !sortedTracks.length">{{ t('tracks.empty') }}</p>
     <div class="history-filters">
       <label v-if="consultedGame === 'acc'">{{ t('tracks.category') }}
-        <select :value="filter.category || ''" @change="changeFilter('category', $event)"><option value="">{{ t('sessions.filters.allCategories') }}</option><option v-for="category in options.categories" :key="category" :value="category">{{ category }}</option></select>
+        <RcSelect compact :model-value="filter.category || ''" @change="changeFilter('category', $event)"><option value="">{{ t('sessions.filters.allCategories') }}</option><option v-for="category in options.categories" :key="category" :value="category">{{ category }}</option></RcSelect>
       </label>
       <label>{{ t('overview.races.car') }}
-        <select :value="filter.car || ''" @change="changeFilter('car', $event)"><option value="">{{ t('tracks.allCars') }}</option><option v-for="car in cars" :key="car" :value="car">{{ formatCarName(car) }}</option></select>
+        <RcSelect compact width="car" :model-value="filter.car || ''" @change="changeFilter('car', $event)"><option value="">{{ t('tracks.allCars') }}</option><option v-for="car in cars" :key="car" :value="car">{{ formatCarName(car) }}</option></RcSelect>
       </label>
+      <p class="page-subtitle">
+        {{ t('tracks.visited', { count: sortedTracks.filter(track => track.sessions > 0).length, total: sortedTracks.length }) }}
+      </p>
     </div>
-    <p class="page-subtitle">
-      {{ t('tracks.visited', { count: sortedTracks.filter(track => track.sessions > 0).length, total: sortedTracks.length }) }}
-    </p>
     <div class="tracks-grid">
       <a
         v-for="(track, index) in sortedTracks"
@@ -164,10 +165,11 @@ function goToTrack(id: string) {
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
-.history-filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
-.history-filters label { display: grid; gap: 6px; font-size: 12px; color: var(--rc-muted); }
-.history-filters select { color: white; background: #111; border: 1px solid #555; padding: 8px 12px; min-width: 180px; }
-.page-subtitle { margin: 0 0 24px; color: #d1d1d6; font-size: 12px; }
+// Una riga sola: i filtri a sinistra, il conteggio a destra sulla stessa base.
+.history-filters { @include controls.tokens; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 24px; }
+.history-filters .racing-select--car { width: 232px; max-width: 100%; }
+.history-filters label { display: grid; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--rc-ink-muted); }
+.page-subtitle { margin: 0 0 0 auto; color: var(--rc-ink-muted); font-size: 12px; line-height: 34px; }
 .tracks-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 24px; }
 .track-card { --card-cut: 12px; --card-border: var(--rc-border); position: relative; display: block; min-width: 0; padding: 1px; background: transparent; color: #fff; text-decoration: none; clip-path: polygon(var(--card-cut) 0,100% 0,100% calc(100% - var(--card-cut)),calc(100% - var(--card-cut)) 100%,0 100%,0 var(--card-cut)); }
 /* A hollow polygon preserves the diagonal border without filling the card. */
@@ -181,7 +183,8 @@ function goToTrack(id: string) {
 .track-card--unplayed .card-content { opacity: .65; }
 .card-image-section { aspect-ratio: 1; overflow: hidden; background: #090b0e; }
 // PIP-640: 12 px, the legible minimum on a phone (PageSpeed flagged half the Piste text at 10-11 px).
-.common-best-label, .track-reference { color: var(--rc-muted); font-size: 12px; align-self: center; }
+.track-reference { margin: 4px 0 0; color: var(--rc-muted); font-size: 12px; line-height: 1.4; }
+.track-times + .track-reference { margin-top: 10px; }
 .card-track-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .card-content { padding: 12px; }
 .track-name { margin: 0 0 6px; font-size: 14px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; }

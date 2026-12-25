@@ -59,32 +59,35 @@ const days = (n: number) => t(n === 1 ? 'stats.calendar.oneDay' : 'stats.calenda
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/racing-settings' as controls;
 // Riquadro come gli altri delle Statistiche (lo stile della pagina non arriva dentro il componente).
-.calendar { border: 1px solid rgba(255, 255, 255, 0.3960784314); padding: 14px 16px; min-width: 0; }
-h2 { margin: 0; font: italic 700 18px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
+.calendar { border: 1px solid var(--rc-section-line); padding: 16px; min-width: 0; }
+h2 { @include controls.section-title; }
 .calendar__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.calendar__range { font-size: 12px; color: #a8a8a8; }
+.calendar__range { font-size: 12px; color: var(--rc-ink-muted); }
 .habits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; }
-.habits dt { font: 400 11px/1.2 'Arial Narrow', 'Segoe UI', sans-serif; text-transform: uppercase; color: #bdbdbd; }
-.habits dd { margin: 4px 0 0; font: italic 700 20px/1.1 'Racer Display', sans-serif; }
+.habits dt { font: 500 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
+.habits dd { margin: 4px 0 0; font: italic 700 20px/1.1 var(--rc-font-display); }
 // La griglia riempie la larghezza: quadretti che crescono con lo schermo (minimo 11 px, poi scorre).
 .calendar__scroll { overflow-x: auto; padding-bottom: 4px; }
 .calendar__grid { display: grid; grid-template-columns: 30px repeat(52, minmax(11px, 1fr)); gap: 4px; min-width: 760px; }
-.calendar__days { display: grid; grid-template-rows: 16px repeat(7, 1fr); gap: 4px; font-size: 10px; color: #8a8a8a; align-items: center; }
-.calendar__days span:first-child { grid-row: 2; }
+.calendar__days { display: grid; grid-template-rows: 16px repeat(7, 1fr); gap: 4px; font-size: 11px; color: var(--rc-ink-faint); align-items: center; }
+// Every label on its own row: with only the first one placed, the others slid up by one (Wednesday read on Tuesday).
+@for $i from 1 through 7 { .calendar__days span:nth-child(#{$i}) { grid-row: $i + 1; } }
 .calendar__week { display: grid; grid-template-rows: 16px repeat(7, auto); gap: 4px; }
-.calendar__month { font-size: 10px; color: #a8a8a8; white-space: nowrap; }
-.calendar__day { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; }
+.calendar__month { font-size: 11px; color: var(--rc-ink-muted); white-space: nowrap; }
+.calendar__day { display: block; width: 100%; aspect-ratio: 1; }
 .calendar__legend .calendar__day { width: 12px; height: 12px; }
 .lvl-0 { background: #ffffff10; }
-.lvl-1 { background: #0076ff55; }
-.lvl-2 { background: #0076ff99; }
-.lvl-3 { background: #2b8bff; }
-.lvl-4 { background: #4dd0ff; box-shadow: 0 0 6px #4dd0ff88; }
+// Bianco sempre piu' pieno: il blu e' delle prove libere, qui conta solo quanto hai guidato.
+.lvl-1 { background: #ffffff38; }
+.lvl-2 { background: #ffffff70; }
+.lvl-3 { background: #ffffffa8; }
+.lvl-4 { background: var(--rc-ink); }
 .is-future { visibility: hidden; }
-.calendar__list { margin-top: 8px; font-size: 12px; color: #bdbdbd; }
+.calendar__list { margin-top: 8px; font-size: 12px; color: var(--rc-ink-muted); }
 .calendar__list summary { cursor: pointer; width: max-content; }
 .calendar__list ul { margin: 6px 0 0; padding-left: 18px; columns: 3; }
-.calendar__legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 8px 0 0; font-size: 11px; color: #a8a8a8; }
+.calendar__legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 8px 0 0; font-size: 11px; color: var(--rc-ink-muted); }
 @media (max-width: 1100px) { .habits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

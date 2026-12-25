@@ -518,14 +518,16 @@ select { @include controls.select; }
   small { color: #77777d; font-weight: 500; letter-spacing: 0; text-transform: none; }
   &::after { content: ''; flex: 1; height: 1px; background: #ffffff1f; }
   &:first-child { margin-top: 0; } }
-.tele-legend { display: inline-flex; align-items: center; gap: 5px; order: 2; color: #8a8a90; font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none;
+.tele-legend { display: inline-flex; align-items: center; gap: 5px; order: 2; color: #8a8a90; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none;
   i { width: 8px; height: 8px; margin-left: 6px; } }
 .tele-section::after { order: 1; }
 [title] { cursor: help; }
 // Lap and sectors: label column + four value columns, aligned to the five-column grid.
 .tele-tr { display: contents; }
 .tele-table { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 10px; border: 1px solid $line; background: $cell; padding: 6px 0; font-variant-numeric: tabular-nums;
-  > span { padding: 2px 12px; font-size: 13px; }
+  // The cells sit inside .tele-tr (rows for screen readers): a direct child selector missed them, 16 px and no padding.
+  // :where keeps it weaker than the header and lap-time rules below.
+  :where(.tele-tr) > span { padding: 3px 12px; font-size: 13px; }
   .tele-th { color: #fff; font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid $line; margin-bottom: 3px; }
   .tele-rh { color: #b3b3b8; font-weight: 700; text-align: right; }
   .tele-td { color: #e6e6ea; font-weight: 600; text-align: center; }
@@ -538,7 +540,7 @@ select { @include controls.select; }
 .tele-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 // Same rows in every column (title + three cells), so all cell edges line up.
 .tele-col { display: grid; grid-template-rows: auto repeat(3, 1fr); gap: 6px;
-  h3 { font-size: 13px; text-align: center; small { color: #8a8a90; font: 500 10px 'Inter', sans-serif; text-transform: none; } } }
+  h3 { font-size: 13px; text-align: center; small { color: #8a8a90; font: 500 11px 'Inter', sans-serif; text-transform: none; } } }
 .tele-cell { display: grid; justify-items: center; gap: 4px; min-height: 56px; padding: 5px 6px; border: 1px solid $line; background: $cell; align-content: center; }
 .tele-label { color: #b3b3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .tele-wheels { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 14px; font: 600 14px/1.25 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #e6e6ea; b { font-weight: 600; } }

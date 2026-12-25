@@ -30,6 +30,16 @@ describe('sector reference editor',()=>{
   fixture.state.value.context.variant='forward';await flush()
   expect(button('sector-save').disabled).toBe(true)
  })
+ it('shows readable names while saving the raw keys (PIP-809)',async()=>{
+  const {api,el}=await setup(false,{context:{track:'brands_hatch',car:'ferrari_296_gt3'}})
+  expect(el.textContent).toContain('Brands Hatch · Ferrari 296 GT3')
+  await fill();button('sector-save').click();await flush()
+  expect(api.hudOverlaySaveSettings.mock.calls[0]![1].customSectorReference).toMatchObject({track:'brands_hatch',car:'ferrari_296_gt3'})
+ })
+ it('leaves names that are already written as they are (AC EVO, PIP-809)',async()=>{
+  const {el}=await setup(false,{context:{track:'Brands Hatch',car:'Ferrari 296 GT3'}})
+  expect(el.textContent).toContain('Brands Hatch · Ferrari 296 GT3')
+ })
  it('types decimal values and atomically saves all three for the bound context',async()=>{
   const {api,saved}=await setup();expect(button('sector-save').disabled).toBe(true)
   await fill();button('sector-save').click();await flush()

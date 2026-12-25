@@ -131,7 +131,7 @@ onUnmounted(() => {
     padding: 6px 8px;
     background: rgba(0, 0, 0, 0.3);
     border-radius: 4px;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 10px;
     color: $accent-success;
   }

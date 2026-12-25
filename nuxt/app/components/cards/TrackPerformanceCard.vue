@@ -230,7 +230,7 @@ function formatGripBadge(grip?: string | null) {
 
 // Track name - large and bold
 .track-name {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 26px;
   font-weight: 800;
   color: #fff;
@@ -323,7 +323,7 @@ function formatGripBadge(grip?: string | null) {
 }
 
 .stat-time {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 20px;
   font-weight: 700;
   color: #fff;

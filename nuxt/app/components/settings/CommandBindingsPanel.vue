@@ -135,7 +135,7 @@ onBeforeUnmount(() => { void finishConfiguration() })
           <RcButton v-else compact type="button" @click="cancelCapture">{{ t('commands.cancel') }}</RcButton>
           <RcButton
             type="button"
-            variant="danger" compact
+            compact
             :disabled="!state.bindings[action.id] || !!state.capture || testMode"
             @click="clearBinding(action.id)">
             {{ t('commands.remove') }}
@@ -148,9 +148,9 @@ onBeforeUnmount(() => { void finishConfiguration() })
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
-.commands-panel { color: #eee; min-width: 0; max-width: 940px; --rc-control-height: 34px; }
+.commands-panel { color: #eee; min-width: 0; --rc-control-height: 34px; }
 .commands-panel__header { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding-bottom: 16px; }
-h2 { margin: 0 0 6px; padding-left: 14px; border-left: 3px solid var(--racing-race); font-size: 20px; font-weight: 550; }
+h2 { @include controls.section-title; margin-bottom: 8px; }
 p { margin: 0; color: #aaa; font-size: 13px; line-height: 1.6; }
 .eyebrow { display: none; }
 // Il bottone di prova resta verde mentre la modalita prova e attiva.
@@ -164,14 +164,14 @@ p { margin: 0; color: #aaa; font-size: 13px; line-height: 1.6; }
 .command-error,.capture-hint { padding: 12px 14px; margin-bottom: 12px; border-left: 2px solid currentColor; background: #ff002410; color: #ff7188; }
 .capture-hint { background: #0076ff15; color: #70b1ff; }
 .command-list { display: grid; margin-top: 8px; }
-.command-row { display: grid; grid-template-columns: minmax(200px,1fr) minmax(120px,180px) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #ffffff25; transition: background .16s ease; }
+.command-row { display: grid; grid-template-columns: minmax(200px,1fr) minmax(200px,280px) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #ffffff25; transition: background .16s ease; }
 .command-row:hover { background: linear-gradient(110deg,#ffffff09,transparent); }
 .command-row.is-capturing { background: #0076ff12; }.command-row.is-tested { background: #21ff8314; }
 .command-row__copy { display: grid; gap: 3px; }.command-row__copy strong { font-size: 13px; font-weight: 550; }.command-row__copy span { color: #999; font-size: 12px; line-height: 1.5; }
 .command-row code { color: #ddd; padding: 6px 10px; border: 1px solid #ffffff25; background: #ffffff05; width: fit-content; max-width: 100%; font-family: inherit; font-size: 12px; overflow-wrap: anywhere; }
 .command-row__actions { display: flex; gap: 8px; }
 @media(max-width:1150px) { .command-row { grid-template-columns: 1fr auto; }.binding-copy { grid-column: 1; }.command-row__actions { grid-column: 2; grid-row: 1 / span 2; } }
-@media(max-width:900px) { .commands-panel__header { flex-direction: column; } }
+@media(max-width:900px) { .commands-panel__header { flex-direction: column; align-items: flex-start; } }
 @media(max-width:600px) { .command-row { grid-template-columns: 1fr; }.command-row__actions { grid-column: 1; grid-row: auto; }.device-row { grid-template-columns: 1fr; } }
 @media(prefers-reduced-motion:reduce) { .command-row { transition: none; } }
 .commands-panel .device-row select { @include controls.select; }
