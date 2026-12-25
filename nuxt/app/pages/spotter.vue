@@ -398,11 +398,6 @@ h2 { @include controls.section-title; }
 .reference-panel h2 + p { margin: 6px 0 0; color: var(--rc-ink-muted); font-size: 12px; }
 .feature-head { color: var(--rc-ink-muted); text-transform: none; }
 .reference-metrics dt { text-transform: none; }
-// The middle column is as wide as the coach's drop-down; without it only a switch lives there, and four rows showed a hole.
-.feature-control:empty { border-left-color: transparent; }
-@media(min-width:941px) {
-  .features:not(:has(.select-shell)) :is(.feature-head,.feature-row) { grid-template-columns: minmax(180px,1fr) 96px minmax(360px,1.6fr); }
-}
 .reference-panel > .select-shell { margin-top: 20px; }
 .reference-metrics { flex: 0; margin: 24px 0 20px; }
 .reference-metrics div { min-height: 54px; flex: 0; }
@@ -413,7 +408,6 @@ h2 { @include controls.section-title; }
 @media(min-width:1200px) and (max-width:1350px) {
   .spotter-grid { grid-template-columns: minmax(0,1fr) 260px; gap: 16px; }
   .feature-head,.feature-row { grid-template-columns: minmax(130px,.65fr) 244px minmax(280px,1.5fr); gap: 12px; }
-  .features:not(:has(.select-shell)) :is(.feature-head,.feature-row) { grid-template-columns: minmax(150px,1fr) 88px minmax(280px,1.6fr); }
   .feature-control { gap: 24px; padding-left: 12px; }
   .reference-metrics { display: flex; }
 }

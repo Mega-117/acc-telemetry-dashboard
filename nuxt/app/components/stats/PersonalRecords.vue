@@ -64,8 +64,8 @@ h2 { @include controls.section-title; }
 .record__title strong { display: block; font: italic 700 16px/1.2 var(--rc-font-display); text-transform: uppercase; }
 .record__title small { display: block; margin-top: 4px; font-size: 12px; color: var(--rc-ink-muted); }
 .record__new { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid currentColor; font: 600 11px/1 var(--rc-font-body); color: var(--rc-warning-text); white-space: nowrap; }
-.record__times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
-.record__times div { border-left: 2px solid var(--k); padding-left: 8px; }
+.record__times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.record__times div { border-left: 2px solid var(--k); padding-left: 6px; }
 .record__times dt { font: 500 11px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
 .record__times dd { margin: 4px 0 0; font: 600 15px/1.2 var(--rc-font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 // The date is a second <dd> of the same term (a <dl> group may hold only <dt>/<dd>, PIP-640 accessibility).
