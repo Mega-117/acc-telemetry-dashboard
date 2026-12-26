@@ -49,7 +49,7 @@ const steps = [
     ...(related.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...related]]] : []),
     // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
     // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
-    [PHOTOS, process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]],
+    ...(process.argv[3] === '--full-visual-scheduled' ? [] : [[PHOTOS, process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]]]),
   ] : []),
 ]
 // Owner 21/12 (faster checks, same checks): each one is its own process and only reads the sources, so they run side by
