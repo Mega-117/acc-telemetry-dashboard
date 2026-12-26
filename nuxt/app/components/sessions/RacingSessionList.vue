@@ -154,6 +154,7 @@ function openSession(event: MouseEvent, id: string) {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/phone' as phone;
 @use '@/assets/scss/racing-settings' as controls;
 .racing-session-list { @include controls.tokens; }
 .session-open { text-decoration: none; }
@@ -203,7 +204,8 @@ function openSession(event: MouseEvent, id: string) {
 .session-best--race { color: color-mix(in srgb,var(--racing-race) 80%,white); }
 // PIP-639: phones and portrait tablets - each session is a compact block instead of a wide table row:
 // type, time and track on top, the car below, laps / stints / Q / G at the bottom.
-@media (max-width: 960px) {
+// Tablets too, whatever their width: the finger and the design are the same (PIP-823).
+@media (max-width: 960px), (hover: none) and (pointer: coarse) and (max-width: 1600px) {
   .racing-day-table, .racing-session-list--track .racing-day-table { min-width: 0; }
   .racing-day-table colgroup { display: none; }
   .racing-day-table tbody { display: block; }
@@ -229,5 +231,41 @@ function openSession(event: MouseEvent, id: string) {
 @media (max-width: 380px) {
   .session-row { grid-template-areas: 'type time track track' 'car car car car' 'laps laps stints stints' 'q q g g'; }
 }
-
+// PIP-823 (owner 26/12: "not the table squeezed"): on a phone or a tablet a session is read in this order - where, how fast, with
+// what - so the track and the time are large, one at each end; type, hour, laps and stints are one quiet line below.
+// A time that does not exist takes no room (a session with none keeps a single dash). The edge has the session's colour.
+@include phone.touch {
+  .session-day + .session-day { margin-top: 28px; }
+  .session-row, .racing-session-list--track .session-row {
+    position: relative; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 5px; padding: 12px 4px 12px 16px; align-items: baseline;
+    grid-template-areas: 'track track track track first' 'car car car car second' 'type time laps stints second';
+  }
+  .racing-session-list--track .session-row { grid-template-areas: 'car car car car first' 'type time laps stints second'; }
+  .racing-session-list--track .session-car { grid-area: car; }
+  .session-type { position: static; }
+  .session-kind { display: inline; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-size: 12px;
+    &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: currentColor; } }
+  .session-track, .racing-session-list--track .session-car { font: italic 700 18px/1.15 var(--rc-font-display); text-transform: uppercase; color: var(--rc-ink); }
+  .session-track { overflow: hidden; .session-open { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  .session-open { text-transform: inherit; }
+  .session-car { font-size: 14px; }
+  .session-car__line { gap: 6px; }
+  .session-car__logo { width: 20px; height: 16px; object-position: left center; }
+  .session-time, .session-row .session-stat { font-size: 13px; color: var(--rc-ink-muted); white-space: nowrap; }
+  .session-stat span { margin-left: 2px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .session-best { text-align: right; > span { font-size: 21px; font-weight: 700; } .best-label { width: auto; margin-right: 8px; font-size: 12px; } }
+  .session-row .session-best--qualify { grid-area: first; }
+  .session-best--race { grid-area: second; }
+  .session-best--qualify:has(.is-empty) { display: none !important; }
+  .session-best--qualify:has(.is-empty) + .session-best--race { grid-area: first; }
+  .session-best--qualify:not(:has(.is-empty)) + .session-best--race:has(.is-empty) { display: none !important; }
+  .session-best:has(.is-empty) .best-label { display: none; }
+}
+// Wider (tablet, phone on its side): two lines, the car in the middle.
+@include phone.touch-wide {
+  .session-row { grid-template-columns: auto auto auto minmax(0, 1fr) minmax(0, 1.2fr) auto; padding-block: 10px;
+    grid-template-areas: 'track track track track car first' 'type time laps stints car second'; }
+  .racing-session-list--track .session-row { grid-template-columns: auto auto auto minmax(0, 1fr) auto; }
+  .session-row .session-car { align-self: center; }
+}
 </style>

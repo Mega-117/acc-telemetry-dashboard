@@ -470,6 +470,7 @@ const deltaClass = (value: number | null) => value === null || value === 0 ? und
 // PIP-613: the ACC Drive telemetry panel in the Racer Core language: dark cells, thin borders,
 // small titles, tabular numbers; everything visible without scrolling on a desktop window.
 @use '@/assets/scss/racing-settings' as controls;
+@use '@/assets/scss/phone' as phone;
 $line: #ffffff24;
 $cell: #ffffff08;
 .data-page { @include controls.tokens; }
@@ -573,5 +574,17 @@ select { @include controls.select; }
   .tele-lap { flex: 0 0 auto; }
   .tele-grid, .tele-row--lap, .tele-row--facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .data-bar { flex-wrap: wrap; .data-session { flex-basis: 100%; } }
+}
+// PIP-823: on a phone the laps are a row to swipe and the panel uses the whole width.
+@include phone.touch {
+@media (max-width: 720px) {
+  .tele { grid-template-columns: minmax(0, 1fr); }
+  .tele-lap { min-height: 44px; align-items: center; width: auto; span { width: auto; } }
+  .tele-steps button { min-width: 44px; min-height: 44px; }
+  .data-stint { flex: 1 1 0; min-width: 0; }
+  .data-bar { row-gap: 8px; :deep(.rc-btn) { padding-inline: 12px; } }
+  .tele-section { flex-wrap: wrap; }
+  .tele-table { column-gap: 0; :where(.tele-tr) > span { padding: 3px 2px; } .tele-rh { padding-right: 6px; } }
+}
 }
 </style>

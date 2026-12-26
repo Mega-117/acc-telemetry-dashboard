@@ -15,8 +15,10 @@ import { useI18n, type TranslationKey } from '~/i18n'
 import { useGameContext } from '~/composables/useGameContext'
 import { tabsForGame } from '~/services/ui/gameSwitchDestination'
 
-defineProps<{
+const props = defineProps<{
   backLabel?: string
+  /** PIP-823: on a phone the same sections are the bar at the bottom (PhoneNav) and the arrow is in its header. */
+  phone?: boolean
   activeTab?: 'panoramica' | 'sessioni' | 'piste' | 'pitwall' | 'spotter' | 'area-pilota' | 'hud' | 'dati'
 }>()
 
@@ -71,7 +73,7 @@ function observeTabs() {
   resizeObserver.observe(inner.value)
   inner.value.querySelectorAll('.tab').forEach(tab => resizeObserver!.observe(tab))
 }
-watch([() => route.path, tabs, pageTitle], () => nextTick(() => { observeTabs(); placeIndicator() }))
+watch([() => route.path, tabs, pageTitle, () => props.phone], () => nextTick(() => { observeTabs(); placeIndicator() }))
 onMounted(() => {
   placeIndicator()
   resizeObserver = new ResizeObserver(placeIndicator)
@@ -89,7 +91,8 @@ function onTabClick(tab: { id: string }) {
 </script>
 
 <template>
-  <nav class="tabsbar" :class="{ 'tabsbar--sliding': indicator }">
+  <LayoutPhoneNav v-if="phone" :tabs="tabs" :pitwall-pending="pitwallPending" :show-statistics="consultedGame === 'acc'" @tab="onTabClick" />
+  <nav v-else class="tabsbar" :class="{ 'tabsbar--sliding': indicator }">
     <button v-if="backLabel" class="tabsbar__back" type="button" :aria-label="backLabel" :title="backLabel" @click="emit('back')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
     </button>

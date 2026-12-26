@@ -104,7 +104,9 @@ function handleGoToStats() {
   detailView.value = 'stats'
 }
 
+const returnedFrom = ref<string>()
 function goBackToList() {
+  returnedFrom.value = selectedSessionId.value ?? undefined
   detailView.value = 'none'
   selectedTrackId.value = null
   selectedSessionId.value = null
@@ -223,7 +225,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 
           <!-- Sessioni -->
           <div v-if="activeTab === 'sessioni'" class="tab-content">
-            <PagesSessioniPage @go-to-session="handleGoToSession" />
+            <PagesSessioniPage :returned-from="returnedFrom" @go-to-session="handleGoToSession" />
           </div>
 
           <!-- Piste -->

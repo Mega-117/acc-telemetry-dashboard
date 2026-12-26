@@ -136,6 +136,7 @@ onBeforeUnmount(() => { void finishConfiguration() })
           <RcButton
             type="button"
             compact
+            variant="danger"
             :disabled="!state.bindings[action.id] || !!state.capture || testMode"
             @click="clearBinding(action.id)">
             {{ t('commands.remove') }}

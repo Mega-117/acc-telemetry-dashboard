@@ -18,6 +18,8 @@ import { gameLabel } from '~/services/telemetry/gameCatalog'
 import { preparePage } from '~/services/ui/pagePreparation'
 import { getRaceCalendarCountdown } from '~/utils/raceCalendarCountdown'
 import { validateRaceForm, type RaceFormErrors, type RaceFormField } from '~/utils/raceCalendarForm'
+import { RACE_CAR_GROUPS, RACE_TRACK_NAMES, raceUsesAccCatalog, typedRaceName } from '~/utils/raceCalendarOptions'
+import RcSelect from '~/components/ui/RcSelect.vue'
 import RaceDateTimePicker from './RaceDateTimePicker.vue'
 import RaceFieldError from './RaceFieldError.vue'
 import RaceOptionsMenu from './RaceOptionsMenu.vue'
@@ -78,6 +80,11 @@ const featuredCountdown = computed(() => featuredEvent.value
   : null,
 )
 const secondaryEvents = computed(() => upcomingEvents.value.slice(1))
+// The race being edited keeps its own game; a new one takes the game being looked at. The typed names are those saved in
+// the race, so choosing another entry does not make them disappear from the list while the window is open.
+const accCatalog = computed(() => raceUsesAccCatalog(selectedEvent.value?.gameId || props.gameId))
+const typedTrack = computed(() => typedRaceName(selectedEvent.value?.trackName || '', RACE_TRACK_NAMES))
+const typedCar = computed(() => typedRaceName(selectedEvent.value?.carName || '', RACE_CAR_GROUPS.flatMap(group => group.names)))
 const modalTitle = computed(() => {
   if (modalMode.value === 'delete') return t('overview.races.delete')
   if (modalMode.value === 'edit') return t('overview.races.edit')
@@ -413,13 +420,25 @@ onBeforeUnmount(() => {
               </div>
               <label>
                 <span>{{ t('overview.races.track') }}</span>
-                <input v-model="form.trackName" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
+                <RcSelect v-if="accCatalog" v-model="form.trackName" v-bind="fieldProps('trackName')">
+                  <option value="" disabled>{{ t('overview.races.chooseTrack') }}</option>
+                  <option v-if="typedTrack" :value="typedTrack">{{ typedTrack }}</option>
+                  <option v-for="name in RACE_TRACK_NAMES" :key="name" :value="name">{{ name }}</option>
+                </RcSelect>
+                <input v-else v-model="form.trackName" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
                 <RaceFieldError id="race-trackName-error" :message="fieldErrors.trackName" />
               </label>
             </div>
             <label>
               <span>{{ t('overview.races.car') }} <small class="field-optional">{{ t('overview.races.optionalOne') }}</small></span>
-              <input v-model="form.carName" type="text" :placeholder="t('overview.races.carPlaceholder')" />
+              <RcSelect v-if="accCatalog" v-model="form.carName">
+                <option value="">{{ t('overview.races.noCar') }}</option>
+                <option v-if="typedCar" :value="typedCar">{{ typedCar }}</option>
+                <optgroup v-for="group in RACE_CAR_GROUPS" :key="group.label" :label="group.label">
+                  <option v-for="name in group.names" :key="name" :value="name">{{ name }}</option>
+                </optgroup>
+              </RcSelect>
+              <input v-else v-model="form.carName" type="text" :placeholder="t('overview.races.carPlaceholder')" />
             </label>
             <fieldset class="race-links">
               <legend>{{ t('overview.races.links') }} <small class="field-optional">{{ t('overview.races.optionalMany') }}</small></legend>
@@ -442,7 +461,7 @@ onBeforeUnmount(() => {
             <!-- General errors (cloud, save failed) next to the buttons the user just pressed. -->
             <p class="footer-error" role="alert" aria-atomic="true"><Transition name="footer-error"><span v-if="errorMessage" class="form-error">{{ errorMessage }}</span></Transition></p>
             <button type="button" :class="racing ? 'rc-btn' : 'secondary-action'" :disabled="isSaving" @click="closeModal">{{ t('common.cancel') }}</button>
-            <button :class="racing ? 'rc-btn rc-btn--primary' : ['primary-action', { danger: modalMode === 'delete' }]" type="submit" :disabled="isSaving || !cloudWriteGate.allowed" :title="cloudWriteGate.allowed ? modalSubmitLabel : cloudWriteGate.message">
+            <button :class="racing ? ['rc-btn', modalMode === 'delete' ? 'rc-btn--danger' : 'rc-btn--primary'] : ['primary-action', { danger: modalMode === 'delete' }]" type="submit" :disabled="isSaving || !cloudWriteGate.allowed" :title="cloudWriteGate.allowed ? modalSubmitLabel : cloudWriteGate.message">
               {{ modalSubmitLabel }}
             </button>
           </footer>

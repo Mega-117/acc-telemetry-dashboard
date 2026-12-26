@@ -43,7 +43,7 @@ export default {
       titleRequired: 'Scrivi il titolo della gara.',
       dateRequired: 'Scegli data e ora.',
       datePast: 'Questa data è già passata.',
-      trackRequired: 'Scrivi la pista.',
+      trackRequired: 'Indica la pista.',
       linkHttps: 'Il link deve iniziare con https://',
     },
     picker: {
@@ -92,6 +92,8 @@ export default {
       track: 'Pista',
       trackPlaceholder: 'Es. Spa-Francorchamps',
       car: 'Vettura',
+      chooseTrack: 'Scegli la pista',
+      noCar: 'Da decidere',
       carPlaceholder: 'Es. Ferrari 296 GT3',
       optionalOne: 'Facoltativa',
       optionalMany: 'Facoltativi',

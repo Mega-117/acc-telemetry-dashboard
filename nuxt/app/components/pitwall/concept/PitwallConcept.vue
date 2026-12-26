@@ -201,6 +201,7 @@ function add(personId: string) {
 </template>
 
 <style lang="scss">
+@use '@/assets/scss/phone' as phone;
 @use "@/assets/scss/variables" as *;
 @use "@/assets/scss/racing-settings" as racing;
 
@@ -612,6 +613,13 @@ function add(personId: string) {
     .pwc-live { grid-template-columns: minmax(0,1fr); }
     .pwc-roster { grid-column: 1; grid-row: 3; }
     .pwc-strategy { grid-column: 1; grid-row: 4; }
+  }
+}
+// PIP-823: phone scrollbars take no room, so no compensation; and the same 16 px sides as every page.
+@include phone.touch { .pwc.pwc--home { width: 100%; margin: 0; } }
+@include phone.phone {
+  .pwc.pwc--home { padding: var(--app-content-top-space, 16px) 16px 24px; .pwc-home__mine { max-height: none; }
+    .pwc-search, .pwc-link-btn, .pwc-social-tabs button { min-height: 44px; }
   }
 }
 </style>

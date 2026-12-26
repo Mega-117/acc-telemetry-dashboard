@@ -672,6 +672,6 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
   .layout-tracce { grid-template-areas: "left" "center" "right"; } .tracce-left, .tracce-center, .tracce-right, .tracce-scroll, .pilota-left, .pilota-right { position: static; height: auto; overflow: visible; } .tracce-right { display: block; }
   .layout-tracce > .tracce-left, .layout-tracce > .tracce-center { padding-right: 0; border-right: 0; &::after { display: none; } }
   // Stacked, the column has no height of its own: the pages under the map keep a frame to show in.
-  .tracce-center > .under-map { min-height: 260px; } }
+  .tracce-center > .under-map { min-height: 260px; } } @media (max-width: 700px) { .tracce-center > .under-map { min-height: 0; } }
 @media (min-width: 701px) and (max-width: 1100px) { .layout-tracce { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "left center" "right right"; } }
 </style>

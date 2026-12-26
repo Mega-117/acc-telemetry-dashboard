@@ -131,4 +131,12 @@ onBeforeUnmount(() => listen(false))
 .lap-pill__reason { margin: 0; color: #e6e6ea; font: 500 12px/1.4 'Inter', sans-serif; &:first-child { color: #fde68a; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 700px) { .lap-pill { flex-basis: 100%; } .lap-pill__body { flex: 1 1 auto; width: auto; } }
+// PIP-823: on a phone the tags take two lines instead of being cut; the size stays fixed, whatever the lap.
+@media (max-width: 700px) {
+  .lap-pill { height: 76px; }
+  .lap-pill__side { width: 34px; padding: 0; overflow: hidden; font-size: 11px; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .lap-pill__body { grid-template-rows: 18px 37px; }
+  .lap-pill__tags { flex-wrap: wrap; align-content: flex-start; }
+  .lap-pill__change { min-width: 44px; min-height: 44px; }
+}
 </style>

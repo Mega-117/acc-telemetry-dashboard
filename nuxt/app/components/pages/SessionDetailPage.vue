@@ -7108,6 +7108,7 @@ const gripZones = computed(() => {
 
 <!-- Global styles for the teleported "Confronto attivato" toast (it lives in AppNotifications' column). -->
 <style lang="scss">
+@use '@/assets/scss/phone' as phone;
 @use '~/assets/scss/racing-toast' as toast;
 
 // PIP-653: the site's racing toast (see-through, cut corner, colour bar), no rounded card.
@@ -7173,6 +7174,11 @@ const gripZones = computed(() => {
   color: var(--text-secondary);
   font-size: var(--font-size-md, 14px);
 }
-
+// PIP-823: under a finger there is no Ctrl nor wheel.
+@media (pointer: coarse) { .chart-zoom-hint { display: none; } }
+// On a tablet the navigation takes a strip on the left: the two laps go under the tabs, not over them.
+@include phone.touch-wide {
+  .session-detail-page .session-header.session-header--compact.session-header--laps { flex-wrap: wrap; > .header-laps { flex: 1 1 100%; order: 2; } > .header-actions { order: 1; } }
+}
 </style>
 

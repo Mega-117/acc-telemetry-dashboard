@@ -93,6 +93,8 @@ export default {
       track: 'Track',
       trackPlaceholder: 'E.g. Spa-Francorchamps',
       car: 'Car',
+      chooseTrack: 'Choose the track',
+      noCar: 'To be decided',
       carPlaceholder: 'E.g. Ferrari 296 GT3',
       optionalOne: 'Optional',
       optionalMany: 'Optional',

@@ -64,6 +64,7 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/phone' as phone;
 @use '@/assets/scss/racing-settings' as controls;
 .settings-page { width: 100%; color: #fff; box-sizing: border-box; }
 .settings-content { @include controls.content-frame;
@@ -83,4 +84,8 @@ main { min-width: 0; }
 @media(max-width:780px) { .settings-shell { grid-template-columns: 1fr; } aside { display: flex; gap: 12px; border-right: 0; border-bottom: 1px solid #ffffff35; padding: 0 0 12px; } aside button { margin: 0; } }
 .settings-page { @include controls.tokens; }
 .settings-page__title h1 { @include controls.title; }.settings-shell aside button { @include controls.navigation; }
+@include phone.phone {
+  .settings-shell { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  aside { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
 </style>

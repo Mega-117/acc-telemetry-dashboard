@@ -57,6 +57,7 @@ onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEven
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-modal' as modal;
+@use '@/assets/scss/phone' as phone;
 .rc-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
 .rc-modal { display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; max-height: calc(100dvh - 84px); overflow: hidden; padding: 28px; border: 1px solid; color: var(--rc-ink); @include modal.panel; }
 .rc-modal:focus { outline: none; }
@@ -77,4 +78,14 @@ footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px;
 .rc-modal-enter-from .rc-modal { transform: translateY(10px) scale(.98); }
 @media (prefers-reduced-motion: reduce) { .rc-modal-enter-active, .rc-modal-leave-active, .rc-modal-enter-active .rc-modal { transition-duration: 1ms; } .rc-modal-enter-from .rc-modal { transform: none; } }
 @media (max-width: 560px) { .rc-modal { padding: 20px; } h2 { font-size: 24px; } }
+// PIP-823: on a phone the window comes up from the bottom, as wide as the screen, near the thumb.
+@include phone.phone {
+  .rc-modal-backdrop { place-items: end center; padding: calc(12px + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+  .rc-modal { gap: 16px; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); max-height: 100%; border-width: 1px 0 0; }
+  .rc-modal__body { margin-right: -8px; padding-right: 8px; }
+  header { padding-bottom: 14px; } h2 { font-size: 24px; } .rc-modal__close { width: 44px; height: 44px; }
+  footer { padding-top: 16px; }
+  footer :deep(.rc-btn) { flex: 1; min-height: 46px; }
+  .rc-modal-enter-from .rc-modal { transform: translateY(40px); }
+}
 </style>

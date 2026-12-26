@@ -9,9 +9,14 @@ import { hasReferencesPage, referencesDemoLink } from '~/services/voice/referenc
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useConfirmedLogout } from '~/composables/useConfirmedLogout'
 import { provideHeaderBack } from '~/composables/useHeaderBack'
+import { useTouchLayout } from '~/composables/usePhoneLayout'
 import { useI18n } from '~/i18n'
 
 const { t } = useI18n()
+// PIP-823: phones and tablets have their own header (one row) and its navigation at the bottom.
+const isTouch = useTouchLayout()
+// The bar and the header leave room for the notch and the home line of an iPhone: only the pages that do may go under them.
+useHead({ meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }] })
 
 const router = useRouter()
 const headerBack = provideHeaderBack(() => router.back())
@@ -82,10 +87,12 @@ const handleGoToSettings = () => {
 </script>
 
 <template>
-  <div class="dashboard-layout">
+  <div class="dashboard-layout" :class="{ 'dashboard-layout--phone': isTouch }">
     <!-- Sticky Header: TopBar + TabsBar -->
     <div class="dashboard-sticky-header">
+      <LayoutPhoneTopBar v-if="isTouch" :back-label="headerBack?.label()" @back="headerBack?.run()" />
       <LayoutTopBar
+        v-else
         :user-name="displayName"
         @logout="handleLogout"
         @go-to-profile="handleGoToProfile"
@@ -93,7 +100,7 @@ const handleGoToSettings = () => {
       />
 
       <div ref="pageNav" class="page-nav" />
-      <LayoutTabsBarRouter :active-tab="activeTab" :back-label="headerBack?.label()" @back="headerBack?.run()" />
+      <LayoutTabsBarRouter :phone="isTouch" :active-tab="activeTab" :back-label="headerBack?.label()" @back="headerBack?.run()" />
     </div>
 
     <BetaSeatsNotice />
@@ -113,6 +120,7 @@ const handleGoToSettings = () => {
 
 <style lang="scss" scoped>
 @use '@/assets/scss/racing-chrome';
+@use '@/assets/scss/phone' as phone;
 .dashboard-layout {
   @include racing-chrome.chrome;
   height: var(--dashboard-viewport-height, 100dvh);
@@ -197,8 +205,13 @@ const handleGoToSettings = () => {
     :deep(.pitwall-dev-views) { flex: 0 0 auto; width: 100%; padding-bottom: 8px; }
   }
 }
-@media (max-width: 700px) {
-  // The top bar has 16 px sides on a phone; phone scrollbars take no room.
+// PIP-823: room for the bar at the bottom (or on the left with the screen on its side), which is fixed.
+.dashboard-layout--phone { box-sizing: border-box; padding-bottom: calc(var(--phone-nav-size) + env(safe-area-inset-bottom, 0px)); }
+@include phone.rail {
+  .dashboard-layout--phone { padding: 0 env(safe-area-inset-right, 0px) 0 calc(var(--phone-nav-size) + env(safe-area-inset-left, 0px)); }
+}
+@include phone.phone {
+  // 16 px sides on a phone; phone scrollbars take no room.
   .dashboard-viewport > :deep(.page-container) { padding-left: 16px; padding-right: 16px; }
   .dashboard-viewport > :deep(.page-container:has(.racing-overview)) { padding: var(--app-content-top-space) 16px 14px; }
 }

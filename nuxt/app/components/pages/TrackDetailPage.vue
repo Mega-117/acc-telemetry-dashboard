@@ -507,5 +507,9 @@ function goToSession(id: string) {
   .track-filter--category { flex-basis: 100%; margin-left: 0; }
   .best-reference-stack, .race-reference-card__metrics { grid-template-columns: 1fr; }
 }
+// PIP-823: the two filters side by side on a phone.
+@media (max-width: 700px) {
+  .track-history-filters .track-filter { flex: 1 1 0; min-width: 0; margin-left: 0; select { width: 100%; } }
+}
 </style>
 

@@ -164,6 +164,7 @@ function goToTrack(id: string) {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/phone' as phone;
 @use '@/assets/scss/racing-settings' as controls;
 // Una riga sola: i filtri a sinistra, il conteggio a destra sulla stessa base.
 .history-filters { @include controls.tokens; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 24px; }
@@ -202,4 +203,9 @@ function goToTrack(id: string) {
 .time-badge { font-size: 12px; }
 .time-badge--race { color: color-mix(in srgb,var(--racing-race) 80%,white); }
 .time-badge--empty { color: #9298a1; }
+// PIP-823: the two filters side by side, the count on its own line.
+@include phone.phone {
+  .history-filters label { flex: 1 1 0; min-width: 0; .racing-select { width: 100%; } }
+  .page-subtitle { flex: 1 0 100%; margin: 0; line-height: 1.3; }
+}
 </style>

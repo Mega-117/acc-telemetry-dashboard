@@ -2,6 +2,8 @@
 export default {
   sessions: {
     title: 'Sessioni',
+    loadMore: 'Carica altre',
+    shownOf: '{shown} di {total} sessioni',
     offline: 'Modalità offline: visualizzo dati locali. La sincronizzazione riprenderà quando torni online.',
     listAria: 'Elenco sessioni',
     loadError: 'Impossibile caricare le sessioni.',

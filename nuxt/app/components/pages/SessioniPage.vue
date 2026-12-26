@@ -4,6 +4,7 @@
 // Uses server-side pagination + local offline fallback
 // ============================================
 
+import RcButton from '~/components/ui/RcButton.vue'
 import RcSelect from '~/components/ui/RcSelect.vue'
 import { useGameContext } from '~/composables/useGameContext'
 import { gameLabel } from '~/services/telemetry/gameCatalog'
@@ -13,7 +14,7 @@ import RacingSessionList from '~/components/sessions/RacingSessionList.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { useI18n } from '~/i18n'
 import { sessionTiming } from '~/services/telemetry/fuelHistorySummary'
-import { ref, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, shallowRef, watch, nextTick } from 'vue'
 import { 
   formatLapTime, 
   formatTime,
@@ -23,6 +24,10 @@ import {
 } from '~/utils/telemetryFormat'
 import { usePilotContext } from '~/composables/usePilotContext'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
+import { scrollerOf, useListEnd } from '~/composables/useListEnd'
+import { useTouchLayout } from '~/composables/usePhoneLayout'
+import { joinSessionPages, keepSessionList, takeSessionList } from '~/services/ui/sessionListMemory'
+import type { SessionDocument } from '~/types/telemetry'
 import { iracingFacets, type SessionPagerFilters } from '~/composables/useSessionPager'
 import { simulatorById } from '~/simulators/registry'
 import { ACC_CAR_OPTIONS, ACC_TRACK_OPTIONS } from '~/constants/accCatalog'
@@ -60,7 +65,7 @@ interface DisplaySession {
   syncState?: 'synced' | 'pending_sync' | 'local_only' | 'sync_failed'
 }
 
-const props = defineProps<{ initiallyPrepared?: boolean }>()
+const props = defineProps<{ initiallyPrepared?: boolean, /** The coach's page shows a session in place of the list: the one just left. */ returnedFrom?: string }>()
 const ITEMS_PER_PAGE = 25
 
 // Get pilot context (will be set when coach views a pilot)
@@ -74,6 +79,19 @@ const {
   pagerError,
   pagerIsOnline: isOnline
 } = telemetryGateway
+
+// PIP-823 (rule T5): on a phone the pages add up while scrolling. `earlier` holds those before the pager's current one:
+// it is filled BEFORE asking for the next page (same rows, no jump) and emptied before any restart, so an answer that
+// arrives late or fails can never mix two pilots, games or filters.
+const isTouch = useTouchLayout()
+const earlier = shallowRef<SessionDocument[]>([])
+const listOwner = () => `${targetUserId.value || ''}|${filterGame.value}`
+const restored = isTouch.value && typeof window !== 'undefined' ? takeSessionList(listOwner(), props.returnedFrom ? encodeURIComponent(props.returnedFrom) : window.history.state?.forward) : null
+if (restored) earlier.value = restored.earlier
+// Between two pilots (or games) the pager still holds the rows of the one before: they are not shown as the new one's.
+const rowsOwner = ref(listOwner())
+const shownSessions = computed(() => !isTouch.value ? rawSessions.value
+  : rowsOwner.value === listOwner() ? joinSessionPages(earlier.value, rawSessions.value) : [])
 
 const isLoading = computed(() => pagerState.value.loading)
 const currentPage = ref(1)
@@ -150,18 +168,54 @@ function buildServerFilters(): SessionPagerFilters {
   }
 }
 
+// The filters of the list on screen. "Oggi" holds the time of the click: a new time for page 2 would be, for the pager,
+// another list to start again.
+let listFilters: SessionPagerFilters | null = restored?.serverFilters ?? null
+
 async function reloadFirstPage(forceReset = false) {
+  earlier.value = []
+  autoLoad.value = true
+  // A new list starts from its first row, wherever the old one had been left.
+  if (isTouch.value) scrollerOf(sessionsRef.value)?.scrollTo({ top: 0, behavior: 'instant' })
+  const owner = listOwner()
+  listFilters = buildServerFilters()
   await telemetryGateway.getSessionsPage(
     targetUserId.value || undefined,
-    buildServerFilters(),
+    listFilters,
     1,
     ITEMS_PER_PAGE,
     forceReset
   )
+  if (owner === listOwner() && !pagerError.value) rowsOwner.value = owner
   currentPage.value = pagerState.value.currentPage
 }
 
+// Asks for the next page. The rows are already on screen if it fails: "Carica altre" asks for the same page again.
+const autoLoad = ref(true)
+async function loadMore() {
+  if (isLoading.value || !pagerState.value.hasNext) return
+  const before = shownSessions.value.length
+  const page = pagerState.value.currentPage + 1
+  const filters = listFilters ??= buildServerFilters()
+  earlier.value = shownSessions.value
+  await telemetryGateway.getSessionsPage(targetUserId.value || undefined, filters, page, ITEMS_PER_PAGE, false)
+  // Another list meanwhile: that one has its own answer. Same list, page not read (error, no network): only the button asks again.
+  if (filters !== listFilters) return
+  if (pagerState.value.currentPage !== page) { autoLoad.value = false; return }
+  currentPage.value = page
+  autoLoad.value = !pagerError.value && shownSessions.value.length > before
+}
+const listEnd = ref<HTMLElement | null>(null)
+useListEnd(listEnd, () => shownSessions.value.length, isLoading, () => { if (autoLoad.value) void loadMore() })
+
 onMounted(async () => {
+  if (restored) {
+    await telemetryGateway.getSessionsPage(targetUserId.value || undefined, listFilters ??= buildServerFilters(), restored.page, ITEMS_PER_PAGE, false)
+    currentPage.value = pagerState.value.currentPage
+    await nextTick()
+    scrollerOf(sessionsRef.value)?.scrollTo({ top: restored.scrollTop, behavior: 'instant' })
+    return
+  }
   if (!props.initiallyPrepared) await reloadFirstPage()
 })
 
@@ -194,7 +248,7 @@ const presentationOf = (s: Parameters<typeof sessionGame>[0]) => simulatorById(s
 
 // Transform Firebase sessions to display format
 const sessions = computed<DisplaySession[]>(() => {
-  return rawSessions.value.filter(s => sessionGame(s) === filterGame.value).map(s => {
+  return shownSessions.value.filter(s => sessionGame(s) === filterGame.value).map(s => {
     const filterType = sessionFilterType(s)
     const sessionType = filterType === null ? 'unknown' : getSessionTypeLabel(filterType)
     const dateStr = s.meta.date_start?.split('T')[0] || ''
@@ -230,11 +284,11 @@ const sessions = computed<DisplaySession[]>(() => {
 })
 
 // === FILTER STATE ===
-const filterType = ref<'all' | SessionType>('all')
-const filterTrack = ref('all')
-const filterCarCategory = ref<'all' | CarCategory>('all')
-const filterCar = ref('all')
-const filterTimeRange = ref<'today' | '7d' | '30d' | 'all'>('all')
+const filterType = ref((restored?.filters.type ?? 'all') as 'all' | SessionType)
+const filterTrack = ref(restored?.filters.track ?? 'all')
+const filterCarCategory = ref((restored?.filters.category ?? 'all') as 'all' | CarCategory)
+const filterCar = ref(restored?.filters.car ?? 'all')
+const filterTimeRange = ref((restored?.filters.range ?? 'all') as 'today' | '7d' | '30d' | 'all')
 // 01/11: on a phone the four selects fold behind a "Filtri" button (with how many are set), as usual on mobile.
 const filtersOpen = ref(false)
 const activeFilters = computed(() => [filterTrack.value, filterCarCategory.value, filterCar.value, filterTimeRange.value].filter(v => v !== 'all').length)
@@ -255,10 +309,10 @@ watch(filterCarCategory, () => {
 
 watch(filterGame, () => { filterTrack.value = 'all'; filterCar.value = 'all'; filterCarCategory.value = 'all'; filterType.value = 'all' })
 const trackOptions = computed(() => filterGame.value === 'acc' ? ACC_TRACK_OPTIONS
-  : (simulatorById(filterGame.value)?.sessionSource === 'local' ? iracingFacets.value.tracks : [...new Set(rawSessions.value.map(s => s.meta.track))]).map(id => ({ id, name: id })))
+  : (simulatorById(filterGame.value)?.sessionSource === 'local' ? iracingFacets.value.tracks : [...new Set(shownSessions.value.map(s => s.meta.track))]).map(id => ({ id, name: id })))
 const carOptions = computed(() => {
   if (simulatorById(filterGame.value)?.sessionSource === 'local') return iracingFacets.value.cars.map(id => ({ id, name: id }))
-  if (filterGame.value !== 'acc') return [...new Set(rawSessions.value.map(s => s.meta.car))].map(id => ({ id, name: id }))
+  if (filterGame.value !== 'acc') return [...new Set(shownSessions.value.map(s => s.meta.car))].map(id => ({ id, name: id }))
   return ACC_CAR_OPTIONS
     .filter(car => filterCarCategory.value === 'all' || normalizeCatalogCategory(car.category) === filterCarCategory.value)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -359,6 +413,13 @@ function getTypeLabel(type: SessionType): string {
 
 // Navigate to session detail via emit
 function goToSession(id: string) {
+  if (isTouch.value) {
+    keepSessionList({
+      owner: listOwner(), sessionId: id, earlier: earlier.value, page: pagerState.value.currentPage, serverFilters: listFilters ?? buildServerFilters(),
+      filters: { type: filterType.value, track: filterTrack.value, category: filterCarCategory.value, car: filterCar.value, range: filterTimeRange.value },
+      scrollTop: scrollerOf(sessionsRef.value)?.scrollTop ?? 0,
+    })
+  }
   emit('go-to-session', id)
 }
 </script>
@@ -483,7 +544,7 @@ function goToSession(id: string) {
           type="button"
           class="racing-text-action"
           :disabled="isLoading"
-          @click="reloadFirstPage(true)"
+          @click="isTouch && earlier.length ? loadMore() : reloadFirstPage(true)"
         >
           {{ t('common.retry') }}
         </button>
@@ -506,12 +567,19 @@ function goToSession(id: string) {
       <div
         ref="sessionsRef"
         class="session-days"
-        :aria-busy="isLoading || isChangingPage"
+        :aria-busy="(isLoading && !(isTouch && earlier.length)) || isChangingPage"
       >
         <RacingSessionList :groups="paginatedSessionsByDay" @go-to-session="goToSession" />
       </div>
+      <div v-if="isTouch && paginatedSessionsByDay.length" ref="listEnd" class="sessions-more">
+        <RcButton v-if="pagerState.hasNext" :disabled="isLoading" @click="loadMore">
+          {{ isLoading ? t('sessions.loading') : t('sessions.loadMore') }}
+        </RcButton>
+        <span role="status">{{ t('sessions.shownOf', { shown: paginatedSessionsByDay.reduce((n, day) => n + day.sessions.length, 0), total: totalFilteredSessions }) }}</span>
+      </div>
     </UiScrollArea>
     <UiPaginationControls
+      v-if="!isTouch"
       v-model:current-page="currentPage"
       class="sessions-pagination"
       variant="racing"
@@ -528,6 +596,7 @@ function goToSession(id: string) {
 
 <style lang="scss" scoped>
 @use '@/assets/scss/racing-settings' as controls;
+@use '@/assets/scss/phone' as phone;
 .sessions-page { width: 100%; padding-top: var(--app-content-top-space); padding-bottom: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .sessions-page :deep(.game-context), .sessions-page :deep(.game-context__content) { flex: 1 1 0%; min-height: 0; }
 // 01/11: the type switcher and the selects on one row (they wrap on a narrow window).
@@ -537,10 +606,10 @@ function goToSession(id: string) {
 // Tipo di sessione: switcher del tema con la selezione che scorre.
 .racing-filter-tabs { margin-bottom: 0; }
 .filters-toggle { display: none; }
-@media (max-width: 700px) {
+@include phone.phone {
   .filters-toggle { display: inline-flex; align-items: center; gap: 6px; }
   .filters-toggle__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--racing-accent, #ff0024); color: #fff; font: 700 11px 'Inter', sans-serif; }
-  .racing-filter-selects { display: none; flex: 1 1 100%; flex-direction: column; &.is-open { display: flex; } select { width: 100%; } }
+  .racing-filter-selects { display: none; flex: 1 1 100%; &.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } select { width: 100%; min-height: 44px; } }
 }
 .sessions-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
   overscroll-behavior-y: contain; scrollbar-gutter: stable;
@@ -548,12 +617,25 @@ function goToSession(id: string) {
 .sessions-pagination { flex: 0 0 auto; margin-top: 16px; padding-bottom: 24px; }
 .session-days { scroll-margin-top: 24px; }
 .session-days[aria-busy="true"] { opacity: .55; pointer-events: none; }
+// PIP-823: end of the list on a phone.
+.sessions-more { display: grid; justify-items: center; gap: 12px; padding: 24px 0 12px; color: var(--racing-data-muted); font-size: 12px; :deep(.rc-btn) { min-width: 200px; min-height: 44px; } }
 .sessions-status { padding: 40px 0; color: var(--racing-data-muted); }
 .sessions-notice { padding: 12px 0; color: var(--racing-qualify); font-size: var(--racing-data-text-size); }
 .sessions-notice--error { color: #ff8999; }
 // 02/11: the sides come from the global rule (dashboard layout); the list's own scrollbar sits in the side margin
 // instead of narrowing the rows.
 @media (min-width: 701px) { .sessions-scroll { margin-right: -10px; } }
-@media (max-width: 700px) { .sessions-page { padding: var(--app-content-top-space) 16px 0; } }
+@include phone.phone { .sessions-page { padding: var(--app-content-top-space) 16px 0; } }
+// PIP-823: on a phone the types share the row; the button of the other filters is beside or below them.
+@include phone.phone {
+  .session-filters { gap: 8px; margin-bottom: 8px; }
+  .filters-toggle { min-height: 44px; }
+}
+@include phone.touch { .sessions-scroll { margin-right: 0; scrollbar-gutter: auto; } }
+// On its side a phone has room for all the filters on one line.
+@include phone.phone-side {
+  .sessions-page { padding-top: 8px; }
+  .racing-filter-selects.is-open { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .sessions-page { @include controls.tokens; }
 </style>

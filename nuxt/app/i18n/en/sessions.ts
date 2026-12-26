@@ -3,6 +3,8 @@ import type { PartialDictionary } from '../types'
 export default {
   sessions: {
     title: 'Sessions',
+    loadMore: 'Load more',
+    shownOf: '{shown} of {total} sessions',
     offline: 'Offline mode: showing local data. Sync resumes when you are back online.',
     listAria: 'Session list',
     loadError: 'Could not load the sessions.',

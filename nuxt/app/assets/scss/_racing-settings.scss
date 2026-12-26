@@ -73,6 +73,9 @@
   background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
   text-overflow: ellipsis; white-space: nowrap; color-scheme: dark;
   option { background: #0b0b0e; color: #ededf0; }
+  // PIP-823: the small heading of a group of entries (GT3, GT4...).
+  optgroup { background: var(--rc-page); color: var(--rc-ink-eyebrow); font-size: 11px; font-weight: 600; font-style: normal; }
+  optgroup option { font-size: var(--rc-control-text, 12px); font-weight: 400; }
   &:hover:not(:disabled) { border-color: #ffffff60; }
   &:disabled { opacity: .4; cursor: not-allowed; }
   @media(forced-colors:active) { appearance: auto; background-image: none; }

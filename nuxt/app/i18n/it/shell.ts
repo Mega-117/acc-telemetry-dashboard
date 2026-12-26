@@ -9,6 +9,9 @@ export default {
     hud: 'HUD',
     data: 'DATI',
     back: 'Indietro',
+    aria: 'Sezioni',
+    menu: 'Menu',
+    statistics: 'Statistiche',
   },
   userMenu: {
     profile: 'Profilo',

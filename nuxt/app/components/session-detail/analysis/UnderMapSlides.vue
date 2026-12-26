@@ -53,4 +53,12 @@ watch(() => props.index, (now, before) => { direction.value = now >= before ? 'n
   // A larger hit area than the drawn dot.
   position: relative; &::after { content: ''; position: absolute; inset: -8px; }
 }
+// PIP-823: on a phone there is no column to fill: the page is as tall as its text, with no empty space under it.
+@media (max-width: 700px) {
+  .under-map__stage { min-height: 120px; }
+  .under-map__page { position: relative; inset: auto; }
+  .under-map-next-leave-active, .under-map-prev-leave-active { position: absolute; inset: 0; }
+  .under-map__dots { gap: 12px; }
+  .under-map__dot { position: relative; &::after { content: ''; position: absolute; inset: -16px -10px; } }
+}
 </style>

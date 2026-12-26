@@ -75,4 +75,6 @@ h2 { @include controls.section-title; }
 .k-avg { --k: var(--racing-practice, #0076ff); }
 .records__more { margin-top: 12px; }
 @media (max-width: 1300px) { .records__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+// PIP-823: three times side by side need the whole width of a phone.
+@media (max-width: 700px) { .records__grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

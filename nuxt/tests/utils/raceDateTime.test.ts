@@ -41,7 +41,7 @@ describe('validateRaceForm', () => {
   it('returns one message per wrong field', () => {
     expect(validateRaceForm(ok, Date.now())).toEqual({})
     expect(validateRaceForm({ ...ok, title: ' ', trackName: '', startsAt: '' }, Date.now()))
-      .toEqual({ title: 'Scrivi il titolo della gara.', trackName: 'Scrivi la pista.', startsAt: 'Scegli data e ora.' })
+      .toEqual({ title: 'Scrivi il titolo della gara.', trackName: 'Indica la pista.', startsAt: 'Scegli data e ora.' })
   })
   it('refuses a past date and links without http(s)', () => {
     const errors = validateRaceForm({ ...ok, startsAt: '2020-01-01T21:00', raceUrl: 'discord.gg/x' }, Date.now())

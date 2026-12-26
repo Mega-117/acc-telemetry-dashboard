@@ -1,4 +1,5 @@
 @use 'racing-settings' as controls;
+@use 'phone' as phone;
 
 :root {
   --app-content-max-width: 1400px;
@@ -28,6 +29,15 @@
 }
 // PIP-639: on short screens (landscape tablets, phones on their side) the page starts closer to the tabs.
 @media (max-height: 780px) { :root { --app-content-top-space: 16px; } }
+// PIP-823: the phone. --phone-nav-size: height of the bar at the bottom, width of the same bar when the phone is on its side.
+@include phone.touch { :root { --phone-nav-size: 58px; } }
+@include phone.phone { :root { --app-content-top-space: 16px; } }
+@include phone.rail { :root { --phone-nav-size: 76px; } }
+// Under a finger a field below 16 px makes Safari on iPhone zoom the page as soon as it is touched. The zoom of the driver
+// stays free, so the size is what must give way: !important because every field sets its own.
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px !important; }
+}
 // PIP-666: on 2K, 4K and ultrawide at 100% the 1400px column left most of the screen empty.
 @media (min-width: 2200px) { :root { --app-content-max-width: 1840px; } }
 
@@ -182,3 +192,12 @@
 .racing-select { @include controls.select; }
 .racing-select--compact { @include controls.compact-select; }
 .racing-select--car { width: 176px; }
+
+// PIP-823: under a finger the common controls are 44 px tall (on the PC the compact ones are 34).
+// Not the Ctrl+K and the HUD: their windows are narrow, but they are used with the wheel or the mouse.
+@include phone.touch {
+  body:not(.training-overlay-runtime) {
+    .rc-btn.rc-btn--compact, .racing-select.racing-select--compact { min-height: 44px; }
+    .rc-switch button { height: 44px; }
+  }
+}

@@ -390,7 +390,7 @@ watch(
                     <template v-else>{{ t('profile.equipment.save') }}</template>
                   </RcButton>
                 </template>
-                <RcButton v-else variant="primary" compact type="button" @click="startEquipmentEdit">
+                <RcButton v-else compact type="button" @click="startEquipmentEdit">
                   {{ hasEquipmentSummary ? t('profile.equipment.edit') : t('profile.equipment.configure') }}
                 </RcButton>
               </div>

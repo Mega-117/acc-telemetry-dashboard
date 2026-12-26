@@ -55,7 +55,7 @@ async function confirm() {
           <p v-if="error" class="del-error" role="alert">{{ error }}</p>
           <footer>
             <RcButton type="button" compact :disabled="busy" @click="close">{{ t('privacy.deletion.cancel') }}</RcButton>
-            <RcButton type="button" variant="primary" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</RcButton>
+            <RcButton type="button" variant="danger" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</RcButton>
           </footer>
         </div>
       </div>

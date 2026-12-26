@@ -345,6 +345,7 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 @use '@/assets/scss/racing-settings' as controls;
+@use '@/assets/scss/phone' as phone;
 .spotter-page { color: #eee; padding-bottom: 32px; }
 .spotter-page .racing-select { width: 100%; }
 .spotter-hero h1 { margin: 0 0 26px; font-size: 34px; font-weight: 650; }
@@ -412,4 +413,14 @@ h2 { @include controls.section-title; }
   .reference-metrics { display: flex; }
 }
 @media(max-width:780px) { .voice-profile { grid-template-columns: 1fr; }.feature-row { padding: 16px; } }
+// PIP-823: on a phone the empty middle column left a blank stripe under every title.
+@include phone.touch {
+@media (max-width: 780px) {
+  .feature-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: none; min-height: 0; }
+  .feature-note { grid-column: 1 / -1; min-height: 0; padding: 0; border: 0; }
+  .feature-control:empty { display: none; }
+  .feature-row :deep(.session-mode-picker) { padding: 0; border: 0; }
+  .feature-row :deep(.session-mode-buttons) { --rc-control-height: 44px; }
+}
+}
 </style>

@@ -337,5 +337,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .stats__section { @include controls.section-title; grid-column: 1 / -1; margin: 16px 0 0; font-size: 22px; }
 .stats-panel--wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .stats__grid { grid-template-columns: 1fr; } }
+// PIP-823: a table wider than the phone scrolls inside its own panel, never the page.
+@media (max-width: 1100px) { .stats-panel--wide { min-width: 0; overflow-x: auto; } }
 @media (max-width: 700px) { .stats__filters { width: 100%; } .stats__filters label { flex: 1 1 130px; } .stats__filters .racing-select, .stats__pair .racing-select { width: 100%; } }
 </style>

@@ -4,6 +4,7 @@
 //   di revisione ogni 15 minuti.
 // - il watch su uid/canEnterApp chiude tutto in modo fail-closed: logout o cambio account
 //   svuotano memoria e file dell'uid precedente prima che il nuovo possa leggere qualcosa.
+import { forgetSessionList } from '~/services/ui/sessionListMemory'
 import { clearLibraryCache } from '~/services/telemetry/libraryCache'
 import { clearLapReadCache } from '~/services/telemetry/lapReadCache'
 import { onScopeDispose, watch, type Ref } from 'vue'
@@ -73,6 +74,7 @@ export function useOwnerCacheLifecycle(options: {
     // fast; nothing of them serves the next account (also when only the preparation had started).
     clearLibraryCache()
     clearLapReadCache()
+    forgetSessionList()
     if (!current) return
     current.watcher.stop()
     current.saver.dispose()
