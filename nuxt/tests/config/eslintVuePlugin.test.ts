@@ -13,5 +13,6 @@ describe('ESLint Vue plugin registry', () => {
       .map((message) => `${result.filePath}:${message.line ?? 0} ${message.message}`))
 
     expect(violations).toEqual([])
-  }, 30_000)
+    // 26/12: the same whole-app lint as eslintProjectResolution, which took 32 s on a slow GitHub runner; the limit only stops a hang
+  }, 120_000)
 })

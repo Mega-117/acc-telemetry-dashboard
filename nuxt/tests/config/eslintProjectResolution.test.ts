@@ -36,7 +36,8 @@ describe('ESLint TypeScript project resolution', () => {
     })
     const results = await eslint.lintFiles(['app/**/*.ts'])
     expect(projectResolutionViolations(results)).toEqual([])
-  }, 30_000)
+    // 26/12: 32 s on a slow GitHub runner, site not deployed; like eslintNoUnusedDebt, the limit only stops a hang
+  }, 120_000)
 
   it('detects a TypeScript project-resolution failure', () => {
     expect(projectResolutionViolations([{
