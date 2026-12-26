@@ -239,6 +239,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 </template>
 
 <style lang="scss" scoped>
+@use '@/assets/scss/phone' as phone;
 @use 'sass:color';
 @use '@/assets/scss/variables' as *;
 
@@ -263,6 +264,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
   &:hover { color: #fff; background: #ffffff0d; border-color: #ffffff30; }
   &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
+@include phone.touch { .pilot-back { width: 44px; height: 44px; } }
 // Una sola fascia: percorso a sinistra, gioco a destra; spazio sotto per la riga di stato del selettore.
 .pilot-header {
   display: flex;

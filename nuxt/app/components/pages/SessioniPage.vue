@@ -24,7 +24,7 @@ import {
 } from '~/utils/telemetryFormat'
 import { usePilotContext } from '~/composables/usePilotContext'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
-import { scrollerOf, useListEnd } from '~/composables/useListEnd'
+import { positionOf, useListEnd } from '~/composables/useListEnd'
 import { useTouchLayout } from '~/composables/usePhoneLayout'
 import { joinSessionPages, keepSessionList, takeSessionList } from '~/services/ui/sessionListMemory'
 import type { SessionDocument } from '~/types/telemetry'
@@ -176,7 +176,7 @@ async function reloadFirstPage(forceReset = false) {
   earlier.value = []
   autoLoad.value = true
   // A new list starts from its first row, wherever the old one had been left.
-  if (isTouch.value) scrollerOf(sessionsRef.value)?.scrollTo({ top: 0, behavior: 'instant' })
+  if (isTouch.value) positionOf(sessionsRef.value)?.scrollTo({ top: 0, behavior: 'instant' })
   const owner = listOwner()
   listFilters = buildServerFilters()
   await telemetryGateway.getSessionsPage(
@@ -213,7 +213,7 @@ onMounted(async () => {
     await telemetryGateway.getSessionsPage(targetUserId.value || undefined, listFilters ??= buildServerFilters(), restored.page, ITEMS_PER_PAGE, false)
     currentPage.value = pagerState.value.currentPage
     await nextTick()
-    scrollerOf(sessionsRef.value)?.scrollTo({ top: restored.scrollTop, behavior: 'instant' })
+    positionOf(sessionsRef.value)?.scrollTo({ top: restored.scrollTop, behavior: 'instant' })
     return
   }
   if (!props.initiallyPrepared) await reloadFirstPage()
@@ -417,7 +417,7 @@ function goToSession(id: string) {
     keepSessionList({
       owner: listOwner(), sessionId: id, earlier: earlier.value, page: pagerState.value.currentPage, serverFilters: listFilters ?? buildServerFilters(),
       filters: { type: filterType.value, track: filterTrack.value, category: filterCarCategory.value, car: filterCar.value, range: filterTimeRange.value },
-      scrollTop: scrollerOf(sessionsRef.value)?.scrollTop ?? 0,
+      scrollTop: positionOf(sessionsRef.value)?.scrollTop ?? 0,
     })
   }
   emit('go-to-session', id)
@@ -544,7 +544,7 @@ function goToSession(id: string) {
           type="button"
           class="racing-text-action"
           :disabled="isLoading"
-          @click="isTouch && earlier.length ? loadMore() : reloadFirstPage(true)"
+          @click="isTouch && earlier.length && pagerState.hasNext ? loadMore() : reloadFirstPage(true)"
         >
           {{ t('common.retry') }}
         </button>

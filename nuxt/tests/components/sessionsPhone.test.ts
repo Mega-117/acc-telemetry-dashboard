@@ -136,4 +136,31 @@ describe('sessions on a phone', () => {
     expect(ids(fresh)).toBe(2)
     expect(fresh.findAll('.racing-filter-tabs button')[0]!.attributes('aria-pressed')).toBe('true')
   })
+  // The coach's page on a phone: no area of its own scrolls, the document does.
+  it('keeps and restores the position also when the whole page is what scrolls', async () => {
+    const page = document.documentElement
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, value: page })
+    Object.defineProperty(page, 'scrollTop', { configurable: true, value: 900 })
+    const moved: unknown[] = []
+    HTMLElement.prototype.scrollTo = vi.fn(function (this: HTMLElement, to: unknown) { if (this === page) moved.push(to) }) as never
+    const w = await render()
+    await w.findAll('.session-row')[1]!.trigger('click')
+    w.unmount(); wrappers.length = 0; moved.length = 0
+    window.history.replaceState({ forward: '/sessioni/a2' }, '')
+    await render()
+    expect(moved).toEqual([{ top: 900, behavior: 'instant' }])
+  })
+  it('"retry" starts again from the first page when the list found again could not be read', async () => {
+    const w = await render(); await reachEnd(); await reachEnd()
+    await w.findAll('.session-row')[3]!.trigger('click')
+    w.unmount(); wrappers.length = 0
+    window.history.replaceState({ forward: '/sessioni/a4' }, '')
+    // Meanwhile the pager has started another list: page 1, nothing after it.
+    fake.gateway.pagerState.value = { ...fake.gateway.pagerState.value, currentPage: 1, hasNext: false }
+    fail = true
+    const back = await render(); fail = false
+    await back.get('.sessions-notice--error button').trigger('click'); await flushPromises()
+    expect(fake.gateway.getSessionsPage).toHaveBeenLastCalledWith('pilot', expect.anything(), 1, 25, true)
+    expect(ids(back)).toBe(2)
+  })
 })

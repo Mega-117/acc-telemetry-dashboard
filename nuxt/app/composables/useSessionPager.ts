@@ -252,6 +252,8 @@ function ensureInit() {
 }
 
 function resetPager(pageSize: number, filters: SessionPagerFilters, targetUserId: string) {
+    // PIP-823: the rows of one pilot never stay on screen under the name of another, not even when the new list fails.
+    if (globalTargetUser.value !== targetUserId) globalSessions.value = []
     globalState.value.currentPage = 1
     globalState.value.pageSize = pageSize
     globalState.value.hasNext = false
@@ -853,6 +855,9 @@ export function useSessionPager() {
                 globalState.value.hasPrev = cached.state.hasPrev
                 globalState.value.totalItems = cached.state.totalItems
                 globalState.value.diagnostics = { ...cached.state.diagnostics }
+                // This answer replaces a request still on its way, which will not close itself any more (PIP-823).
+                globalState.value.loading = false
+                globalError.value = null
                 return globalSessions.value
             }
         }

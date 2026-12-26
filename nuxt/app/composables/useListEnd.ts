@@ -8,6 +8,9 @@ export function scrollerOf(from: HTMLElement | null): Element | null {
   return null
 }
 
+/** The same, or the whole document when that is what scrolls: for reading and setting the position. */
+export const positionOf = (from: HTMLElement | null) => scrollerOf(from) ?? document.scrollingElement
+
 // PIP-823: tells when the end of a growing list is within one screen. It is watched again after every page: on a tall
 // screen the end may still be in sight, and an observer speaks only when something changes.
 export function useListEnd(end: Ref<HTMLElement | null>, count: () => number, busy: Ref<boolean>, reached: () => void) {
