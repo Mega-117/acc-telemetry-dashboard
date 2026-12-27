@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DashboardLinks from '~/components/layout/DashboardLinks.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { PRODUCT } from '../../shared/productIdentity'
 import { computed, ref, watch } from 'vue'
@@ -149,14 +150,14 @@ const pageTitle = computed((): string => {
   return titles[props.userRole || 'pilot'] ?? t('profile.title.pilot')
 })
 
-const roleLabel = computed((): string => {
-  const labels: Record<string, string> = {
-    pilot: t('profile.role.pilot'),
-    coach: t('profile.role.coach'),
-    admin: t('profile.role.admin')
-  }
-  return labels[props.userRole || 'pilot'] ?? t('profile.role.pilot')
-})
+const equipmentSection = ref<HTMLElement>()
+const privacySection = ref<HTMLElement>()
+const preferencesSection = ref<HTMLElement>()
+const dataSection = ref<HTMLElement>()
+function jumpTo(section?: HTMLElement) {
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView({ block: 'start' })
+}
 
 function cloneEquipment(source: ReturnType<typeof createDefaultEquipment>) {
   return { ...source }
@@ -351,11 +352,11 @@ watch(
           <div class="hero-copy">
             <h1>{{ pageTitle }}</h1>
             <div class="hero-meta">
-              <span class="role-badge" :class="`role-badge--${userRole || 'pilot'}`">{{ roleLabel }}</span>
               <span>{{ displayName }}</span>
               <span>{{ userEmail || t('profile.emailUnavailable') }}</span>
             </div>
           </div>
+          <DashboardLinks on-profile />
         </div>
 
         <nav v-if="tabs.length > 1" class="profile-tabs">
@@ -370,10 +371,16 @@ watch(
           </button>
         </nav>
 
+        <nav class="profile-index" :aria-label="pageTitle">
+          <button type="button" @click="jumpTo(equipmentSection)">{{ t('profile.equipment.title') }}</button>
+          <button type="button" @click="jumpTo(privacySection)">{{ t('profile.shared.kicker') }}</button>
+          <button type="button" @click="jumpTo(preferencesSection)">{{ t('profile.preferences') }}</button>
+          <button type="button" @click="jumpTo(dataSection)">{{ t('profile.maintenance.kicker') }}</button>
+        </nav>
         <section class="tab-panel account-grid">
           <!-- PIP-659: working account management (was a disabled preview). -->
           <AccountIdentityCard />
-          <div class="profile-card equipment-card account-equipment-card" :class="{ 'equipment-card--coach': isCoachProfile }">
+          <div class="profile-card equipment-card account-equipment-card" ref="equipmentSection" tabindex="-1" :class="{ 'equipment-card--coach': isCoachProfile }">
             <div class="card-head">
               <h3 class="card-title">{{ t('profile.equipment.title') }}</h3>
               <div class="card-actions">
@@ -530,7 +537,7 @@ watch(
             </div>
           </div>
 
-          <div class="profile-card profile-card--secondary privacy-card">
+          <div class="profile-card profile-card--secondary privacy-card" ref="privacySection" tabindex="-1">
             <div class="secondary-card-head">
               <div>
                 <span class="section-kicker section-kicker--neutral">{{ t('profile.shared.kicker') }}</span>
@@ -555,8 +562,8 @@ watch(
             </RcButton>
           </div>
 
-          <div class="profile-card profile-card--secondary preferences-card"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
-          <div class="profile-card profile-card--secondary maintenance-card">
+          <div class="profile-card profile-card--secondary preferences-card" ref="preferencesSection" tabindex="-1"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
+          <div class="profile-card profile-card--secondary maintenance-card" ref="dataSection" tabindex="-1">
             <span class="section-kicker">{{ t('profile.maintenance.kicker') }}</span>
             <h3 class="card-title">{{ t('profile.maintenance.title') }}</h3>
             <p class="muted-text">
@@ -696,33 +703,6 @@ $color-card: #121218;
   font-size: 14px;
 }
 
-.role-badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-
-  &--pilot {
-    background: rgba(#ff0024, 0.18);
-    color: #ff0024;
-    border: 1px solid rgba(#ff0024, 0.36);
-  }
-
-  &--coach {
-    background: rgba(59, 130, 246, 0.18);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.36);
-  }
-
-  &--admin {
-    background: rgba(234, 179, 8, 0.18);
-    color: #fbbf24;
-    border: 1px solid rgba(234, 179, 8, 0.36);
-  }
-}
-
 .profile-tabs {
   display: flex;
   gap: 6px;
@@ -774,7 +754,7 @@ $color-card: #121218;
 
 .profile-card {
   padding: 24px;
-  background: #00000018;
+  background: transparent;
   border: 1px solid #ffffff40;
   border-radius: 0;
 }
@@ -1305,7 +1285,14 @@ $color-card: #121218;
 // Stato "fatto" sui bottoni rc-btn: verde temporaneo dopo salvataggio/revoca riuscita.
 .primary-action--success, .danger-action--success { color: #21ff83; background: #21ff8314; }
 .profile-card { @include controls.panel; }
-.profile-hero { margin-bottom: 32px; padding-inline: 0; }
+.profile-hero { margin-bottom: 20px; padding: 0 0 16px; border-bottom: 1px solid var(--rc-section-line); }
+.hero-meta { overflow-wrap: anywhere; color: var(--rc-ink-muted); }
+.hero-copy { flex: 1; }
+@media (max-width: 800px) {
+  .profile-hero { flex-wrap: wrap; gap: 12px; }
+  .profile-hero .dashboard-links { flex-basis: 100%; border-top: 1px solid var(--rc-section-line); }
+  .profile-hero { padding-bottom: 0; }
+}
 .hero-copy h1 { font-size: 34px; font-weight: 650; }
 .card-title { @include controls.section-title; }
 .summary-cell, .setting-pill { border: 0; border-left: 1px solid #ffffff35; background: transparent; border-radius: 0; }
@@ -1316,8 +1303,6 @@ $color-card: #121218;
 .scale-row, .slider-row { grid-template-columns: 240px minmax(140px,280px) 60px; }
 .slider-row input[type='range'] { accent-color: var(--racing-race); }
 .settings-toggle, .summary-toggle { border-radius: 0; background: transparent; border-color: #ffffff35; }
-.role-badge { border-radius: 0; }
-.role-badge--pilot { color: var(--racing-race); border-color: #ff002460; background: #ff002415; }
 .segmented-control, .segmented-control__item { border-radius: 0; }
 @media(max-width:700px) { .card-head { flex-wrap: wrap; }.scale-row,.slider-row { grid-template-columns: 1fr; }.profile-card { padding: 18px; }.hero-meta { font-size: 12px; } }
 .profile-page { @include controls.tokens; }
@@ -1335,4 +1320,17 @@ $color-card: #121218;
 .maintenance-card .card-title { margin-bottom: 12px; }
 .summary-cell span, .setting-pill span, .setting-pill small { color: var(--rc-ink-muted); font-size: 11px; font-weight: 500; text-transform: none; }
 .profile-page .card-head { margin-bottom: 16px; }
+.profile-index { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.profile-index button {
+  min-height: 44px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--rc-section-line);
+  background: transparent; color: var(--rc-ink); font: italic 700 14px/1.2 var(--rc-font-display);
+  text-transform: uppercase;
+  &:hover { border-color: var(--rc-ink); }
+}
+.profile-card[tabindex] { scroll-margin-block-start: 16px; }
+.profile-card[tabindex]:focus-visible, .profile-index button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 700px) {
+  .profile-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-index button { font-size: 13px; padding-inline: 5px; }
+}
 </style>

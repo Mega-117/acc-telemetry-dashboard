@@ -11,6 +11,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const selected = ref(0)
 const playing = ref(false)
+const failedThumbnail = ref<string>()
 const current = computed(() => TUTORIAL_VIDEOS[selected.value]!)
 const embed = computed(() => tutorialEmbedUrl(current.value.youtubeId))
 const thumb = computed(() => tutorialThumbnailUrl(current.value.youtubeId))
@@ -42,7 +43,7 @@ onMounted(() => dialog.value?.focus())
               <iframe v-if="playing && embed" :src="embed" :title="t(`tutorial.videos.${current.key}.title`)"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" />
               <button v-else type="button" class="tu-poster" :aria-label="t('tutorial.play')" @click="playing = true">
-                <img v-if="thumb" :src="thumb" alt="" loading="lazy">
+                <img v-if="thumb && thumb !== failedThumbnail" :key="thumb" :src="thumb" alt="" loading="lazy" @error="failedThumbnail = thumb ?? undefined">
                 <span class="tu-play"><Play :size="28" aria-hidden="true" /></span>
               </button>
             </div>
@@ -63,7 +64,7 @@ onMounted(() => dialog.value?.focus())
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
 .eyebrow { display: block; margin-bottom: 6px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
 h2 { margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
-.modal-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; }
+.modal-close { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; }
 .modal-close:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; }
 .tu-body { display: grid; grid-template-columns: 240px 1fr; gap: 22px; }
 .tu-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; align-content: start; }
@@ -74,7 +75,7 @@ h2 { margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-tran
 .tu-view { min-width: 0; }
 .tu-player { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--rc-section-line); }
 .tu-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.tu-poster { position: absolute; inset: 0; padding: 0; border: 0; background: #000; cursor: pointer; }
+.tu-poster { position: absolute; inset: 0; padding: 0; border: 0; background: repeating-linear-gradient(130deg, transparent 0 42px, #ffffff08 43px 44px), radial-gradient(ellipse at bottom, #420716, #09090b 78%); cursor: pointer; }
 .tu-poster img { width: 100%; height: 100%; object-fit: cover; opacity: .82; }
 .tu-poster:hover img { opacity: 1; }
 .tu-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 64px; height: 64px; transform: translate(-50%, -50%); background: #ff0024; color: #fff; }
@@ -82,5 +83,11 @@ h3 { margin: 16px 0 6px; font: 600 16px/1.3 'Inter', sans-serif; }
 p { margin: 0; color: #c9c9d1; font-size: 13.5px; line-height: 1.55; }
 .tu-link { display: inline-block; margin-top: 10px; color: #ffffffb3; font-size: 12.5px; }
 .tu-link:hover { color: #fff; }
-@media (max-width: 760px) { .tu-body { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .tu-backdrop { padding: 12px; }
+  .tu-modal { max-height: calc(100dvh - 60px); padding: 16px; }
+  .tu-body { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .tu-list button { min-height: 44px; }
+  header { margin-bottom: 12px; }
+}
 </style>

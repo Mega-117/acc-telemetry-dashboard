@@ -42,11 +42,10 @@ const hasControls = bridge?.localIdentityRole === 'primary' && !!bridge.controls
 
 <style scoped lang="scss">
 .race-guide {
-  margin-bottom: 12px;
+  min-width: 0;
   color: var(--rc-ink);
   font: 500 14px/1.5 var(--rc-font-body);
-  border-block: 1px solid var(--rc-section-line);
-  background: var(--rc-surface-1);
+  background: transparent;
 }
 summary {
   display: flex;
@@ -57,15 +56,14 @@ summary {
   cursor: pointer;
   list-style: none;
   &::-webkit-details-marker { display: none; }
-  &:hover { background: var(--rc-surface-2); }
+  &:hover { background: var(--rc-surface-1); }
   span:not(.guide-platform) { color: var(--rc-ink-eyebrow); }
   svg { flex: none; }
-  svg:first-child { color: var(--rc-telemetry); }
 }
 summary:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 strong, h2 { margin: 0; font: italic 700 16px/1.25 var(--rc-font-display); text-transform: uppercase; }
-.guide-platform { margin-left: auto; font-size: 13px; white-space: nowrap; color: var(--rc-telemetry); }
-kbd { color: var(--rc-telemetry); margin-left: auto; padding: 2px 8px; border: 1px solid var(--rc-section-line); font: 600 13px/1.5 var(--rc-font-body); }
+.guide-platform { margin-left: auto; font-size: 13px; white-space: nowrap; color: var(--rc-ink-label); }
+kbd { margin-left: auto; padding: 2px 8px; border: 1px solid var(--rc-section-line); font: 600 13px/1.5 var(--rc-font-body); }
 details[open] .guide-chevron { transform: rotate(180deg); }
 .guide-steps {
   display: grid;
@@ -77,10 +75,15 @@ section + section { border-left: 1px solid var(--rc-section-line); }
 p { margin: 6px 0 8px; color: var(--rc-ink-eyebrow); }
 a { display: flex; align-items: center; min-height: 44px; margin-top: auto; align-self: flex-start; color: inherit; text-decoration: underline; text-decoration-color: var(--rc-red); text-underline-offset: 5px; }
 a:hover { text-decoration-color: currentColor; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   summary { padding-inline: 8px; gap: 8px; }
   summary span:not(.guide-platform) { display: none; }
   .guide-steps { grid-template-columns: 1fr; }
   section + section { border-left: 0; border-top: 1px solid var(--rc-section-line); }
+}
+@media (max-width: 360px) {
+  summary { padding-inline: 0; gap: 5px; }
+  strong { font-size: 14px; }
+  .guide-platform { font-size: 11px; }
 }
 </style>

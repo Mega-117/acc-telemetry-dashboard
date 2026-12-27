@@ -474,7 +474,7 @@ function goToSession(id: string) {
 .best-reference-card, .race-reference-metric { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--reference-color) 36%, transparent); background: color-mix(in srgb, var(--reference-color) 8%, transparent); color: inherit; font: inherit; text-align: center; }
 .best-reference-card--qualy { --reference-color: var(--racing-qualify); }
 .race-reference-metric--best { --reference-color: var(--racing-race); }
-.race-reference-metric--avg { --reference-color: var(--rc-race-average); }
+.race-reference-metric--avg { --reference-color: var(--racing-practice); }
 .best-reference-card:not(:disabled), .race-reference-metric:not(:disabled) { cursor: pointer; }
 .best-reference-card:hover:not(:disabled), .race-reference-metric:hover:not(:disabled) { background: color-mix(in srgb, var(--reference-color) 12%, transparent); border-color: color-mix(in srgb, var(--reference-color) 60%, transparent); }
 .best-reference-card:focus-visible, .race-reference-metric:focus-visible { outline: 2px solid white; outline-offset: 3px; }

@@ -296,7 +296,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .weeks__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 // Lo slot e' la colonna intera, leggera: anche le settimane vuote restano al loro posto, senza trattini.
 .weeks__slot { position: relative; flex: 1; display: flex; align-items: flex-end; padding-top: 18px; border-bottom: 1px solid var(--rc-divider); }
-.weeks__bar { position: relative; display: block; width: 100%; background: var(--rc-telemetry); }
+.weeks__bar { position: relative; display: block; width: 100%; background: var(--rc-ink-soft); }
 .weeks__bar em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--rc-font-body); font-variant-numeric: tabular-nums; color: var(--rc-ink); white-space: nowrap; }
 .weeks__col small { text-align: center; font-size: 11px; color: var(--rc-ink-muted); white-space: nowrap; }
 .weeks__date--hidden { visibility: hidden; }

@@ -1,6 +1,7 @@
 // Profile page: identity card, equipment, shared sessions, data maintenance.
 export default {
   profile: {
+    preferences: 'Preferenze',
     back: 'Dashboard',
     user: 'Utente',
     tab: 'Profilo',

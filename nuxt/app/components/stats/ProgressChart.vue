@@ -17,11 +17,11 @@ const comboKey = ref('')
 watch(combos, (list) => { if (!list.some(c => c.key === comboKey.value)) comboKey.value = list[0]?.key ?? '' }, { immediate: true })
 const combo = computed(() => combos.value.find(c => c.key === comboKey.value) ?? null)
 
-// Stessi nomi e colori del dettaglio pista: qualifica gialla, gara rossa, media gara rosso chiaro (token unici, PIP-654).
+// Stessi nomi e colori del dettaglio pista: qualifica gialla, gara rossa, media gara azzurra (token unici, PIP-654).
 const METRICS: { id: ProgressMetric, label: TranslationKey, color: string }[] = [
   { id: 'qualy', label: 'stats.best.qualy', color: 'var(--racing-qualify)' },
   { id: 'race', label: 'stats.best.race', color: 'var(--racing-race)' },
-  { id: 'avgRace', label: 'stats.best.avgRace', color: 'var(--rc-race-average)' },
+  { id: 'avgRace', label: 'stats.best.avgRace', color: 'var(--racing-practice)' },
 ]
 const metric = ref<ProgressMetric>('race')
 const available = computed(() => METRICS.filter(m => combo.value && progressSeries(props.sessions, combo.value.trackKey, combo.value.carKey, m.id).length))
@@ -122,7 +122,7 @@ h2 { @include controls.section-title; }
 .progress__metrics :deep(.rc-btn.rc-btn--toggle[aria-pressed='true']) { color: var(--rc-ink); }
 .progress__metrics span { border-left: 2px solid var(--m); padding: 4px 8px; font-size: 12px; }
 .progress__chart { width: 100%; height: auto; display: block; }
-.progress__best { stroke: var(--rc-record); stroke-dasharray: 4 4; }
+.progress__best { stroke: var(--rc-divider); stroke-dasharray: 4 4; }
 .progress__label { fill: var(--rc-ink); font: 600 12px var(--rc-font-body); }
 .progress__axis { fill: var(--rc-ink-muted); font: 11px var(--rc-font-body); }
 .progress__empty { color: var(--rc-ink-quiet); font-size: 13px; }

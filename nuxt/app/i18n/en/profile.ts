@@ -2,6 +2,7 @@ import type { PartialDictionary } from '../types'
 
 export default {
   profile: {
+    preferences: 'Preferences',
     back: 'Dashboard',
     user: 'User',
     tab: 'Profile',

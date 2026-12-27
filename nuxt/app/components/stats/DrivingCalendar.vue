@@ -79,11 +79,11 @@ h2 { @include controls.section-title; }
 .calendar__day { display: block; width: 100%; aspect-ratio: 1; }
 .calendar__legend .calendar__day { width: 12px; height: 12px; }
 .lvl-0 { background: #ffffff10; }
-// Intensity is time driven across all session types.
-.lvl-1 { background: color-mix(in srgb, var(--rc-telemetry) 26%, transparent); }
-.lvl-2 { background: color-mix(in srgb, var(--rc-telemetry) 48%, transparent); }
-.lvl-3 { background: color-mix(in srgb, var(--rc-telemetry) 72%, transparent); }
-.lvl-4 { background: var(--rc-telemetry); }
+// Bianco sempre piu' pieno: il blu e' delle prove libere, qui conta solo quanto hai guidato.
+.lvl-1 { background: #ffffff38; }
+.lvl-2 { background: #ffffff70; }
+.lvl-3 { background: #ffffffa8; }
+.lvl-4 { background: var(--rc-ink); }
 .is-future { visibility: hidden; }
 .calendar__list { margin-top: 8px; font-size: 12px; color: var(--rc-ink-muted); }
 .calendar__list summary { cursor: pointer; width: max-content; }

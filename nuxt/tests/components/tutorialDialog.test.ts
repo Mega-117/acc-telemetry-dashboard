@@ -23,6 +23,16 @@ describe('TutorialDialog', () => {
     wrapper.unmount()
   })
 
+  it('retains the play control and retries the thumbnail on a different video', async () => {
+    const w = mount(Dialog, { global: { stubs: { teleport: true } } })
+    await w.get('.tu-poster img').trigger('error')
+    expect(w.find('.tu-poster img').exists()).toBe(false)
+    expect(w.find('.tu-play').exists()).toBe(true)
+    await w.findAll('.tu-list button')[1]!.trigger('click')
+    expect(w.find('.tu-poster img').exists()).toBe(true)
+    w.unmount()
+  })
+
   it('every video has a valid id, and a bad id gives no player', () => {
     expect(TUTORIAL_VIDEOS).toHaveLength(6)
     for (const v of TUTORIAL_VIDEOS) expect(tutorialEmbedUrl(v.youtubeId)).not.toBeNull()

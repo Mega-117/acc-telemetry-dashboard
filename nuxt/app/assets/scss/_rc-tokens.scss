@@ -47,13 +47,6 @@
   --rc-practice: #0076ff;
   --rc-qualify: #ffc400;
   --rc-race: #ff0024;
-  // Small labels on dark surfaces need more light than the series fills.
-  --rc-practice-text: color-mix(in srgb, var(--rc-practice) 53%, white);
-  --rc-race-text: color-mix(in srgb, var(--rc-race) 53%, white);
-  --rc-race-average: color-mix(in srgb, var(--rc-race) 42%, white);
-  --rc-record: #d3a6ff;
-  --rc-telemetry: #72ddf5;
-  --rc-attention: #ffad68;
   // States
   --rc-success: #21ff83;
   --rc-warning: #fbbf24;

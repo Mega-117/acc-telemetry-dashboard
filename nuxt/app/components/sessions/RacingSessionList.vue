@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
-import { usePublicPath } from '~/composables/usePublicPath'
+import { useCarLogo } from '~/composables/useCarLogo'
 import { useI18n } from '~/i18n'
 
 export interface RacingSessionRow {
@@ -23,14 +22,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{ 'go-to-session': [id: string] }>()
 const { t, intlLocale } = useI18n()
-// Logo del costruttore accanto all'auto (lo stesso set della classifica HUD), solo se il marchio e' noto.
-const { getPublicPath } = usePublicPath()
-function carLogo(car: string) {
-  const key = standingsManufacturerFromModel(car)
-  if (!key) return null
-  // Copie piccole ricampionate (public/standings/manufacturers/small): ridurre nel browser l'originale da ~170 px a 18 px lo sgrana.
-  return standingsManufacturerLogo(key, path => getPublicPath(path.replace('/manufacturers/', '/manufacturers/small/')))
-}
+const carLogo = useCarLogo()
 
 function formatDateHeader(dateStr: string) {
   const [year, month, day] = dateStr.split('-').map(Number)
@@ -159,8 +151,11 @@ function openSession(event: MouseEvent, id: string) {
 .racing-session-list { @include controls.tokens; }
 .session-open { text-decoration: none; }
 // Tipo di sessione: stesso stile delle card dei best nel dettaglio pista (bordo al 36%, fondo all'8% del colore).
-.session-kind { display: inline-flex; justify-content: center; align-items: center; min-width: 74px; min-height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 0; background: color-mix(in srgb, currentColor 8%, transparent); font: 600 10px/1 'Inter', sans-serif; letter-spacing: .5px; text-transform: uppercase; }
-.session-kind--practice { color: var(--rc-practice-text); } .session-kind--qualify { color: var(--racing-qualify); } .session-kind--race { color: var(--rc-race-text); } .session-kind--unknown { color: var(--racing-data-muted); }
+.session-kind { display: inline-flex; justify-content: center; align-items: center; min-width: 74px; min-height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 0; background: transparent; font: 600 10px/1 'Inter', sans-serif; letter-spacing: .5px; text-transform: uppercase; }
+.session-kind--practice { --kind: var(--racing-practice); }
+.session-kind--qualify { --kind: var(--racing-qualify); }
+.session-kind--race { --kind: var(--racing-race); }
+.session-kind:not(.session-kind--unknown) { color: var(--rc-ink); border-color: var(--kind); } .session-kind--unknown { color: var(--racing-data-muted); }
 // Date come titoli di sezione; tempi nel corsivo sportivo, non in grassetto.
 .racing-day-table caption { @include controls.section-title; font-size: 15px; letter-spacing: .04em; padding: 0 0 10px; }
 .session-best > span { font: italic 500 14px/1 'Racer Display', sans-serif; letter-spacing: .03em; }
@@ -195,7 +190,7 @@ function openSession(event: MouseEvent, id: string) {
 .session-best { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .session-best--qualify { color: var(--racing-qualify); position: relative; }
 .session-best--qualify::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; border-left: 1px solid var(--racing-data-line); }
-.session-best--race { color: var(--rc-race-text); }
+.session-best--race { color: var(--rc-ink); }
 .best-label { color: var(--racing-data-muted); display: inline-block; width: 24px; }
 .session-best .is-empty { color: var(--racing-data-muted); }
 .session-row:hover,.session-row:focus-within { background: var(--rc-hover); }
@@ -244,7 +239,7 @@ function openSession(event: MouseEvent, id: string) {
   .racing-session-list--track .session-car { grid-area: car; }
   .session-type { position: static; }
   .session-kind { display: inline; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-size: 12px;
-    &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: currentColor; } }
+    &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: var(--kind, currentColor); } }
   .session-track, .racing-session-list--track .session-car { font: italic 700 18px/1.15 var(--rc-font-display); text-transform: uppercase; color: var(--rc-ink); }
   .session-track { overflow: hidden; .session-open { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
   .session-open { text-transform: inherit; }

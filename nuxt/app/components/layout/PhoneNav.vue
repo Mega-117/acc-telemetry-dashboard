@@ -3,6 +3,7 @@
 // away from the PC and the Menu for all the rest; with the phone on its side the same bar stands on the left, because
 // height is what is missing there. The sections come from TabsBarRouter: one list for PC and phone.
 // A tablet has room for all the sections: there the Menu keeps only what is not a section.
+import DiscordIcon from '~/components/ui/DiscordIcon.vue'
 import { Settings, ChartColumnIncreasing, Database, Gauge, Headset, House, List, LogOut, Menu, MonitorPlay, Route, Sparkles, User, Users, Volume2, Wrench } from '@lucide/vue'
 import { useAppNews, useAppNewsButton } from '~/composables/useAppNews'
 import { useConfirmedLogout } from '~/composables/useConfirmedLogout'
@@ -91,16 +92,18 @@ async function leave() {
   </nav>
 
   <RcModal :open="open" :title="name" :eyebrow="t('nav.menu')" @close="close">
+    <ul class="phone-menu__list phone-menu__shortcuts">
+      <li><button type="button" @click="showTutorial"><MonitorPlay :size="20" aria-hidden="true" />{{ t('userMenu.tutorial') }}</button></li>
+      <li><a :href="DISCORD_INVITE_URL" target="_blank" rel="noopener" @click="close"><DiscordIcon width="20" height="20" />{{ t('userMenu.discord') }}</a></li>
+      <li><button type="button" @click="go('/profilo')"><User :size="20" aria-hidden="true" />{{ t('userMenu.profile') }}</button></li>
+    </ul>
     <ul class="phone-menu__list">
       <li v-for="tab in more" :key="tab.id"><button type="button" :aria-current="isActive(tab.to) ? 'page' : undefined" @click="go(tab.to, tab)"><component :is="ICONS[tab.id]" :size="20" aria-hidden="true" />{{ t(tab.label as TranslationKey) }}</button></li>
       <li v-if="showStatistics"><button type="button" :aria-current="isActive('/statistiche') ? 'page' : undefined" @click="go('/statistiche')"><ChartColumnIncreasing :size="20" aria-hidden="true" />{{ t('nav.statistics') }}</button></li>
     </ul>
     <ul class="phone-menu__list phone-menu__list--plain">
-      <li><button type="button" @click="go('/profilo')"><User :size="20" aria-hidden="true" />{{ t('userMenu.profile') }}</button></li>
       <li v-if="hasSettings"><button type="button" @click="go('/impostazioni')"><Settings :size="20" aria-hidden="true" />{{ t('userMenu.settings') }}</button></li>
-      <li><button type="button" @click="showTutorial"><MonitorPlay :size="20" aria-hidden="true" />{{ t('userMenu.tutorial') }}</button></li>
       <li v-if="newsButton.current.value"><button type="button" @click="showNews"><Sparkles :size="20" aria-hidden="true" />{{ t('controlKNews.button') }}</button></li>
-      <li><a :href="DISCORD_INVITE_URL" target="_blank" rel="noopener" @click="close"><Users :size="20" aria-hidden="true" />{{ t('userMenu.discord') }}</a></li>
       <li v-if="isCoach || isAdmin"><button type="button" @click="go(isAdmin ? '/admin/stato' : '/piloti')"><Users :size="20" aria-hidden="true" />{{ isAdmin ? t('topBar.adminCockpit') : t('topBar.myDrivers') }}</button></li>
       <li v-if="canAccessDevTools"><button type="button" @click="go('/dev')"><Wrench :size="20" aria-hidden="true" />DEV</button></li>
       <li><button type="button" class="is-leave" @click="leave"><LogOut :size="20" aria-hidden="true" />{{ t('userMenu.logout') }}</button></li>
@@ -140,4 +143,8 @@ async function leave() {
 .phone-menu__list--plain { display: block; margin-top: 16px; border-top: 1px solid var(--rc-section-line); }
 .phone-menu__list--plain button, .phone-menu__list--plain a { min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--rc-section-line); font: 500 15px/1.2 var(--rc-font-body); text-transform: none; }
 .phone-menu__list--plain .is-leave { color: var(--rc-danger-text); border-bottom: 0; }
+.phone-menu__shortcuts {
+  grid-template-columns: repeat(3,minmax(0,1fr)); margin-bottom: 16px; gap: 0; border-block: 1px solid var(--rc-section-line);
+  button, a { flex-direction: column; justify-content: center; padding: 8px 0; gap: 5px; border: 0; font-size: 13px; }
+}
 </style>

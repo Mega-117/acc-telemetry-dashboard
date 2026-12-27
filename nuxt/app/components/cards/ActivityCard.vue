@@ -549,9 +549,9 @@ $color-race: var(--racing-race);
   .legend-item--race .legend-dot { background: var(--racing-race); }
   .legend-text { gap: 3px; }
   .legend-label { font-size: 11px; color: #ddd; font-weight: 400; letter-spacing: 0; }
-  .legend-item--practice .legend-label { color: var(--rc-practice-text); }
-  .legend-item--qualify .legend-label { color: var(--racing-qualify); }
-  .legend-item--race .legend-label { color: var(--rc-race-text); }
+  .legend-item--practice .legend-label { color: var(--rc-ink); }
+  .legend-item--qualify .legend-label { color: var(--rc-ink); }
+  .legend-item--race .legend-label { color: var(--rc-ink); }
   .legend-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; small { color: #ddd; font-size: 15px; } }
   .legend-sessions { color: #ccc; font-size: 12px; }
 }

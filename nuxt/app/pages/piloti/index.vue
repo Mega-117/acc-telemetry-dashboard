@@ -453,7 +453,7 @@ watch(searchQuery, () => {
   grid-template-columns: 1.2fr 1fr 100px 140px 120px;
   align-items: center;
   padding: 14px 16px;
-  background: #121218;
+  background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 0;
   cursor: pointer;
@@ -528,7 +528,7 @@ watch(searchQuery, () => {
   font-family: $font-primary;
   font-size: 14px;
   font-weight: 600;
-  color: var(--rc-telemetry);
+  color: #fff;
   text-align: center;
 }
 
@@ -560,7 +560,7 @@ watch(searchQuery, () => {
 }
 
 .version-pending {
-  color: var(--rc-attention);
+  color: #eab308;
 }
 
 .firebase-health {
@@ -569,20 +569,20 @@ watch(searchQuery, () => {
   line-height: 1.2;
 
   &--healthy {
-    color: var(--rc-success-text);
+    color: #22c55e;
   }
 
   &--repairing,
   &--partial {
-    color: var(--rc-attention);
+    color: #eab308;
   }
 
   &--blocked {
-    color: var(--rc-danger-text);
+    color: #ef4444;
   }
 
   &--future {
-    color: var(--rc-attention);
+    color: #a78bfa;
   }
 
   &--unknown {
@@ -604,8 +604,8 @@ watch(searchQuery, () => {
   }
 
   &--outdated {
-    background: color-mix(in srgb, var(--rc-attention) 12%, transparent);
-    color: var(--rc-attention);
+    background: rgba(#eab308, 0.15);
+    color: #eab308;
   }
 
   &--unknown {

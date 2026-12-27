@@ -68,3 +68,35 @@ describe('Piste racing grid', () => {
     expect(mock.load).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('PIP-829 track references', () => {
+  const view = (fields: Record<string, string>) => {
+    mock.load.mockResolvedValue([])
+    wrapper = mount(PistePage, { props: { initialSessions: [], initialTracks: [{ id: 'spa', name: 'Spa', sessions: 2, bestQualy: '2:17.380', bestRace: '2:18.511', ...fields }] as any }, global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' } } } })
+    return wrapper
+  }
+  it('associates each time with its own car when the models differ', () => {
+    const w = view({ bestQualyCar: 'ferrari_296_gt3', bestRaceCar: 'porsche_992_gt3_r' })
+    const rows = w.findAll('.track-result')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toMatch(/2:17.380.*Ferrari/i)
+    expect(rows[1]!.text()).toMatch(/2:18.511.*Porsche/i)
+    expect(rows[0]!.get('img').attributes('src')).toContain('ferrari')
+    expect(rows[1]!.get('img').attributes('src')).toContain('porsche')
+  })
+  it('shows a shared car only once and keeps the model if the logo is missing', async () => {
+    const w = view({ bestQualyCar: 'ferrari_296_gt3', bestRaceCar: 'ferrari_296_gt3' })
+    expect(w.findAll('.track-car')).toHaveLength(1)
+    await w.get('.track-car img').trigger('error')
+    expect(w.get('.track-car').text()).toMatch(/Ferrari/i)
+    expect(w.find('.track-car img').exists()).toBe(false)
+  })
+  it('keeps an unknown model readable without inventing a missing race time', () => {
+    const w = view({ bestQualyCar: 'Prototype', bestRace: '' })
+    expect(w.get('.track-car').text()).toMatch(/Prototype/i)
+    expect(w.find('.track-car img').exists()).toBe(false)
+    expect(w.get('.track-result--race').text()).not.toContain('Prototype')
+    expect(w.findAll('.track-result--empty')).toHaveLength(1)
+    expect(w.get('.track-result--empty .sr-only').text()).toContain('Gara')
+  })
+})
