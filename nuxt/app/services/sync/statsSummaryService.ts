@@ -30,7 +30,7 @@ export const statsSummaryPath = (uid: string) => `users/${uid}/sessionListMeta/$
  */
 export const STATS_DAILY_CLOUD_READS = 200
 // v4 (PIP-829): the contributions of v3 hold sectors we used to compute.
-const CACHE_PREFIX = 'racercore.stats.v4.'
+const CACHE_PREFIX = 'racercore.stats.v4.', OLD_CACHE_PREFIX = 'racercore.stats.v3.'
 
 interface CachedFile { sig: string, id: string | null, c: SessionStatsContribution | null }
 interface StatsCache { files: Record<string, CachedFile>, day: string, cloudReads: number }
@@ -44,8 +44,10 @@ export const browserStatsStorage: StatsSummaryStorage = {
 
 function readCache(storage: StatsSummaryStorage, uid: string): StatsCache {
   try {
-    const parsed = JSON.parse(storage.get(CACHE_PREFIX + uid) || 'null')
-    if (parsed && typeof parsed.files === 'object') return { files: parsed.files, day: String(parsed.day || ''), cloudReads: Number(parsed.cloudReads) || 0 }
+    const own = storage.get(CACHE_PREFIX + uid)
+    const parsed = JSON.parse(own || storage.get(OLD_CACHE_PREFIX + uid) || 'null')
+    // Of the old copy only the day's online reads are still good.
+    if (parsed && typeof parsed.files === 'object') return { files: own ? parsed.files : {}, day: String(parsed.day || ''), cloudReads: Number(parsed.cloudReads) || 0 }
   } catch { /* cache rotta: si ricalcola */ }
   return { files: {}, day: '', cloudReads: 0 }
 }

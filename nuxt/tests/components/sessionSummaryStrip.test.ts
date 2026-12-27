@@ -27,9 +27,12 @@ describe('PIP-829 session summary', () => {
     expect(w.text()).not.toContain('--')
   })
   it('does not count valid laps when the game never said which are valid (EVO, through the real adapter)', () => {
-    const evo = (validity: string) => recordedSessionForDetail({ schema: 'racercore.session', version: 1, game_id: 'evo', session_info: { track: 'imola', car: 'x' },
-      stints: [{ stint_number: 1, fuel_start: 30, laps: [{ lap_number: 1, lap_time_ms: 101000, completeness: 'complete', validity, is_valid: validity === 'valid' }] }] })!
+    const evo = (validity: string, ...more: object[]) => recordedSessionForDetail({ schema: 'racercore.session', version: 1, game_id: 'evo', session_info: { track: 'imola', car: 'x' },
+      stints: [{ stint_number: 1, fuel_start: 30, laps: [{ lap_number: 1, lap_time_ms: 101000, completeness: 'complete', validity, is_valid: validity === 'valid' }, ...more] }] })!
     expect(mount(SessionSummaryStrip, { props: { session: evo('unknown') } }).text()).not.toContain('Giri validi')
+    // One complete lap without an answer is enough to make the total unknown; a lap never finished is not counted anyway.
+    expect(mount(SessionSummaryStrip, { props: { session: evo('invalid', { lap_number: 2, lap_time_ms: 102000, completeness: 'complete', validity: 'unknown', is_valid: false }) } }).text()).not.toContain('Giri validi')
+    expect(mount(SessionSummaryStrip, { props: { session: evo('valid', { lap_number: 2, completeness: 'partial', validity: 'unknown', is_valid: false }) } }).text()).toContain('Giri validi1')
     expect(mount(SessionSummaryStrip, { props: { session: evo('valid') } }).text()).toContain('Giri validi1')
     expect(mount(SessionSummaryStrip, { props: { session: evo('invalid') } }).text()).toContain('Giri validi0')
   })

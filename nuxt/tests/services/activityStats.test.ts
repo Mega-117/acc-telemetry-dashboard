@@ -214,6 +214,11 @@ describe('refreshStatsSummary', () => {
     expect(first.filesRead).toBe(1)
     expect(first.summary!.combos['hungaroring|ferrari_296_gt3']!.bestSectorsMs[2]).not.toBe(208)
     expect((await run()).filesRead).toBe(0)
+    // The online reads already spent today stay spent.
+    const spent = memory(), readCloudSession = reader()
+    spent.set('racercore.stats.v3.u1', JSON.stringify({ files: {}, day: '2026-10-26', cloudReads: 200 }))
+    await refreshStatsSummary({ uid: 'u1', sessions: [listed('cloud-a')], existing: null, readCloudSession, commit: store().commit, storage: spent, now: () => new Date('2026-10-26T10:00:00Z') })
+    expect(readCloudSession).not.toHaveBeenCalled()
     expect(storage.get('racercore.stats.v4.u1')).toContain('session_x.json')
   })
 

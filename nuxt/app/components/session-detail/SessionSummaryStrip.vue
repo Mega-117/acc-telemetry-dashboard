@@ -12,7 +12,9 @@ const facts = computed(() => {
   const { best, average } = sessionDataReferences(props.session)
   const laps = props.session.stints.flatMap(stint => stint.laps)
   // EVO says is_valid false also when the game did not tell: its validity has the last word.
-  const judged = laps.some(lap => typeof lap.is_valid === 'boolean' && (lap.validity === undefined || ['valid', 'invalid'].includes(lap.validity)))
+  // One finished lap without an answer makes the total unknown.
+  const finished = laps.filter(lap => lap.completeness === undefined || lap.completeness === 'complete')
+  const judged = finished.length > 0 && finished.every(lap => typeof lap.is_valid === 'boolean' && (lap.validity === undefined || ['valid', 'invalid'].includes(lap.validity)))
   const driven = props.session.session_info?.total_drive_time_ms
   return [
     { id: 'best', value: best ? formatLapTime(best) : null },
