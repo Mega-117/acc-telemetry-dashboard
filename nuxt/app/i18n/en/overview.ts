@@ -2,6 +2,20 @@ import type { PartialDictionary } from '../types'
 
 export default {
   overview: {
+    guide: {
+      title: 'On track with Sara',
+      intro: 'Explore voice alerts and the quick panel',
+      before: 'Before you drive',
+      voice: 'In Spotter, select Sara’s voice and choose alerts for practice, qualifying and races.',
+      spotter: 'Open Spotter',
+      during: 'Behind the wheel',
+      desktop: 'Press Ctrl+K to open the quick panel. You can also assign a wheel button under Controls in Settings.',
+      web: 'In the desktop app, press Ctrl+K to open the quick panel. In the pits you can plan fuel and tyre pressures.',
+      controls: 'Settings · Controls',
+      after: 'After the session',
+      analyse: 'Open a session and compare sector times to see where you gained time.',
+      sessions: 'View sessions',
+    },
     noCar: 'No car',
     noSession: 'No session recorded',
     nextTrack: 'Your next track',

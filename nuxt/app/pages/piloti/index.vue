@@ -21,7 +21,7 @@ definePageMeta({
   middleware: ['coach-or-admin']
 })
 
-const { currentUser, isAdmin, userRole } = useFirebaseAuth()
+const { currentUser, isAdmin, userRole, isLoading: authLoading } = useFirebaseAuth()
 const { t } = useI18n()
 
 type Pilot = PilotDirectoryItem
@@ -31,7 +31,10 @@ const activityIndexes = ref(new Map<string, ActivityIndex | null>())
 const activityNow = ref(Date.now())
 let activityClock: ReturnType<typeof setInterval> | null = null
 onMounted(() => { activityClock = setInterval(() => { activityNow.value = Date.now() }, 60_000) })
-onBeforeUnmount(() => { if (activityClock) clearInterval(activityClock) })
+onBeforeUnmount(() => {
+  if (activityClock) clearInterval(activityClock)
+  if (searchDebounce) clearTimeout(searchDebounce)
+})
 function activityLabel(pilot: Pilot) {
   if (!isAdmin.value) return pilot.totalSessions == null ? '—' : String(pilot.totalSessions)
   const activity = summarizeAdminActivity(activityIndexes.value.get(pilot.uid) || null, activityNow.value)
@@ -45,6 +48,7 @@ function activityHint(pilot: Pilot) {
 }
 let fetchRevision = 0
 const isLoading = ref(true)
+const loadFailed = ref(false)
 const searchQuery = ref('')
 const totalItems = ref<number | null>(null)
 const currentPage = ref(1)
@@ -60,6 +64,7 @@ const visibleTotalLabel = computed(() => totalItems.value === null ? pilots.valu
 const fetchPilots = async (options: { reset?: boolean; direction?: 'next' | 'prev' } = {}) => {
   const revision = ++fetchRevision
   const viewerUid = currentUser.value?.uid
+  loadFailed.value = false
   if (!currentUser.value) {
     isLoading.value = false
     return
@@ -111,6 +116,8 @@ const fetchPilots = async (options: { reset?: boolean; direction?: 'next' | 'pre
     nextCursor.value = page.hasNext ? page.nextCursor : null
     totalItems.value = count
   } catch (e) {
+    if (revision !== fetchRevision || currentUser.value?.uid !== viewerUid) return
+    loadFailed.value = true
     console.error('Error fetching pilots:', e)
   } finally {
     if (revision === fetchRevision) isLoading.value = false
@@ -176,9 +183,12 @@ function formatDate(dateStr?: string): string {
   return formatShortDate(date)
 }
 
-onMounted(() => {
+watch(() => currentUser.value?.uid, () => {
+  if (searchDebounce) clearTimeout(searchDebounce)
+  pilots.value = []
+  totalItems.value = null
   fetchPilots({ reset: true })
-})
+}, { immediate: true })
 
 watch(searchQuery, () => {
   if (searchDebounce) clearTimeout(searchDebounce)
@@ -193,7 +203,7 @@ watch(searchQuery, () => {
     <h1 class="page-title">{{ isAdmin ? t('coach.list.titleAdmin') : t('coach.list.titleCoach') }}</h1>
     
     <div class="page-header">
-      <p class="page-subtitle">
+      <p v-if="currentUser && !loadFailed" class="page-subtitle">
         {{ visibleTotalLabel }} {{ isAdmin ? t('coach.list.countAdmin') : t('coach.list.countCoach') }}
         <span v-if="visibleTotalLabel > PILOT_PAGE_SIZE" class="page-subtitle__page">{{ t('coach.list.page', { page: currentPage }) }}</span>
       </p>
@@ -206,6 +216,7 @@ watch(searchQuery, () => {
         </svg>
         <input 
           v-model="searchQuery"
+          :aria-label="t('coach.list.search')"
           type="text" 
           :placeholder="t('coach.list.search')"
           class="search-input"
@@ -218,17 +229,24 @@ watch(searchQuery, () => {
     </p>
 
     <!-- Loading State -->
-    <div v-if="isLoading" class="state-box">
+    <div v-if="isLoading || authLoading" class="state-box">
       {{ t('coach.list.loading') }}
     </div>
 
-    <!-- Empty State -->
+    <div v-else-if="!currentUser" class="state-box" role="status">
+      {{ t('coach.list.connect') }}
+    </div>
+    <div v-else-if="loadFailed" class="state-box" role="alert">
+      <p>{{ t('coach.list.unavailable') }}</p>
+      <button type="button" class="pilot-pagination__button" @click="fetchPilots()">{{ t('common.retry') }}</button>
+    </div>
     <div v-else-if="pilots.length === 0" class="state-box state-box--empty">
-      <p>{{ searchQuery ? t('coach.list.noResults', { query: searchQuery }) : t('coach.list.noPilots') }}</p>
-      <small v-if="!searchQuery">
-        {{ t('coach.list.setupHint1') }} <code>users</code> {{ t('coach.list.setupHintAnd') }} <code>pilotDirectory</code>.
-        {{ t('coach.list.setupHint2') }} <code>/dev-rebuild</code> {{ t('coach.list.setupHint3') }}
-      </small>
+      <p v-if="searchQuery">{{ t('coach.list.noResults', { query: searchQuery }) }}</p>
+      <p v-else-if="isAdmin">{{ t('coach.list.noUsers') }}</p>
+      <template v-else>
+        <p>{{ t('coach.list.noPilots') }}</p>
+        <small>{{ t('coach.list.assignment') }}</small>
+      </template>
     </div>
 
     <!-- Pilots List -->
@@ -251,14 +269,14 @@ watch(searchQuery, () => {
       >
         <span class="lr-name">
           <span class="pilot-avatar">{{ getInitials(pilot) }}</span>
-          {{ getDisplayName(pilot) }}
+          <span>{{ getDisplayName(pilot) }}</span>
           <span v-if="isAdmin && pilot.role" class="role-badge" :class="`role-badge--${pilot.role}`">
             {{ pilot.role === 'coach' ? 'COACH' : 'PILOT' }}
           </span>
         </span>
         <span class="lr-nickname">{{ pilot.nickname }}</span>
-        <span class="lr-sessions" :title="activityHint(pilot)">{{ activityLabel(pilot) }}</span>
-        <span class="lr-last">{{ formatDate(pilot.lastSession) }}</span>
+        <span class="lr-sessions" :data-label="isAdmin ? t('coach.list.colSessionsAdmin') : t('coach.list.colSessionsCoach')" :title="activityHint(pilot)">{{ activityLabel(pilot) }}</span>
+        <span class="lr-last" :data-label="t('coach.list.colLast')">{{ formatDate(pilot.lastSession) }}</span>
         <span v-if="isAdmin" class="lr-version">
           <span v-if="pilot.suiteVersion" class="version-badge" :class="getVersionClass(pilot)">v{{ pilot.suiteVersion }}</span>
           <span v-else class="version-badge version-badge--unknown">—</span>
@@ -299,7 +317,7 @@ watch(searchQuery, () => {
 @use '@/assets/scss/variables' as *;
 
 .page-title {
-  font-family: 'Outfit', $font-primary;
+  font-family: var(--rc-font-display);
   font-size: 24px;
   font-weight: 700;
   color: #fff;
@@ -349,7 +367,7 @@ watch(searchQuery, () => {
   padding: 12px 16px 12px 44px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: 0;
   color: #fff;
   font-family: $font-primary;
   font-size: 14px;
@@ -361,7 +379,7 @@ watch(searchQuery, () => {
 
   &:focus {
     outline: none;
-    border-color: rgba($racing-orange, 0.5);
+    border-color: rgba(#fff, 0.5);
     background: rgba(255, 255, 255, 0.08);
   }
 }
@@ -391,7 +409,7 @@ watch(searchQuery, () => {
   padding: 9px 14px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: 0;
   color: rgba(255, 255, 255, 0.75);
   font-family: $font-primary;
   font-size: 12px;
@@ -399,8 +417,8 @@ watch(searchQuery, () => {
   transition: all 0.15s ease;
 
   &:hover:not(:disabled) {
-    border-color: rgba($racing-orange, 0.4);
-    color: $racing-orange;
+    border-color: rgba(#fff, 0.4);
+    color: #fff;
   }
 
   &:disabled {
@@ -415,7 +433,7 @@ watch(searchQuery, () => {
   align-items: center;
   padding: 12px 16px;
   background: rgba(255, 255, 255, 0.04);
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -437,22 +455,19 @@ watch(searchQuery, () => {
   padding: 14px 16px;
   background: #121218;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  border-radius: 0;
   cursor: pointer;
   text-decoration: none;
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: rgba($racing-orange, 0.4);
-    transform: translateY(-2px);
-    box-shadow: 
-      0 6px 20px rgba(0, 0, 0, 0.3),
-      0 0 20px rgba($racing-orange, 0.1);
+    border-color: rgba(#fff, 0.4);
+    background: var(--rc-surface-2);
 
     .lr-cta {
-      background: rgba($racing-orange, 0.15);
-      border-color: rgba($racing-orange, 0.3);
-      color: $racing-orange;
+      background: rgba(#fff, 0.15);
+      border-color: rgba(#fff, 0.3);
+      color: #fff;
       
       svg { transform: translateX(2px); }
     }
@@ -472,8 +487,8 @@ watch(searchQuery, () => {
 .pilot-avatar {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, $racing-red, $racing-orange);
+  border-radius: 0;
+  background: var(--rc-red);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -491,21 +506,21 @@ watch(searchQuery, () => {
 
 // Role badge for admin view
 .role-badge {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   
   &--pilot {
-    background: rgba($racing-orange, 0.15);
-    color: $racing-orange;
+    background: rgba(#fff, 0.15);
+    color: #fff;
   }
   
   &--coach {
-    background: rgba(#3b82f6, 0.15);
-    color: #60a5fa;
+    border: 1px solid var(--rc-section-line);
+    color: var(--rc-ink);
   }
 }
 
@@ -539,7 +554,7 @@ watch(searchQuery, () => {
 .version-meta,
 .version-pending {
   font-family: $font-primary;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.45);
 }
@@ -550,7 +565,7 @@ watch(searchQuery, () => {
 
 .firebase-health {
   font-family: $font-primary;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.2;
 
   &--healthy {
@@ -576,11 +591,11 @@ watch(searchQuery, () => {
 }
 
 .version-badge {
-  font-family: 'JetBrains Mono', $font-primary;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 0;
   letter-spacing: 0.3px;
 
   &--reported {
@@ -609,7 +624,7 @@ watch(searchQuery, () => {
   padding: 6px 14px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
+  border-radius: 0;
   transition: all 0.15s ease;
 
   svg {
@@ -621,12 +636,15 @@ watch(searchQuery, () => {
 }
 
 .state-box {
-  padding: 60px 40px;
+  padding: 40px 18px;
+  line-height: 1.5;
+  button { margin-top: 12px; }
+  &[role] { color: var(--rc-ink-muted); }
   text-align: center;
   color: rgba(255, 255, 255, 0.5);
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
+  border-radius: 0;
 
   &--empty {
     p {
@@ -648,8 +666,8 @@ watch(searchQuery, () => {
     code {
       background: rgba(255, 255, 255, 0.1);
       padding: 2px 6px;
-      border-radius: 4px;
-      font-family: 'JetBrains Mono', monospace;
+      border-radius: 0;
+      font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     }
   }
 }
@@ -668,19 +686,22 @@ watch(searchQuery, () => {
   }
 }
 
-@media (max-width: 600px) {
-  .list-header, .list-row {
-    grid-template-columns: 1fr 80px 80px;
-  }
-  
-  .lh-last, .lr-last {
-    display: none;
-  }
 
-  .list-header--admin, .list-row--admin {
-    grid-template-columns: minmax(0, 1fr) 56px 118px 88px;
-    padding-inline: 10px;
+.lr-name, .lr-name > span, .lr-version, .lr-nickname { min-width: 0; overflow-wrap: anywhere; }
+.list-row:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
+@media (max-width: 600px) {
+  .list-header { display: none; }
+  .list-row, .list-row--admin {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px;
   }
+  .lr-name { grid-column: 1 / -1; gap: 8px; }
+  .lr-sessions, .lr-last { text-align: left; grid-column: 1 / -1; }
+  .lr-sessions::before, .lr-last::before { content: attr(data-label) ' '; color: var(--rc-ink-eyebrow); }
+  .lr-version { align-items: flex-start; text-align: left; }
+  .lr-cta { grid-column: 2; justify-self: end; }
+  .pilot-pagination { flex-wrap: wrap; }
 }
 
 /* PIP-588: admin rows have one cell more (version): keep "Visualizza" on the same line.

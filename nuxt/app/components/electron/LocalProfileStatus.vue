@@ -58,4 +58,5 @@ async function reset() {
 p { margin: 4px 0; }
 summary { cursor: pointer; text-decoration: underline; }
 details[open] { max-width: 420px; padding-bottom: 12px; }
+.local-profile-status :deep(:is(button, input)) { border-radius: 0; font-family: var(--rc-font-body); }
 </style>

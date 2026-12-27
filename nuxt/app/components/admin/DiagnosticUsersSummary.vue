@@ -58,12 +58,12 @@ watch(() => props.events, () => { expanded.value = false })
 </template>
 
 <style scoped>
-.diagnostic-users { padding: 14px 16px; margin: 0 0 18px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; background: rgba(255,255,255,.025); }
+.diagnostic-users { padding: 14px 16px; margin: 0 0 18px; border: 1px solid rgba(255,255,255,.1); border-radius: 0; background: rgba(255,255,255,.025); }
 .diagnostic-users__heading { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
 .diagnostic-users__heading strong { font-size: .9rem; color: #e2e8f0; }
 .diagnostic-users__heading > span { font-size: .78rem; color: #94a3b8; }
 .diagnostic-users__names { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 10px; }
-.diagnostic-users__name { display: inline-flex; gap: 5px; max-width: min(100%, 320px); padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,.06); color: #cbd5e1; font-size: .82rem; }
+.diagnostic-users__name { display: inline-flex; gap: 5px; max-width: min(100%, 320px); padding: 4px 9px; border-radius: 0; background: rgba(255,255,255,.06); color: #cbd5e1; font-size: .82rem; }
 .diagnostic-users__nickname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .diagnostic-users__count { flex-shrink: 0; white-space: nowrap; }
 details { min-width: 0; max-width: 100%; }

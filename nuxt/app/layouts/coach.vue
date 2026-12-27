@@ -53,7 +53,7 @@ const goToSettings = () => {
 
 // Dynamic badge and title based on role
 const areaBadge = computed(() => isAdmin.value ? 'ADMIN' : 'COACH')
-const areaTitle = computed(() => isAdmin.value ? t('coach.layout.adminTitle') : t('coach.layout.coachTitle'))
+
 const isAdminRouteActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`)
 </script>
 
@@ -72,8 +72,7 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
 
         <!-- Area Title -->
         <div class="area-title">
-          <span class="area-badge" :class="{ 'area-badge--admin': isAdmin }">{{ areaBadge }}</span>
-          <span class="area-name">{{ areaTitle }}</span>
+          <span class="area-badge">{{ areaBadge }}</span>
         </div>
 
         <nav v-if="isAdmin" class="admin-nav" :aria-label="t('coach.layout.adminNav')">
@@ -96,9 +95,6 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
           </NuxtLink>
         </nav>
 
-        <!-- Spacer -->
-        <div class="header-spacer"></div>
-
         <!-- User Dropdown -->
         <UiUserDropdown
           :user-name="userDisplayName"
@@ -118,156 +114,95 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
 
 <style lang="scss" scoped>
 @use '@/assets/scss/racing-chrome';
-@use '@/assets/scss/variables' as *;
 
 .coach-layout {
   @include racing-chrome.chrome;
+  // Neutral structural accents, separate from health and incident colours.
+  --theme-accent: var(--rc-ink);
+  --theme-accent-light: var(--rc-ink-label);
+  --theme-accent-rgb: 255, 255, 255;
   min-height: 100vh;
   min-height: 100dvh;
   background: transparent;
 }
 
-.coach-header {
-  background: transparent;
-  border-bottom: 1px solid rgba($racing-orange, 0.2);
-}
-
+.coach-header { border-bottom: 1px solid var(--rc-section-line); }
 .coach-header__inner {
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
   max-width: var(--app-content-max-width);
   margin: 0 auto;
-  padding: 16px 24px;
+  padding: 14px var(--app-page-x) 0;
 }
-
+.back-button, .admin-nav a, .area-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--rc-ink);
+  font: italic 700 15px/1.2 var(--rc-font-display);
+  text-transform: uppercase;
+}
 .back-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: rgba(255, 255, 255, 0.7);
-  font-family: $font-primary;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-  }
-}
-
-.area-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.area-badge {
-  font-family: 'Outfit', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  color: $racing-orange;
-  padding: 4px 8px;
-  border: 2px solid $racing-orange;
-  border-radius: 5px;
-  letter-spacing: 1px;
-  
-  &--admin {
-    color: #8b5cf6;
-    border-color: #8b5cf6;
-  }
-}
-
-.coach-header--admin {
   background: transparent;
-  border-bottom-color: rgba(#8b5cf6, 0.2);
+  border: 0;
+  gap: 6px;
+  cursor: pointer;
+  padding: 0;
 }
-
-.area-name {
-  font-family: 'Outfit', sans-serif;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #fff;
-}
-
+.area-badge { border-left: 1px solid var(--rc-section-line); min-height: 20px; padding-left: 16px; }
+.coach-header__inner :deep(.user-dropdown) { margin-left: auto; min-width: 0; max-width: 42%; }
+.coach-header__inner :deep(.dropdown-trigger) { max-width: 100%; }
+.coach-header__inner :deep(.user-name) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .admin-nav {
+  order: 3;
+  flex-basis: 100%;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
-
 .admin-nav a {
-  padding: 8px 12px;
-  color: rgba(255, 255, 255, 0.58);
-  font-size: 12px;
-  font-weight: 600;
+  padding: 0 12px;
+  color: var(--rc-ink-eyebrow);
   text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  transition: color 80ms ease-out, background-color 80ms ease-out, border-color 80ms ease-out;
+  border-bottom: 3px solid transparent;
 }
-
-.admin-nav a:hover,
-.admin-nav a[aria-current="page"] {
-  color: #c4b5fd;
-  background: rgba(#8b5cf6, 0.12);
-  border-color: rgba(#8b5cf6, 0.3);
-}
-
-.admin-nav a:focus-visible {
-  outline: 2px solid #a78bfa;
-  outline-offset: 2px;
-}
-
-.header-spacer {
-  flex: 1;
-}
+.admin-nav a:hover, .admin-nav a[aria-current="page"] { color: var(--rc-ink); border-color: var(--rc-red); }
+.back-button:hover { color: var(--rc-ink-eyebrow); }
+.admin-nav a:focus-visible, .back-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.coach-header:not(.coach-header--admin) { padding-bottom: 14px; }
 
 .coach-main {
-  // 01/11: Telemetria may open the main column to the whole window (--app-main-max-width); this column already
-  // has its 24 px sides, so the page inside adds none (--app-wide-page-pad).
   --app-wide-page-pad: 0px;
   max-width: var(--app-main-max-width, var(--app-content-max-width));
   margin: 0 auto;
-  padding: var(--app-content-top-space) 24px 32px;
+  padding: var(--app-content-top-space) var(--app-page-x) 32px;
+  font-family: var(--rc-font-body);
+  font-variant-numeric: tabular-nums;
+  :deep(:is(code, pre, kbd)) { font-family: var(--rc-font-body); }
+  :deep(.refresh-button) { font: italic 700 15px/1.2 var(--rc-font-display); text-transform: uppercase; }
+  :deep(.context-line) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 }
-
-@media (max-width: $breakpoint-lg) {
-  .coach-header__inner {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  // PIP-639: on a narrow screen the admin links slide sideways inside their row instead of widening the page.
-  .admin-nav {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .admin-nav a {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
+.coach-layout .coach-main :deep(:is(h1, h2, .page-title)) {
+  font-family: var(--rc-font-display);
+  font-style: italic;
+  font-weight: 700;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
-
-@media (max-width: 700px) {
-  .coach-main {
-    padding-inline: 12px;
-  }
+.coach-layout .coach-main :deep(:is(button, input, select, textarea)) { border-radius: 0; }
+@media (pointer: coarse) {
+  .coach-main :deep(:is(button, select, input:not([type="checkbox"], [type="radio"]))) { min-height: 44px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-nav a {
-    transition: none;
-  }
+@media (max-width: 760px) {
+  .coach-main { padding-inline: 16px; }
+  .coach-header__inner { gap: 6px; padding: 8px 12px 0; }
+  .coach-header__inner :deep(.dropdown-trigger) { padding: 0 8px; gap: 4px; }
+  .coach-header__inner :deep(.user-name) { font-size: 15px; }
+  .area-badge { padding-left: 8px; }
+  .admin-nav { gap: 0; }
+  .admin-nav a { padding-inline: 6px; font-size: 14px; flex: 1 0 auto; }
 }
 </style>

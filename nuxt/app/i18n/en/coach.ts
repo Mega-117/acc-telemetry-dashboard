@@ -3,7 +3,7 @@ import type { PartialDictionary } from '../types'
 export default {
   coach: {
     layout: {
-      dashboard: 'Dashboard',
+      dashboard: 'Overview',
       adminTitle: 'Admin cockpit',
       coachTitle: 'Drivers area',
       adminNav: 'Admin navigation',
@@ -40,10 +40,10 @@ export default {
       loading: 'Loading drivers...',
       noResults: 'No results for "{query}"',
       noPilots: 'No driver assigned',
-      setupHint1: 'Assigning a coach must update both',
-      setupHintAnd: 'and',
-      setupHint2: 'In development, use the directory repair at',
-      setupHint3: 'if the data was edited by hand.',
+      connect: 'Reconnect your account to see the latest list.',
+      unavailable: 'Directory unavailable. Check your connection and try again.',
+      noUsers: 'No users to display',
+      assignment: 'Ask an administrator to assign you a driver to review their sessions.',
       colPilot: 'Driver',
       colNickname: 'Nickname',
       colSessionsAdmin: 'Sessions (168 h)',

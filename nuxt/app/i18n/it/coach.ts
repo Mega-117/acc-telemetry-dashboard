@@ -2,7 +2,7 @@
 export default {
   coach: {
     layout: {
-      dashboard: 'Dashboard',
+      dashboard: 'Panoramica',
       adminTitle: 'Cockpit amministratore',
       coachTitle: 'Area piloti',
       adminNav: 'Navigazione amministratore',
@@ -39,10 +39,10 @@ export default {
       loading: 'Caricamento piloti...',
       noResults: 'Nessun risultato per "{query}"',
       noPilots: 'Nessun pilota assegnato',
-      setupHint1: "L'assegnazione coach deve aggiornare sia",
-      setupHintAnd: 'sia',
-      setupHint2: 'In sviluppo usa il repair directory da',
-      setupHint3: 'se i dati sono stati modificati manualmente.',
+      connect: 'Ricollega il tuo account per vedere l’elenco aggiornato.',
+      unavailable: 'Elenco non disponibile. Controlla la connessione e riprova.',
+      noUsers: 'Nessun utente da mostrare',
+      assignment: 'Chiedi all’amministratore di assegnarti un pilota per consultarne le sessioni.',
       colPilot: 'Pilota',
       colNickname: 'Nickname',
       colSessionsAdmin: 'Sessioni (168 h)',

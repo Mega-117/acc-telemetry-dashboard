@@ -25,12 +25,12 @@ defineProps<{ rows: VersionRow[], periodDays: number }>()
 </template>
 
 <style scoped lang="scss">
-.versions { margin: 16px 0; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; }
+.versions { margin: 16px 0; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0; }
 .versions h2 { margin: 0 0 10px; font-size: 15px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-weight: 500; color: rgba(255, 255, 255, 0.6); padding: 4px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
-.mono { font-family: ui-monospace, monospace; }
+.mono { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
 .bad { color: #f87171; font-weight: 700; }
 .warn { color: #fbbf24; }
 .empty { color: rgba(255, 255, 255, 0.6); font-size: 13px; }

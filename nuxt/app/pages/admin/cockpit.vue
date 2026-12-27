@@ -324,7 +324,7 @@ h1 {
   font-weight: $font-weight-medium;
   background: rgba(var(--theme-accent-rgb), 0.1);
   border: 1px solid rgba(var(--theme-accent-rgb), 0.38);
-  border-radius: $radius-sm;
+  border-radius: 0;
   cursor: pointer;
   transition: background-color 120ms ease-out, border-color 120ms ease-out;
 }
@@ -360,7 +360,7 @@ h1 {
   padding: $spacing-md;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-md;
+  border-radius: 0;
 }
 
 .metric--primary {
@@ -403,7 +403,7 @@ h1 {
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
@@ -414,7 +414,7 @@ h1 {
   font-size: $font-size-xs;
   background: rgba($accent-warning, 0.075);
   border: 1px solid rgba($accent-warning, 0.22);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .filter-bar {
@@ -425,7 +425,7 @@ h1 {
   padding: $spacing-sm;
   background: rgba(255, 255, 255, 0.018);
   border: 1px solid rgba(255, 255, 255, 0.075);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .filter-bar label {
@@ -461,7 +461,7 @@ h1 {
   font: inherit;
   background: $bg-secondary;
   border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .filter-bar input::placeholder { color: $text-muted; }

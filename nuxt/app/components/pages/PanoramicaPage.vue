@@ -3,6 +3,7 @@
 // PanoramicaPage - latest drive and racing overview
 // ============================================
 
+import RaceGuide from '~/components/overview/RaceGuide.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
 import GameLogo from '~/components/layout/GameLogo.vue'
@@ -214,6 +215,7 @@ function goToStats() {
 
 <template>
   <LayoutPageContainer>
+    <RaceGuide v-if="consultedGame === 'acc' && !pilotContext" />
     <GameContextTransition :game-id="consultedGame" :busy="overviewStatus === 'pending' || calendarBusy">
     <p v-if="overviewStatus === 'error'" class="overview-error" role="status">
       {{ t('overview.dataUnavailable') }} <button type="button" @click="loadOverview">{{ t('common.retry') }}</button>

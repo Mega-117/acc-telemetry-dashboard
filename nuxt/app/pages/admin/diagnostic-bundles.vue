@@ -279,7 +279,7 @@ h1 {
   font: inherit;
   background: rgba(var(--theme-accent-rgb), 0.1);
   border: 1px solid rgba(var(--theme-accent-rgb), 0.38);
-  border-radius: $radius-sm;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -297,7 +297,7 @@ h1 {
   padding: $spacing-sm;
   background: rgba(255, 255, 255, 0.018);
   border: 1px solid rgba(255, 255, 255, 0.075);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .filter-bar label {
@@ -317,7 +317,7 @@ h1 {
   font: inherit;
   background: $bg-secondary;
   border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .result-count {
@@ -334,12 +334,12 @@ h1 {
   font-size: $font-size-xs;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .notice--error { color: #fca5a5; border-color: rgba(248, 113, 113, 0.3); }
 
-.table-wrap { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: $radius-md; }
+.table-wrap { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: $font-size-sm; }
 th, td { padding: $spacing-sm $spacing-md; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
@@ -347,10 +347,10 @@ th { color: $text-secondary; font-size: 11px; font-weight: $font-weight-medium; 
 tr:last-child td { border-bottom: 0; }
 .num { text-align: right; }
 .actions { text-align: right; }
-.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
 .muted, .channel { color: $text-muted; font-size: $font-size-xs; }
 
-.kind { padding: 2px 8px; font-size: 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.kind { padding: 2px 8px; font-size: 11px; border-radius: 0; background: rgba(255, 255, 255, 0.06); }
 .kind--anomaly,
 .kind--capture { color: #fcd34d; background: rgba($accent-warning, 0.12); }
 

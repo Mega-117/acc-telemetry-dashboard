@@ -222,7 +222,7 @@ const skeletonRows = Array.from({ length: 6 }, (_, index) => index)
   overflow: hidden;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: $radius-md;
+  border-radius: 0;
 }
 
 .table-panel__heading {
@@ -343,7 +343,7 @@ td > code {
 
 .mono,
 code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
@@ -351,7 +351,7 @@ code {
   // PIP-588: ids and error codes wrap within the fixed column; never cut with an ellipsis.
   display: block;
   max-width: 100%;
-  color: #c4b5fd;
+  color: var(--rc-ink-soft);
   font-size: 11px;
   overflow-wrap: anywhere;
 }
@@ -372,7 +372,7 @@ code {
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
-  border-radius: $radius-full;
+  border-radius: 0;
   background: $text-disabled;
 }
 
@@ -408,7 +408,7 @@ code {
   font: inherit;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: $radius-sm;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -421,7 +421,7 @@ code {
   display: block;
   width: 100%;
   height: 12px;
-  border-radius: 3px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.075);
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }

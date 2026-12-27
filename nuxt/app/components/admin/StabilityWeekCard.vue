@@ -80,7 +80,7 @@ watch(() => props.nowMs, load)
 </template>
 
 <style scoped lang="scss">
-.stability { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.stability { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0; background: rgba(255, 255, 255, 0.03); }
 .stability__main { display: flex; flex-direction: column; gap: 3px; }
 .stability__main span { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: rgba(255, 255, 255, 0.6); }
 .stability__main strong { font-size: 24px; }
@@ -90,6 +90,6 @@ watch(() => props.nowMs, load)
 .stability__actions { display: flex; align-items: center; }
 .stability__form { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
 .stability__form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-.stability__form input { background: #0b0b0f; color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; padding: 5px 8px; }
+.stability__form input { background: #0b0b0f; color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 0; padding: 5px 8px; }
 .stability__row { display: flex; gap: 6px; }
 </style>

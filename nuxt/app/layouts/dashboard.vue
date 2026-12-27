@@ -176,6 +176,9 @@ const handleGoToSettings = () => {
   pointer-events: none;
 }
 // 02/11: the centre column of every page lines up with the menu above (same sides as the top bar).
+.dashboard-layout :deep(:is(button, input:not([type="radio"], [type="range"]), select, textarea, .phone-nav__badge)) {
+  border-radius: 0;
+}
 .dashboard-viewport > :deep(.page-container) {
   padding-left: var(--app-page-x);
   padding-right: calc(var(--app-page-x) - var(--app-page-scrollbar));

@@ -1,6 +1,20 @@
 // Panoramica: last drive, upcoming races calendar, weekly activity.
 export default {
   overview: {
+    guide: {
+      title: 'In pista con Sara',
+      intro: 'Scopri gli avvisi vocali e il pannello rapido',
+      before: 'Prima di partire',
+      voice: 'In Spotter scegli la voce di Sara e gli avvisi per prove, qualifica e gara.',
+      spotter: 'Apri Spotter',
+      during: 'Al volante',
+      desktop: 'Premi Ctrl+K per aprire il pannello rapido. Puoi anche assegnare un tasto del volante in Impostazioni, nella sezione Comandi.',
+      web: 'Nell’app desktop premi Ctrl+K per aprire il pannello rapido. Ai box puoi preparare il carburante e le pressioni delle gomme.',
+      controls: 'Impostazioni · Comandi',
+      after: 'Dopo la sessione',
+      analyse: 'Apri una sessione e confronta i tempi dei settori per capire dove hai guadagnato.',
+      sessions: 'Vai alle sessioni',
+    },
     noCar: 'Nessuna auto',
     noSession: 'Nessuna sessione registrata',
     nextTrack: 'La tua prossima pista',

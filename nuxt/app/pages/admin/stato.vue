@@ -275,7 +275,7 @@ onMounted(load)
   margin-bottom: $spacing-md;
 }
 
-.period { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 4px; font: inherit; }
+.period { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 0; font: inherit; }
 .context-line {
   margin: 0 0 $spacing-xs;
   color: var(--theme-accent-light);
@@ -305,7 +305,7 @@ h1 {
   white-space: nowrap;
   background: rgba(var(--theme-accent-rgb), 0.1);
   border: 1px solid rgba(var(--theme-accent-rgb), 0.38);
-  border-radius: $radius-sm;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -325,7 +325,7 @@ h1 {
   padding: $spacing-lg;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid color-mix(in srgb, var(--light) 45%, transparent);
-  border-radius: $radius-md;
+  border-radius: 0;
 }
 
 .verdict--ok { --light: #22c55e; }
@@ -351,7 +351,7 @@ h1 {
   font-size: $font-size-xs;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .note--warn { color: #fcd34d; border-color: rgba($accent-warning, 0.3); }
@@ -369,7 +369,7 @@ h1 {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-left: 3px solid var(--dot);
-  border-radius: $radius-sm;
+  border-radius: 0;
 }
 
 .issue--problem { --dot: #ef4444; }
