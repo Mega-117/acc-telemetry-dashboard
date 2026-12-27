@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { readFileSync } from 'node:fs'
 import { setLocale } from '~/i18n'
 import Guide from '~/components/overview/RaceGuide.vue'
 
 const viewer = ref<{ uid: string } | null>({ uid: 'qa' })
+const admin = ref(false)
+vi.mock('~/composables/useConfirmedLogout', () => ({ useConfirmedLogout: () => ({ runConfirmedLogout: vi.fn() }) }))
+vi.mock('~/utils/authRouteGuard', () => ({ waitForAuthSettled: async () => {} }))
 const loading = ref(false)
 const directory = vi.hoisted(() => vi.fn())
 vi.mock('~/repositories/pilotDirectoryRepository', () => ({
@@ -14,10 +17,10 @@ vi.mock('~/repositories/pilotDirectoryRepository', () => ({
 }))
 vi.mock('~/composables/useFirebaseTracker', () => ({ startFirebaseScenario: vi.fn(), endFirebaseScenario: vi.fn() }))
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({
-  currentUser: viewer, isLoading: loading, isAdmin: ref(false), userRole: ref('coach'),
+  currentUser: viewer, isLoading: loading, isAdmin: admin, isCoach: ref(true), isAuthenticated: ref(true), userDisplayName: ref('QA'), userRole: ref('coach'),
 }) }))
 vi.mock('~/repositories/adminActivityRepository', () => ({}))
-afterEach(() => { vi.unstubAllGlobals(); setLocale('it') })
+afterEach(() => { admin.value = false; vi.unstubAllGlobals(); setLocale('it') })
 const mountGuide = () => mount(Guide, { global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } })
 
 describe('PIP-829', () => {
@@ -39,6 +42,43 @@ describe('PIP-829', () => {
     const w = mountGuide()
     expect(w.get('a[href="/impostazioni"]').text()).toContain('Controls')
     expect(controlsGetState).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it.each([{ localIdentityRole: 'primary' }, { localIdentityRole: 'secondary', controlsGetState: vi.fn() }])('hides unavailable controls on desktop %o', bridge => {
+    vi.stubGlobal('electronAPI', bridge)
+    const w = mountGuide()
+    expect(w.find('a[href="/impostazioni"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('shows all seven destinations only for admin and marks the active page', async () => {
+    vi.stubGlobal('useRoute', () => ({ path: '/admin/stato' }))
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('onMounted', onMounted)
+    const Layout = (await import('~/layouts/coach.vue')).default
+    const w = mount(Layout, { global: { stubs: { UiUserDropdown: true, NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } })
+    expect(w.get('.area-badge').text()).toBe('COACH')
+    expect(w.find('nav').exists()).toBe(false)
+    admin.value = true
+    await flushPromises()
+    expect(w.get('.area-badge').text()).toBe('ADMIN')
+    expect(w.findAll('nav a')).toHaveLength(7)
+    expect(w.findAll('[aria-current="page"]').map(a => a.attributes('href'))).toEqual(['/admin/stato'])
+    w.unmount()
+  })
+  it('ignores a stale failure after a newer search succeeded for the same viewer', async () => {
+    vi.stubGlobal('definePageMeta', vi.fn())
+    setLocale('it')
+    let fail!: (e: Error) => void
+    directory.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+      .mockResolvedValueOnce({ pilots: [], hasNext: false })
+    const Page = (await import('~/pages/piloti/index.vue')).default
+    const w = mount(Page, { global: { stubs: { NuxtLink: true } } })
+    await w.get('input').setValue('Monza')
+    await vi.waitFor(() => expect(w.find('.state-box--empty').exists()).toBe(true))
+    fail(new Error('old search'))
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(w.find('.state-box--empty').exists()).toBe(true)
     w.unmount()
   })
   it('distinguishes a failed directory read from an empty list and retries', async () => {
