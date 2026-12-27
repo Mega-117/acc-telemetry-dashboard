@@ -3,12 +3,34 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
+import TutorialTrigger from '~/components/TutorialTrigger.vue'
 import Dialog from '~/components/TutorialDialog.vue'
 import { TUTORIAL_VIDEOS, tutorialEmbedUrl } from '~/services/tutorial/tutorialVideos'
 
 setLocale('it')
 
 describe('TutorialDialog', () => {
+  it('opens the requested lesson and restores focus on close', async () => {
+    const w = mount(TutorialTrigger, {
+      attachTo: document.body,
+      props: { initialVideo: 'pitwall' },
+      global: { components: { TutorialDialog: Dialog }, stubs: { teleport: true } },
+    })
+    try {
+      const trigger = w.get('button[aria-haspopup="dialog"]')
+      expect(w.findComponent(Dialog).exists()).toBe(false)
+      await trigger.trigger('click')
+      expect(w.get('.tu-link').attributes('href')).toBe('https://www.youtube.com/watch?v=TreVrN-LSRA')
+      w.getComponent(Dialog).vm.$emit('close')
+      await w.vm.$nextTick()
+      await w.vm.$nextTick()
+      expect(w.findComponent(Dialog).exists()).toBe(false)
+      expect(document.activeElement).toBe(trigger.element)
+    } finally {
+      w.unmount()
+    }
+  })
+
   it('lists the seven videos and loads no player until play', async () => {
     const wrapper = mount(Dialog, { attachTo: document.body })
     const items = document.querySelectorAll('.tu-list button')
