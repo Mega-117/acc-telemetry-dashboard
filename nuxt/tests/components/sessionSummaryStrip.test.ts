@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { setLocale } from '~/i18n'
 import SessionSummaryStrip from '~/components/session-detail/SessionSummaryStrip.vue'
 import { deltaClass } from '~/services/session-detail/sessionPresentation'
+import { recordedSessionForDetail } from '~/services/session-detail/recordedSessionAdapter'
 import type { FullSession } from '~/types/telemetry'
 
 setLocale('it')
@@ -24,6 +25,13 @@ describe('PIP-829 session summary', () => {
     expect(w.text()).not.toContain('Passo medio')
     expect(w.text()).not.toContain('Tempo in pista')
     expect(w.text()).not.toContain('--')
+  })
+  it('does not count valid laps when the game never said which are valid (EVO, through the real adapter)', () => {
+    const evo = (validity: string) => recordedSessionForDetail({ schema: 'racercore.session', version: 1, game_id: 'evo', session_info: { track: 'imola', car: 'x' },
+      stints: [{ stint_number: 1, fuel_start: 30, laps: [{ lap_number: 1, lap_time_ms: 101000, completeness: 'complete', validity, is_valid: validity === 'valid' }] }] })!
+    expect(mount(SessionSummaryStrip, { props: { session: evo('unknown') } }).text()).not.toContain('Giri validi')
+    expect(mount(SessionSummaryStrip, { props: { session: evo('valid') } }).text()).toContain('Giri validi1')
+    expect(mount(SessionSummaryStrip, { props: { session: evo('invalid') } }).text()).toContain('Giri validi0')
   })
 })
 
