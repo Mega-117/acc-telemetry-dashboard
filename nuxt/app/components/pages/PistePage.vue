@@ -198,7 +198,7 @@ function goToTrack(id: string) {
 .track-result { display: grid; min-height: 22px; grid-template-columns: 26px 20px 1fr; gap: 5px; align-items: center; padding: 5px 0; }
 .track-result abbr { padding-left: 7px; border-left: 3px solid var(--racing-qualify); font: italic 700 17px/1 var(--rc-font-display); text-decoration: none; }
 .track-result--race abbr { border-color: var(--racing-race); }
-.track-result__time { grid-area: 1 / 3; text-align: right; font: italic 700 clamp(17px,1.4vw,22px)/1.15 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track-result__time { grid-area: 1 / 3; text-align: right; font: italic 700 clamp(17px,1.34vw,21px)/1.15 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .track-result .track-car { grid-area: 1 / 2; }
 .track-result--empty { color: var(--rc-ink-muted); }
 .track-result--empty abbr { border-color: var(--rc-section-line); }
