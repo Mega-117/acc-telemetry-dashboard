@@ -177,7 +177,7 @@ function goToTrack(id: string) {
 .history-filters .racing-select--car { width: 232px; max-width: 100%; }
 .history-filters label { display: grid; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--rc-ink-muted); }
 .page-subtitle { margin: 0 0 0 auto; color: var(--rc-ink-muted); font-size: 12px; line-height: 34px; }
-.tracks-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 24px; }
+.tracks-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 24px; }
 .track-card { --card-cut: 12px; --card-border: var(--rc-border); position: relative; display: block; min-width: 0; padding: 1px; background: transparent; color: var(--rc-ink); text-decoration: none; clip-path: polygon(0 0,calc(100% - var(--card-cut)) 0,100% var(--card-cut),100% 100%,0 100%); }
 /* A hollow polygon preserves the diagonal border without filling the card. */
 .track-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--card-border); clip-path: polygon(evenodd,0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 0,1px 1px,1px calc(100% - 1px),calc(100% - 1px) calc(100% - 1px),calc(100% - 1px) 12.414px,calc(100% - 12.414px) 1px,1px 1px); }
@@ -192,7 +192,7 @@ function goToTrack(id: string) {
 .card-image-section { position: relative; display: grid; align-items: end; isolation: isolate; aspect-ratio: 1; min-height: min-content; overflow: hidden; background: #090b0e; }
 .card-track-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; z-index: -1; }
 .track-caption { padding: 38px 12px 10px; background: var(--rc-track-shade); color: var(--rc-ink); }
-.track-name { margin: 0 0 4px; font: italic 700 clamp(18px, 1.65vw, 26px)/1.04 var(--rc-font-display); text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 1px 5px #000; }
+.track-name { margin: 0 0 4px; font: italic 700 clamp(14px, 7.25cqi, 22px)/1.04 var(--rc-font-display); letter-spacing: -.015em; text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 1px 5px #000; }
 .track-stats { display: flex; flex-wrap: wrap; column-gap: 4px; font: 500 12px/1.35 var(--rc-font-body); color: var(--rc-track-caption); }
 .card-content { padding: 7px 12px; background: var(--rc-track-results); }
 .track-result { display: grid; min-height: 22px; grid-template-columns: 26px 20px 1fr; gap: 5px; align-items: center; padding: 5px 0; }
@@ -214,10 +214,10 @@ function goToTrack(id: string) {
 @container (max-width: 155px) {
   .track-stats span[aria-hidden] { display: none; }
   .track-stats { flex-direction: column; }
-  .track-name { font-size: 16px; }
+  .track-caption { padding-inline: 6px; }
   .card-content { padding-inline: 6px; }
 }
-@media(max-width: 1100px) { .tracks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; } }
+@media(max-width: 1220px) { .tracks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; } }
 @media(max-width: 760px) { .tracks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; } }
 @media(max-width: 520px) { .tracks-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } }
 @media(prefers-reduced-motion: reduce) { .track-card::after { transition: none; } }
