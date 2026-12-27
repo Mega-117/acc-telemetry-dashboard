@@ -501,7 +501,6 @@ function goToStats() {
   span { display: block; min-height: 1.3em; font-size: clamp(10px, 3.3cqi, 15px); line-height: 1.3; }
 }
 @media (min-width: 1051px) {
-  .racing-overview:has(.last-drive--acc) { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); }
   .last-drive--acc .last-drive__hero { min-height: clamp(max(300px, min(65cqi, 100svh - 410px)), 100svh - 446px, 86cqi); }
   .last-drive--acc .last-drive__game { width: clamp(144px, 27cqi, 190px); top: 24px; right: 4.5cqi; }
   .last-drive--acc .last-drive__identity h1 { font-size: clamp(30px, 6.4cqi, 43px); }
