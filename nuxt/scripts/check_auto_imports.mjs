@@ -17,18 +17,19 @@ export function autoImportProblems(output) {
     .map(line => line.replace(/^.*?WARN\s*/, '').trim())
 }
 
-function main() {
-  const { status, output } = prepareCheckDir(nuxtRoot)
-  if (status !== 0) {
-    console.error(`check_auto_imports: nuxi prepare failed (exit ${status})\n${output.slice(-4000)}`)
-    process.exit(1)
+export function checkPreparation({ status, output, error }) {
+  if (error) throw error
+  if (status !== 0 || typeof output !== 'string') {
+    throw new Error(`check_auto_imports: nuxi prepare failed (exit ${status})\n${String(output).slice(-4000)}`)
   }
   const problems = [...new Set(autoImportProblems(output))]
   if (problems.length) {
-    console.error(`check_auto_imports: ${problems.length} auto-import problem(s)`)
-    for (const p of problems) console.error(`  ${p}`)
-    process.exit(1)
+    throw new Error(`check_auto_imports: ${problems.length} auto-import problem(s)\n${problems.join('\n')}`)
   }
+}
+
+function main() {
+  checkPreparation(prepareCheckDir(nuxtRoot))
   console.log('check_auto_imports: OK (no duplicated or unresolved auto-imports)')
 }
 

@@ -5,9 +5,16 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { prepareCheckDir } from './checkBuildDir.mjs'
+import { checkPreparation } from './check_auto_imports.mjs'
 
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const { status, output } = prepareCheckDir(NUXT)
+const prepared = prepareCheckDir(NUXT)
+const { status, output } = prepared
+// CI consumes the warnings of this exact generation. No cross-run cache.
+if (process.argv.includes('--check-auto-imports')) {
+  checkPreparation(prepared)
+  console.log('check_auto_imports: OK (same nuxi prepare as vue-tsc)')
+}
 if (status !== 0) {
   process.stderr.write(`typecheck: nuxi prepare non riuscito (${status})\n${output.slice(-4000)}\n`)
   process.exit(1)

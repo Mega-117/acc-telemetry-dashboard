@@ -57,9 +57,11 @@ describe('CI publication contract', () => {
 
   it('runs every shared blocking check with declared runtimes and unchanged thresholds', () => {
     const frontend = checks.groups.frontend
-    for (const script of ['typecheck', 'test:coverage']) {
-      expect(frontend.some((s: { argv: string[] }) => JSON.stringify(s.argv) === JSON.stringify(['npm', 'run', script]))).toBe(true)
-    }
+    expect(frontend.find((s: { id: string }) => s.id === 'typecheck').argv).toEqual([
+      'npm', 'run', 'typecheck', '--', '--check-auto-imports',
+    ])
+    expect(frontend.find((s: { id: string }) => s.id === 'coverage').argv).toEqual(['npm', 'run', 'test:coverage'])
+    expect(JSON.parse(read('../../package.json')).scripts.typecheck).toBe('node scripts/typecheck.mjs')
     expect(frontend.find((s: { id: string }) => s.id === 'pipeline').argv).toEqual([
       'pwsh', '-NoProfile', '-NonInteractive', '-File', 'scripts/check_fe_pipeline.ps1',
     ])

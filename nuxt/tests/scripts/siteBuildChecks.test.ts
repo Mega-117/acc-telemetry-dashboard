@@ -1,9 +1,12 @@
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs check scripts, no type declarations
 import { compileOne, scssBlocks } from '../../scripts/check_styles.mjs'
 // @ts-expect-error plain .mjs check scripts, no type declarations
-import { autoImportProblems } from '../../scripts/check_auto_imports.mjs'
+import { autoImportProblems, checkPreparation } from '../../scripts/check_auto_imports.mjs'
 
 const file = path.resolve(__dirname, '../../app/components/Fake.vue')
 
@@ -36,6 +39,36 @@ describe('check_styles: what only the dev server used to show', () => {
 })
 
 describe('check_auto_imports', () => {
+  it('stops the CI typecheck on a duplicate reported by the shared prepare', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'ci-auto-import-'))
+    try {
+      for (const script of ['typecheck.mjs', 'check_auto_imports.mjs']) {
+        copyFileSync(path.resolve(__dirname, '../../scripts', script), path.join(root, script))
+      }
+      writeFileSync(path.join(root, 'checkBuildDir.mjs'),
+        "export const prepareCheckDir = () => ({ status: 0, output: 'WARN Duplicated imports: fixture' })")
+      const result = spawnSync(process.execPath, [path.join(root, 'typecheck.mjs'), '--check-auto-imports'],
+        { encoding: 'utf8', timeout: 5000 })
+      expect(result.error).toBeUndefined()
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('check_auto_imports: 1 auto-import problem(s)')
+      expect(result.stderr).toContain('Duplicated imports: fixture')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects failed, missing and truncated preparation before the type check', () => {
+    for (const status of [1, null, 'SIGTERM']) {
+      expect(() => checkPreparation({ status, output: 'types' })).toThrow(/prepare/)
+    }
+    expect(() => checkPreparation({ status: 0, output: 'types', error: new Error('truncated') })).toThrow(/truncated/)
+    expect(() => checkPreparation({ status: 0 })).toThrow()
+    for (const warning of ['WARN Duplicated imports "A"', 'WARN failed to resolve module']) {
+      expect(() => checkPreparation({ status: 0, output: warning })).toThrow(/auto-import/)
+    }
+    expect(() => checkPreparation({ status: 0, output: 'Types generated' })).not.toThrow()
+  })
   it('reports duplicated and unresolved auto-imports from the prepare output', () => {
     const output = [
       '\u001b[33m[11:20:27]  WARN  [unimport] failed to resolve "app/utils/~/utils/x", skip scanning\u001b[39m',

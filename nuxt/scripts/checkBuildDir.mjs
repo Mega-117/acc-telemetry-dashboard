@@ -26,6 +26,7 @@ export function prepareCheckDir(root) {
   // The package exports no subpaths: the file the "nuxi" bin points to.
   const nuxi = join(root, 'node_modules', '@nuxt', 'cli', 'bin', 'nuxi.mjs')
   const run = spawnSync(process.execPath, [nuxi, 'prepare'], { cwd: root, encoding: 'utf8', timeout: 180_000, env: { ...process.env, CI: '1', ACC_NUXT_BUILD_DIR: CHECK_DIR } })
+  if (run.error) throw run.error
   if (run.status === 0) shareWithKnip(root)
   return { status: run.status ?? run.signal ?? 1, output: `${run.stdout ?? ''}\n${run.stderr ?? ''}` }
 }

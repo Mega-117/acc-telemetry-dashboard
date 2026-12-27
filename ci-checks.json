@@ -8,7 +8,9 @@
         "argv": [
           "npm",
           "run",
-          "typecheck"
+          "typecheck",
+          "--",
+          "--check-auto-imports"
         ],
         "timeoutSeconds": 120
       },
@@ -31,16 +33,6 @@
           "check:styles"
         ],
         "timeoutSeconds": 120
-      },
-      {
-        "id": "auto-imports",
-        "cwd": "nuxt",
-        "argv": [
-          "npm",
-          "run",
-          "check:auto-imports"
-        ],
-        "timeoutSeconds": 240
       },
       {
         "id": "style-tokens",
