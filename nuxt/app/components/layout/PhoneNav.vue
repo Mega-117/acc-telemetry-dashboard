@@ -18,6 +18,7 @@ const props = defineProps<{ tabs: Tab[], pitwallPending: number, showStatistics?
 const emit = defineEmits<{ tab: [tab: Tab] }>()
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const { userDisplayName, userEmail, isCoach, isAdmin, logout } = useFirebaseAuth()
 const { canAccessDevTools } = useDevToolsAccess()
 const { runConfirmedLogout } = useConfirmedLogout(logout)
@@ -62,7 +63,9 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPopState))
 async function go(to: string, tab?: Tab) {
   await close()
   if (tab) emit('tab', tab)
-  await navigateTo(to)
+  // The menu popstate can still be running Nuxt middleware. navigateTo would
+  // return a redirect to this click handler instead of starting navigation.
+  await router.push(to)
 }
 async function showTutorial() { await close(); tutorialOpen.value = true }
 async function showNews() { await close(); news.open(); news.markSeen() }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
 import * as vue from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
 import { PHONE_QUERY, TOUCH_QUERY } from '~/composables/usePhoneLayout'
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.stubGlobal('useRoute', () => ({ path: '/sessioni/abc' }))
   window.history.replaceState({}, '')
   vi.stubGlobal('navigateTo', navigateTo)
+  vi.stubGlobal('useRouter', () => ({ push: navigateTo }))
   vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: () => {}, removeEventListener: () => {} }))
 })
 afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
@@ -90,6 +92,34 @@ describe('phone navigation', () => {
     expect(navigateTo).toHaveBeenCalledWith('/dati')
     expect(stateAtMove).toBeUndefined()
     expect(w.emitted('tab')!.at(-1)).toEqual([TABS[5]])
+  })
+  it.each([
+    ['Profilo', '/profilo'],
+    ['I miei piloti', '/piloti'],
+    ['Cockpit amministratore', '/admin/stato'],
+  ] as const)('opens %s while Nuxt is processing the menu popstate', async (label, path) => {
+    user.isCoach.value = path === '/piloti'
+    user.isAdmin.value = path === '/admin/stato'
+    const history = createWebHistory()
+    const router = createRouter({ history, routes: ['/', path].map(p => ({ path: p, component: {} })) })
+    await router.replace('/')
+    vi.stubGlobal('useRouter', () => router)
+    // During middleware Nuxt returns the redirect target to the guard instead of pushing it.
+    vi.stubGlobal('navigateTo', (to: string) => to)
+    const w = await render()
+    try {
+      await openMenu(w)
+      await w.findAll('li button').find(b => b.text() === label)!.trigger('click')
+      await popped()
+      expect(router.currentRoute.value.path).toBe(path)
+      expect(window.history.state?.phoneMenu).toBeUndefined()
+      router.back()
+      await popped()
+      expect(router.currentRoute.value.path).toBe('/')
+    } finally {
+      w.unmount()
+      history.destroy()
+    }
   })
   it('the tutorial outlives the Menu that opened it', async () => {
     const w = await render()
