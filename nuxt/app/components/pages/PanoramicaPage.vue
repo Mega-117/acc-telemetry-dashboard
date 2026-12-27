@@ -465,6 +465,7 @@ function goToStats() {
   .last-drive__game { padding: 0; top: 5cqi; right: 5cqi; width: min(24cqi, 144px); }
   .last-drive__results { padding: 0 4.5cqi 14px; }
   .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
+  @media (min-width: 1051px) { .last-drive__actions button { max-width: 210px; } }
   .last-drive__actions button { flex: 1; min-width: 0; padding-inline: 1cqi; font-size: clamp(10px, 3.2cqi, 15px); }
   svg { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-width: 1.8; }
 }
