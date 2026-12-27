@@ -25,6 +25,11 @@ export default {
     nextTrack: 'Your next track',
     dataUnavailable: 'Data not available.',
     lastDriveAria: 'Last session and best times',
+    drive: {
+      lap: 'Lap {lap}', one: '{count} lap', many: '{count} laps', practice: 'Practice',
+      dry: 'Dry', wet: 'Wet', track: 'Track', air: 'Air', analyse: 'Analyse session',
+      pace: 'Best pace', start: '{fuel} L at start', ideal: 'Ideal lap', sectors: 'Best sectors',
+    },
     performanceAria: 'Track best times and best times of the last session',
     historyCategory: '{category} history',
     historyCar: 'Car history',

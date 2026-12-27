@@ -241,6 +241,7 @@ export default defineConfig({
         'app/utils/responsiveImage.ts',
         'app/components/ui/ResponsiveImage.vue',
         'app/services/projections/overviewLastSession.ts',
+        'app/services/projections/overviewDrive.ts',
         'app/utils/trackTimesChart.ts',
         'app/components/charts/TrackTimesChart.vue',
         'app/composables/useActivityFeed.ts',

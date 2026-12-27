@@ -334,7 +334,7 @@ export function useTelemetryGateway(explicitGameId?: string) {
         const bestsByTrack = await collectTrackBestTimes(relevantTrackIds, targetUserId, category)
         return buildOverviewProjection({
             lastSession: snapshot.lastSession ? buildOverviewSessionPerformance({
-                id: snapshot.lastSession.sessionId, car: snapshot.lastSession.meta.car,
+                id: snapshot.lastSession.sessionId, car: snapshot.lastSession.meta.car, type: snapshot.lastSession.meta.session_type,
                 track: snapshot.lastSession.meta.track, date: snapshot.lastSession.meta.date_start,
             }, snapshot.lastSession.summary, gameId) : null,
             lastUsedCar: snapshot.lastUsedCar,

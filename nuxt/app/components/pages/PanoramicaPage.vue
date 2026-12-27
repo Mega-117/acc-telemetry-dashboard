@@ -3,13 +3,15 @@
 // PanoramicaPage - latest drive and racing overview
 // ============================================
 
+import type { FullSession } from '~/types/telemetry'
+import { overviewDrive } from '~/services/projections/overviewDrive'
 import DashboardLinks from '~/components/layout/DashboardLinks.vue'
 import RaceGuide from '~/components/overview/RaceGuide.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
 import GameLogo from '~/components/layout/GameLogo.vue'
 import { getCarCategory } from '~/utils/telemetryFormat'
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
 import { usePilotContext, useTargetUserId } from '~/composables/usePilotContext'
@@ -151,6 +153,42 @@ const lastTrack = computed(() => overviewProjection.value?.lastTrack || null)
 const lastTrackName = computed(() => lastTrack.value?.name || t('overview.nextTrack'))
 const lastSession = computed(() => overviewProjection.value?.lastSession || null)
 // Avoid showing setup instructions to the coach or while data is still loading.
+const driveDetail = shallowRef<FullSession | null>(null)
+const driveSession = computed(() => consultedGame.value === 'acc' ? lastSession.value : null)
+watch([driveSession, targetUserId, pilotContext, cloudSessionReady], async ([session, uid, pilot], previous, cleanup) => {
+  const [last, owner, context] = previous
+  if (!session || session.id !== last?.id || uid !== owner || pilot !== context || session.laps !== last?.laps)
+    driveDetail.value = null
+  if (!session?.id || !uid) return
+  let active = true
+  cleanup(() => { active = false })
+  try {
+    const detail = await telemetryGateway.getSessionDetail(session.id, uid, {
+      isCoachAccess: !!pilot, warmupSessions: false,
+    })
+    if (!active || !detail?.session_info || (detail.ownerId && detail.ownerId !== uid)
+      || (detail.game_id && detail.game_id !== 'acc')) return
+    driveDetail.value = detail
+  } catch {
+    // The projected times remain usable offline.
+  }
+}, { immediate: true })
+const drive = computed(() => driveSession.value ? overviewDrive(driveSession.value, driveDetail.value) : null)
+function lapCount(count: number) {
+  return t(count === 1 ? 'overview.drive.one' : 'overview.drive.many', { count })
+}
+const lapNote = computed(() => {
+  const { lap, fuel } = drive.value ?? {}
+  return [lap && lap > 0 ? t('overview.drive.lap', { lap }) : null,
+    fuel && fuel > 0 && Number.isFinite(fuel) ? Math.round(fuel) + ' L' : null].filter(Boolean).join(' · ')
+})
+const paceNote = computed(() => {
+  const data = drive.value
+  if (data?.kind === 'qualify') return data.second ? t('overview.drive.sectors') : ''
+  if (!data?.sample) return ''
+  return lapCount(data.sample.sampleLapCount) + ' · ' + t('overview.drive.start', { fuel: Math.round(data.sample.fuel) })
+})
+
 const firstVisit = computed(() => !pilotContext.value && !lastSession.value && !lastTrack.value
   && (overviewStatus.value === 'empty' || overviewStatus.value === 'ready'))
 // Column labels are stored in Italian in the cached projection: shown through their key.
@@ -240,20 +278,45 @@ function goToStats() {
       {{ t('overview.dataUnavailable') }} <button type="button" @click="loadOverview">{{ t('common.retry') }}</button>
     </p>
     <div class="racing-overview" :aria-busy="overviewStatus === 'pending'">
-      <section class="last-drive racing-panel" :class="{ 'overview-placeholder': isOverviewPlaceholder }" :inert="isOverviewPlaceholder" :aria-label="t('overview.lastDriveAria')">
+      <section class="last-drive racing-panel" :class="{ 'last-drive--acc': !!drive, 'overview-placeholder': isOverviewPlaceholder }" :inert="isOverviewPlaceholder" :aria-label="t('overview.lastDriveAria')">
         <div class="last-drive__hero">
           <UiResponsiveImage :src="lastCarImage" :alt="lastCarName" :sizes="OVERVIEW_CAR_SIZES" loading="eager" fetchpriority="high" class="last-drive__image" />
+          <div v-if="drive" class="drive-tag">
+            <span v-if="drive.kind" :class="drive.kind">{{ t(drive.kind === 'practice' ? 'overview.drive.practice' : drive.kind === 'race' ? 'overview.columns.race' : 'overview.columns.qualify') }}</span>
+            <span v-if="drive.laps && drive.laps > 0">{{ lapCount(drive.laps) }}</span>
+          </div>
           <div class="last-drive__game"><GameLogo :game-id="consultedGame" /></div>
           <div class="last-drive__identity">
             <h1>{{ firstVisit ? t('overview.firstLap') : lastTrackName }}</h1>
             <h2 v-if="!firstVisit">{{ lastCarName }}</h2>
-            <p v-if="!firstVisit">{{ lastCarDate }}</p>
+            <div v-if="drive" class="drive-weather">
+              <span v-if="drive.weather">
+                <svg v-if="drive.weather === 'dry'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4M3 3l3 3m12 12 3 3M3 21l3-3M18 6l3-3"/></svg>
+                <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15a4 4 0 0 1 0-8 7 7 0 0 1 13 1 4 4 0 0 1 1 8M9 14l-2 6m6-6-2 8m6-8-2 6"/></svg>
+                {{ t(drive.weather === 'dry' ? 'overview.drive.dry' : 'overview.drive.wet') }}
+              </span>
+              <span v-if="drive.road !== null">{{ t('overview.drive.track') }} {{ drive.road }} °C</span>
+              <span v-if="drive.air !== null">{{ t('overview.drive.air') }} {{ drive.air }} °C</span>
+            </div>
+            <p v-else-if="!firstVisit">{{ lastCarDate }}</p>
           </div>
         </div>
         <div class="last-drive__results">
           <div v-if="firstVisit" class="first-lap">
             <p>{{ t(checksLocalSessions ? 'overview.firstLapDesktop' : 'overview.firstLapWeb') }}</p>
             <RcButton v-if="consultedGame === 'acc'" to="/spotter">{{ t('overview.guide.spotter') }}</RcButton>
+          </div>
+          <div v-else-if="drive" class="drive-times">
+            <div>
+              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 8v4l3 2m3-8 2-2"/></svg>{{ t('overview.columns.bestLap') }}</h3>
+              <strong>{{ drive.fastest || '—' }}</strong>
+              <span>{{ lapNote }}</span>
+            </div>
+            <div :class="{ ideal: drive.kind === 'qualify' }">
+              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h6l3-10 5 18 3-10 2 2h3"/></svg>{{ t(drive.kind === 'qualify' ? 'overview.drive.ideal' : 'overview.drive.pace') }}</h3>
+              <strong>{{ drive.second || '—' }}</strong>
+              <span>{{ paceNote }}</span>
+            </div>
           </div>
           <table v-else-if="performanceRows.length" class="performance-table" :aria-label="t('overview.performanceAria')">
             <thead>
@@ -276,7 +339,7 @@ function goToStats() {
           </table>
           <div v-if="!firstVisit || checksLocalSessions" class="last-drive__actions">
             <RcButton v-if="hasTrackPages && !firstVisit" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
-            <RcButton variant="primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t('overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
+            <RcButton variant="primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t(drive ? 'overview.drive.analyse' : 'overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
           </div>
         </div>
         <span v-if="isOverviewPlaceholder" class="overview-loading-label" role="status">{{ t('common.loadingData') }}</span>
@@ -388,6 +451,57 @@ function goToStats() {
   .last-drive__actions button { width: 100%; min-width: 0; }
 }
 .racing-overview { @include controls.tokens; }
+.last-drive--acc {
+  container-type: inline-size;
+  background: #07070ab3;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  .last-drive__hero { min-height: clamp(275px, 98cqi, 54svh); }
+  @media (min-width: 901px) {
+    .last-drive__hero { min-height: clamp(260px, 100svh - 494px, 78cqi); }
+  }
+  .last-drive__identity { inset: auto 4.5cqi 14px; }
+  .last-drive__identity h1 { font-size: clamp(24px, 8.5cqi, 48px); overflow-wrap: anywhere; }
+  .last-drive__identity h2 { font-size: clamp(16px, 4.8cqi, 29px); }
+  .last-drive__game { padding: 0; top: 5cqi; right: 5cqi; width: min(24cqi, 144px); }
+  .last-drive__results { padding: 0 4.5cqi 14px; }
+  .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
+  .last-drive__actions button { flex: 1; min-width: 0; padding-inline: 1cqi; font-size: clamp(10px, 3.2cqi, 15px); }
+  svg { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-width: 1.8; }
+}
+.drive-tag, .drive-times h3, .drive-times strong {
+  font: italic 700 clamp(12px, 3.6cqi, 18px)/1.15 'Racer Display', sans-serif;
+  text-transform: uppercase;
+}
+.drive-tag {
+  position: absolute; top: 5cqi; left: 4.5cqi; display: flex;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  span { background: #08090d; padding: .6em 1em; }
+  .race { background: var(--rc-red-strong); }
+  .qualify { background: var(--rc-qualify); color: #08090d; }
+  .practice { background: var(--rc-practice); }
+}
+.drive-weather {
+  display: flex; margin-top: 12px; font-size: clamp(11px, 3.3cqi, 16px);
+  &:empty { display: none; }
+  span { display: flex; align-items: center; gap: .35em; }
+  span + span { margin-left: .65em; padding-left: .65em; border-left: 1px solid #fff5; }
+}
+.drive-times {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-block: clamp(13px, 4cqi, 22px); border-block: 1px solid var(--rc-section-line);
+  > div + div { border-left: 1px solid var(--rc-section-line); padding-left: 4cqi; }
+  h3 { margin: 0; display: flex; align-items: center; gap: .35em; font-size: clamp(11px, 3.4cqi, 17px); }
+  svg { color: var(--rc-race); }
+  div + div svg { color: var(--rc-info); }
+  .ideal svg { color: var(--rc-qualify); }
+  strong { display: block; font-size: clamp(19px, 7cqi, 42px); margin-block: .28em; }
+  span { display: block; min-height: 1.3em; font-size: clamp(10px, 3.3cqi, 15px); line-height: 1.3; }
+}
+@container (max-width: 340px) {
+  .last-drive--acc .last-drive__actions { flex-direction: column; }
+  .last-drive--acc .last-drive__actions button { font-size: 13px; flex: auto; }
+}
+
 .overview-tools {
   display: flex;
   align-items: flex-start;

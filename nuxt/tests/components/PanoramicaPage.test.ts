@@ -6,14 +6,14 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import Page from '~/components/pages/PanoramicaPage.vue'
 import { buildCommonOverviewProjection } from '~/services/projections/buildCommonOverviewProjection'
 
-const mocks = vi.hoisted(() => ({ acc: vi.fn(), evo: vi.fn(), push: vi.fn() }))
+const mocks = vi.hoisted(() => ({ detail: vi.fn(), acc: vi.fn(), evo: vi.fn(), push: vi.fn() }))
 const game = ref('acc'), owner = ref('qa'), cloudReady = ref(true), pilot = ref<unknown>(null)
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({ cloudSessionReady: cloudReady }) }))
 vi.mock('~/services/ui/pagePreparation', () => ({ preparePage: async (work: () => Promise<unknown>) => ({ ok: true, value: await work() }), preparePageFonts: async () => {}, rememberPage: () => {}, rememberedPage: () => undefined }))
 vi.mock('~/repositories/raceCalendarRepository', () => ({ loadRaceCalendarEvents: async () => [] }))
 vi.mock('~/composables/useGameContext', () => ({ useGameContext: () => ({ consultedGame: game }) }))
 vi.mock('~/composables/usePilotContext', () => ({ usePilotContext: () => pilot, useTargetUserId: () => owner }))
-vi.mock('~/composables/useTelemetryGateway', () => ({ useTelemetryGateway: () => ({ getOverviewProjection: mocks.acc, getCommonOverviewProjection: mocks.evo }) }))
+vi.mock('~/composables/useTelemetryGateway', () => ({ useTelemetryGateway: () => ({ getSessionDetail: mocks.detail, getOverviewProjection: mocks.acc, getCommonOverviewProjection: mocks.evo }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 const projection = (name: string) => ({ ...buildCommonOverviewProjection([], 'evo'), lastCar: { rawName: name, displayName: name, lastUsedDate: 'Oggi' },
   lastTrack: { id: 'Monza', name: 'Monza', bestQualy: '1:20.000' }, lastSession: { id: name } })
@@ -37,12 +37,68 @@ it('PIP-829 shows the last session first and only the times that exist', async (
   const prepared = { uid: 'qa', events: [], projection: { ...p, performanceColumns: undefined, lastSession: { id: 'last', bestQualy: '--:--.---', bestRace: '1:27.532', bestAvgRace: '--:--.---' }, lastTrack: { ...p.lastTrack, bestRace: '1:27.502', bestRaceGrip: 'Optimum' } } }
   const page = mount(Page, { props: { prepared: prepared as never }, global: { stubs } })
   await flushPromises()
-  expect(page.findAll('th[scope="col"]').map(h => h.text())).toEqual(['Qualifica', 'Gara'])
-  const rows = page.findAll('.performance-row')
-  expect(rows.map(r => r.get('th[scope="row"]').text())).toEqual(['Ultima', expect.stringContaining('Storico')])
-  expect(rows.map(r => r.findAll('td').map(c => c.text()))).toEqual([['', '1:27.532'], ['1:20.000', '1:27.502OPT']])
-  expect(page.get('.grip-badge').attributes('title')).toBe('Optimum')
+  expect(page.find('.performance-table').exists()).toBe(false)
+  expect(page.get('.drive-times').text()).toContain('1:27.532')
+  expect(page.text()).not.toContain('1:27.502')
   expect(page.text()).not.toContain('--:--')
+  page.unmount()
+})
+const fullDrive = (session_type: number) => ({
+  session_info: { session_type, track: 'monza', car: 'ferrari', date_start: '2026-12-27', laps_total: 28,
+    start_weather: 'No Rain', start_track_grip: 'Optimum', start_air_temp: 24, start_road_temp: 31, session_best_lap: 108332 },
+  static_data: { sectorCount: 3 },
+  stints: [{ fuel_start: 62, laps: Array.from({ length: 10 }, (_, i) => ({
+    lap_time_ms: i === 0 ? 108332 : 109332, lap_number: i + 23, fuel_start: 24 - i,
+    is_valid: true, track_grip_status: 'Optimum', sector_source: 'acc.udp', sectors_reliable: true,
+    sector_times_ms: i ? [34000, 38000, 37332] : [35000, 37000, 36332],
+  })) }],
+})
+it('PIP-829 pairs the fastest lap with lap fuel and pace with the clean sample and departure fuel', async () => {
+  const race = fullDrive(2)
+  race.stints[0].laps.push({ ...race.stints[0].laps[0], lap_time_ms: 150000 })
+  mocks.detail.mockResolvedValueOnce(race)
+  mocks.acc.mockResolvedValue(projection('race'))
+  const page = mount(Page, { global: { stubs } })
+  await flushPromises()
+  expect(mocks.detail).toHaveBeenCalledWith('race', 'qa', { isCoachAccess: false, warmupSessions: false })
+  expect(page.get('.drive-times').text()).toContain('Giro 23 · 24 L')
+  expect(page.get('.drive-times').text()).toContain('1:49.232')
+  expect(page.get('.drive-times').text()).toContain('10 giri · 62 L iniziali')
+  expect(page.get('.drive-weather').text()).toContain('Asciutto')
+  page.unmount()
+})
+it('PIP-829 qualifying shows only the ideal from reliable sectors, ignoring a late race', async () => {
+  let finish!: (value: unknown) => void
+  mocks.detail.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  mocks.acc.mockResolvedValue(projection('old'))
+  const page = mount(Page, { global: { stubs } })
+  await flushPromises()
+  const qual = fullDrive(1)
+  qual.stints[0].laps.push({ ...qual.stints[0].laps[0], sectors_reliable: false, sector_times_ms: [100, 100, 100] })
+  mocks.detail.mockResolvedValueOnce(qual)
+  mocks.acc.mockResolvedValue(projection('new'))
+  owner.value = 'second'
+  await flushPromises()
+  finish(fullDrive(2))
+  await flushPromises()
+  expect(page.get('.drive-times').text()).toContain('1:47.332')
+  expect(page.get('.drive-times').text()).not.toContain('62 L')
+  page.unmount()
+  owner.value = 'qa'
+})
+it('PIP-829 hides a slower ideal and unknown grip, retaining details on a failed refresh', async () => {
+  const qual = fullDrive(1)
+  qual.session_info.start_track_grip = 'Unknown'
+  qual.stints[0].laps[0].sectors_reliable = false
+  mocks.detail.mockResolvedValueOnce(qual).mockRejectedValueOnce(new Error('offline'))
+  mocks.acc.mockResolvedValue(projection('same'))
+  const page = mount(Page, { global: { stubs } })
+  await flushPromises()
+  expect(page.get('.drive-times div:last-child strong').text()).toBe('—')
+  expect(page.get('.drive-weather').text()).not.toContain('Asciutto')
+  cloudReady.value = false
+  await flushPromises()
+  expect(page.get('.drive-times').text()).toContain('Giro 23 · 24 L')
   page.unmount()
 })
 const cloudReadyEvent = () => window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', { detail: { uid: 'qa', scope: 'cloud-ready' } }))
@@ -127,8 +183,8 @@ it('uses one layout, clears another game immediately and rejects its late respon
   mocks.acc.mockResolvedValue({ ...projection('ACC current'), performanceColumns: undefined })
   game.value = 'acc'
   await flushPromises()
-  expect(wrapper.get('th[scope="row"]').text()).toBe('Storico GT3')
-  expect(wrapper.get('th[scope="col"]').text()).toBe('Qualifica')
+  expect(wrapper.find('.drive-times').exists()).toBe(true)
+  expect(wrapper.find('.performance-table').exists()).toBe(false)
   expect(wrapper.text()).not.toContain('Ferrari EVO')
   wrapper.unmount()
 })

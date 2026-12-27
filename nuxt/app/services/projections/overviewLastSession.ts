@@ -3,8 +3,24 @@ import { BEST_RULES_VERSION } from '~/utils/sessionParser'
 import { formatLapTime, parseTelemetryDate } from '~/utils/telemetryFormat'
 import { readFuelHistory, summaryTiming } from '~/services/telemetry/fuelHistorySummary'
 
-export interface OverviewSessionReference { id: string; car: string; track: string; date: string }
+type Sample = { fuel: number; sampleLapCount: number; timeMs: number }
+
+// Only the canonical bucket knows which laps contributed to the winning average.
+export function paceSample(summary: SessionSummary | null): Sample | undefined {
+  if (!summary?.best_avg_race_ms) return
+  const matches = Object.values(summary.best_by_grip ?? {}).flatMap(grip =>
+    Object.values((grip?.raceAvgByFuelBucket ?? {}) as Record<string, Sample | null>)
+  ).filter((s): s is Sample => !!s && s.timeMs === summary.best_avg_race_ms
+    && Number.isInteger(s.sampleLapCount) && s.sampleLapCount >= 5 && Number.isFinite(s.fuel) && s.fuel > 0)
+  if (matches.length === 1 && matches[0]) {
+    const { fuel, sampleLapCount, timeMs } = matches[0]
+    return { fuel, sampleLapCount, timeMs }
+  }
+}
+
+export interface OverviewSessionReference { id: string; car: string; track: string; date: string; type?: number; laps?: number; bestLap?: number | null }
 export interface OverviewSessionPerformance extends OverviewSessionReference {
+  sample?: ReturnType<typeof paceSample>
   bestQualy: string; bestRace: string; bestAvgRace: string
 }
 
@@ -14,6 +30,7 @@ export function selectOverviewLastSession(
 ): OverviewSessionReference | null {
   const candidates = [...entries, ...pending.map(s => ({
     id: s.sessionId, car: s.meta.car, track: s.meta.track, date: s.meta.date_start,
+    type: s.meta.session_type, laps: s.summary?.laps, bestLap: s.summary?.bestLap,
   }))].filter(s => s.id && Number.isFinite(Date.parse(s.date)))
   return candidates.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0] || null
 }
@@ -45,6 +62,8 @@ export function buildOverviewSessionPerformance(
   const compatible = Number(fuel?.best_rules_version || 0) >= BEST_RULES_VERSION
   return {
     ...reference,
+    ...(gameId === 'acc' && summary ? { laps: summary.laps ?? reference.laps, bestLap: summary.bestLap ?? reference.bestLap,
+      sample: compatible ? paceSample(summary) : undefined } : {}),
     bestQualy: formatLapTime(timing.qualyMs),
     bestRace: formatLapTime(timing.raceMs),
     bestAvgRace: formatLapTime(compatible ? fuel?.best_avg_race_ms : null),
