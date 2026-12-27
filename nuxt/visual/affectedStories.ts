@@ -47,16 +47,22 @@ export function affectedStoryFiles(root: string, changed: string[]): string[] | 
     const src = readFileSync(join(root, file), 'utf8')
     return addresses.some(url => namesAddress(src, url))
   }
-  const reaches = new Map<string, boolean>()
-  const visit = (file: string, path: Set<string>): boolean => {
-    if (wanted.has(file)) return true
-    if (reaches.has(file)) return reaches.get(file)!
-    if (path.has(file)) return false
-    path.add(file)
-    const hit = named(file) || importsOf(root, file).some(dep => visit(dep, path))
-    path.delete(file)
-    reaches.set(file, hit)
-    return hit
+  // Propagate changes towards consumers. A back edge is not a negative answer:
+  // another branch of the cycle may still reach a changed module.
+  const stories = storyFiles(root)
+  const consumers = new Map<string, Set<string>>()
+  const pending = new Set(stories)
+  for (const file of pending) {
+    if (named(file)) wanted.add(file)
+    for (const dep of importsOf(root, file)) {
+      const parents = consumers.get(dep) ?? new Set<string>()
+      parents.add(file)
+      consumers.set(dep, parents)
+      pending.add(dep)
+    }
   }
-  return storyFiles(root).filter(f => visit(f, new Set()))
+  for (const file of wanted) {
+    for (const parent of consumers.get(file) ?? []) wanted.add(parent)
+  }
+  return stories.filter(file => wanted.has(file))
 }

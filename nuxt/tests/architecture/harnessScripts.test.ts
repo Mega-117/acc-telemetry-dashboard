@@ -10,7 +10,7 @@ import { testsNaming } from '../../scripts/testsNaming.mjs'
 // @ts-expect-error plain .mjs script, no types
 import { CHECK_DIR, KNIP_READS, shareWithKnip } from '../../scripts/checkBuildDir.mjs'
 // @ts-expect-error plain .mjs script, no types
-import { runPool } from '../../scripts/runPool.mjs'
+import { runPhases, runPool } from '../../scripts/runPool.mjs'
 
 const NUXT = join(__dirname, '..', '..')
 
@@ -33,6 +33,24 @@ describe('catalog photos (run_visual)', () => {
 })
 
 describe('quick check (precommit_fast)', () => {
+  it.each([false, true])('reports failures before draining the pool and skips expensive work unless diagnostic=%s', async (diagnostic) => {
+    const events: string[] = []
+    const result = await runPhases([['prep'], ['guard', 'peer'], ['types'], ['photos']], 2, async (name: string) => {
+      if (name === 'peer') await new Promise(resolve => setTimeout(resolve, 5))
+      events.push(name)
+      return { name, code: name === 'guard' ? null : 0 }
+    }, diagnostic, () => events.push('error'))
+    expect(events).toEqual(['prep', 'guard', 'error', 'peer', ...diagnostic ? ['types', 'photos'] : []])
+    expect(result.skipped).toEqual(diagnostic ? [] : ['types', 'photos'])
+    expect(result.results.some((r: { code: number }) => r.code !== 0)).toBe(true)
+  })
+
+  it('runs each phase once on success, also with no cheap checks', async () => {
+    const { results, skipped } = await runPhases([['prep'], [], ['types'], ['photos']], 1, async (name: string) => ({ name, code: 0 }), false, () => {})
+    expect(results.map((r: { name: string }) => r.name)).toEqual(['prep', 'types', 'photos'])
+    expect(skipped).toEqual([])
+  })
+
   const src = readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')
   it('a change that only deletes files is still checked (the exit looks at every changed file)', () => {
     expect(src).toMatch(/'--no-renames', '--diff-filter=ACMRD'/)
@@ -107,7 +125,7 @@ describe('checks beside an open Nuxt dev', () => {
   })
   it('the types are prepared before the checks that read them, and the photos run last and alone', () => {
     const src = readFileSync(join(NUXT, 'scripts', 'precommit_fast.mjs'), 'utf8')
-    const order = ['=== PREPARE), 1, run', '!== PREPARE), workers, run', '=== PHOTOS), 1, run'].map(s => src.indexOf(s))
+    const order = ['=== PREPARE),', '!== PREPARE),', '!== PHOTOS),', '=== PHOTOS),', 'await runPhases(phases, workers, run'].map(s => src.indexOf(s))
     expect(order.every((at, i) => at > (order[i - 1] ?? 0))).toBe(true)
   })
 })

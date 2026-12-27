@@ -12,7 +12,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { availableParallelism } from 'node:os'
 import { CHECK_DIR } from './checkBuildDir.mjs'
-import { runPool } from './runPool.mjs'
+import { runPhases } from './runPool.mjs'
 import { testsNaming } from './testsNaming.mjs'
 
 const NUXT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -36,7 +36,7 @@ const related = [...new Set([...existing, ...(quick ? testsNaming(NUXT, changed.
 const lintable = existing.filter(f => /\.(vue|ts|mjs|js)$/.test(f))
 const PHOTOS = 'foto e accessibilità del catalogo'
 const PREPARE = 'import automatici' // it writes the types the others read (checkBuildDir.mjs): first, alone
-const steps = [
+const guards = [
   ...(lintable.length ? [['lint (errori)', process.execPath, [cli('eslint', 'bin', 'eslint.js'), '--quiet', '--no-warn-ignored', ...lintable]]] : []),
   ['stili', npm, ['run', '-s', 'check:styles']],
   [PREPARE, npm, ['run', '-s', 'check:auto-imports']],
@@ -44,14 +44,14 @@ const steps = [
   ['dipendenze tra moduli', npm, ['run', '-s', 'check:deps-graph']],
   ['file non usati', npm, ['run', '-s', 'check:unused-files']],
   ['controlli scritti a mano', process.execPath, [cli('vitest', 'vitest.mjs'), 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
-  ...(quick ? [
-    ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', `${CHECK_DIR}/tsconfig.app.json`, '--noEmit', '--incremental', 'false']],
-    ...(related.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...related]]] : []),
-    // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
-    // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
-    ...(process.argv[3] === '--full-visual-scheduled' ? [] : [[PHOTOS, process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]]]),
-  ] : []),
 ]
+const expensive = quick ? [
+  ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', `${CHECK_DIR}/tsconfig.app.json`, '--noEmit', '--incremental', 'false']],
+  ...(related.length ? [['test dei file cambiati', process.execPath, [cli('vitest', 'vitest.mjs'), 'related', '--run', '--passWithNoTests', '--reporter=dot', ...related]]] : []),
+  // owner 21/12: what the pilot sees is checked too - the Storybook photos and accessibility of the stories the
+  // changed files can reach; run_visual decides with affectedStoryFiles alone (none touched: nothing started)
+  ...(process.argv.includes('--full-visual-scheduled') || process.argv.includes('--visual-scheduled') ? [] : [[PHOTOS, process.execPath, [join(NUXT, 'scripts', 'run_visual.mjs'), ...changed]]]),
+] : []
 // Owner 21/12 (faster checks, same checks): each one is its own process and only reads the sources, so they run side by
 // side; one after the other they took 438 s inside the gate. The photos stay alone, last: under load Storybook answers
 // late and gives false reds (21/12).
@@ -65,17 +65,19 @@ const run = ([name, cmd, args]) => new Promise((resolve) => {
   child.on('error', (error) => { output += String(error); done(1) })
   child.on('close', done) // a process ended by a signal has code null: not 0, so not a pass
 })
-const results = [
-  ...await runPool(steps.filter(s => s[0] === PREPARE), 1, run),
-  ...await runPool(steps.filter(s => s[0] !== PHOTOS && s[0] !== PREPARE), workers, run),
-  ...await runPool(steps.filter(s => s[0] === PHOTOS), 1, run),
+const phases = [
+  guards.filter(([name]) => name === PREPARE),
+  guards.filter(([name]) => name !== PREPARE),
+  expensive.filter(([name]) => name !== PHOTOS),
+  expensive.filter(([name]) => name === PHOTOS),
 ]
-const failed = results.filter(r => r.code !== 0).length
-for (const { name, output } of results.filter(r => r.code !== 0)) {
+const { results, skipped } = await runPhases(phases, workers, run, !quick || process.argv.includes('--diagnostic'), ({ name, output }) => {
   process.stderr.write(`\n${quick ? 'CONTROLLO RAPIDO' : 'PRE-COMMIT'} frontend: ${name} NON passa\n${output}\n`)
-}
+})
+if (skipped.length) process.stderr.write(`NON ESEGUITI: ${skipped.map(([name]) => name).join(', ')}\n`)
+const failed = results.filter(r => r.code !== 0).length
 if (quick) process.stdout.write(`TEMPI: ${results.map(r => `${r.name} ${r.seconds}s`).join(', ')}\n`)
 const who = quick ? 'CONTROLLO RAPIDO frontend' : 'PRE-COMMIT frontend'
 if (failed) process.stderr.write(`\n${who}: ${failed} controlli da correggere.\n`)
-else if (quick) process.stdout.write(`${who}: PASS (${steps.length} controlli, ${changed.length} file)\n`)
-process.exit(failed ? 1 : 0)
+else if (quick) process.stdout.write(`${who}: PASS (${results.length} controlli, ${changed.length} file)\n`)
+process.exitCode = failed || skipped.length ? 1 : 0

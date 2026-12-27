@@ -1,4 +1,6 @@
 // Owner 21/12 (harness): a change is photographed on the stories it can change - never fewer.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { affectedStoryFiles } from '../../visual/affectedStories'
@@ -6,6 +8,20 @@ import { affectedStoryFiles } from '../../visual/affectedStories'
 const ROOT = resolve(process.cwd())
 
 describe('stories affected by a change', () => {
+  it.each([true, false])('reaches all consumers of a cycle, back edge first=%s', (first) => {
+    const root = mkdtempSync(resolve(tmpdir(), 'story-cycle-'))
+    try {
+      mkdirSync(resolve(root, 'stories'))
+      for (const name of ['a', 'b', 'other']) {
+        writeFileSync(resolve(root, 'stories', `${name}.stories.ts`), `import '../${name}'`)
+      }
+      writeFileSync(resolve(root, 'a.ts'), first ? "import './b'; import './c'" : "import './c'; import './b'")
+      writeFileSync(resolve(root, 'b.ts'), "import './a'")
+      for (const name of ['c', 'other']) writeFileSync(resolve(root, `${name}.ts`), '')
+      expect(affectedStoryFiles(root, ['c.ts'])?.sort()).toEqual(['stories/a.stories.ts', 'stories/b.stories.ts'])
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
+
   it('a chart component: the chart stories only', () => {
     expect(affectedStoryFiles(ROOT, ['nuxt/app/components/charts/TrackTimesChart.vue'])).toEqual(['stories/grafici/Grafici.stories.ts'])
   })
