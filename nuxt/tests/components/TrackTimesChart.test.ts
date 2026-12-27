@@ -50,6 +50,7 @@ describe('TrackTimesChart controls and consumer data', () => {
     const select = w.get('.race-reference-card__select').element as HTMLSelectElement
     expect(select.value).toBe('all')
     expect([...select.options].map(o => o.text)).toEqual(['Tutti', '40-60L', '60-80L', '80-100L', '100+L'])
+    expect(w.find('.race-reference-card--empty').exists()).toBe(false)
     expect(w.get('.race-reference-metric--best').text()).toContain('1:41.000')
     expect(w.get('.race-reference-metric--avg').text()).toContain('1:42.500')
     await w.get('.race-reference-metric--best').trigger('click')

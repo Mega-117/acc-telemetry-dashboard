@@ -90,6 +90,8 @@ describe('mergeStatsSummary', () => {
 
   it('PIP-829 a summary saved with our old sectors keeps everything else and recounts once the sessions that can have ACC ones', () => {
     const old = JSON.parse(JSON.stringify(mergeStatsSummary(null, [up('2026_01_26T12_49_16_monza', a), up('2026_11_04T10_00_00_monza', a)], '2026-12-01T12:00:00Z', 7)))
+    // The number is written in the saved summaries: changing it recounts every pilot's history.
+    expect(old.sectorsRule).toBe(2)
     delete old.sectorsRule
     const read = parseStatsSummary(old)!
     const key = 'hungaroring|ferrari_296_gt3'
@@ -201,6 +203,18 @@ describe('refreshStatsSummary', () => {
     expect(again).toMatchObject({ written: false, cloudReads: 0, remaining: 0 })
     expect(readCloudSession).toHaveBeenCalledTimes(2)
     expect(box.commits).toBe(1)
+  })
+
+  it('PIP-829 reads the files on the PC again instead of the copy kept with our old sectors, then trusts its own copy', async () => {
+    const storage = memory()
+    const old = { ...contributionFromSession(localRaw)!, bestSectorsMs: [35137, 72885, 208] }
+    storage.set('racercore.stats.v3.u1', JSON.stringify({ files: { 'session_x.json': { sig: '1:1', id: localId, c: old } }, day: '', cloudReads: 0 }))
+    const run = () => { const { commit } = store(); return refreshStatsSummary({ uid: 'u1', sessions: [listed(localId)], existing: null, readCloudSession: reader(), commit, electronAPI, storage }) }
+    const first = await run()
+    expect(first.filesRead).toBe(1)
+    expect(first.summary!.combos['hungaroring|ferrari_296_gt3']!.bestSectorsMs[2]).not.toBe(208)
+    expect((await run()).filesRead).toBe(0)
+    expect(storage.get('racercore.stats.v4.u1')).toContain('session_x.json')
   })
 
   it('recounts a session whose valid laps changed in the list', async () => {

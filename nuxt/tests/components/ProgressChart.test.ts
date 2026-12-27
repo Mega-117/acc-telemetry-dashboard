@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // PIP-633: i tempi del grafico "Stai migliorando?" sono leggibili anche come testo (tastiera, lettore di schermo).
-import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
 import { mount } from '@vue/test-utils'
 import ProgressChart from '~/components/stats/ProgressChart.vue'
@@ -25,6 +26,22 @@ describe('ProgressChart', () => {
     expect(items[2]).toContain('record')
     expect(items[0]).not.toContain('record')
     expect(w.get('.progress__list summary').text()).toBe('Elenco delle sessioni (3)')
+  })
+
+  it('PIP-829 draws as wide as its panel, 300 high, and stops watching it when it goes away', async () => {
+    let resized: (entries: unknown[]) => void = () => {}
+    const observe = vi.fn(), disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: typeof resized) { resized = cb } observe = observe; disconnect = disconnect })
+    const w = mount(ProgressChart, { props: { sessions: [session(20, 101_000), session(10, 102_000)], nowMs: NOW } })
+    await nextTick()
+    expect(observe).toHaveBeenCalledWith(w.get('.progress__chart').element)
+    resized([{ contentRect: { width: 1180.4 } }])
+    await nextTick()
+    expect(w.get('.progress__chart').attributes('viewBox')).toBe('0 0 1180 300')
+    disconnect.mockClear()
+    w.unmount()
+    expect(disconnect).toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
   it('has no list when there is nothing to chart', () => {
