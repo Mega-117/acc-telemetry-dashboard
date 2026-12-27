@@ -9,7 +9,7 @@ export default {
     session: 'sessione',
     sessions: 'sessioni',
     trackCar: 'Pista · auto',
-    deeper: 'Per approfondire',
+    views: { aria: 'Vista delle statistiche', activity: 'Attività', records: 'Record', analysis: 'Analisi' },
     noData: 'Nessun dato per questi filtri.',
     fromApp: 'Questi dati arrivano dal programma Racer Core sul PC del pilota.',
     periods: { d7: '7 giorni', d30: '30 giorni', m3: '3 mesi', m12: '12 mesi', all: 'Tutto' },
@@ -48,7 +48,7 @@ export default {
     },
     records: {
       title: 'Record personali',
-      note: 'Di sempre, per pista e auto',
+      note: 'Di sempre, per pista e auto. I tempi gara contano oltre 40 litri',
       empty: 'I record compaiono dopo le prime sessioni con giri validi.',
       new: 'Nuovo!',
       less: 'Mostra meno',
@@ -93,7 +93,7 @@ export default {
     },
     ideal: {
       title: 'Settori migliori e giro ideale',
-      sub: 'Il giro ideale mette insieme i tuoi tre settori migliori: il margine è quanto potresti guadagnare. In alto le piste con più margine. Su tutto lo storico: periodo e tipo di sessione qui non si applicano.',
+      sub: 'Il giro ideale mette insieme i tuoi tre settori migliori: il margine è quanto potresti guadagnare. Contano solo i settori forniti da ACC, registrati dal 4 novembre 2026: il trattino vuol dire che mancano. In alto le piste con più margine. Su tutto lo storico: periodo e tipo di sessione qui non si applicano.',
       ideal: 'Ideale',
       marginTitle: 'Ideale meno migliore: quanto puoi guadagnare mettendo insieme i settori migliori',
     },

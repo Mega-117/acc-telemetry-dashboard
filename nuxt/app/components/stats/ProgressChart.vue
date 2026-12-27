@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // PIP-633: "stai migliorando?". Il tempo di ogni sessione nel tempo per una pista e un'auto, con la
 // frase che confronta i tuoi inizi con le sessioni recenti (come le Tendenze di Apple Fitness).
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { personalRecords, progressDelta, progressSeries, shortDate, type ProgressMetric } from '~/utils/statsJourney'
 import type { SessionDocument } from '~/types/telemetry'
 import { formatCarName, formatLapTime, formatTrackName } from '~/utils/telemetryFormat'
@@ -38,7 +38,13 @@ const delta = computed(() => progressDelta(points.value))
 // Grafico come i record di Garmin: la linea e' il tuo record nel tempo (scende solo quando migliori),
 // i puntini sono le singole sessioni. Piu' in alto = piu' veloce. Le sessioni molto lente (giri di
 // prova, uscite) non schiacciano il grafico: restano sul bordo basso, segnate come fuori scala.
-const W = 640, H = 300, PAD = 28
+// PIP-829: as wide as its panel and always 300 px high, so texts and dots keep their size on a wide page.
+const H = 300, PAD = 28
+const W = ref(640)
+const chartEl = ref<SVGSVGElement | null>(null)
+const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => { if (entry?.contentRect.width) W.value = Math.round(entry.contentRect.width) })
+watch(chartEl, (el) => { resize?.disconnect(); if (el) resize?.observe(el) })
+onBeforeUnmount(() => resize?.disconnect())
 const chart = computed(() => {
   const p = points.value
   if (!p.length) return null
@@ -46,7 +52,7 @@ const chart = computed(() => {
   const min = sorted[0]!, max = sorted[sorted.length - 1]!
   const q75 = sorted[Math.floor((sorted.length - 1) * 0.75)]!
   const span = Math.max(1500, (q75 - min) * 1.4)
-  const x = (i: number) => (p.length === 1 ? W / 2 : PAD + (i / (p.length - 1)) * (W - PAD * 2))
+  const x = (i: number) => (p.length === 1 ? W.value / 2 : PAD + (i / (p.length - 1)) * (W.value - PAD * 2))
   const y = (ms: number) => PAD + (Math.min(ms - min, span) / span) * (H - PAD * 2.2)
   let record = Infinity
   const pts = p.map((v, i) => {
@@ -85,7 +91,7 @@ const metricLabel = computed(() => { const m = METRICS.find(x => x.id === metric
     </div>
     <!-- Con un solo tempo disponibile non c'e' da scegliere, ma il nome resta visibile. -->
     <div v-else-if="available.length === 1" class="progress__metrics"><span class="active" :style="{ '--m': color }">{{ metricLabel }}</span></div>
-    <svg v-if="chart" class="progress__chart" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="t('stats.progress.chartAria', { best: formatLapTime(chart.min), worst: formatLapTime(chart.max) })">
+    <svg v-if="chart" ref="chartEl" class="progress__chart" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="t('stats.progress.chartAria', { best: formatLapTime(chart.min), worst: formatLapTime(chart.max) })">
       <line :x1="PAD" :x2="W - PAD" :y1="chart.best.y" :y2="chart.best.y" class="progress__best" />
       <g v-for="q in chart.pts" :key="q.v.date">
         <circle :cx="q.x" :cy="q.y" :r="q.outOfScale ? 3 : 4" :style="{ fill: color }" :opacity="q.outOfScale ? 0.25 : 0.45"><title>{{ dateLabel(q.v.date) }} · {{ formatLapTime(q.v.ms) }}{{ q.outOfScale ? ` (${t('stats.progress.outOfScale')})` : '' }}</title></circle>
@@ -121,7 +127,7 @@ h2 { @include controls.section-title; }
 // The chosen metric is read, not only seen: white text (blue and red stop under 4.5:1 on hover), colour on edge and surface.
 .progress__metrics :deep(.rc-btn.rc-btn--toggle[aria-pressed='true']) { color: var(--rc-ink); }
 .progress__metrics span { border-left: 2px solid var(--m); padding: 4px 8px; font-size: 12px; }
-.progress__chart { width: 100%; height: auto; display: block; }
+.progress__chart { width: 100%; height: 300px; display: block; }
 .progress__best { stroke: var(--rc-divider); stroke-dasharray: 4 4; }
 .progress__label { fill: var(--rc-ink); font: 600 12px var(--rc-font-body); }
 .progress__axis { fill: var(--rc-ink-muted); font: 11px var(--rc-font-body); }

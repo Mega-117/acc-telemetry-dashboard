@@ -137,8 +137,21 @@ describe('Sessioni racing single table', () => {
     expect(w.find('[title="Vista card"]').exists()).toBe(false)
     expect(w.find('input[type="checkbox"]').exists()).toBe(false)
     expect(fake.gateway.getSessionsPage).toHaveBeenCalledWith('pilot', expect.objectContaining({ hideEmpty: true }), 1, 25, false)
-    expect(w.find('.session-best--race .is-empty').text()).toBe('–')
+    // PIP-829: a missing time shows nothing when the other one is there; a session with none keeps one dash.
+    expect(w.findAll('tbody tr')[0]!.get('.session-best--race').text()).toBe('')
+    expect(w.findAll('tbody tr')[0]!.get('.session-best--qualify').text()).toContain('1:40.782')
     expect(w.text()).toContain('1:41.957')
+  })
+  it('PIP-829 says once that Q and G follow the fuel, not the session type; a session without times keeps one dash', async () => {
+    const none = session('none', '2026-09-25')
+    fake.gateway.pagerSessions.value = [{ ...none, summary: { ...none.summary, best_qualy_ms: null } }]
+    const w = render(); await flushPromises()
+    expect(w.findAll('.session-times-note')).toHaveLength(1)
+    expect(w.get('.session-times-note').text()).toContain('20 litri')
+    expect(w.findAll('.session-best').map(x => x.text())).toEqual(['', '–'])
+    useGameContext().selectGame('iracing')
+    await nextTick()
+    expect(w.find('.session-times-note').exists()).toBe(false)
   })
   it('a filter click reloads at once, no wait (PIP-728: a click answers within 100 ms)', async () => {
     const w = render(); await flushPromises(); fake.gateway.getSessionsPage.mockClear()

@@ -52,7 +52,8 @@ const RACE_FUEL_BUCKET_FILTERS = RACE_FUEL_BUCKETS
 const selectedGrip = ref('Optimum')
 const selectedCategory = ref<CarCategory | ''>('')
 const selectedCar = ref('')
-const selectedRaceReferenceBucket = ref('100+')
+const ALL_FUELS = 'all'
+const selectedRaceReferenceBucket = ref(ALL_FUELS)
 const history = ref<SessionDocument[]>([])
 const isProjectionLoading = ref(false)
 const loadError = ref(false)
@@ -145,17 +146,20 @@ const raceFuelBuckets = computed<TrackFuelBucketReference[]>(() => {
   ))
 })
 const hasRaceFuelBucketData = computed(() => raceFuelBuckets.value.some((bucket) => bucket.hasData))
-const preferredRaceBucket = computed(() => {
-  const buckets = [...raceFuelBuckets.value].reverse()
-  return buckets.find((bucket) => bucket.bucket === '100+' && bucket.hasData)
-    || buckets.find((bucket) => bucket.hasData)
-    || raceFuelBuckets.value[raceFuelBuckets.value.length - 1]
-    || createEmptyRaceFuelBucket('100+')
+// PIP-829: every fuel load together, the same records the track list shows.
+const allRaceFuels = computed<TrackFuelBucketReference>(() => {
+  const best = track.value
+  return {
+    ...createEmptyRaceFuelBucket(ALL_FUELS),
+    bestRace: best.bestRace, bestRaceFuel: best.bestRaceFuel, bestRaceDate: best.bestRaceDate, bestRaceSessionId: best.bestRaceSessionId,
+    avgRace: best.bestAvgRace, avgRaceFuel: best.bestAvgRaceFuel ?? null, avgRaceDate: best.bestAvgRaceDate, avgRaceSessionId: best.bestAvgRaceSessionId,
+    // The projection writes a temperature it does not have as 0.
+    bestRaceAirTemp: best.bestRaceConditions?.airTemp || null, avgRaceAirTemp: best.bestAvgRaceConditions?.airTemp || null,
+    hasData: !!(best.bestRace || best.bestAvgRace),
+  }
 })
-const selectedRaceReference = computed(() => {
-  return raceFuelBuckets.value.find((bucket) => bucket.bucket === selectedRaceReferenceBucket.value)
-    || preferredRaceBucket.value
-})
+const selectedRaceReference = computed(() => raceFuelBuckets.value
+  .find(bucket => bucket.bucket === selectedRaceReferenceBucket.value) ?? allRaceFuels.value)
 
 const currentPage = ref(1)
 const itemsPerPage = 25
@@ -185,9 +189,9 @@ watch(totalPages, (pages) => {
   }
 })
 
-watch(preferredRaceBucket, (bucket) => {
-  selectedRaceReferenceBucket.value = bucket.bucket
-}, { immediate: true })
+watch(selectedRaceReference, (reference) => {
+  if (!reference.hasData) selectedRaceReferenceBucket.value = ALL_FUELS
+})
 
 function goToPage(page: number) {
   if (page >= 1 && page <= totalPages.value) {
@@ -373,7 +377,8 @@ function goToSession(id: string) {
                   <span class="reference-card-kicker">{{ t('sessionDetail.conditions.startFuel') }}</span>
                 </div>
                 <RcSelect compact v-model="selectedRaceReferenceBucket" class="race-reference-card__select" :aria-label="t('tracks.fuelAria')">
-                  <option v-for="bucket in raceFuelBuckets" :key="bucket.bucket" :value="bucket.bucket">
+                  <option :value="ALL_FUELS">{{ t('tracks.allFuels') }}</option>
+                  <option v-for="bucket in raceFuelBuckets" :key="bucket.bucket" :value="bucket.bucket" :disabled="!bucket.hasData">
                     {{ bucket.bucket }}L
                   </option>
                 </RcSelect>

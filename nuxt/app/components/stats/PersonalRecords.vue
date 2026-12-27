@@ -39,7 +39,7 @@ const kinds = [
         <dl class="record__times">
           <div v-for="k in kinds" :key="k.id" :class="k.cls">
             <dt>{{ t(k.label) }}</dt>
-            <dd>{{ formatLapTime(r[k.id]?.ms ?? null) }}</dd>
+            <dd>{{ r[k.id] ? formatLapTime(r[k.id]!.ms) : '–' }}</dd>
             <dd class="record__when">{{ when(r[k.id]) }}</dd>
           </div>
         </dl>

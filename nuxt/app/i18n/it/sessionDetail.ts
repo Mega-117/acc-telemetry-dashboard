@@ -146,7 +146,16 @@ export default {
     },
     progress: {
       onTarget: 'GIRI NEL TARGET',
-      valid: 'GIRI VALIDI',
+      valid: 'GIRI VALIDI (SENZA RIENTRO)',
+    },
+    summary: {
+      aria: 'Riassunto della sessione',
+      best: 'Giro migliore',
+      pace: 'Passo medio',
+      laps: 'Giri',
+      valid: 'Giri validi',
+      stints: 'Stint',
+      time: 'Tempo in pista',
     },
     chart: {
       compareTitle: 'Tempi affiancati',

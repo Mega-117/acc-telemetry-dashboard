@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useCarLogo } from '~/composables/useCarLogo'
 import { useI18n } from '~/i18n'
+import { useGameContext } from '~/composables/useGameContext'
+import { computed } from 'vue'
 
 export interface RacingSessionRow {
   id: string
@@ -23,6 +25,9 @@ defineProps<{
 const emit = defineEmits<{ 'go-to-session': [id: string] }>()
 const { t, intlLocale } = useI18n()
 const carLogo = useCarLogo()
+// PIP-829: Q and G follow the fuel of the stint only in these games.
+const { consultedGame } = useGameContext()
+const timesByFuel = computed(() => ['acc', 'evo'].includes(consultedGame.value))
 
 function formatDateHeader(dateStr: string) {
   const [year, month, day] = dateStr.split('-').map(Number)
@@ -43,6 +48,7 @@ function openSession(event: MouseEvent, id: string) {
 
 <template>
   <div class="racing-session-list racing-data" :class="{ 'racing-session-list--track': hideTrack }">
+        <p v-if="timesByFuel" class="session-times-note">{{ t('sessions.list.timesNote') }}</p>
         <div
           v-for="group in groups"
           :key="group.date"
@@ -132,10 +138,10 @@ function openSession(event: MouseEvent, id: string) {
                     {{ session.stints }} <span>{{ t('sessions.list.stintUnit') }}</span>
                   </td>
                   <td class="session-best session-best--qualify">
-                    <abbr class="best-label" :title="t('sessions.list.qualifyTitle')">{{ t('sessions.list.qualifyAbbr') }}</abbr><span :class="{ 'is-empty': !session.bestQualy }">{{ session.bestQualy || '–' }}</span>
+                    <abbr v-if="session.bestQualy" class="best-label" :title="t('sessions.list.qualifyTitle')">{{ t('sessions.list.qualifyAbbr') }}</abbr><span :class="{ 'is-empty': !session.bestQualy }">{{ session.bestQualy }}</span>
                   </td>
                   <td class="session-best session-best--race">
-                    <abbr class="best-label" :title="t('sessions.list.raceTitle')">{{ t('sessions.list.raceAbbr') }}</abbr><span :class="{ 'is-empty': !session.bestRace }">{{ session.bestRace || '–' }}</span>
+                    <abbr v-if="session.bestRace" class="best-label" :title="t('sessions.list.raceTitle')">{{ t('sessions.list.raceAbbr') }}</abbr><span :class="{ 'is-empty': !session.bestRace }">{{ session.bestRace || (session.bestQualy ? '' : '–') }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -150,6 +156,7 @@ function openSession(event: MouseEvent, id: string) {
 @use '@/assets/scss/racing-settings' as controls;
 .racing-session-list { @include controls.tokens; }
 .session-open { text-decoration: none; }
+.session-times-note { margin: 0 0 16px; font-size: 12px; line-height: 1.4; color: var(--rc-ink-muted); }
 // La tinta identifica la sessione, la scritta rimane bianca.
 .session-kind { display: inline-flex; justify-content: center; align-items: center; min-width: 74px; min-height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 0; background: transparent; font: 600 10px/1 'Inter', sans-serif; letter-spacing: .5px; text-transform: uppercase; }
 .session-kind--practice { --kind: var(--racing-practice); }
@@ -254,7 +261,6 @@ function openSession(event: MouseEvent, id: string) {
   .session-best--qualify:has(.is-empty) { display: none !important; }
   .session-best--qualify:has(.is-empty) + .session-best--race { grid-area: first; }
   .session-best--qualify:not(:has(.is-empty)) + .session-best--race:has(.is-empty) { display: none !important; }
-  .session-best:has(.is-empty) .best-label { display: none; }
 }
 // Wider (tablet, phone on its side): two lines, the car in the middle.
 @include phone.touch-wide {

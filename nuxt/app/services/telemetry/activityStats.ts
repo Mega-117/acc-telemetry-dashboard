@@ -10,6 +10,13 @@ import { recordingGame } from '~/services/telemetry/gameIdentity'
 import type { SessionDocument } from '~/types/telemetry'
 
 export const STATS_SUMMARY_SCHEMA_VERSION = 3
+/**
+ * PIP-829: best sectors come only from ACC's own ones (user rule 04/11, PIP-723). A summary without this mark holds
+ * sectors we used to compute. The schema stays 3: programs of before read only that.
+ */
+export const STATS_SECTORS_RULE = 2
+/** The first sessions that can hold ACC's own sectors. */
+const ACC_SECTORS_FROM = '2026_11_04'
 /** Fasce dell'aria a estremi non sovrapposti: [min, max). */
 export const AIR_BANDS = [
   { id: 'lt15', label: '< 15°', min: -Infinity, max: 15 },
@@ -48,6 +55,8 @@ export interface ComboStats {
 
 export interface StatsSummary {
   schemaVersion: number
+  /** STATS_SECTORS_RULE when the best sectors follow today's rule. */
+  sectorsRule?: number
   updatedAt: string
   /**
    * Sessioni contate (id della lista) -> giri validi quando sono state contate. Una sessione si
@@ -115,7 +124,7 @@ export function contributionFromSession(raw: RawSession): SessionStatsContributi
       const grip = typeof lap.track_grip_status === 'string' && lap.track_grip_status ? lap.track_grip_status : null
       if (grip) out.byGrip[grip] = minOf(out.byGrip[grip], ms) as number
       const sectors = Array.isArray(lap.sector_times_ms) ? lap.sector_times_ms : []
-      if (lap.sectors_reliable === true && sectors.length === 3 && sectors.every((s: unknown) => positive(s) !== null)) {
+      if (lap.sector_source === 'acc.udp' && lap.sectors_reliable === true && sectors.length === 3 && sectors.every((s: unknown) => positive(s) !== null)) {
         for (let i = 0; i < 3; i++) out.bestSectorsMs[i] = minOf(out.bestSectorsMs[i], sectors[i])
       }
     }
@@ -152,7 +161,7 @@ export function mergeStatsSummary(base: StatsSummary | null, updates: StatsSessi
   }
   const day = updatedAt.slice(0, 10)
   const already = base?.cloudReads?.day === day ? base.cloudReads.count : 0
-  const summary: StatsSummary = { schemaVersion: STATS_SUMMARY_SCHEMA_VERSION, updatedAt, counted, cloudReads: { day, count: already + cloudReads }, combos }
+  const summary: StatsSummary = { schemaVersion: STATS_SUMMARY_SCHEMA_VERSION, sectorsRule: STATS_SECTORS_RULE, updatedAt, counted, cloudReads: { day, count: already + cloudReads }, combos }
   if (new TextEncoder().encode(JSON.stringify(summary)).length > STATS_SUMMARY_MAX_BYTES) throw new StatsSummaryTooLargeError()
   return summary
 }
@@ -163,16 +172,27 @@ export function statsSummaryFingerprint(summary: StatsSummary): string {
   const canonical = (value: unknown): unknown => value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical((value as Record<string, unknown>)[k])]))
     : value
-  return JSON.stringify(canonical({ v: summary.schemaVersion, counted: summary.counted, combos: summary.combos }))
+  return JSON.stringify(canonical({ v: summary.schemaVersion, rule: summary.sectorsRule, counted: summary.counted, combos: summary.combos }))
 }
 
-/** Riepilogo letto da Firestore: scarta schemi diversi o forme rotte. */
+/**
+ * Riepilogo letto da Firestore: scarta schemi diversi o forme rotte. PIP-829: in uno salvato con i settori di prima si
+ * tolgono solo quelli, e le sessioni che possono avere i settori di ACC si ricontano (-1 = giri diversi dalla lista;
+ * l'id resta, quindi la sessione non si conta due volte).
+ */
 export function parseStatsSummary(value: unknown): StatsSummary | null {
   const v = value as Partial<StatsSummary> | null
   if (!v || v.schemaVersion !== STATS_SUMMARY_SCHEMA_VERSION || !v.combos || typeof v.combos !== 'object' || !v.counted || typeof v.counted !== 'object') return null
   const counted = Object.fromEntries(Object.entries(v.counted).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)))
   const reads = v.cloudReads && typeof v.cloudReads.day === 'string' ? { day: v.cloudReads.day, count: Number(v.cloudReads.count) || 0 } : { day: '', count: 0 }
-  return { schemaVersion: v.schemaVersion, updatedAt: String(v.updatedAt || ''), counted, cloudReads: reads, combos: v.combos as Record<string, ComboStats> }
+  const base = { schemaVersion: v.schemaVersion, updatedAt: String(v.updatedAt || ''), cloudReads: reads }
+  const combos = v.combos as Record<string, ComboStats>
+  if (v.sectorsRule === STATS_SECTORS_RULE) return { ...base, sectorsRule: STATS_SECTORS_RULE, counted, combos }
+  return {
+    ...base,
+    counted: Object.fromEntries(Object.entries(counted).map(([id, n]) => [id, id >= ACC_SECTORS_FROM ? -1 : n])),
+    combos: Object.fromEntries(Object.entries(combos).map(([key, c]) => [key, { ...c, bestSectorsMs: [null, null, null] as Sectors }])),
+  }
 }
 
 export function idealLapMs(sectors: Sectors): number | null {

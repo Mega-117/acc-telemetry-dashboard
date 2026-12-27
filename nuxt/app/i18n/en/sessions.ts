@@ -57,6 +57,7 @@ export default {
       qualifyAbbr: 'Q',
       raceTitle: 'Race time',
       raceAbbr: 'R',
+      timesNote: 'Q and R follow the fuel, not the session type: Q is the best lap up to 20 litres, R above 20 litres.',
     },
     common: {
       variant: 'Layout',

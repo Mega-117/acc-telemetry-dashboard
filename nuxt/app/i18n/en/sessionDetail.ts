@@ -146,7 +146,16 @@ export default {
     },
     progress: {
       onTarget: 'LAPS ON TARGET',
-      valid: 'VALID LAPS',
+      valid: 'VALID LAPS (NO IN-LAPS)',
+    },
+    summary: {
+      aria: 'Session summary',
+      best: 'Best lap',
+      pace: 'Average pace',
+      laps: 'Laps',
+      valid: 'Valid laps',
+      stints: 'Stints',
+      time: 'Time on track',
     },
     chart: {
       compareTitle: 'Lap times side by side',

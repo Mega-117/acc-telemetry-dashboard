@@ -161,6 +161,18 @@ const performanceColumns = computed(() => overviewProjection.value?.performanceC
   { label: 'Gara', best: lastTrack.value?.bestRace, grip: lastTrack.value?.bestRaceGrip, session: lastSession.value?.bestRace },
   { label: 'Media gara', best: lastTrack.value?.bestAvgRace, grip: lastTrack.value?.bestAvgRaceGrip, session: lastSession.value?.bestAvgRace },
 ])
+// PIP-829: the last session first, then the history; only times that exist, each still under its own column.
+const performanceRows = computed(() => {
+  // The projection already writes a missing time as dashes.
+  const known = (time?: string | null) => (time && !time.startsWith('--') ? time : null)
+  const columns = performanceColumns.value.map(c => ({ ...c, session: known(c.session), best: known(c.best) })).filter(c => c.session || c.best)
+  const history = consultedGame.value === 'acc'
+    ? t('overview.historyCategory', { category: getCarCategory(overviewProjection.value?.lastCar.rawName || '') }) : t('overview.historyCar')
+  return [
+    { id: 'latest', label: t('overview.latest'), cells: columns.map(c => ({ label: c.label, time: c.session, grip: undefined })) },
+    { id: 'history', label: history, cells: columns.map(c => ({ label: c.label, time: c.best, grip: c.grip })) },
+  ].filter(row => row.cells.some(cell => cell.time))
+})
 const emit = defineEmits<{
   'go-to-track': [trackId: string]
   'go-to-session': [sessionId: string]
@@ -243,19 +255,15 @@ function goToStats() {
             <p>{{ t(checksLocalSessions ? 'overview.firstLapDesktop' : 'overview.firstLapWeb') }}</p>
             <RcButton v-if="consultedGame === 'acc'" to="/spotter">{{ t('overview.guide.spotter') }}</RcButton>
           </div>
-          <table v-else class="performance-table" :aria-label="t('overview.performanceAria')">
+          <table v-else-if="performanceRows.length" class="performance-table" :aria-label="t('overview.performanceAria')">
             <tbody>
-              <tr>
-                <td v-for="column in performanceColumns" :key="column.label">
-                  <span class="time-label">{{ consultedGame === 'acc' ? t('overview.historyCategory', { category: getCarCategory(overviewProjection?.lastCar.rawName || '') }) : t('overview.historyCar') }} · {{ columnLabel(column.label) }}</span>
-                  <strong>{{ column.best || '--:--.---' }}</strong>
-                  <abbr v-if="column.grip" class="grip-badge" :title="column.grip">{{ column.grip.slice(0, 3).toUpperCase() }}</abbr>
-                </td>
-              </tr>
-              <tr>
-                <td v-for="column in performanceColumns" :key="column.label">
-                  <span class="time-label">{{ t('overview.latest') }} · {{ columnLabel(column.label) }}</span>
-                  <strong>{{ column.session || '--:--.---' }}</strong>
+              <tr v-for="row in performanceRows" :key="row.id" class="performance-row">
+                <td v-for="cell in row.cells" :key="cell.label">
+                  <div v-if="cell.time" class="performance-time">
+                    <span class="time-label">{{ row.label }} · {{ columnLabel(cell.label) }}</span>
+                    <strong>{{ cell.time }}</strong>
+                    <abbr v-if="cell.grip" class="grip-badge" :title="cell.grip">{{ cell.grip.slice(0, 3).toUpperCase() }}</abbr>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -296,7 +304,7 @@ function goToStats() {
 .performance-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: transparent; }
 .performance-table tr { border-bottom: 1px solid var(--rc-section-line); }
 .performance-table td { position: relative; padding: 14px 18px; vertical-align: top; }
-.performance-table td + td::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--rc-section-line); }
+.performance-table td:has(.performance-time) + td:has(.performance-time)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--rc-section-line); }
 // Etichette dei tempi nel font del sito (Inter), come le scritte di Attività: uguali su ogni PC.
 .time-label { display: block; font: 400 11.5px/1.3 'Inter', 'Segoe UI', sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #c4c4c4; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .performance-table strong { font: italic 700 clamp(18px, 1.6vw, 25px)/1.2 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; }

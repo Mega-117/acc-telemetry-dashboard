@@ -29,7 +29,8 @@ export const statsSummaryPath = (uid: string) => `users/${uid}/sessionListMeta/$
  * qualche giorno; nel programma desktop arriva dai file sul PC, senza letture.
  */
 export const STATS_DAILY_CLOUD_READS = 200
-const CACHE_PREFIX = 'racercore.stats.v3.'
+// v4 (PIP-829): the contributions of v3 hold sectors we used to compute.
+const CACHE_PREFIX = 'racercore.stats.v4.'
 
 interface CachedFile { sig: string, id: string | null, c: SessionStatsContribution | null }
 interface StatsCache { files: Record<string, CachedFile>, day: string, cloudReads: number }

@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { setLocale } from '~/i18n'
+import SessionSummaryStrip from '~/components/session-detail/SessionSummaryStrip.vue'
+import { deltaClass } from '~/services/session-detail/sessionPresentation'
+import type { FullSession } from '~/types/telemetry'
+
+setLocale('it')
+const lap = (ms: number, over = {}) => ({ lap_time_ms: ms, is_valid: true, has_pit_stop: false, pit_out_lap: false, ...over })
+const session = (over = {}) => ({
+  session_info: { avg_clean_lap: 129308, total_drive_time_ms: 1908106, ...over },
+  stints: [{ laps: [lap(130092, { is_valid: false }), lap(129000)] }, { laps: [lap(128142, { is_valid: false }), lap(128252)] }],
+}) as unknown as FullSession
+
+describe('PIP-829 session summary', () => {
+  it('sums up the whole session with recorded facts, not one stint', () => {
+    const w = mount(SessionSummaryStrip, { props: { session: session() } })
+    expect(w.findAll('div > dt').map(x => x.text())).toEqual(['Giro migliore', 'Passo medio', 'Giri', 'Giri validi', 'Stint', 'Tempo in pista'])
+    expect(w.findAll('dd').map(x => x.text())).toEqual(['2:08.252', '2:09.308', '4', '2', '2', '31m'])
+  })
+  it('leaves out what was not recorded instead of showing an empty time', () => {
+    const w = mount(SessionSummaryStrip, { props: { session: session({ avg_clean_lap: 0, total_drive_time_ms: 0 }) } })
+    expect(w.text()).not.toContain('Passo medio')
+    expect(w.text()).not.toContain('Tempo in pista')
+    expect(w.text()).not.toContain('--')
+  })
+})
+
+describe('PIP-829 colour of the gap from the best', () => {
+  it('reads the minus sign the page writes: a faster lap is not red', () => {
+    expect([deltaClass('−0.110'), deltaClass('-0.110'), deltaClass('+0.000'), deltaClass('+0.200'), deltaClass('+0.400'), deltaClass('+0.778'), deltaClass('-'), deltaClass(undefined)])
+      .toEqual(['faster', 'faster', 'ontarget', 'close', 'margin', 'far', 'far', 'far'])
+  })
+  it('an invalid lap faster than the best is neither slower nor a gain', () => {
+    expect(deltaClass('−0.110', false)).toBe('neutral')
+    expect(deltaClass('+0.778', false)).toBe('far')
+  })
+})

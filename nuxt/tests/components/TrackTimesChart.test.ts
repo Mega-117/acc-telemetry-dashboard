@@ -39,6 +39,29 @@ describe('TrackTimesChart controls and consumer data', () => {
     expect(w.emitted('go-to-session')?.at(-1)).toEqual(['matching', '/sessioni/matching'])
     w.unmount()
   })
+  it('PIP-829 opens on every fuel load, the same records as the track list; a load without data goes back to all', async () => {
+    const grip = { bestQualy: 99000, raceBestByFuelBucket: { '40-60': { timeMs: 101000, fuel: 45, date: '2026-09-19', sessionId: 'light' }, '100+': { timeMs: 103000, fuel: 110, date: '2026-09-19', sessionId: 'light' } },
+      raceAvgByFuelBucket: { '60-80': { timeMs: 102500, fuel: 70, date: '2026-09-19', sessionId: 'light' } } }
+    const light = doc('light', 'imola', '2026-09-19T12:00:00')
+    const heavy = doc('heavy', 'imola', '2026-09-20T12:00:00', 3, 'Mercedes AMG GT4')
+    gateway.getVehicleHistory.mockReset().mockResolvedValue([{ ...light, summary: { ...light.summary, best_by_grip: { Optimum: grip } } }, heavy])
+    const w = mount(TrackDetailPage, { props: { trackId: 'imola' }, global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' } } } })
+    await flushPromises()
+    const select = w.get('.race-reference-card__select').element as HTMLSelectElement
+    expect(select.value).toBe('all')
+    expect([...select.options].map(o => o.text)).toEqual(['Tutti', '40-60L', '60-80L', '80-100L', '100+L'])
+    expect(w.get('.race-reference-metric--best').text()).toContain('1:41.000')
+    expect(w.get('.race-reference-metric--avg').text()).toContain('1:42.500')
+    await w.get('.race-reference-metric--best').trigger('click')
+    expect(w.emitted('go-to-session')?.at(-1)).toEqual(['light', '/sessioni/light'])
+    await w.get('.race-reference-card__select').setValue('100+')
+    expect(w.get('.race-reference-metric--best').text()).toContain('1:43.000')
+    // The Fast records do not have that load: back to all instead of an empty box.
+    await w.get('#track-grip').setValue('Fast')
+    await flushPromises()
+    expect((w.get('.race-reference-card__select').element as HTMLSelectElement).value).toBe('all')
+    w.unmount()
+  })
   it('paginates nonempty track sessions newest first, groups days and resets when category changes', async () => {
     const rows = Array.from({ length: 27 }, (_, i) => ({
       id: `s${i}`, date: i < 26 ? '2026-09-20' : '2026-09-21',

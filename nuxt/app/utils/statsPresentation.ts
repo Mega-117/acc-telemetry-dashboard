@@ -9,7 +9,9 @@ export type IdealRow<T extends ComboStats> = T & { idealMs: number | null, margi
 export function byIdealMargin<T extends ComboStats>(combos: T[]): IdealRow<T>[] {
   return combos
     .map((c) => {
-      const idealMs = idealLapMs(c.bestSectorsMs)
+      const sum = idealLapMs(c.bestSectorsMs)
+      // PIP-829: slower than a real lap (the best lap has no ACC sectors) is not an ideal lap.
+      const idealMs = sum !== null && c.bestLapMs !== null && sum > c.bestLapMs ? null : sum
       return { ...c, idealMs, marginMs: idealMs !== null && c.bestLapMs !== null ? idealMs - c.bestLapMs : null }
     })
     .sort((a, b) => (a.marginMs ?? Infinity) - (b.marginMs ?? Infinity))

@@ -32,6 +32,16 @@ it('offers the first lap guide only for an empty personal overview', async () =>
   expect(other.find('.first-lap').exists()).toBe(false)
   other.unmount()
 })
+it('PIP-829 shows the last session first and only the times that exist', async () => {
+  const p = projection('Ferrari 296')
+  const prepared = { uid: 'qa', events: [], projection: { ...p, performanceColumns: undefined, lastSession: { id: 'last', bestQualy: '--:--.---', bestRace: '1:27.532', bestAvgRace: '--:--.---' }, lastTrack: { ...p.lastTrack, bestRace: '1:27.502', bestRaceGrip: 'Optimum' } } }
+  const page = mount(Page, { props: { prepared: prepared as never }, global: { stubs } })
+  await flushPromises()
+  const rows = page.findAll('.performance-row').map(r => r.findAll('.performance-time').map(x => x.text()))
+  expect(rows).toEqual([['Ultima · Gara1:27.532'], [expect.stringContaining('1:20.000'), expect.stringContaining('1:27.502')]])
+  expect(page.text()).not.toContain('--:--')
+  page.unmount()
+})
 const cloudReadyEvent = () => window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', { detail: { uid: 'qa', scope: 'cloud-ready' } }))
 // PIP-665: these checks read the Italian texts; the default would follow the system language.
 setLocale('it')
@@ -97,14 +107,13 @@ it('PIP-555: preparata con il cloud, un cloud-ready non la ricarica; una sync si
 it('uses one layout, clears another game immediately and rejects its late response', async () => {
   let resolveAcc!: (value: unknown) => void
   mocks.acc.mockImplementation(() => new Promise(resolve => { resolveAcc = resolve }))
-  mocks.evo.mockResolvedValue(projection('Ferrari EVO'))
+  mocks.evo.mockResolvedValue({ ...projection('Ferrari EVO'), performanceColumns: [{ label: 'Qualifica', best: '1:20.000', session: '--:--.---' }] })
   const wrapper = mount(Page, { global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' },
     UiResponsiveImage: true, OverviewUpcomingRacesCard: true, CardsActivityCard: true, NuxtLink: true } } })
   game.value = 'evo'
   await flushPromises()
   expect(mocks.evo).toHaveBeenCalledWith('qa', 'evo')
   expect(wrapper.get('.last-drive__identity').text()).toContain('Ferrari EVO')
-  expect(wrapper.findAll('.performance-table td')).toHaveLength(6)
   expect(wrapper.text()).toContain('Storico vettura · Qualifica')
   resolveAcc(projection('ACC delayed'))
   await flushPromises()

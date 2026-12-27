@@ -21,6 +21,7 @@ export default {
     goRace: 'Vai alla sessione best gara',
     goAvg: 'Vai alla sessione della best media gara',
     fuelAria: 'Scegli bucket fuel gara',
+    allFuels: 'Tutti',
     noRaceRef: 'Nessun riferimento gara per {what} / {grip}.',
     thisSelection: 'questa selezione',
     recent: 'Sessioni recenti',

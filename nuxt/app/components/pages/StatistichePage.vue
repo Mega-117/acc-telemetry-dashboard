@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // PIP-619: Statistiche di attivita' (solo ACC). Lista sessioni gia' proiettata + un riepilogo
 // calcolato sul PC; per il coach gli stessi dati del pilota (contesto esplicito dalla pagina pilota).
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import RcSelect from '~/components/ui/RcSelect.vue'
+import RcSegmented from '~/components/ui/RcSegmented.vue'
 import { useTargetUserId, usePilotContext } from '~/composables/usePilotContext'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { loadStatsSummary, refreshOwnStats } from '~/repositories/statsRepository'
@@ -47,6 +49,11 @@ const filter = computed<StatsFilter>(() => ({
   periodDays: periodDays.value || null, trackKey: trackKey.value || null, carKey: carKey.value || null,
   sessionType: sessionType.value < 0 ? null : sessionType.value,
 }))
+
+// PIP-829: three short views instead of one long page. The records are of all time: the filters step aside there.
+type StatsView = 'activity' | 'records' | 'analysis'
+const view = ref<StatsView>('activity')
+const VIEWS = computed(() => (['activity', 'records', 'analysis'] as const).map(value => ({ value, label: t(`stats.views.${value}`), panel: 'stats-view' })))
 
 const accSessions = computed(() => sessions.value.filter(s => (s.meta?.gameId ?? 'acc') === 'acc'))
 const options = (pick: (s: SessionDocument) => string, label: (v: string) => string) => {
@@ -114,6 +121,7 @@ const gripColumns = computed(() => {
 })
 const label = (c: { track: string, car: string }) => `${formatTrackName(c.track)} · ${formatCarName(c.car)}`
 const gap = (ms: number | null) => ms === null ? '–' : `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${(Math.abs(ms) / 1000).toFixed(3)}`
+const lapTime = (ms: number | null | undefined) => ms ? formatLapTime(ms) : '–'
 const sector = (ms: number | null) => ms === null ? '–' : (ms / 1000).toFixed(3)
 const hours = (ms: number) => ms > 0 ? formatDriveTime(ms) : '–'
 
@@ -153,7 +161,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
     <div class="stats">
       <header class="stats__head">
         <h1>{{ t('overview.activity.stats') }}</h1>
-        <div class="stats__filters" role="group" :aria-label="t('stats.filters')">
+        <div class="stats__filters" :class="{ 'stats__filters--off': view === 'records' }" :inert="view === 'records'" role="group" :aria-label="t('stats.filters')">
           <label>{{ t('stats.period') }}<RcSelect compact v-model="periodDays"><option v-for="p in PERIODS" :key="p.days" :value="p.days">{{ p.label }}</option></RcSelect></label>
           <label>{{ t('sessions.list.track') }}<RcSelect compact v-model="trackKey"><option value="">{{ t('stats.all') }}</option><option v-for="tk in trackOptions" :key="tk.key" :value="tk.key">{{ tk.name }}</option></RcSelect></label>
           <label>{{ t('sessions.list.car') }}<RcSelect compact width="car" v-model="carKey"><option value="">{{ t('stats.all') }}</option><option v-for="c in carOptions" :key="c.key" :value="c.key">{{ c.name }}</option></RcSelect></label>
@@ -161,18 +169,17 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
         </div>
       </header>
 
+      <RcSegmented v-model="view" mode="tabs" class="stats__views" :options="VIEWS" :aria-label="t('stats.views.aria')" />
+
       <p v-if="status === 'loading'" class="stats__note" role="status">{{ t('sessions.picker.loading') }}</p>
       <p v-else-if="status === 'error'" class="stats__note" role="status">{{ t('overview.dataUnavailable') }} <RcButton type="button" compact @click="load">{{ t('common.retry') }}</RcButton></p>
 
-      <template v-else>
-      <!-- PIP-633: prima "come sto andando" (tendenze, calendario, record, progressi), poi i dettagli. -->
+      <div v-else id="stats-view" class="stats__view" role="tabpanel" :aria-label="t(`stats.views.${view}`)">
+      <template v-if="view === 'activity'">
       <StatsTrendCards :current="current" :previous="previous" :period-label="periodLabel" />
       <StatsDrivingCalendar :sessions="sessions" :now-ms="nowMs" />
-      <StatsPersonalRecords :sessions="sessions" :now-ms="nowMs" />
-
-      <div class="stats__grid">
-        <StatsProgressChart :sessions="sessions" :now-ms="nowMs" />
-        <section class="stats-panel" aria-labelledby="stats-time">
+        <section class="stats-panel stats-panel--time" aria-labelledby="stats-time">
+          <div>
           <h2 id="stats-time">{{ t('stats.time.title') }}</h2>
           <p v-if="insights.cars" class="insight">{{ insights.cars }}</p>
           <ul class="car-bars">
@@ -183,6 +190,8 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
             </li>
             <li v-if="!cars.length" class="empty">{{ t('stats.time.empty') }}</li>
           </ul>
+          </div>
+          <div>
           <h3 class="stats__h3">{{ t('stats.time.weekly') }}</h3>
           <!-- Come il grafico Attivita' della Panoramica: valore sopra la colonna, settimane vuote come slot leggeri. -->
           <div class="weeks" role="img" :aria-label="t('stats.time.weeklyAria', { max: hours(weekMax) })">
@@ -193,9 +202,14 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               <small :class="{ 'weeks__date--hidden': weeks.length > 9 && i % 2 === 1 && i !== weeks.length - 1 }">{{ weekLabel(w.weekStart) }}</small>
             </div>
           </div>
+          </div>
         </section>
-
-        <h2 class="stats__section">{{ t('stats.deeper') }}</h2>
+      </template>
+      <template v-else-if="view === 'records'">
+        <StatsPersonalRecords :sessions="sessions" :now-ms="nowMs" />
+        <StatsProgressChart :sessions="sessions" :now-ms="nowMs" />
+      </template>
+      <div v-else class="stats__grid">
         <section class="stats-panel stats-panel--list" aria-labelledby="stats-compare">
           <h2 id="stats-compare">{{ t('stats.compare.title') }}</h2>
           <p v-if="cars.length > 1" class="insight">{{ insights.compare }}</p>
@@ -208,7 +222,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
             <thead><tr><th>{{ t('sessions.list.track') }}</th><th>{{ t('stats.compare.firstShort') }}</th><th>{{ t('stats.compare.secondShort') }}</th><th :title="t('stats.compare.gapTitle')">{{ t('stats.compare.gap') }}</th><th>{{ t('stats.compare.hours') }}</th></tr></thead>
             <tbody>
               <tr v-for="r in comparison" :key="r.trackKey">
-                <td>{{ formatTrackName(r.track) }}</td><td>{{ formatLapTime(r.bestA) }}</td><td>{{ formatLapTime(r.bestB) }}</td>
+                <td>{{ formatTrackName(r.track) }}</td><td>{{ lapTime(r.bestA) }}</td><td>{{ lapTime(r.bestB) }}</td>
                 <td class="gap-cell" :class="{ worse: (r.gapMs ?? 0) > 0, better: (r.gapMs ?? 0) < 0 }">
                   <span class="gap-cell__bar" :style="{ width: `${gapBarPct(r.gapMs, gapMax)}%` }" />{{ gap(r.gapMs) }}
                 </td>
@@ -228,7 +242,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
             <tbody>
               <tr v-for="c in idealRows" :key="c.key">
                 <td>{{ label(c) }}</td><td v-for="(s, i) in c.bestSectorsMs" :key="i">{{ sector(s) }}</td>
-                <td>{{ formatLapTime(c.idealMs) }}</td><td>{{ formatLapTime(c.bestLapMs) }}</td>
+                <td>{{ lapTime(c.idealMs) }}</td><td>{{ lapTime(c.bestLapMs) }}</td>
                 <td><span v-if="c.marginMs !== null" class="margin" :class="`margin--${marginLevel(c.marginMs)}`">{{ gap(c.marginMs) }}</span><template v-else>–</template></td>
               </tr>
               <tr v-if="!combos.length"><td colspan="7" class="empty">{{ summary ? t('stats.noData') : t('stats.fromApp') }}</td></tr>
@@ -241,24 +255,24 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
           <p v-if="insights.air" class="insight">{{ insights.air }}</p>
           <p class="stats__sub">{{ t('stats.conditions.sub') }}</p>
           <p class="heat-legend" aria-hidden="true"><span class="heat--0">{{ t('stats.conditions.best') }}</span><span class="heat--1">{{ t('stats.conditions.le03') }}</span><span class="heat--2">≤ 1 s</span><span class="heat--3">≤ 2 s</span><span class="heat--4">{{ t('stats.conditions.beyond') }}</span></p>
-          <table class="stats-table">
+          <div class="stats-list stats-list--capped"><table class="stats-table">
             <thead><tr><th>{{ t('stats.trackCar') }}</th><th v-for="b in AIR_BANDS" :key="b.id">{{ b.label }}</th></tr></thead>
             <tbody>
-              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="b in AIR_BANDS" :key="b.id" :class="heatClass(c.byAir[b.id], airBest(c))">{{ formatLapTime(c.byAir[b.id] ?? null) }}</td></tr>
+              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="b in AIR_BANDS" :key="b.id" :class="heatClass(c.byAir[b.id], airBest(c))">{{ lapTime(c.byAir[b.id]) }}</td></tr>
               <tr v-if="!combos.length"><td :colspan="AIR_BANDS.length + 1" class="empty">{{ summary ? t('stats.noData') : t('stats.fromApp') }}</td></tr>
             </tbody>
-          </table>
-          <table v-if="gripColumns.length" class="stats-table">
+          </table></div>
+          <div v-if="gripColumns.length" class="stats-list stats-list--capped"><table class="stats-table">
             <thead><tr><th>{{ t('stats.trackCar') }}</th><th v-for="g in gripColumns" :key="g">{{ g }}</th></tr></thead>
             <tbody>
-              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="g in gripColumns" :key="g" :class="heatClass(c.byGrip[g], gripBest(c))">{{ formatLapTime(c.byGrip[g] ?? null) }}</td></tr>
+              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="g in gripColumns" :key="g" :class="heatClass(c.byGrip[g], gripBest(c))">{{ lapTime(c.byGrip[g]) }}</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </section>
       </div>
-      </template>
+      </div>
 
-      <p v-if="status === 'ready'" class="stats__note">
+      <p v-if="status === 'ready' && view === 'analysis'" class="stats__note">
         <template v-if="computing">{{ t('stats.footer.computing') }}</template>
         <template v-else-if="summary">{{ t('stats.footer.counted', { count: Object.keys(summary.counted).length, total: accSessions.length }) }}<template v-if="remaining">; {{ t('stats.footer.remaining', { count: remaining }) }}</template><template v-else-if="Object.keys(summary.counted).length < accSessions.length"> ({{ t('stats.footer.noValid') }})</template>.</template>
       </p>
@@ -334,10 +348,23 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .worse { color: var(--rc-danger-text); }
 .better { color: var(--rc-success-text); }
 .stats__note { margin: 0; font-size: 12px; color: var(--rc-ink-muted); }
-.stats__section { @include controls.section-title; grid-column: 1 / -1; margin: 16px 0 0; font-size: 22px; }
+.stats-list--capped { max-height: 420px; }
+.stats-list--capped + .stats-list--capped { margin-top: 24px; }
+.stats__filters--off { visibility: hidden; }
+.stats__views { align-self: flex-start; }
+.stats__view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stats-panel--time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.stats-panel--time > div { min-width: 0; }
+@media (max-width: 1100px) { .stats-panel--time { grid-template-columns: minmax(0, 1fr); } }
 .stats-panel--wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .stats__grid { grid-template-columns: 1fr; } }
 // PIP-823: a table wider than the phone scrolls inside its own panel, never the page.
 @media (max-width: 1100px) { .stats-panel--wide { min-width: 0; overflow-x: auto; } }
+// Phone: the views come before the filters, so they stay still when the records do without filters.
+@media (max-width: 700px) {
+  .stats__head { display: contents; }
+  .stats > * { order: 3; }
+  .stats__head h1 { order: 0; } .stats > .stats__views { order: 1; } .stats__filters { order: 2; } .stats__filters--off { display: none; }
+}
 @media (max-width: 700px) { .stats__filters { width: 100%; } .stats__filters label { flex: 1 1 130px; } .stats__filters .racing-select, .stats__pair .racing-select { width: 100%; } }
 </style>

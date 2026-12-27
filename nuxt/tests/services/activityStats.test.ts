@@ -11,7 +11,7 @@ import type { SessionDocument } from '~/types/telemetry'
 
 const lap = (over: Record<string, unknown> = {}) => ({
   lap_number: 2, lap_time_ms: 104000, is_valid: true, completeness: 'complete', validity: 'valid',
-  air_temp: 19, road_temp: 25, track_grip_status: 'Optimum', sectors_reliable: true, sector_times_ms: [37000, 38000, 29000], ...over,
+  air_temp: 19, road_temp: 25, track_grip_status: 'Optimum', sectors_reliable: true, sector_source: 'acc.udp', sector_times_ms: [37000, 38000, 29000], ...over,
 })
 const raw = (laps: unknown[], over: Record<string, unknown> = {}) => ({
   ownerId: 'u1', schema: 'racercore.session', version: 1, game_id: 'acc', session_info: { track: 'Hungaroring', car: 'ferrari_296_gt3', date_start: '2026-10-25T08:58:31' }, stints: [{ laps }], ...over,
@@ -32,6 +32,18 @@ describe('contributionFromSession', () => {
     // One session with laps at 19 and 23 degrees counts in both bands.
     expect(c.byAir).toEqual({ '15-20': 104300, '20-25': 104100 })
     expect(c.byGrip).toEqual({ Optimum: 104300, Fast: 104100 })
+  })
+
+  // PIP-829 (real lap, Monza 26/01/2026): the old sectors were differences of ours; a late split moved time from S3 to S2
+  // and the sum still matched the lap. Only ACC's own sectors count (user rule 04/11, PIP-723).
+  it('PIP-829 takes only the sectors given by ACC: a shifted one of ours never becomes a record', () => {
+    const c = contributionFromSession(raw([
+      lap({ lap_time_ms: 108230, sector_source: undefined, sector_times_ms: [35137, 72885, 208] }),
+      lap({ lap_time_ms: 107260, sector_times_ms: [34922, 37527, 34810] }), // ACC's own may sum 1 ms less than the lap
+    ]))!
+    expect(c.bestLapMs).toBe(107260)
+    expect(c.bestSectorsMs).toEqual([34922, 37527, 34810])
+    expect(contributionFromSession(raw([lap({ sector_source: undefined })]))!.bestSectorsMs).toEqual([null, null, null])
   })
 
   it('ignores other games and sessions without usable laps', () => {
@@ -74,6 +86,22 @@ describe('mergeStatsSummary', () => {
     const again = mergeStatsSummary(first, [up('s-a', better, 6)], '2026-10-26T13:00:00Z')
     expect(again.combos['hungaroring|ferrari_296_gt3']).toMatchObject({ sessions: 1, bestLapMs: 103500, bestSectorsMs: [36800, 37900, 28800] })
     expect(again.counted).toEqual({ 's-a': 6 })
+  })
+
+  it('PIP-829 a summary saved with our old sectors keeps everything else and recounts once the sessions that can have ACC ones', () => {
+    const old = JSON.parse(JSON.stringify(mergeStatsSummary(null, [up('2026_01_26T12_49_16_monza', a), up('2026_11_04T10_00_00_monza', a)], '2026-12-01T12:00:00Z', 7)))
+    delete old.sectorsRule
+    const read = parseStatsSummary(old)!
+    const key = 'hungaroring|ferrari_296_gt3'
+    expect(read.combos[key]).toEqual({ ...old.combos[key], bestSectorsMs: [null, null, null] })
+    expect(read.counted).toEqual({ '2026_01_26T12_49_16_monza': 5, '2026_11_04T10_00_00_monza': -1 })
+    expect(read.cloudReads).toEqual(old.cloudReads)
+    const done = mergeStatsSummary(read, [up('2026_11_04T10_00_00_monza', b)], '2026-12-01T13:00:00Z')
+    expect(done.combos[key]).toMatchObject({ sessions: 2, bestSectorsMs: [37200, 37700, 29000] })
+    // Saved with the rule: read again as it is, nothing is recounted twice.
+    expect(parseStatsSummary(JSON.parse(JSON.stringify(done)))).toEqual(done)
+    // Programs of before 27/12 read only schema 3.
+    expect(done.schemaVersion).toBe(3)
   })
 
   it('cloud reads add up within the day and restart the next day; an oversized summary is refused', () => {

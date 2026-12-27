@@ -10,7 +10,7 @@ export default {
     session: 'session',
     sessions: 'sessions',
     trackCar: 'Track · car',
-    deeper: 'Going deeper',
+    views: { aria: 'Statistics view', activity: 'Activity', records: 'Records', analysis: 'Analysis' },
     noData: 'No data for these filters.',
     fromApp: 'This data comes from the Racer Core app on the driver’s PC.',
     periods: { d7: '7 days', d30: '30 days', m3: '3 months', m12: '12 months', all: 'All time' },
@@ -49,7 +49,7 @@ export default {
     },
     records: {
       title: 'Personal records',
-      note: 'All time, by track and car',
+      note: 'All time, by track and car. Race times count above 40 litres',
       empty: 'Records appear after your first sessions with valid laps.',
       new: 'New!',
       less: 'Show less',
@@ -94,7 +94,7 @@ export default {
     },
     ideal: {
       title: 'Best sectors and ideal lap',
-      sub: 'The ideal lap puts together your three best sectors: the margin is how much you could gain. Tracks with most margin first. Over your whole history: period and session type do not apply here.',
+      sub: 'The ideal lap puts together your three best sectors: the margin is how much you could gain. Only the sectors given by ACC count, recorded since 4 November 2026: a dash means they are missing. Tracks with most margin first. Over your whole history: period and session type do not apply here.',
       ideal: 'Ideal',
       marginTitle: 'Ideal minus best: how much you can gain by putting your best sectors together',
     },

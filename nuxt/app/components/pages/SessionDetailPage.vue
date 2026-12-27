@@ -2,7 +2,8 @@
 import RcButton from '~/components/ui/RcButton.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { Info } from '@lucide/vue'
-import { stintTypeLabel, gripAbbreviation, lapPointAppearance, lapCountLabel } from '~/services/session-detail/sessionPresentation'
+import SessionSummaryStrip from '~/components/session-detail/SessionSummaryStrip.vue'
+import { stintTypeLabel, gripAbbreviation, lapPointAppearance, lapCountLabel, deltaClass } from '~/services/session-detail/sessionPresentation'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { initialDetailTab, lapTokenInArchive } from '~/utils/sessionDetailTab'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
@@ -2284,28 +2285,6 @@ function getTypeLabel(type: string) {
   if (type === 'practice') return t('sessions.type.practiceShort')
   return (known as readonly string[]).includes(type) ? t(`sessions.type.${type as typeof known[number]}`) : type.toUpperCase()
 }
-// Delta color scheme: green=on-target/faster, yellow=close, orange=margin, red=far
-function getDeltaClass(d: string | undefined) {
-  if (!d || d === '-') return 'far'
-  const v = parseFloat(d)
-  if (isNaN(v)) return 'far'
-  if (v < 0) return 'faster'      // Negative = faster than theoretical (green)
-  if (v === 0) return 'ontarget'  // Exact match (green, same as faster)
-  if (v <= 0.3) return 'close'    // Close but slower (yellow like Q badge)
-  if (v <= 0.5) return 'margin'   // Acceptable margin (orange)
-  return 'far'                    // Far from target (red)
-}
-function getDeltaLabel(d: string) {
-  if (!d || d === '-') return '-'
-  const v = parseFloat(d)
-  if (isNaN(v)) return '-'
-  if (v < 0) return 'FASTER'
-  if (v === 0) return 'TARGET'
-  if (v <= 0.3) return 'VICINO'
-  if (v <= 0.5) return 'MARGINE'
-  return 'LONTANO'
-}
-
 // Calculate delta vs theoretical for a stint (using correct grip-based theoretical with temp adjustment)
 function getStintDeltaVsTheo(stint: typeof session.value.stints[0]): string {
   const reference = stintTheoreticals.value[`a:${stint.number}`]
@@ -2393,7 +2372,7 @@ const deltaBest = computed(() => {
   return {
     value: formatted,
     seconds: delta,
-    class: getDeltaClass(formatted)
+    class: deltaClass(formatted)
   }
 })
 
@@ -2416,7 +2395,7 @@ const deltaAvg = computed(() => {
   return {
     value: formatted,
     seconds: delta,
-    class: getDeltaClass(formatted)
+    class: deltaClass(formatted)
   }
 })
 
@@ -2635,6 +2614,7 @@ const gripZones = computed(() => {
     <!-- MASTER / DETAIL LAYOUT -->
     <!-- ========================================== -->
     <!-- 01/11: its own condition: the Telemetria panel above stays mounted (hidden) once opened. -->
+    <SessionSummaryStrip v-if="fullSession && (!lapView || telemetryOff)" :session="fullSession" />
     <div
       v-if="!lapView || telemetryOff"
       class="master-detail"
@@ -2858,7 +2838,7 @@ const gripZones = computed(() => {
             <span class="stint-laps">{{ stint.laps }}</span>
 
             <!-- Delta value only (no label) -->
-            <span v-if="!comparisonOpen" :class="['stint-delta', `delta--${getDeltaClass(getStintDeltaVsTheo(stint))}`]">
+            <span v-if="!comparisonOpen" :class="['stint-delta', `delta--${deltaClass(getStintDeltaVsTheo(stint))}`]">
               {{ getStintDeltaVsTheo(stint) }}
             </span>
           </div>
@@ -3319,7 +3299,7 @@ const gripZones = computed(() => {
                 >
                   <td class="lap-number-cell">{{ lap.lap || lap.lapNumber }}<span v-if="isLapExcludedInCurrentTable(lap)" class="lap-state lap-state--excluded" :title="t('sessionDetail.laps.excludedTitle')" :aria-label="t('sessionDetail.laps.excludedAria')">{{ t('sessionDetail.laps.excluded') }}</span><span v-if="lap.pit" class="lap-state lap-state--pit" :title="t('sessionDetail.laps.pitTitle')">PIT</span></td>
                   <td class="time">{{ lap.time || lap.lapTime }}</td>
-                  <td :class="['delta', `delta--${getDeltaClass(lap.delta)}`]">{{ lap.delta || '—' }}</td>
+                  <td :class="['delta', `delta--${deltaClass(lap.delta, lap.valid)}`]">{{ lap.delta || '—' }}</td>
                   <td :class="['sector', { 'sector--best': isBestSector(lap, 0) }]">{{ formatSectorTime(lap.sectors?.[0] || lap.s1) }}</td>
                   <td :class="['sector', { 'sector--best': isBestSector(lap, 1) }]">{{ formatSectorTime(lap.sectors?.[1] || lap.s2) }}</td>
                   <td :class="['sector', { 'sector--best': isBestSector(lap, 2) }]">{{ formatSectorTime(lap.sectors?.[2] || lap.s3) }}</td>
@@ -4527,6 +4507,9 @@ const gripZones = computed(() => {
     color: #f97316;
     border: 1px solid rgba(249, 115, 22, 0.25);
   }
+
+  // An invalid lap faster than the best: neither slower nor a gain
+  &.delta--neutral { color: var(--rc-ink-muted); }
 
   // Red: far from target
   &.delta--far {

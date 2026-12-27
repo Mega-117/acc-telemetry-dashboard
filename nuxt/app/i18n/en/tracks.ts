@@ -22,6 +22,7 @@ export default {
     goRace: 'Go to the best race session',
     goAvg: 'Go to the session of the best race average',
     fuelAria: 'Choose race fuel bucket',
+    allFuels: 'All',
     noRaceRef: 'No race reference for {what} / {grip}.',
     thisSelection: 'this selection',
     recent: 'Recent sessions',

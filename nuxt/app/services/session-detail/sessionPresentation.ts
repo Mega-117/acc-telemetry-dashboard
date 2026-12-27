@@ -30,3 +30,16 @@ export function gripAbbreviation(grip?: string): string {
 export function lapPointAppearance(lap: { valid: boolean }) {
   return { shape: 'circle' as const, color: lap.valid ? '#10b981' : '#ef4444' }
 }
+
+/**
+ * Colour of a gap in seconds: faster / on target green, close yellow, margin orange, far red. Reads both minus signs:
+ * formatDelta writes the typographic one, and an unread sign painted a faster lap red (PIP-829). A lap that does not
+ * count and is faster than the reference is no gain: neutral.
+ */
+export function deltaClass(delta: string | undefined, counts = true): 'faster' | 'ontarget' | 'close' | 'margin' | 'far' | 'neutral' {
+  const v = parseFloat((delta ?? '').replace('−', '-'))
+  if (Number.isNaN(v)) return 'far'
+  if (v < 0) return counts ? 'faster' : 'neutral'
+  if (v === 0) return 'ontarget'
+  return v <= 0.3 ? 'close' : v <= 0.5 ? 'margin' : 'far'
+}

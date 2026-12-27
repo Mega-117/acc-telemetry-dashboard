@@ -21,6 +21,11 @@ describe('statsPresentation', () => {
     expect(rows[0]!.idealMs).toBe(90_000)
   })
 
+  it('PIP-829 an ideal lap slower than the best is not an ideal lap: no time, no margin', () => {
+    expect(byIdealMargin([combo('slow', [30_000, 30_000, 30_500], 90_000)])[0]).toMatchObject({ idealMs: null, marginMs: null })
+    expect(byIdealMargin([combo('same', [30_000, 30_000, 30_000], 90_000)])[0]).toMatchObject({ idealMs: 90_000, marginMs: 0 })
+  })
+
   it('colors margin and distance from the row best', () => {
     expect([marginLevel(-1300), marginLevel(-250), marginLevel(-50), marginLevel(null)]).toEqual(['big', 'mid', 'small', null])
     expect([heatLevel(100_000, 100_000), heatLevel(100_200, 100_000), heatLevel(100_900, 100_000), heatLevel(101_800, 100_000), heatLevel(103_000, 100_000)])

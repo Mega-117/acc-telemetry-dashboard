@@ -57,6 +57,7 @@ export default {
       qualifyAbbr: 'Q',
       raceTitle: 'Tempo di gara',
       raceAbbr: 'G',
+      timesNote: 'Q e G seguono la benzina, non il tipo di sessione: Q è il miglior giro fino a 20 litri, G oltre 20 litri.',
     },
     common: {
       variant: 'Variante',
