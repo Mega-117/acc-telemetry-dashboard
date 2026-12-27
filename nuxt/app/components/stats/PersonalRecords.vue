@@ -15,7 +15,7 @@ const showAll = ref(false)
 const VISIBLE = 6
 const visible = computed(() => (showAll.value ? records.value : records.value.slice(0, VISIBLE)))
 const when = (t: RecordTime | null) => (t ? shortDate(t.date, true) : '')
-// Stessi nomi e colori del dettaglio pista: qualifica gialla, gara rossa, media gara azzurra.
+// Stessi nomi e colori del dettaglio pista: qualifica gialla, gara rossa, media gara rosso chiaro.
 const kinds = [
   { id: 'qualy', label: 'stats.best.qualy', cls: 'k-qualy' },
   { id: 'race', label: 'stats.best.race', cls: 'k-race' },
@@ -63,7 +63,7 @@ h2 { @include controls.section-title; }
 .record__title { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
 .record__title strong { display: block; font: italic 700 16px/1.2 var(--rc-font-display); text-transform: uppercase; }
 .record__title small { display: block; margin-top: 4px; font-size: 12px; color: var(--rc-ink-muted); }
-.record__new { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid currentColor; font: 600 11px/1 var(--rc-font-body); color: var(--rc-warning-text); white-space: nowrap; }
+.record__new { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid currentColor; font: 600 11px/1 var(--rc-font-body); color: var(--rc-record); white-space: nowrap; }
 .record__times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .record__times div { border-left: 2px solid var(--k); padding-left: 6px; }
 .record__times dt { font: 500 11px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
@@ -72,7 +72,7 @@ h2 { @include controls.section-title; }
 .record__times .record__when { margin: 2px 0 0; font: 400 11px/1.3 var(--rc-font-body); color: var(--rc-ink-faint); }
 .k-qualy { --k: var(--racing-qualify, #ffc400); }
 .k-race { --k: var(--racing-race, #ff0024); }
-.k-avg { --k: var(--racing-practice, #0076ff); }
+.k-avg { --k: var(--rc-race-average); }
 .records__more { margin-top: 12px; }
 @media (max-width: 1300px) { .records__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 // PIP-823: three times side by side need the whole width of a phone.

@@ -236,7 +236,7 @@ function goToStats() {
             <tbody>
               <tr>
                 <td v-for="column in performanceColumns" :key="column.label">
-                  <span class="time-label">{{ consultedGame === 'acc' ? t('overview.historyCategory', { category: getCarCategory(overviewProjection?.lastCar.rawName || '') }) : t('overview.historyCar') }} · {{ columnLabel(column.label) }}</span>
+                  <span class="time-label time-label--history">{{ consultedGame === 'acc' ? t('overview.historyCategory', { category: getCarCategory(overviewProjection?.lastCar.rawName || '') }) : t('overview.historyCar') }} · {{ columnLabel(column.label) }}</span>
                   <strong>{{ column.best || '--:--.---' }}</strong>
                   <abbr v-if="column.grip" class="grip-badge" :title="column.grip">{{ column.grip.slice(0, 3).toUpperCase() }}</abbr>
                 </td>
@@ -288,6 +288,7 @@ function goToStats() {
 .performance-table td + td::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--rc-section-line); }
 // Etichette dei tempi nel font del sito (Inter), come le scritte di Attività: uguali su ogni PC.
 .time-label { display: block; font: 400 11.5px/1.3 'Inter', 'Segoe UI', sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #c4c4c4; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time-label--history { color: var(--rc-record); }
 .performance-table strong { font: italic 700 clamp(18px, 1.6vw, 25px)/1.2 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; }
 .grip-badge { display: inline-block; font-size: 9px; color: #c7c7c7; margin-left: 6px; text-decoration: none; }
 .last-drive__actions { display: flex; justify-content: center; gap: 24px; padding-top: 18px; }
@@ -332,7 +333,7 @@ function goToStats() {
   .racing-overview__side :deep(.race-countdown__value) { font-size: 46px; }
 }
 @media (max-width: 480px) { .last-drive__hero { min-height: 310px; }
-.last-drive__identity { left: 16px; } .performance-table td { padding-inline: 6px; } .time-label { font-size: 10px; } .grip-badge { display: block; margin: 3px 0 0; }
+.last-drive__identity { left: 16px; } .performance-table td { padding-inline: 6px; } .time-label { font-size: 10px; min-height: 2lh; } .grip-badge { display: block; margin: 3px 0 0; }
   // Telefono: i due bottoni uno sotto l'altro, larghi quanto la card.
   .last-drive__actions { flex-direction: column; gap: 10px; } .last-drive__actions button { width: 100%; min-width: 0; } }
 .racing-overview { @include controls.tokens; }

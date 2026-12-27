@@ -201,7 +201,7 @@ function goToTrack(id: string) {
 .track-card:hover .card-content,.track-card:focus-visible .card-content { background: var(--rc-hover); }
 
 .time-badge { font-size: 12px; }
-.time-badge--race { color: color-mix(in srgb,var(--racing-race) 80%,white); }
+.time-badge--race { color: var(--rc-race-text); }
 .time-badge--empty { color: #9298a1; }
 // PIP-823: the two filters side by side, the count on its own line.
 @include phone.phone {
