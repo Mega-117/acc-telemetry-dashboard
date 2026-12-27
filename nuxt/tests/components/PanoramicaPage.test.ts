@@ -101,6 +101,38 @@ it('PIP-829 hides a slower ideal and unknown grip, retaining details on a failed
   expect(page.get('.drive-times').text()).toContain('Giro 23 · 24 L')
   page.unmount()
 })
+it('PIP-829 selects the fastest stint even with low fuel and keeps its own lap count', async () => {
+  const race = fullDrive(0)
+  const laps = race.stints[0].laps.slice(0, 5).map(lap => ({ ...lap, lap_time_ms: 108500 }))
+  race.stints.push({ fuel_start: 18, laps })
+  mocks.detail.mockResolvedValueOnce(race)
+  mocks.acc.mockResolvedValue({ ...projection('practice'), lastSession: { id: 'practice', bestAvgRace: '1:49.232' } })
+  const page = mount(Page, { global: { stubs } })
+  await flushPromises()
+  const pace = page.get('.drive-times div:last-child')
+  expect(pace.text()).toContain('Miglior passo')
+  expect(pace.text()).toContain('1:48.500')
+  expect(pace.text()).toContain('5 giri · 18 L iniziali')
+  page.unmount()
+})
+it('PIP-829 shows recorded session pace when only four clean laps remain', async () => {
+  const race = fullDrive(2)
+  race.stints[0].laps.length = 5
+  race.stints[0].laps[4].lap_time_ms = 148000
+  for (const flags of [{ pit_out_lap: true }, { has_pit_stop: true }, { capture_partial: true }, { completeness: 'partial' }]) {
+    race.stints[0].laps.push({ ...race.stints[0].laps[0], ...flags })
+  }
+  Object.assign(race.session_info, { avg_clean_lap: 109082 })
+  mocks.detail.mockResolvedValueOnce(race)
+  mocks.acc.mockResolvedValue(projection('short'))
+  const page = mount(Page, { global: { stubs } })
+  await flushPromises()
+  const pace = page.get('.drive-times div:last-child')
+  expect(pace.text()).toContain('Passo medio')
+  expect(pace.text()).toContain('1:49.082')
+  expect(pace.text()).not.toContain('iniziali')
+  page.unmount()
+})
 const cloudReadyEvent = () => window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', { detail: { uid: 'qa', scope: 'cloud-ready' } }))
 // PIP-665: these checks read the Italian texts; the default would follow the system language.
 setLocale('it')

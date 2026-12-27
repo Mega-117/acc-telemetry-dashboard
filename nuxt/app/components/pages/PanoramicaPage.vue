@@ -185,7 +185,9 @@ const lapNote = computed(() => {
 const paceNote = computed(() => {
   const data = drive.value
   if (data?.kind === 'qualify') return data.second ? t('overview.drive.sectors') : ''
+  if (data?.isAverage) return t('overview.drive.whole')
   if (!data?.sample) return ''
+  if (data.sample.fuel == null || data.sample.fuel <= 0) return lapCount(data.sample.sampleLapCount)
   return lapCount(data.sample.sampleLapCount) + ' · ' + t('overview.drive.start', { fuel: Math.round(data.sample.fuel) })
 })
 
@@ -313,7 +315,7 @@ function goToStats() {
               <span>{{ lapNote }}</span>
             </div>
             <div :class="{ ideal: drive.kind === 'qualify' }">
-              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h6l3-10 5 18 3-10 2 2h3"/></svg>{{ t(drive.kind === 'qualify' ? 'overview.drive.ideal' : 'overview.drive.pace') }}</h3>
+              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h6l3-10 5 18 3-10 2 2h3"/></svg>{{ t(drive.kind === 'qualify' ? 'overview.drive.ideal' : drive.isAverage ? 'sessionDetail.summary.pace' : 'overview.drive.pace') }}</h3>
               <strong>{{ drive.second || '—' }}</strong>
               <span>{{ paceNote }}</span>
             </div>
@@ -497,6 +499,19 @@ function goToStats() {
   .ideal svg { color: var(--rc-qualify); }
   strong { display: block; font-size: clamp(19px, 7cqi, 42px); margin-block: .28em; }
   span { display: block; min-height: 1.3em; font-size: clamp(10px, 3.3cqi, 15px); line-height: 1.3; }
+}
+@media (min-width: 1051px) {
+  .racing-overview:has(.last-drive--acc) { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); }
+  .last-drive--acc .last-drive__hero { min-height: clamp(max(300px, min(65cqi, 100svh - 410px)), 100svh - 446px, 86cqi); }
+  .last-drive--acc .last-drive__game { width: clamp(144px, 27cqi, 190px); top: 24px; right: 4.5cqi; }
+  .last-drive--acc .last-drive__identity h1 { font-size: clamp(30px, 6.4cqi, 43px); }
+  .last-drive--acc .last-drive__identity h2 { font-size: clamp(19px, 3.8cqi, 25px); }
+  .drive-tag { top: 26px; font-size: 15px; }
+  .drive-times { padding-block: 14px; text-align: center; }
+  .drive-times > div + div { padding-left: 0; }
+  .drive-times h3 { justify-content: center; font-size: 14px; }
+  .drive-times strong { font-size: clamp(28px, 5.4cqi, 36px); margin-block: .2em; }
+  .drive-times span { font-size: 14px; }
 }
 @container (max-width: 340px) {
   .last-drive--acc .last-drive__actions { flex-direction: column; }

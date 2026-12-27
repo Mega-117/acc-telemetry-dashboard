@@ -20,6 +20,7 @@ export function paceSample(summary: SessionSummary | null): Sample | undefined {
 
 export interface OverviewSessionReference { id: string; car: string; track: string; date: string; type?: number; laps?: number; bestLap?: number | null }
 export interface OverviewSessionPerformance extends OverviewSessionReference {
+  averageMs?: number | null
   sample?: ReturnType<typeof paceSample>
   bestQualy: string; bestRace: string; bestAvgRace: string
 }
@@ -63,6 +64,7 @@ export function buildOverviewSessionPerformance(
   return {
     ...reference,
     ...(gameId === 'acc' && summary ? { laps: summary.laps ?? reference.laps, bestLap: summary.bestLap ?? reference.bestLap,
+      averageMs: summary.avgCleanLap,
       sample: compatible ? paceSample(summary) : undefined } : {}),
     bestQualy: formatLapTime(timing.qualyMs),
     bestRace: formatLapTime(timing.raceMs),

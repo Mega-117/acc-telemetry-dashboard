@@ -1,8 +1,10 @@
 import type { FullSession, LapData } from '~/types/telemetry'
 import { contributionFromSession, idealLapMs } from '~/services/telemetry/activityStats'
-import { extractMetadata } from '~/utils/sessionParser'
+import { averageLapMilliseconds } from '~/services/session-detail/sessionMath'
+import { MIN_CLEAN_LAPS_FOR_AVG } from '~/services/session-detail/sessionStintMetrics'
+import { stintDepartureFuel } from '~/services/telemetry/raceFuelClassification'
 import { formatLapTime } from '~/utils/telemetryFormat'
-import { paceSample, type OverviewSessionPerformance } from './overviewLastSession'
+import type { OverviewSessionPerformance } from './overviewLastSession'
 
 function usable(lap: LapData & { capture_partial?: boolean }) {
   return lap?.is_valid === true && !lap.has_pit_stop && !lap.pit_out_lap && !lap.capture_partial
@@ -13,6 +15,21 @@ function usable(lap: LapData & { capture_partial?: boolean }) {
 
 const time = (value?: string) => value && !value.startsWith('--') ? value : null
 const temp = (value?: number) => Number.isFinite(value) ? Math.round(value!) : null
+
+// The overview describes this drive. Historical fuel buckets never filter a recorded stint here.
+function bestPace(stints: FullSession['stints'], reference: number) {
+  let winner: { timeMs: number; sampleLapCount: number; fuel: number | null } | null = null
+  for (const stint of stints) {
+    const times = stint.laps.filter(lap => lap.is_valid && lap.lap_time_ms <= reference * 1.15)
+      .map(lap => lap.lap_time_ms)
+    if (times.length < MIN_CLEAN_LAPS_FOR_AVG) continue
+    const timeMs = averageLapMilliseconds(times)
+    if (!timeMs || (winner && (timeMs > winner.timeMs ||
+        (timeMs === winner.timeMs && times.length < winner.sampleLapCount)))) continue
+    winner = { timeMs, sampleLapCount: times.length, fuel: stintDepartureFuel(stint) }
+  }
+  return winner
+}
 
 export function overviewDrive(session: OverviewSessionPerformance, detail: FullSession | null) {
   const info = detail?.session_info
@@ -29,9 +46,15 @@ export function overviewDrive(session: OverviewSessionPerformance, detail: FullS
   const theoretical = sectors && idealLapMs(sectors)
   // The fastest lap may have no trusted sector trace. A slower ideal is misleading.
   const ideal = theoretical && best && theoretical <= best.lap_time_ms ? time(formatLapTime(theoretical)) : null
-  const summary = raw && kind !== 'qualify' ? extractMetadata(raw, { allowLegacyFallback: true }).summary : null
-  const pace = time(session.bestAvgRace) ?? time(formatLapTime(summary?.best_avg_race_ms))
-  const sample = session.sample ?? paceSample(summary)
+  const supportsPace = kind === 'race' || kind === 'practice'
+  const reference = info?.session_best_lap || best?.lap_time_ms
+  const winner = supportsPace && reference ? bestPace(stints, reference) : null
+  const recorded = time(formatLapTime(info?.avg_clean_lap || session.averageMs))
+  // While the raw file is unavailable, the summary may still contain a verified stint.
+  const projected = !supportsPace || !stints.some(s => s.laps.length) ? time(session.bestAvgRace) : null
+  const pace = time(formatLapTime(winner?.timeMs)) ?? projected
+  const average = supportsPace && !pace ? recorded : null
+  const sample = winner ?? session.sample
   const fallbacks = [time(session.bestQualy), time(session.bestRace)].filter((s): s is string => !!s)
   const fastest = time(formatLapTime(best?.lap_time_ms ?? session.bestLap)) ??
     fallbacks.sort((a, b) => a.length - b.length || a.localeCompare(b))[0]
@@ -44,7 +67,8 @@ export function overviewDrive(session: OverviewSessionPerformance, detail: FullS
     weather: wet ? 'wet' : dry ? 'dry' : null,
     road: temp(info?.start_road_temp), air: temp(info?.start_air_temp),
     fastest, lap: best?.lap_number, fuel: best?.fuel_start,
-    second: kind === 'qualify' ? ideal : pace,
+    second: kind === 'qualify' ? ideal : pace ?? average,
+    isAverage: !!average,
     sample: sample && formatLapTime(sample.timeMs) === pace ? sample : null,
   } as const
 }

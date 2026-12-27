@@ -25,6 +25,7 @@ export default {
     dataUnavailable: 'Dati non disponibili.',
     lastDriveAria: 'Ultima sessione e migliori tempi',
     drive: {
+      whole: 'Intera sessione',
       lap: 'Giro {lap}', one: '{count} giro', many: '{count} giri', practice: 'Libere',
       dry: 'Asciutto', wet: 'Bagnato', track: 'Pista', air: 'Aria', analyse: 'Analizza sessione',
       pace: 'Miglior passo', start: '{fuel} L iniziali', ideal: 'Giro ideale', sectors: 'Migliori settori',
