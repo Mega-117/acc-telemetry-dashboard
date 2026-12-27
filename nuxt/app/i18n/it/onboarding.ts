@@ -50,7 +50,7 @@ export default {
         text: 'Usi i tasti del volante. Col Pitwall il tuo ingegnere ti manda la strategia mentre guidi.',
       },
       dati: {
-        label: 'Dati',
+        label: 'Dati live',
         title: 'Performance',
         accent: 'e Memory',
         text: 'Tutto si salva da solo. Dopo, nella dashboard, vedi dove migliorare.',

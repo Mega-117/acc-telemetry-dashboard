@@ -7,7 +7,7 @@ export default {
     pitwall: 'PITWALL',
     spotter: 'SPOTTER',
     hud: 'HUD',
-    data: 'DATI',
+    data: 'DATI LIVE',
     back: 'Indietro',
     aria: 'Sezioni',
     menu: 'Menu',

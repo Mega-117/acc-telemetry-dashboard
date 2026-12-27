@@ -1,17 +1,11 @@
-// Dati: the Giro tab (the recorded lap) and the Box tab (live while driving).
 export default {
   data: {
-    viewAria: 'Vista dati',
-    tabLapTitle: 'I dati del giro registrato',
-    tabBox: 'Box',
-    tabBoxTitle: 'Il box in diretta mentre guidi',
     session: 'Sessione',
     refresh: 'Aggiorna',
     latest: 'Ultima sessione registrata',
     historic: 'Sessione storica',
     updated: 'aggiornato {time}',
     empty: 'Nessuna sessione registrata. Completa un giro con Racer Core attivo, poi premi Aggiorna.',
-    lap: 'Giro',
     prevLap: 'Giro precedente',
     nextLap: 'Giro successivo',
     noLaps: 'Nessun giro in questo stint.',

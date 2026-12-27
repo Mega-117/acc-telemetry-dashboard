@@ -54,7 +54,7 @@ describe('phone navigation', () => {
     expect(w.get('.phone-nav__badge').text()).toBe('9+')
     await w.get('button.phone-nav__item').trigger('click')
     const menu = w.get('[role="dialog"]').text()
-    for (const entry of ['SPOTTER', 'DATI', 'Statistiche', 'Profilo', 'Tutorial', 'Novità', 'Discord', 'Esci']) expect(menu).toContain(entry)
+    for (const entry of ['SPOTTER', 'DATI LIVE', 'Statistiche', 'Profilo', 'Tutorial', 'Novità', 'Discord', 'Esci']) expect(menu).toContain(entry)
     expect(menu).not.toContain('I miei piloti')
   })
   it('on a tablet every section is on the bar and the Menu keeps the rest', async () => {
@@ -88,7 +88,7 @@ describe('phone navigation', () => {
     await openMenu(w)
     let stateAtMove: unknown = 'none'
     navigateTo.mockImplementationOnce(() => { stateAtMove = window.history.state?.phoneMenu })
-    await w.findAll('[role="dialog"] li button').find(b => b.text() === 'DATI')!.trigger('click'); await popped()
+    await w.findAll('[role="dialog"] li button').find(b => b.text() === 'DATI LIVE')!.trigger('click'); await popped()
     expect(navigateTo).toHaveBeenCalledWith('/dati')
     expect(stateAtMove).toBeUndefined()
     expect(w.emitted('tab')!.at(-1)).toEqual([TABS[5]])

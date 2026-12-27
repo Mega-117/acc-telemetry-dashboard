@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import RcButton from '~/components/ui/RcButton.vue'
-import { vRcSwitch } from '~/directives/rcSwitch'
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
@@ -30,17 +29,6 @@ let revision = 0, timer: ReturnType<typeof setInterval> | undefined
 let refreshing = false
 type Selection = { sessionId?: string; latestId?: string; stint?: number; lap?: number }
 const storageKey = () => `rc:dati:${profileUser.value?.uid ?? ''}`
-// PIP-616: two tabs, Giro (the recorded lap, ACC Drive TELEMETRY) and Box (live, ACC Drive ENGINEER).
-type DataTab = 'giro' | 'box'
-const TAB_KEY = 'rc:dati:tab'
-function rememberedTab(): DataTab {
-  try { return localStorage.getItem(TAB_KEY) === 'box' ? 'box' : 'giro' } catch { return 'giro' }
-}
-const tab = ref<DataTab>('giro')
-function selectTab(value: DataTab) {
-  tab.value = value
-  try { localStorage.setItem(TAB_KEY, value) } catch { /* Storage can be disabled. */ }
-}
 function remembered(): Selection {
   try { return JSON.parse(localStorage.getItem(storageKey()) || '{}') } catch { return {} }
 }
@@ -143,7 +131,7 @@ function stepLap(direction: -1 | 1) {
   if (next) lapNumber.value = next.lap_number
 }
 function onKey(event: KeyboardEvent) {
-  if (tab.value !== 'giro' || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   if ((event.target as HTMLElement | null)?.closest?.('select, input, textarea')) return
   event.preventDefault()
   stepLap(event.key === 'ArrowUp' ? -1 : 1)
@@ -295,7 +283,7 @@ watch(stintNumber, () => { reconcileSelection(); saveSelection() })
 watch(lapNumber, saveSelection)
 watch(() => profileUser.value?.uid, () => { void load() })
 watch(cloudSessionReady, () => { void load() })
-onMounted(() => { tab.value = rememberedTab(); void load(); timer = setInterval(() => { void refreshLocal() }, 10000); window.addEventListener('keydown', onKey) })
+onMounted(() => { void load(); timer = setInterval(() => { void refreshLocal() }, 10000); window.addEventListener('keydown', onKey) })
 onBeforeUnmount(() => {
   revision++; clearInterval(timer); window.removeEventListener('keydown', onKey)
   const uid = profileUser.value?.uid
@@ -320,12 +308,6 @@ const deltaClass = (value: number | null) => value === null || value === 0 ? und
 
 <template>
   <LayoutPageContainer class="data-page">
-    <div v-rc-switch class="data-tabs rc-switch" role="tablist" :aria-label="t('data.viewAria')">
-      <button type="button" role="tab" :aria-selected="tab === 'giro'" :class="{ active: tab === 'giro' }" :title="t('data.tabLapTitle')" @click="selectTab('giro')">{{ t('data.lap') }}</button>
-      <button type="button" role="tab" :aria-selected="tab === 'box'" :class="{ active: tab === 'box' }" :title="t('data.tabBoxTitle')" @click="selectTab('box')">{{ t('data.tabBox') }}</button>
-    </div>
-    <DatiBoxPanel v-if="tab === 'box'" />
-    <template v-else>
     <!-- One bar: session, latest, stint, refresh; the context line under it. -->
     <div class="data-bar">
       <select class="data-session" :value="sessionId" :disabled="busy || !sessions.length" :aria-label="t('data.session')" @change="selectSession(($event.target as HTMLSelectElement).value)">
@@ -462,7 +444,6 @@ const deltaClass = (value: number | null) => value === null || value === 0 ? und
         <p v-if="lap && !tel" class="tele-note">-- = {{ t('data.oldLapNote') }}</p>
       </div>
     </div>
-    </template>
   </LayoutPageContainer>
 </template>
 
@@ -477,11 +458,9 @@ $cell: #ffffff08;
 h2, h3 { margin: 0; font-family: 'Racer Display', 'Arial Narrow', sans-serif; font-style: italic; font-weight: 700; text-transform: uppercase; }
 // I bottoni d'azione usano il comune .rc-btn: il vecchio stile resta solo ai controlli a icona.
 // :where() tiene l'esclusione degli switcher a specificita' zero: i controlli compatti (.tele-steps, .tele-lap) devono continuare a vincere come prima.
-button:not(.rc-btn):where(:not(.rc-switch button)) { @include controls.action; }
+button:not(.rc-btn) { @include controls.action; }
 select { @include controls.select; }
 
-// Giro / Box: selettore .rc-switch del tema (come Sessione / Telemetria), qui solo il margine.
-.data-tabs { margin-bottom: 12px; }
 .data-bar { display: flex; gap: 10px; align-items: center; }
 .data-session { flex: 1; min-width: 0; }
 .data-stint { flex: 0 0 170px; }

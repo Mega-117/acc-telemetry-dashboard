@@ -36,7 +36,6 @@
  "app/components/charts/TrackTimesChart.vue": 8,
  "app/components/ChatterboxProsodyControls.vue": 13,
  "app/components/ChatterboxVoiceLabPanel.vue": 26,
- "app/components/dati/BoxPanel.vue": 18,
  "app/components/dev/FirebaseProbe.vue": 17,
  "app/components/electron/DataMaintenanceNotification.vue": 5,
  "app/components/electron/ElectronTitlebar.vue": 11,

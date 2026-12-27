@@ -51,7 +51,7 @@ export default {
         text: 'You use the wheel buttons. With Pitwall your engineer sends you the strategy while you drive.',
       },
       dati: {
-        label: 'Data',
+        label: 'Live data',
         title: 'Performance',
         accent: 'and Memory',
         text: 'Everything is saved by itself. Later, in the dashboard, you see where to improve.',

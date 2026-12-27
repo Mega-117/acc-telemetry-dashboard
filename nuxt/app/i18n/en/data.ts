@@ -2,17 +2,12 @@ import type { PartialDictionary } from '../types'
 
 export default {
   data: {
-    viewAria: 'Data view',
-    tabLapTitle: 'The data of the recorded lap',
-    tabBox: 'Box',
-    tabBoxTitle: 'The pit box live while you drive',
     session: 'Session',
     refresh: 'Refresh',
     latest: 'Latest recorded session',
     historic: 'Past session',
     updated: 'updated {time}',
     empty: 'No session recorded. Complete a lap with Racer Core running, then press Refresh.',
-    lap: 'Lap',
     prevLap: 'Previous lap',
     nextLap: 'Next lap',
     noLaps: 'No lap in this stint.',

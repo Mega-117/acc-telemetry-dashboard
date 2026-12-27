@@ -40,6 +40,22 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 const opts = { global: { stubs: { NuxtLink: true, ClientOnly: true } } }
 
 describe('Dati page memory', () => {
+  it('opens the lap view even with a legacy Box preference and supports arrow keys', async () => {
+    localStorage.setItem('rc:dati:tab', 'box')
+    mocks.detail.mockResolvedValue(full(3))
+    const page = mount(DatiPage, opts)
+    try {
+      await flushPromises()
+      expect(page.find('[role="tablist"], [role="tab"]').exists()).toBe(false)
+      expect(page.findAll('.tele-lap')).toHaveLength(3)
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }))
+      await flushPromises()
+      expect(page.get('.tele-lap.selected').element).toBe(page.findAll('.tele-lap')[1]!.element)
+    } finally {
+      page.unmount()
+    }
+  })
+
   it('shows refresh without a phantom historic session or empty stint', async () => {
     mocks.loadSessions.mockResolvedValue([])
     const page = mount(DatiPage, opts)
