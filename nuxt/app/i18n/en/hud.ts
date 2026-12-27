@@ -11,7 +11,7 @@ export default {
     oldAppWarning: 'Desktop app started with an older version:',
     oldAppRestart: 'restart the app',
     oldAppWarningEnd: 'to load the updated overlays.',
-    placementHint: 'Unlock the overlay and drag it. It locks after {seconds} s of inactivity.',
+    placementHint: 'To move an overlay, open its padlock: it stays visible while you move it and locks itself after {seconds} s without dragging.',
     placementActive: 'Positioning active · auto-lock in {seconds} s',
     lockNow: 'Lock now',
     placementUnavailable: 'Command not available. Reopen the HUD page and try again.',

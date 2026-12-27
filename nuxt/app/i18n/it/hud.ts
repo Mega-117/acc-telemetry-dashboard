@@ -10,7 +10,7 @@ export default {
     oldAppWarning: 'App desktop avviata con una versione precedente:',
     oldAppRestart: "riavvia l'app",
     oldAppWarningEnd: 'per caricare gli overlay aggiornati.',
-    placementHint: 'Apri il lucchetto e trascina l’overlay. Si blocca dopo {seconds} s di inattività.',
+    placementHint: 'Per spostare un overlay apri il suo lucchetto: resta visibile finché lo sposti e si blocca da solo dopo {seconds} s senza trascinarlo.',
     placementActive: 'Posizionamento attivo · blocco automatico tra {seconds} s',
     lockNow: 'Blocca ora',
     placementUnavailable: 'Comando non disponibile. Riapri la pagina HUD e riprova.',
