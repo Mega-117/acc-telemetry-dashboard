@@ -19,7 +19,10 @@ vi.mock('~/composables/useFirebaseTracker', () => ({ startFirebaseScenario: vi.f
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({
   currentUser: viewer, isLoading: loading, isAdmin: admin, isCoach: ref(true), isAuthenticated: ref(true), userDisplayName: ref('QA'), userRole: ref('coach'),
 }) }))
-vi.mock('~/repositories/adminActivityRepository', () => ({}))
+vi.mock('~/repositories/adminActivityRepository', () => ({
+  loadAdminActivityIndexes: async () => new Map(),
+  summarizeAdminActivity: () => ({ count: null }),
+}))
 afterEach(() => { admin.value = false; vi.unstubAllGlobals(); setLocale('it') })
 const mountGuide = () => mount(Guide, { global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } })
 
@@ -110,6 +113,21 @@ describe('PIP-829', () => {
     viewer.value = { uid: 'qa' }
     await flushPromises()
     expect(w.text()).toContain('Nessun pilota assegnato')
+    w.unmount()
+  })
+  it.each([false, true])('keeps one profile link per pilot and aligns the optional version column (admin=%s)', async (isAdmin) => {
+    admin.value = isAdmin
+    vi.stubGlobal('definePageMeta', vi.fn())
+    directory.mockResolvedValueOnce({ pilots: [{ uid: 'a', firstName: 'Alex', lastName: 'Riva', nickname: 'AR', totalSessions: 4 }], hasNext: false })
+    const Page = (await import('~/pages/piloti/index.vue')).default
+    const w = mount(Page, { global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } })
+    await flushPromises()
+    expect(w.get('.pilots-list').classes().includes('pilots-list--admin')).toBe(isAdmin)
+    const row = w.get('a.list-row')
+    expect(row.attributes('href')).toBe('/piloti/a')
+    expect(row.find('.lr-version').exists()).toBe(isAdmin)
+    expect(row.element.children.length).toBe(w.get('.list-header').element.children.length)
+    expect(row.get('.lr-cta').text()).toContain('Visualizza')
     w.unmount()
   })
   it('keeps the reserved navigation square and free of legacy role colours', () => {

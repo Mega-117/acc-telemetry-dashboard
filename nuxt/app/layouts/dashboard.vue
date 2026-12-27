@@ -192,7 +192,6 @@ const handleGoToSettings = () => {
 }
 .dashboard-viewport > :deep(.page-container:has(.racing-overview)) {
   --page-bottom-space: 22px;
-  padding-top: var(--app-content-top-space);
   padding-bottom: 22px;
   display: flex;
   flex-direction: column;
@@ -216,7 +215,7 @@ const handleGoToSettings = () => {
 @include phone.phone {
   // 16 px sides on a phone; phone scrollbars take no room.
   .dashboard-viewport > :deep(.page-container) { padding-left: 16px; padding-right: 16px; }
-  .dashboard-viewport > :deep(.page-container:has(.racing-overview)) { padding: var(--app-content-top-space) 16px 14px; }
+  .dashboard-viewport > :deep(.page-container:has(.racing-overview)) { padding-bottom: 14px; }
 }
 @keyframes rc-page-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dashboard-viewport > :deep(*) { animation: none; } }

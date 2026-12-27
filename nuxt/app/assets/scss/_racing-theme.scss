@@ -7,9 +7,9 @@
   // (15 px, reserved by the viewport) taken off the right side so the content ends where the menu ends.
   --app-page-x: 28px;
   --app-page-scrollbar: 15px;
-  --app-content-top-space: 40px;
+  --app-content-top-space: 24px;
   // Overview section borders and inner rows: lighter than the old 40% white, still clearly visible.
-  --rc-section-line: #ffffff40;
+  --rc-section-line: var(--rc-divider);
   --app-scroll-fade-size: 18px;
   // Add an opaque rail for the native scrollbar; only page content fades.
   --app-scroll-fade-mask: linear-gradient(to bottom, transparent, #000 var(--app-scroll-fade-size)), linear-gradient(to left, #000 16px, transparent 16px);

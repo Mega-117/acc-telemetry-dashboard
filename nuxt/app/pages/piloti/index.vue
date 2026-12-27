@@ -224,7 +224,7 @@ watch(searchQuery, () => {
       </div>
     </div>
 
-    <p v-if="isAdmin" class="page-subtitle">
+    <p v-if="isAdmin" class="page-subtitle pilot-legend">
       {{ t('coach.list.adminLegend') }}
     </p>
 
@@ -250,8 +250,8 @@ watch(searchQuery, () => {
     </div>
 
     <!-- Pilots List -->
-    <div v-else class="pilots-list">
-      <div class="list-header" :class="{ 'list-header--admin': isAdmin }">
+    <div v-else class="pilots-list" :class="{ 'pilots-list--admin': isAdmin }">
+      <div class="list-header">
         <span class="lh-name">{{ t('coach.list.colPilot') }}</span>
         <span class="lh-nickname">{{ t('coach.list.colNickname') }}</span>
         <span class="lh-sessions">{{ isAdmin ? t('coach.list.colSessionsAdmin') : t('coach.list.colSessionsCoach') }}</span>
@@ -265,7 +265,6 @@ watch(searchQuery, () => {
         :key="pilot.uid"
         :to="`/piloti/${pilot.uid}`"
         class="list-row"
-        :class="{ 'list-row--admin': isAdmin }"
       >
         <span class="lr-name">
           <span class="pilot-avatar">{{ getInitials(pilot) }}</span>
@@ -293,7 +292,7 @@ watch(searchQuery, () => {
           </small>
         </span>
         <span class="lr-cta">
-          {{ t('coach.list.view') }}
+          <span>{{ t('coach.list.view') }}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 18l6-6-6-6"/>
           </svg>
@@ -314,36 +313,29 @@ watch(searchQuery, () => {
 </template>
 
 <style lang="scss" scoped>
-@use '@/assets/scss/variables' as *;
 
 .page-title {
-  font-family: var(--rc-font-display);
-  font-size: 24px;
-  font-weight: 700;
+  font: italic 700 24px/1.2 var(--rc-font-display);
   color: var(--rc-ink);
-  margin-bottom: 8px;
-  letter-spacing: 1px;
+  margin: 0 0 6px;
 }
 
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
 }
 
 .page-subtitle {
-  font-family: $font-primary;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.5);
-
-  &__page {
-    margin-left: 8px;
-    color: rgba(255, 255, 255, 0.35);
-  }
+  margin: 0;
+  font: 14px/1.45 var(--rc-font-body);
+  color: var(--rc-ink-muted);
+  &__page { margin-left: 8px; }
 }
+.pilot-legend { font-size: 13px; margin-bottom: 12px; }
 
 // === SEARCH BOX ===
 .search-box {
@@ -367,9 +359,8 @@ watch(searchQuery, () => {
   padding: 12px 16px 12px 44px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0;
   color: var(--rc-ink);
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 14px;
   transition: all 0.2s ease;
 
@@ -386,6 +377,8 @@ watch(searchQuery, () => {
 
 // === LIST ===
 .pilots-list {
+  --pilot-cols: minmax(0, 1.4fr) minmax(0, 1fr) 100px 126px 96px;
+  &--admin { --pilot-cols: minmax(0, 1.5fr) minmax(0, .8fr) 96px 112px minmax(184px, 1fr) 96px; }
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -400,18 +393,17 @@ watch(searchQuery, () => {
 }
 
 .pilot-pagination__status {
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--rc-ink-muted);
 }
 
 .pilot-pagination__button {
   padding: 9px 14px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0;
   color: rgba(255, 255, 255, 0.75);
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -427,55 +419,36 @@ watch(searchQuery, () => {
   }
 }
 
-.list-header {
+// A single track definition for the header and every linked row.
+.list-header, .list-row {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 100px 140px 120px;
+  grid-template-columns: var(--pilot-cols);
   align-items: center;
+  column-gap: 12px;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 0;
-  font-size: 10px;
-  font-weight: 700;
+  border-block: 1px solid transparent;
+}
+.list-header {
+  background: var(--rc-surface-1);
+  font: 700 11px/1.35 var(--rc-font-body);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: rgba(255, 255, 255, 0.5);
-  margin-bottom: 4px;
+  letter-spacing: .4px;
+  color: var(--rc-ink-muted);
 }
-
 .lh-sessions, .lh-last, .lh-version { text-align: center; }
-
-.list-header--admin {
-  grid-template-columns: 1.2fr 1fr 100px 140px 160px 120px;
-}
-
 .list-row {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 100px 140px 120px;
-  align-items: center;
-  padding: 14px 16px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0;
-  cursor: pointer;
+  border-bottom-color: var(--rc-divider-soft);
+  color: var(--rc-ink);
   text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: rgba(#fff, 0.4);
+  transition: background-color .15s ease;
+  &:hover, &:focus-visible {
     background: var(--rc-surface-2);
-
-    .lr-cta {
-      background: rgba(#fff, 0.15);
-      border-color: rgba(#fff, 0.3);
-      color: var(--rc-ink);
-      
-      svg { transform: translateX(2px); }
-    }
+    .lr-cta { color: var(--rc-ink); }
   }
 }
 
 .lr-name {
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 14px;
   font-weight: 600;
   color: var(--rc-ink);
@@ -487,7 +460,6 @@ watch(searchQuery, () => {
 .pilot-avatar {
   width: 36px;
   height: 36px;
-  border-radius: 0;
   background: var(--rc-red);
   display: flex;
   align-items: center;
@@ -499,9 +471,9 @@ watch(searchQuery, () => {
 }
 
 .lr-nickname {
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--rc-ink-muted);
 }
 
 // Role badge for admin view
@@ -509,7 +481,6 @@ watch(searchQuery, () => {
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   
@@ -525,7 +496,7 @@ watch(searchQuery, () => {
 }
 
 .lr-sessions {
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 14px;
   font-weight: 600;
   color: var(--rc-ink);
@@ -533,14 +504,10 @@ watch(searchQuery, () => {
 }
 
 .lr-last {
-  font-family: $font-primary;
+  font-family: var(--rc-font-body);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--rc-ink-label);
   text-align: center;
-}
-
-.list-row--admin {
-  grid-template-columns: 1.2fr 1fr 100px 140px 160px 120px;
 }
 
 .lr-version {
@@ -553,32 +520,32 @@ watch(searchQuery, () => {
 
 .version-meta,
 .version-pending {
-  font-family: $font-primary;
-  font-size: 11px;
-  line-height: 1.2;
-  color: rgba(255, 255, 255, 0.45);
+  font-family: var(--rc-font-body);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--rc-ink-muted);
 }
 
 .version-pending {
-  color: #eab308;
+  color: var(--rc-warning-text);
 }
 
 .firebase-health {
-  font-family: $font-primary;
-  font-size: 11px;
-  line-height: 1.2;
+  font-family: var(--rc-font-body);
+  font-size: 12px;
+  line-height: 1.35;
 
   &--healthy {
-    color: #22c55e;
+    color: var(--rc-success);
   }
 
   &--repairing,
   &--partial {
-    color: #eab308;
+    color: var(--rc-warning-text);
   }
 
   &--blocked {
-    color: #ef4444;
+    color: var(--rc-error-text);
   }
 
   &--future {
@@ -595,7 +562,6 @@ watch(searchQuery, () => {
   font-size: 11px;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 0;
   letter-spacing: 0.3px;
 
   &--reported {
@@ -605,7 +571,7 @@ watch(searchQuery, () => {
 
   &--outdated {
     background: rgba(#eab308, 0.15);
-    color: #eab308;
+    color: var(--rc-warning-text);
   }
 
   &--unknown {
@@ -616,23 +582,11 @@ watch(searchQuery, () => {
 .lr-cta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-family: $font-primary;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
-  padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0;
-  transition: all 0.15s ease;
-
-  svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    transition: transform 0.15s ease;
-  }
+  justify-self: end;
+  gap: 4px;
+  font: 600 12px/1.4 var(--rc-font-body);
+  color: var(--rc-ink-label);
+  svg { width: 18px; height: 18px; flex: none; }
 }
 
 .state-box {
@@ -641,10 +595,9 @@ watch(searchQuery, () => {
   button { margin-top: 12px; }
   &[role] { color: var(--rc-ink-muted); }
   text-align: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--rc-ink-muted);
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0;
 
   &--empty {
     p {
@@ -666,49 +619,50 @@ watch(searchQuery, () => {
     code {
       background: rgba(255, 255, 255, 0.1);
       padding: 2px 6px;
-      border-radius: 0;
-      font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
+          font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     }
   }
 }
 
-@media (max-width: 900px) {
-  .list-header, .list-row {
-    grid-template-columns: 1fr 100px 100px 100px;
-  }
-  
-  .lh-nickname, .lr-nickname {
-    display: none;
-  }
-
-  .search-box {
-    width: 100%;
-  }
-}
-
-
 .lr-name, .lr-name > span, .lr-version, .lr-nickname { min-width: 0; overflow-wrap: anywhere; }
+.lr-name .role-badge { flex: none; white-space: nowrap; }
 .list-row:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
-@media (max-width: 600px) {
-  .list-header { display: none; }
-  .list-row, .list-row--admin {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 14px;
-  }
-  .lr-name { grid-column: 1 / -1; gap: 8px; }
-  .lr-sessions, .lr-last { text-align: left; grid-column: 1 / -1; }
-  .lr-sessions::before, .lr-last::before { content: attr(data-label) ' '; color: var(--rc-ink-eyebrow); }
-  .lr-version { align-items: flex-start; text-align: left; }
-  .lr-cta { grid-column: 2; justify-self: end; }
-  .pilot-pagination { flex-wrap: wrap; }
-}
 
-/* PIP-588: admin rows have one cell more (version): keep "Visualizza" on the same line.
-   Placed after the generic rules so the admin grids win at the same specificity. */
-@media (max-width: 900px) and (min-width: 601px) {
-  .list-header--admin, .list-row--admin {
-    grid-template-columns: minmax(0, 1fr) 72px 100px 140px 96px;
+@media (max-width: 1120px) {
+  .pilots-list { --pilot-cols: minmax(0, 1.5fr) minmax(0, .8fr) 90px 108px 18px; }
+  .pilots-list--admin { --pilot-cols: minmax(0, 1.6fr) minmax(0, .7fr) 80px 96px 184px 18px; }
+  .lr-cta span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .lr-name { gap: 8px; }
+}
+@media (max-width: 900px) {
+  .pilots-list { --pilot-cols: minmax(0, 1fr) 100px 110px 18px; }
+  .pilots-list--admin { --pilot-cols: minmax(0, 1fr) 76px 94px 185px 18px; }
+  .lh-nickname, .lr-nickname { display: none; }
+}
+@media (max-width: 720px) {
+  .search-box { width: 100%; }
+  .list-header { display: none; }
+  .list-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 4px;
   }
+  .lr-name { grid-column: 1 / -1; grid-row: 1; padding-right: 24px; }
+  .lr-cta { grid-column: 2; grid-row: 1; }
+  .lr-sessions, .lr-last { text-align: left; }
+  .lr-sessions::before, .lr-last::before {
+    content: attr(data-label);
+    display: block;
+    font: 12px/1.5 var(--rc-font-body);
+    color: var(--rc-ink-muted);
+  }
+  .lr-version {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 4px 8px;
+    text-align: left;
+  }
+  .pilot-pagination { flex-wrap: wrap; }
 }
 </style>

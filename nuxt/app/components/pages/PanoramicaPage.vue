@@ -256,11 +256,17 @@ function goToStats() {
             <RcButton v-if="consultedGame === 'acc'" to="/spotter">{{ t('overview.guide.spotter') }}</RcButton>
           </div>
           <table v-else-if="performanceRows.length" class="performance-table" :aria-label="t('overview.performanceAria')">
+            <thead>
+              <tr>
+                <td />
+                <th v-for="cell in performanceRows[0]?.cells" :key="cell.label" scope="col">{{ columnLabel(cell.label) }}</th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="row in performanceRows" :key="row.id" class="performance-row">
+                <th scope="row">{{ row.label }}</th>
                 <td v-for="cell in row.cells" :key="cell.label">
                   <div v-if="cell.time" class="performance-time">
-                    <span class="time-label">{{ row.label }} · {{ columnLabel(cell.label) }}</span>
                     <strong>{{ cell.time }}</strong>
                     <abbr v-if="cell.grip" class="grip-badge" :title="cell.grip">{{ cell.grip.slice(0, 3).toUpperCase() }}</abbr>
                   </div>
@@ -301,14 +307,29 @@ function goToStats() {
 .last-drive__identity h2 { font-size: clamp(20px, 2vw, 31px); margin-top: 3px; }
 .last-drive__identity p { margin: 8px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; }
 .last-drive__results { padding: 0 22px 18px; }
-.performance-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: transparent; }
-.performance-table tr { border-bottom: 1px solid var(--rc-section-line); }
-.performance-table td { position: relative; padding: 14px 18px; vertical-align: top; }
-.performance-table td:has(.performance-time) + td:has(.performance-time)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--rc-section-line); }
-// Etichette dei tempi nel font del sito (Inter), come le scritte di Attività: uguali su ogni PC.
-.time-label { display: block; font: 400 11.5px/1.3 'Inter', 'Segoe UI', sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #c4c4c4; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.performance-table strong { font: italic 700 clamp(18px, 1.6vw, 25px)/1.2 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; }
-.grip-badge { display: inline-block; font-size: 9px; color: #c7c7c7; margin-left: 6px; text-decoration: none; }
+// One shared set of headings keeps missing times in their own column.
+.performance-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: transparent;
+  tr { border-bottom: 1px solid var(--rc-section-line); }
+  th, td { padding: 10px 0; text-align: center; vertical-align: baseline; }
+  th {
+    font: 600 clamp(10px, 3vw, 12px)/1.3 var(--rc-font-body);
+    color: var(--rc-ink-label);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  th[scope='row'] { color: var(--rc-ink); text-align: left; }
+  thead td { width: clamp(58px, 22%, 134px); }
+  strong {
+    font: italic 700 clamp(18px, 1.6vw, 25px)/1.2 var(--rc-font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+.grip-badge { display: inline-block; font-size: 10px; color: var(--rc-ink-label); margin-left: 6px; text-decoration: none; }
 .last-drive__actions { display: flex; justify-content: center; gap: 24px; padding-top: 18px; }
 .last-drive__actions button { flex: 0 1 auto; min-width: 150px; }
 // 07/11 (user): the 1fr/2fr split of 06/11 made the column three times the calendar, so with two races the standard
@@ -319,7 +340,7 @@ function goToStats() {
 .racing-overview__side :deep(.activity-card--racing) { min-height: 0; }
 .racing-overview__side :deep(.activity-card--racing .chart-area) {
   flex: none; width: 100%;
-  height: clamp(var(--overview-chart-min-height, 165px), calc(var(--dashboard-viewport-height, 100dvh) - 640px), 280px);
+  height: clamp(var(--overview-chart-min-height, 165px), calc(var(--dashboard-viewport-height, 100dvh) - var(--overview-reserved-height, 640px)), 280px);
 }
 .first-lap {
   p { color: var(--rc-ink-soft); line-height: 1.5; max-width: 57ch; margin: 8px 0 16px; }
@@ -333,20 +354,22 @@ function goToStats() {
 @keyframes loading-pulse { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .overview-placeholder::after { animation: none; } }
 @media (min-width: 1500px) { .last-drive__hero { min-height: 440px; } }
-// Fit the normal desktop window through card proportions, not clipped content.
+// Reserve the calendar, toolbar and controls before sizing the bars. The race
+// card switches to its compact layout at 900px (upcoming-races-card-racing).
+@media (min-width: 1051px) and (min-height: 901px) {
+  .racing-overview { --overview-reserved-height: 732px; }
+}
 @media (min-width: 1051px) and (max-height: 900px) {
-  .racing-overview { --overview-race-min-height: 154px; --overview-chart-min-height: 140px; --overview-chart-title-gap: 18px; }
+  .racing-overview { --overview-reserved-height: 684px; --overview-race-min-height: 154px; --overview-chart-min-height: 140px; --overview-chart-title-gap: 18px; }
   .last-drive__hero { min-height: 300px; }
 }
-@media (max-width: 1050px) { .racing-overview { grid-template-columns: 1.2fr 1fr; gap: 12px; } .last-drive__results { padding-inline: 12px; } .performance-table td { padding-inline: 10px; } .last-drive__actions { gap: 12px; } }
+@media (max-width: 1050px) { .racing-overview { grid-template-columns: 1.2fr 1fr; gap: 12px; } .last-drive__results { padding-inline: 12px; } .last-drive__actions { gap: 12px; } }
 // PIP-639: tablet in verticale e telefono: una colonna (due colonne strette tagliavano testi e bottoni).
 @media (max-width: 900px) { .racing-overview { grid-template-columns: 1fr; } .racing-overview__side { grid-template-rows: auto auto; } .last-drive__hero { min-height: 340px; } }
-// Le etichette dei tempi vanno a capo invece di finire con i puntini quando la colonna e' stretta.
-@media (max-width: 1300px) { .time-label { white-space: normal; } }
 // Tablet in orizzontale, schermo basso (barre del browser comprese): tutto in una schermata, foto piu' bassa.
-@media (min-width: 1051px) and (max-height: 780px) {
+@media (min-width: 1051px) and (max-height: 815px) {
   .last-drive__hero { min-height: 220px; }
-  .performance-table td { padding-block: 9px; }
+  .performance-table :is(th, td) { padding-block: 7px; }
   .last-drive__actions { padding-top: 10px; }
 
   .racing-overview__side :deep(.activity-card--racing) { min-height: 0; padding-block: 14px; }
@@ -354,10 +377,16 @@ function goToStats() {
   .racing-overview { --overview-race-min-height: 130px; --overview-chart-min-height: 92px; --overview-chart-title-gap: 8px; }
   .racing-overview__side :deep(.race-countdown__value) { font-size: 46px; }
 }
-@media (max-width: 480px) { .last-drive__hero { min-height: 310px; }
-.last-drive__identity { left: 16px; } .performance-table td { padding-inline: 6px; } .time-label { font-size: 10px; min-height: 2lh; } .grip-badge { display: block; margin: 3px 0 0; }
-  // Telefono: i due bottoni uno sotto l'altro, larghi quanto la card.
-  .last-drive__actions { flex-direction: column; gap: 10px; } .last-drive__actions button { width: 100%; min-width: 0; } }
+@media (max-width: 480px) {
+  .last-drive__hero { min-height: clamp(220px, 100svh - 530px, 310px); }
+  .last-drive__identity { left: 16px; }
+  // A full 10:00.000 must fit even with three comparison columns at 320px.
+  .performance-time { container-type: inline-size; }
+  .performance-table strong { font-size: clamp(13px, 19.5cqi, 18px); }
+  .grip-badge { display: block; margin: 3px 0 0; }
+  .last-drive__actions { flex-direction: column; gap: 10px; }
+  .last-drive__actions button { width: 100%; min-width: 0; }
+}
 .racing-overview { @include controls.tokens; }
 .overview-tools {
   display: flex;
@@ -368,7 +397,7 @@ function goToStats() {
   .race-guide { flex: 1 1 330px; }
   .dashboard-links { margin-left: auto; }
 }
-@media (max-width: 800px) {
+@media (max-width: 640px) {
   .overview-tools .dashboard-links { width: 100%; }
   .race-guide + .dashboard-links { border-top: 1px solid var(--rc-section-line); }
 }

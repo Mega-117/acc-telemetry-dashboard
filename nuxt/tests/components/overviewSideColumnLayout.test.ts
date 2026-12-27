@@ -18,6 +18,11 @@ describe('Panoramica side column', () => {
   it('sizes the bars from the window, between their minimum and 280 px', () => {
     const chart = source.match(/\.racing-overview__side :deep\(\.activity-card--racing \.chart-area\) \{([^}]*)\}/)?.[1] ?? ''
     expect(chart).toMatch(/flex:\s*none/)
-    expect(chart).toMatch(/height:\s*clamp\(var\(--overview-chart-min-height, 165px\), calc\(var\(--dashboard-viewport-height, 100dvh\) - 640px\), 280px\)/)
+    expect(chart).toMatch(/height:\s*clamp\(var\(--overview-chart-min-height, 165px\), calc\(var\(--dashboard-viewport-height, 100dvh\) - var\(--overview-reserved-height, 640px\)\), 280px\)/)
+  })
+
+  it('reserves the extra height of the expanded two-race calendar above 900px', () => {
+    expect(source).toMatch(/min-width: 1051px\) and \(min-height: 901px\)\s*\{\s*\.racing-overview \{ --overview-reserved-height: 732px/)
+    expect(source).toMatch(/min-width: 1051px\) and \(max-height: 900px\)\s*\{\s*\.racing-overview \{ --overview-reserved-height: 684px/)
   })
 })
