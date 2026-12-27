@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { setLocale } from '~/i18n'
 import { ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import TrackCar from '~/components/cards/TrackCar.vue'
+import { useCarLogo } from '~/composables/useCarLogo'
 import PistePage from '~/components/pages/PistePage.vue'
 import { useGameContext } from '~/composables/useGameContext'
 
@@ -99,4 +101,17 @@ describe('PIP-829 track references', () => {
     expect(w.findAll('.track-result--empty')).toHaveLength(1)
     expect(w.get('.track-result--empty .sr-only').text()).toContain('Gara')
   })
+})
+
+it('recovers the local manufacturer logo when the car changes after an error', async () => {
+  const logo = useCarLogo()
+  expect(logo('Prototype')).toBeNull()
+  const w = mount(TrackCar, { props: { car: 'ferrari_296_gt3' } })
+  expect(w.text()).toBe('Ferrari 296 GT3')
+  expect(w.get('img').attributes('src')).toContain('/manufacturers/small/')
+  await w.get('img').trigger('error')
+  expect(w.find('img').exists()).toBe(false)
+  await w.setProps({ car: 'porsche_992_gt3_r' })
+  expect(w.get('img').attributes('src')).toBe(logo('Porsche 992 GT3 R')?.src)
+  w.unmount()
 })

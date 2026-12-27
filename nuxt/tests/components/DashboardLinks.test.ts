@@ -12,10 +12,12 @@ it('opens tutorial, returns focus and exposes Discord and profile directly', asy
   } } })
   expect(w.get('a[target="_blank"]').attributes('href')).toBe(DISCORD_INVITE_URL)
   expect(w.find('a[href="/profilo"]').exists()).toBe(true)
+  expect(w.find('.dismiss').exists()).toBe(false)
   const trigger = w.get('button')
   await trigger.trigger('click')
   await w.get('.dismiss').trigger('click')
   await flushPromises()
+  expect(w.find('.dismiss').exists()).toBe(false)
   expect(document.activeElement).toBe(trigger.element)
   await w.setProps({ onProfile: true })
   expect(w.find('a[href="/profilo"]').exists()).toBe(false)
@@ -41,10 +43,13 @@ it('moves focus to each profile section without invoking its actions', async () 
     const buttons = w.findAll('.profile-index button')
     expect(buttons).toHaveLength(sections.length)
     for (const [i, id] of sections.entries()) {
-      const section = w.get('.' + id).element
+      const section = w.get<HTMLElement>('.' + id).element
+      const focus = vi.spyOn(section, 'focus')
       section.scrollIntoView = vi.fn()
       await buttons[i]!.trigger('click')
       expect(document.activeElement).toBe(section)
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+      focus.mockRestore()
       expect(section.scrollIntoView).toHaveBeenCalledOnce()
     }
   } finally { w.unmount(); vi.unstubAllGlobals() }
