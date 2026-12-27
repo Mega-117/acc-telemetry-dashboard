@@ -13,6 +13,18 @@ const session = (id: string, game = 'evo', car = 'Ferrari 296 GT3', time = 10000
 } as SessionDocument)
 
 describe('vehicle and category history', () => {
+  it('keeps the quickest car per result across classes until a filter is applied', () => {
+    const gt4 = session('slow', 'acc', 'Mercedes AMG GT4', 118000, null)
+    const gt3 = session('fast', 'acc', 'Ferrari 296 GT3', 107000, null)
+    gt4.summary.best_race_ms = 119000
+    gt3.summary.best_race_ms = 109000
+    const best = (rows: SessionDocument[], filter = {}) => buildCommonTrackOverview(rows, 'acc', filter).find(card => card.sessions)
+    expect(best([gt4])).toMatchObject({ bestRaceCar: gt4.meta.car, bestRace: '1:59.000' })
+    expect(best([gt4, gt3])).toMatchObject({ bestQualyCar: gt3.meta.car, bestRace: '1:49.000' })
+    expect(best([gt4, gt3], { category: 'GT4' })?.bestQualyCar).toBe(gt4.meta.car)
+    expect(best([gt4, gt3], { car: gt4.meta.car })?.bestRaceCar).toBe(gt4.meta.car)
+  })
+
   it('uses the same session Q/G through nested EVO summary, list index and track recent sessions', () => {
     const raw = session('fuel')
     raw.summary = { laps: 1, lapsValid: 1, bestLap: 100000, totalTime: 100000, stintCount: 1,

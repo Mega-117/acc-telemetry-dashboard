@@ -27,9 +27,6 @@ const { t, intlLocale } = useI18n()
 
 type TrackDisplay = TrackOverviewProjectionItem
 
-function sameCar(track: TrackDisplay) {
-  return !!track.bestQualyCar && track.bestQualyCar === track.bestRaceCar
-}
 function results(track: TrackDisplay) {
   return [
     { kind: 'qualy', label: t('overview.columns.qualify'), short: t('sessions.list.qualifyAbbr'), time: track.bestQualy, car: track.bestQualyCar },
@@ -132,7 +129,7 @@ function goToTrack(id: string) {
         class="track-card"
         :class="{ 'track-card--unplayed': track.sessions === 0 }"
         :aria-label="t('tracks.cardAria', { track: track.name })"
-        :aria-describedby="'times-' + track.id"
+        :aria-describedby="'stats-' + track.id + ' times-' + track.id"
         @click.prevent="goToTrack(track.id)"
       >
         <div class="track-card__surface">
@@ -145,23 +142,24 @@ function goToTrack(id: string) {
               class="card-track-image"
               :loading="index < 6 ? 'eager' : 'lazy'"
             />
-            <TrackImagePlaceholder v-else :name="track.name" class="card-track-image" />
+            <TrackImagePlaceholder v-else hide-name :name="track.name" class="card-track-image" />
+            <div class="track-caption">
+              <h2 class="track-name">{{ track.name }}</h2>
+              <div :id="'stats-' + track.id" class="track-stats">
+                <span>{{ track.sessions }} {{ track.sessions === 1 ? t('stats.session') : t('stats.sessions') }}</span>
+                <template v-if="track.lastSession"><span aria-hidden="true">·</span><span :title="`${t('overview.lastSession')}: ${formatDateDisplay(track.lastSession)}`">{{ formatDateDisplay(track.lastSession) }}</span></template>
+              </div>
+            </div>
           </div>
           <div class="card-content">
-            <h2 class="track-name">{{ track.name }}</h2>
-            <div class="track-stats">
-              <span>{{ track.sessions }} {{ track.sessions === 1 ? t('stats.session') : t('stats.sessions') }}</span>
-              <template v-if="track.lastSession"><span aria-hidden="true">·</span><span :title="`${t('overview.lastSession')}: ${formatDateDisplay(track.lastSession)}`">{{ formatDateDisplay(track.lastSession) }}</span></template>
-            </div>
             <div :id="'times-' + track.id" class="track-times">
               <div v-for="result in results(track)" :key="result.kind" class="track-result"
                 :class="['track-result--' + result.kind, { 'track-result--empty': !result.time }]">
                 <span class="sr-only">{{ result.label }} {{ result.time || t('tracks.na') }}</span>
                 <abbr aria-hidden="true" :title="result.label">{{ result.short }}</abbr>
                 <span aria-hidden="true" class="track-result__time">{{ result.time || '—:—.---' }}</span>
-                <TrackCar v-if="result.car && !sameCar(track)" :car="result.car" />
+                <TrackCar v-if="result.time && result.car" :car="result.car" />
               </div>
-              <TrackCar v-if="track.bestQualyCar && sameCar(track)" :car="track.bestQualyCar" />
             </div>
           </div>
         </div>
@@ -190,22 +188,35 @@ function goToTrack(id: string) {
 .track-card--unplayed:not(:hover, :focus-visible) { --card-border: #ffffff20; }
 .track-card--unplayed .card-track-image { opacity: .55; }
 .track-card--unplayed .card-content { opacity: .65; }
-.card-image-section { aspect-ratio: 1; overflow: hidden; background: #090b0e; }
-// The solid colour marks the session. The time stays white on the page background.
-.track-times { margin-top: 10px; border-top: 1px solid var(--rc-section-line); padding-top: 6px; }
-.track-result { display: grid; grid-template-columns: auto 1fr; gap: 4px; align-items: center; padding: 4px 0; }
-.track-result abbr { padding-left: 7px; border-left: 3px solid var(--racing-qualify); font: italic 700 14px/1 var(--rc-font-display); text-decoration: none; }
+
+.card-image-section { position: relative; display: grid; align-items: end; isolation: isolate; aspect-ratio: 1; min-height: min-content; overflow: hidden; background: #090b0e; }
+.card-track-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; z-index: -1; }
+.track-caption { padding: 38px 12px 10px; background: var(--rc-track-shade); color: var(--rc-ink); }
+.track-name { margin: 0 0 4px; font: italic 700 clamp(18px, 1.65vw, 26px)/1.04 var(--rc-font-display); text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 1px 5px #000; }
+.track-stats { display: flex; flex-wrap: wrap; column-gap: 4px; font: 500 12px/1.35 var(--rc-font-body); color: var(--rc-track-caption); }
+.card-content { padding: 7px 12px; background: var(--rc-track-results); }
+.track-result { display: grid; min-height: 22px; grid-template-columns: 26px 20px 1fr; gap: 5px; align-items: center; padding: 5px 0; }
+.track-result abbr { padding-left: 7px; border-left: 3px solid var(--racing-qualify); font: italic 700 17px/1 var(--rc-font-display); text-decoration: none; }
 .track-result--race abbr { border-color: var(--racing-race); }
-.track-result__time { text-align: right; font: italic 700 17px/1.15 var(--rc-font-display); font-variant-numeric: tabular-nums; }
+.track-result__time { grid-area: 1 / 3; text-align: right; font: italic 700 clamp(17px,1.4vw,22px)/1.15 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track-result .track-car { grid-area: 1 / 2; }
 .track-result--empty { color: var(--rc-ink-muted); }
 .track-result--empty abbr { border-color: var(--rc-section-line); }
-.track-result .track-car { grid-column: 1 / -1; margin-bottom: 3px; }
-.track-times > .track-car { margin-top: 5px; }
-.card-track-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-.card-content { padding: 12px; }
-@media (max-width: 380px) { .card-content { padding: 9px; } }
-.track-name { margin: 0 0 6px; font-size: 14px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; }
-.track-stats { display: flex; flex-wrap: wrap; gap: 5px; color: var(--rc-muted); font-size: 12px; line-height: 1.4; }
+.track-card__surface { container-type: inline-size; }
+@container (max-width: 185px) {
+  .track-caption { padding: 34px 9px 8px; }
+  .track-stats { font-size: 11px; }
+  .card-content { padding: 5px 9px; }
+  .track-result { grid-template-columns: 22px 18px 1fr; gap: 3px; }
+  .track-result abbr { font-size: 15px; padding-left: 5px; }
+  .track-result__time { font-size: clamp(14px,10cqi,17px); }
+}
+@container (max-width: 155px) {
+  .track-stats span[aria-hidden] { display: none; }
+  .track-stats { flex-direction: column; }
+  .track-name { font-size: 16px; }
+  .card-content { padding-inline: 6px; }
+}
 @media(max-width: 1100px) { .tracks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; } }
 @media(max-width: 760px) { .tracks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; } }
 @media(max-width: 520px) { .tracks-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } }

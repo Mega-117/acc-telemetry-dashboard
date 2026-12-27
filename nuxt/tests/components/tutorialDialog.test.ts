@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // User 28/11: Tutorial window, six ACC videos; the player loads only on play (privacy-enhanced YouTube).
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
 import Dialog from '~/components/TutorialDialog.vue'
 import { TUTORIAL_VIDEOS, tutorialEmbedUrl } from '~/services/tutorial/tutorialVideos'
@@ -20,6 +20,14 @@ describe('TutorialDialog', () => {
     ;(document.querySelector('.tu-poster') as HTMLButtonElement).click()
     await wrapper.vm.$nextTick()
     expect(document.querySelector('iframe')?.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/u4qdW_ohO2U\?autoplay=1/)
+    const frame = document.querySelector('iframe')!
+    expect(new URL(frame.src).searchParams.get('enablejsapi')).toBe('1')
+    const send = vi.spyOn(frame.contentWindow!, 'postMessage')
+    frame.dispatchEvent(new Event('load'))
+    expect(send).toHaveBeenCalledWith(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube-nocookie.com')
+    ;(items[1] as HTMLButtonElement).click()
+    await wrapper.vm.$nextTick()
+    expect(document.querySelector('iframe')).toBeNull()
     wrapper.unmount()
   })
 

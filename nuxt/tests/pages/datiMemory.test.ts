@@ -40,6 +40,16 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 const opts = { global: { stubs: { NuxtLink: true, ClientOnly: true } } }
 
 describe('Dati page memory', () => {
+  it('shows refresh without a phantom historic session or empty stint', async () => {
+    mocks.loadSessions.mockResolvedValue([])
+    const page = mount(DatiPage, opts)
+    await flushPromises()
+    expect(page.find('.data-refresh').exists()).toBe(true)
+    expect(page.find('.data-meta').exists()).toBe(false)
+    expect(page.find('.data-stint').exists()).toBe(false)
+    page.unmount()
+  })
+
   it('comes back on its last view at once, before the detail is read again', async () => {
     mocks.detail.mockResolvedValueOnce(full(3))
     const first = mount(DatiPage, opts)

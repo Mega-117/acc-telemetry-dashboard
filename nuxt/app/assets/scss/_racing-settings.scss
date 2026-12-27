@@ -8,8 +8,12 @@
   @media (max-width: 700px) { padding-inline: 16px; }
 }
 
+// A neutral veil keeps fine print readable across the red corner.
+@mixin veil {
+  background: var(--rc-panel-veil);
+}
 @mixin panel {
-  background: transparent;
+  @include veil;
   border: 1px solid #ffffff40;
   border-radius: 0;
 }

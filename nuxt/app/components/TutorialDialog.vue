@@ -13,7 +13,18 @@ const selected = ref(0)
 const playing = ref(false)
 const failedThumbnail = ref<string>()
 const current = computed(() => TUTORIAL_VIDEOS[selected.value]!)
-const embed = computed(() => tutorialEmbedUrl(current.value.youtubeId))
+const embed = computed(() => {
+  const url = tutorialEmbedUrl(current.value.youtubeId)
+  if (!url || !playing.value || !/^https?:$/.test(location.protocol)) return url
+  return url + '&origin=' + encodeURIComponent(location.origin)
+})
+
+// Only the Play button mounts the frame. Ask the loaded player once, never on a timer
+// or a state change, so a deliberate pause is respected.
+function startVideo(event: Event) {
+  const frame = event.currentTarget as HTMLIFrameElement
+  frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube-nocookie.com')
+}
 const thumb = computed(() => tutorialThumbnailUrl(current.value.youtubeId))
 const watch = computed(() => tutorialWatchUrl(current.value.youtubeId))
 
@@ -40,7 +51,7 @@ onMounted(() => dialog.value?.focus())
           </ol>
           <section class="tu-view">
             <div class="tu-player">
-              <iframe v-if="playing && embed" :src="embed" :title="t(`tutorial.videos.${current.key}.title`)"
+              <iframe v-if="playing && embed" :src="embed" @load.once="startVideo" :title="t(`tutorial.videos.${current.key}.title`)"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" />
               <button v-else type="button" class="tu-poster" :aria-label="t('tutorial.play')" @click="playing = true">
                 <img v-if="thumb && thumb !== failedThumbnail" :key="thumb" :src="thumb" alt="" loading="lazy" @error="failedThumbnail = thumb ?? undefined">
@@ -57,10 +68,11 @@ onMounted(() => dialog.value?.focus())
   </Teleport>
 </template>
 
-<style scoped>
-.tu-backdrop { position: fixed; inset: 0; z-index: 3200; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
+<style scoped lang="scss">
+@use '@/assets/scss/racing-modal' as modal;
+.tu-backdrop { position: fixed; inset: 0; z-index: 3200; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
 :global(body:has(.electron-titlebar)) .tu-backdrop { top: 36px; }
-.tu-modal { width: min(980px, 100%); max-height: calc(100vh - 80px); overflow: auto; padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0de6; color: #fff; outline: none; }
+.tu-modal { width: min(980px, 100%); max-height: calc(100vh - 80px); overflow: auto; padding: 26px; border: 1px solid var(--rc-section-line); @include modal.panel; color: #fff; outline: none; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
 .eyebrow { display: block; margin-bottom: 6px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
 h2 { margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }

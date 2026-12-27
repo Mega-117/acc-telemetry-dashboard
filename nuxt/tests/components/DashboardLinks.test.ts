@@ -5,13 +5,13 @@ import { expect, it, vi } from 'vitest'
 import DashboardLinks from '~/components/layout/DashboardLinks.vue'
 import { DISCORD_INVITE_URL } from '~/utils/communityLinks'
 
-it('opens tutorial, returns focus and exposes Discord and profile directly', async () => {
+it('opens tutorial, returns focus and exposes Discord without a duplicate profile link', async () => {
   const w = mount(DashboardLinks, { attachTo: document.body, global: { stubs: {
     NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
     TutorialDialog: { template: '<button class="dismiss" @click="$emit(\'close\')">Close</button>' },
   } } })
   expect(w.get('a[target="_blank"]').attributes('href')).toBe(DISCORD_INVITE_URL)
-  expect(w.find('a[href="/profilo"]').exists()).toBe(true)
+
   expect(w.find('.dismiss').exists()).toBe(false)
   const trigger = w.get('button')
   await trigger.trigger('click')
@@ -19,7 +19,7 @@ it('opens tutorial, returns focus and exposes Discord and profile directly', asy
   await flushPromises()
   expect(w.find('.dismiss').exists()).toBe(false)
   expect(document.activeElement).toBe(trigger.element)
-  await w.setProps({ onProfile: true })
+
   expect(w.find('a[href="/profilo"]').exists()).toBe(false)
   w.unmount()
 })
@@ -48,6 +48,7 @@ it('moves focus to each profile section without invoking its actions', async () 
       section.scrollIntoView = vi.fn()
       await buttons[i]!.trigger('click')
       expect(document.activeElement).toBe(section)
+      expect(focus).toHaveBeenCalledOnce()
       expect(focus).toHaveBeenCalledWith({ preventScroll: true })
       focus.mockRestore()
       expect(section.scrollIntoView).toHaveBeenCalledOnce()

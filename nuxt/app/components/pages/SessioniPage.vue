@@ -608,7 +608,7 @@ function goToSession(id: string) {
 .filters-toggle { display: none; }
 @include phone.phone {
   .filters-toggle { display: inline-flex; align-items: center; gap: 6px; }
-  .filters-toggle__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--racing-accent, #ff0024); color: #fff; font: 700 11px 'Inter', sans-serif; }
+  .filters-toggle__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 0; background: var(--racing-accent, #ff0024); color: #fff; font: 700 11px 'Inter', sans-serif; }
   .racing-filter-selects { display: none; flex: 1 1 100%; &.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } select { width: 100%; min-height: 44px; } }
 }
 .sessions-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;

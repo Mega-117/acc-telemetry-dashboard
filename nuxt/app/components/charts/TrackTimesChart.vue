@@ -140,7 +140,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
   // Focus / Completa: selettore .rc-switch del tema, come Sessione / Telemetria.
   &__empty button { background: transparent; color: #e0b96e; cursor: pointer; font: inherit; font-size: 12px; border: 0; }
   &__empty button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #ffc400; outline-offset: 3px; }
-  &__card { padding: 16px; border: 1px solid rgba(255,255,255,.07); border-radius: 0; background: transparent; }
+  &__card { padding: 16px; border: 1px solid rgba(255,255,255,.07); border-radius: 0; background: var(--rc-data-shade); }
   &__canvas { position: relative; height: 280px; }
   &__legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin: 12px 0; color: #b7b7c1; font-size: 12px; }
   &__legend span { display: flex; align-items: center; gap: 7px; }

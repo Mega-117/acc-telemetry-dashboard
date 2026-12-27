@@ -25,5 +25,19 @@ i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background:
   20%,70% { opacity: .7; }
   100% { transform: translate3d(-350px,350px,0); opacity: 0; }
 }
+/* Two brief trails share the direction of the embers. */
+@media (prefers-reduced-motion: no-preference) {
+  .racing-backdrop::before, .racing-backdrop::after {
+    content: ''; position: absolute; top: 26%; right: 4%; width: min(25vw, 260px); height: 1px;
+    background: var(--rc-ember-trail);
+    opacity: 0; animation: racing-trail 16s linear infinite;
+  }
+  .racing-backdrop::after { top: 48%; right: 45%; animation-delay: -7s; animation-duration: 21s; }
+  @keyframes racing-trail {
+    0% { transform: translate3d(12vw,-12vw,0) rotate(-45deg); opacity: 0; }
+    2% { opacity: .48; }
+    6%, 100% { transform: translate3d(-22vw,22vw,0) rotate(-45deg); opacity: 0; }
+  }
+}
 @media (prefers-reduced-motion: reduce) { i { animation: none; opacity: .5; } }
 </style>

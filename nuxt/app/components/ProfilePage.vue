@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DashboardLinks from '~/components/layout/DashboardLinks.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { PRODUCT } from '../../shared/productIdentity'
 import { computed, ref, watch } from 'vue'
@@ -353,10 +352,9 @@ watch(
             <h1>{{ pageTitle }}</h1>
             <div class="hero-meta">
               <span>{{ displayName }}</span>
-              <span>{{ userEmail || t('profile.emailUnavailable') }}</span>
+              <span v-if="userEmail">{{ userEmail }}</span>
             </div>
           </div>
-          <DashboardLinks on-profile />
         </div>
 
         <nav v-if="tabs.length > 1" class="profile-tabs">
@@ -373,14 +371,14 @@ watch(
 
         <nav class="profile-index" :aria-label="pageTitle">
           <button type="button" @click="jumpTo(equipmentSection)">{{ t('profile.equipment.title') }}</button>
-          <button type="button" @click="jumpTo(privacySection)">{{ t('profile.shared.kicker') }}</button>
+          <button type="button" @click="jumpTo(privacySection)">{{ t('profile.shared.title') }}</button>
           <button type="button" @click="jumpTo(preferencesSection)">{{ t('profile.preferences') }}</button>
-          <button type="button" @click="jumpTo(dataSection)">{{ t('profile.maintenance.kicker') }}</button>
+          <button type="button" @click="jumpTo(dataSection)">{{ t('profile.maintenance.title') }}</button>
         </nav>
         <section class="tab-panel account-grid">
           <!-- PIP-659: working account management (was a disabled preview). -->
           <AccountIdentityCard />
-          <div class="profile-card equipment-card account-equipment-card" ref="equipmentSection" tabindex="-1" :class="{ 'equipment-card--coach': isCoachProfile }">
+          <div class="profile-card equipment-card account-equipment-card" ref="equipmentSection" role="region" :aria-label="t('profile.equipment.title')" tabindex="-1" :class="{ 'equipment-card--coach': isCoachProfile }">
             <div class="card-head">
               <h3 class="card-title">{{ t('profile.equipment.title') }}</h3>
               <div class="card-actions">
@@ -537,11 +535,10 @@ watch(
             </div>
           </div>
 
-          <div class="profile-card profile-card--secondary privacy-card" ref="privacySection" tabindex="-1">
+          <div class="profile-card profile-card--secondary privacy-card" ref="privacySection" role="region" :aria-label="t('profile.shared.title')" tabindex="-1">
             <div class="secondary-card-head">
               <div>
-                <span class="section-kicker section-kicker--neutral">{{ t('profile.shared.kicker') }}</span>
-                <h3 class="card-title">{{ t('profile.shared.title') }}</h3>
+                  <h3 class="card-title">{{ t('profile.shared.title') }}</h3>
               </div>
               <span class="status-pill">{{ sharedSessionsStatus }}</span>
             </div>
@@ -562,9 +559,8 @@ watch(
             </RcButton>
           </div>
 
-          <div class="profile-card profile-card--secondary preferences-card" ref="preferencesSection" tabindex="-1"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
-          <div class="profile-card profile-card--secondary maintenance-card" ref="dataSection" tabindex="-1">
-            <span class="section-kicker">{{ t('profile.maintenance.kicker') }}</span>
+          <div class="profile-card profile-card--secondary preferences-card" ref="preferencesSection" role="region" :aria-label="t('profile.preferences')" tabindex="-1"><LanguagePicker /><UsagePreference /><AccountDeletion /></div>
+          <div class="profile-card profile-card--secondary maintenance-card" ref="dataSection" role="region" :aria-label="t('profile.maintenance.title')" tabindex="-1">
             <h3 class="card-title">{{ t('profile.maintenance.title') }}</h3>
             <p class="muted-text">
               {{ t('profile.maintenance.text') }}

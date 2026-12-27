@@ -281,14 +281,14 @@ function goToSession(id: string) {
       <div v-if="consultedGame === 'acc'" class="track-filter track-filter--category">
         <label for="track-category">{{ t('tracks.category') }}</label>
         <select id="track-category" v-model="selectedCategory">
-          <option value="">{{ t('sessions.filters.allCategories') }}</option>
+          <option value="">{{ t('stats.all') }}</option>
           <option v-for="cat in options.categories" :key="cat" :value="cat">{{ cat }}</option>
         </select>
       </div>
       <div class="track-filter track-filter--car">
         <label for="track-car">{{ t('overview.races.car') }}</label>
         <select id="track-car" v-model="selectedCar">
-          <option value="">{{ t('tracks.allCars') }}</option>
+          <option value="">{{ t('stats.all') }}</option>
           <option v-for="car in cars" :key="car" :value="car">{{ formatCarName(car) }}</option>
         </select>
       </div>
@@ -455,7 +455,7 @@ function goToSession(id: string) {
 .activity-summary-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .track-filter { display: flex; flex-direction: column; gap: 6px; }
 .track-filter label { font-size: 11px; color: var(--rc-muted); }
-.track-filter select, .race-reference-card__select { @include controls.select; background-color: transparent; width: 148px; }
+.track-filter select, .race-reference-card__select { @include controls.select; background-color: var(--rc-data-field); width: 148px; }
 .track-history-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .track-filter--car select { width: min(260px, 65vw); }
 .track-filter--category select { width: 144px; }
@@ -471,12 +471,12 @@ function goToSession(id: string) {
 .sidebar .section-title { margin-bottom: 16px; }
 .best-reference-stack { display: flex; flex-direction: column; gap: 16px; }
 .race-reference-card { border-top: 1px solid var(--rc-line); padding-top: 20px; margin-top: 4px; }
-.best-reference-card, .race-reference-metric { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--reference-color) 36%, transparent); background: color-mix(in srgb, var(--reference-color) 8%, transparent); color: inherit; font: inherit; text-align: center; }
+.best-reference-card, .race-reference-metric { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--reference-color) 36%, transparent); background: color-mix(in srgb, var(--reference-color) 10%, var(--rc-reference-base)); color: inherit; font: inherit; text-align: center; }
 .best-reference-card--qualy { --reference-color: var(--racing-qualify); }
 .race-reference-metric--best { --reference-color: var(--racing-race); }
 .race-reference-metric--avg { --reference-color: var(--racing-practice); }
 .best-reference-card:not(:disabled), .race-reference-metric:not(:disabled) { cursor: pointer; }
-.best-reference-card:hover:not(:disabled), .race-reference-metric:hover:not(:disabled) { background: color-mix(in srgb, var(--reference-color) 12%, transparent); border-color: color-mix(in srgb, var(--reference-color) 60%, transparent); }
+.best-reference-card:hover:not(:disabled), .race-reference-metric:hover:not(:disabled) { background: color-mix(in srgb, var(--reference-color) 16%, var(--rc-reference-base)); border-color: color-mix(in srgb, var(--reference-color) 60%, transparent); }
 .best-reference-card:focus-visible, .race-reference-metric:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .reference-card-title { font-size: 11px; color: var(--rc-muted); }
 .reference-card-time { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--reference-color); }

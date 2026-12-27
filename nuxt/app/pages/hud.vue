@@ -707,7 +707,7 @@ async function toggleTraining() {
         </p>
       </header>
 
-      <div class="test-hud__global">
+      <div v-if="isElectron || positioning || placementError" class="test-hud__global">
         <p class="hud-placement-hint">
           <LockKeyhole :size="18" aria-hidden="true" />
           {{ t('hud.placementHint', { seconds: Math.round(placementAutoSaveMs / 1000) }) }}
@@ -1298,9 +1298,9 @@ async function toggleTraining() {
 .test-hud__global { display: flex; align-self: center; align-items: center; flex-wrap: wrap; max-width: 580px; gap: 12px 24px; padding: 12px 20px; border: 1px solid var(--hud-border); }
 .hud-global-control { display: flex; align-items: center; gap: 18px; font-size: 13px; }.hud-global-label { display: inline-flex; align-items: center; gap: 12px; }.hud-global-label svg { flex-shrink: 0; }.hud-global-control + .hud-global-control { padding-left: 24px; border-left: 1px solid var(--hud-border); }.hud-placement-status { flex-basis: 100%; margin: 0; color: var(--racing-qualify); font-size: 11px; }
 .test-hud__replay { grid-column: 1 / -1; order: 5; border: 1px solid var(--hud-border); padding: 14px; font-size: 12px; }.test-hud__replay summary { display: flex; justify-content: space-between; gap: 14px; cursor: pointer; }.test-hud__replay em { display: block; color: var(--hud-text-muted); font-size: 10px; font-style: normal; }.test-hud__replay-body { padding-top: 14px; }.test-hud__replay-controls { display: grid; gap: 12px; }.test-hud__replay-controls > div { display: flex; gap: 12px; }
-.hud-workspace { grid-column: 1 / -1; display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 0; padding: 26px; border: 1px solid #ffffff55; min-height: 470px; }
+.hud-workspace { @include controls.veil; grid-column: 1 / -1; display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 0; padding: 26px; border: 1px solid #ffffff55; min-height: 470px; }
 .hud-overlay-list { padding-right: 24px; border-right: 1px solid var(--hud-border); }.hud-overlay-list nav { display: grid; gap: 4px; }.hud-overlay-list__head { display: none; }
-.hud-overlay-list__item { position: relative; width: 100%; min-height: 56px; text-align: left; border: 1px solid transparent; border-bottom-color: #ffffff16; padding: 12px; background: none; color: #ddd; cursor: pointer; clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px)); }
+.hud-overlay-list__item { position: relative; width: 100%; min-height: 56px; text-align: left; border: 1px solid transparent; border-bottom-color: #ffffff16; padding: 12px; background: none; color: #ddd; cursor: pointer; clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%); }
 .hud-overlay-list__item:hover { background: #ffffff0b; }.hud-overlay-list__item.is-selected { border-color: #ffffff70; background: linear-gradient(90deg,#ffffff20,#ffffff05); color: #fff; }.hud-overlay-list__item.is-selected::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #fff; }.hud-overlay-list__label { display: flex; align-items: center; gap: 18px; }.hud-overlay-list__icon { flex: 0 0 auto; }.hud-overlay-list__title strong { font-size: 14px; font-weight: 500; }.hud-overlay-list__title em,.hud-overlay-list__visibility { display: none; }
 .hud-training { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--hud-border); font-size: 12px; }.hud-training > div { display: flex; justify-content: space-between; gap: 8px; }.hud-training span { color: #aaa; }.hud-training button { margin-top: 16px; }
 .hud-settings { min-width: 0; padding-left: 30px; }.hud-settings__head { padding-bottom: 22px; border-bottom: 1px solid var(--hud-border); }.hud-settings__head h2 { @include controls.section-title; margin-bottom: 8px; }.hud-settings__head p { margin: 0 0 4px; font-size: 13px; color: var(--rc-ink-muted); }.hud-settings__head small { color: var(--rc-ink-faint); font-size: 12px; }

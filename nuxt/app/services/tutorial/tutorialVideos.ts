@@ -22,7 +22,7 @@ const ID = /^[A-Za-z0-9_-]{11}$/
 
 /** The privacy-enhanced player (no cookies until play), as on the landing; autoplay after the click. */
 export function tutorialEmbedUrl(id: string): string | null {
-  return ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : null
+  return ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1&playsinline=1` : null
 }
 
 export function tutorialThumbnailUrl(id: string): string | null {

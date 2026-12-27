@@ -332,13 +332,13 @@ const deltaClass = (value: number | null) => value === null || value === 0 ? und
         <option v-if="!sessions.length" value="">{{ t('tracks.noSession') }}</option>
         <option v-for="s in sessions" :key="s.sessionId" :value="s.sessionId">{{ new Date(s.meta.date_start).toLocaleString(intlLocale, { dateStyle: 'short', timeStyle: 'short' }) }} · {{ formatTrackName(s.meta.track) }} · {{ formatCarName(s.meta.car) }} · {{ sessionKindLabel(s.meta.session_type) }}</option>
       </select>
-      <select v-model.number="stintNumber" class="data-stint" :disabled="busy || !stints.length" aria-label="Stint">
+      <select v-if="stints.length" v-model.number="stintNumber" class="data-stint" :disabled="busy || !stints.length" aria-label="Stint">
         <option v-for="s in stints" :key="s.stint_number" :value="s.stint_number">Stint {{ s.stint_number }} · {{ lapCountLabel(s.laps.length) }}</option>
       </select>
-      <RcButton type="button" :disabled="!latest || busy || isLatest" @click="latest && selectSession(latest.sessionId)">{{ t('overview.lastSession') }}</RcButton>
+      <RcButton v-if="sessions.length" type="button" :disabled="!latest || busy || isLatest" @click="latest && selectSession(latest.sessionId)">{{ t('overview.lastSession') }}</RcButton>
       <button type="button" class="data-refresh" :disabled="busy" :aria-label="t('data.refresh')" :title="t('data.refresh')" @click="load">↻</button>
     </div>
-    <p class="data-meta">{{ isLatest ? t('data.latest') : t('data.historic') }}<template v-if="updatedAt"> · {{ t('data.updated', { time: updatedAt }) }}</template></p>
+    <p v-if="sessions.length" class="data-meta">{{ isLatest ? t('data.latest') : t('data.historic') }}<template v-if="updatedAt"> · {{ t('data.updated', { time: updatedAt }) }}</template></p>
     <p v-if="error" class="data-error" role="alert">{{ error }}</p>
     <p v-if="busy && !full" role="status" class="data-empty">{{ t('common.loadingData') }}</p>
     <p v-else-if="!sessions.length" class="data-empty">{{ t('data.empty') }}</p>
@@ -488,7 +488,7 @@ select { @include controls.select; }
 .data-refresh { min-width: 44px; font-size: 18px; }
 .data-meta { margin: 8px 0 14px; color: #8a8a90; font-size: 11px; }
 .data-error { color: #ff899a; font-size: 12px; }
-.data-empty { padding: 40px 0; color: #aaa; }
+.data-empty { padding: 32px 16px; @include controls.veil; color: var(--rc-ink); }
 
 .tele { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
 .tele-laps { display: flex; flex-direction: column; min-height: 0; border: 1px solid $line; background: $cell; padding: 10px 0;
@@ -550,7 +550,7 @@ select { @include controls.select; }
 .tele-row { display: grid; gap: 10px; }
 .tele-row--lap { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tele-row--facts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.tele-card { padding: 8px 12px; border: 1px solid $line; background: $cell;
+.tele-card { padding: 8px 12px; border: 1px solid $line; @include controls.veil;
   h3 { margin-bottom: 6px; font-size: 13px; text-align: center; }
   dl { display: grid; gap: 3px; margin: 0; }
   // Label right, value left: the colons line up in every card.

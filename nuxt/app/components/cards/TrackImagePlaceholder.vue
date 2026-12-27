@@ -2,7 +2,7 @@
 import { useId } from 'vue'
 import { useI18n } from '~/i18n'
 
-defineProps<{ name: string }>()
+defineProps<{ name: string; hideName?: boolean }>()
 const id = useId()
 const { t } = useI18n()
 </script>
@@ -25,7 +25,7 @@ const { t } = useI18n()
       <path d="M211 191c36-17 57 22 93 0M211 211c36-17 57 22 93 0M211 231c36-17 57 22 93 0" opacity=".35" />
     </g>
     <path d="M224 327h64" stroke="#ff0024" stroke-width="3" />
-    <foreignObject x="32" y="348" width="448" height="120">
+    <foreignObject v-if="!hideName" x="32" y="348" width="448" height="120">
       <div xmlns="http://www.w3.org/1999/xhtml" class="placeholder-name">{{ name }}</div>
     </foreignObject>
   </svg>

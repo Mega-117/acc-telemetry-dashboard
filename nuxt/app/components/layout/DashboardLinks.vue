@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import DiscordIcon from '~/components/ui/DiscordIcon.vue'
-import { MonitorPlay, User } from '@lucide/vue'
+import { MonitorPlay } from '@lucide/vue'
 import { useI18n } from '~/i18n'
 import { DISCORD_INVITE_URL } from '~/utils/communityLinks'
 
-defineProps<{ onProfile?: boolean }>()
 const { t } = useI18n()
 const tutorialOpen = ref(false)
 const trigger = ref<HTMLButtonElement>()
@@ -25,7 +24,6 @@ async function closeTutorial() {
       <DiscordIcon />
       {{ t('userMenu.discord') }}
     </a>
-    <NuxtLink v-if="!onProfile" to="/profilo"><User :size="17" aria-hidden="true" />{{ t('userMenu.profile') }}</NuxtLink>
     <TutorialDialog v-if="tutorialOpen" @close="closeTutorial" />
   </div>
 </template>

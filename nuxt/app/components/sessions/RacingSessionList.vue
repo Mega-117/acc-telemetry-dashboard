@@ -150,12 +150,12 @@ function openSession(event: MouseEvent, id: string) {
 @use '@/assets/scss/racing-settings' as controls;
 .racing-session-list { @include controls.tokens; }
 .session-open { text-decoration: none; }
-// Tipo di sessione: stesso stile delle card dei best nel dettaglio pista (bordo al 36%, fondo all'8% del colore).
+// La tinta identifica la sessione, la scritta rimane bianca.
 .session-kind { display: inline-flex; justify-content: center; align-items: center; min-width: 74px; min-height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 0; background: transparent; font: 600 10px/1 'Inter', sans-serif; letter-spacing: .5px; text-transform: uppercase; }
 .session-kind--practice { --kind: var(--racing-practice); }
 .session-kind--qualify { --kind: var(--racing-qualify); }
 .session-kind--race { --kind: var(--racing-race); }
-.session-kind:not(.session-kind--unknown) { color: var(--rc-ink); border-color: var(--kind); } .session-kind--unknown { color: var(--racing-data-muted); }
+.session-kind:not(.session-kind--unknown) { color: var(--rc-ink); border-color: color-mix(in srgb, var(--kind) 68%, transparent); background: color-mix(in srgb, var(--kind) 24%, var(--rc-session-badge-base)); } .session-kind--unknown { color: var(--racing-data-muted); }
 // Date come titoli di sezione; tempi nel corsivo sportivo, non in grassetto.
 .racing-day-table caption { @include controls.section-title; font-size: 15px; letter-spacing: .04em; padding: 0 0 10px; }
 .session-best > span { font: italic 500 14px/1 'Racer Display', sans-serif; letter-spacing: .03em; }
@@ -195,7 +195,7 @@ function openSession(event: MouseEvent, id: string) {
 .session-best .is-empty { color: var(--racing-data-muted); }
 .session-row:hover,.session-row:focus-within { background: var(--rc-hover); }
 .session-type { white-space: nowrap; }
-.best-label { text-decoration: none; }
+.best-label { text-decoration: none; font: italic 700 16px/1 var(--rc-font-display); color: var(--rc-ink); }
 
 // PIP-639: phones and portrait tablets - each session is a compact block instead of a wide table row:
 // type, time and track on top, the car below, laps / stints / Q / G at the bottom.
@@ -238,7 +238,7 @@ function openSession(event: MouseEvent, id: string) {
   .racing-session-list--track .session-row { grid-template-areas: 'car car car car first' 'type time laps stints second'; }
   .racing-session-list--track .session-car { grid-area: car; }
   .session-type { position: static; }
-  .session-kind { display: inline; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-size: 12px;
+  .session-kind { min-width: 0; min-height: 24px; padding: 0 7px; font-size: 11px;
     &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: var(--kind, currentColor); } }
   .session-track, .racing-session-list--track .session-car { font: italic 700 18px/1.15 var(--rc-font-display); text-transform: uppercase; color: var(--rc-ink); }
   .session-track { overflow: hidden; .session-open { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
@@ -248,7 +248,7 @@ function openSession(event: MouseEvent, id: string) {
   .session-car__logo { width: 20px; height: 16px; object-position: left center; }
   .session-time, .session-row .session-stat { font-size: 13px; color: var(--rc-ink-muted); white-space: nowrap; }
   .session-stat span { margin-left: 2px; font-size: 13px; letter-spacing: 0; text-transform: none; }
-  .session-best { text-align: right; > span { font-size: 21px; font-weight: 700; } .best-label { width: auto; margin-right: 8px; font-size: 12px; } }
+  .session-best { text-align: right; > span { font-size: 21px; font-weight: 700; } .best-label { width: auto; margin-right: 6px; font-size: 16px; } }
   .session-row .session-best--qualify { grid-area: first; }
   .session-best--race { grid-area: second; }
   .session-best--qualify:has(.is-empty) { display: none !important; }

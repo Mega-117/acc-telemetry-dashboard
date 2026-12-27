@@ -58,7 +58,7 @@ export default {
     maintenance: {
       kicker: 'Manutenzione dati',
       title: 'Tempi migliori',
-      text: 'Cancella i best storici salvati e li ricalcola alla prossima sincronizzazione.',
+      text: 'Se elimini i tempi migliori, Racer Core li ricalcolerà alla prossima sincronizzazione.',
       confirm: 'Sei sicuro di voler eliminare tutti i tempi storici? I best verranno ricalcolati automaticamente alla prossima sincronizzazione.',
       buttonTitle: 'Elimina i best storici cloud',
       deleting: 'Eliminando...',

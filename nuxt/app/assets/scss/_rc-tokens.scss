@@ -4,6 +4,17 @@
 // The older Sass variables in _variables.scss (purple accent) belong to the previous theme: do not use them for
 // new pilot UI.
 :root {
+  // Contrast over track photography and the shared racing backdrop
+  --rc-track-shade: linear-gradient(transparent, #030306c9 45%, #030306fa);
+  --rc-track-caption: #ffffffe0;
+  --rc-track-results: linear-gradient(110deg,#16171c73,#0a0a0e91);
+  --rc-ember-trail: linear-gradient(90deg, #ff958c99, #ff27453d 34%, transparent);
+  --rc-data-shade: #10111680;
+  --rc-data-field: #11121780;
+  --rc-reference-base: #10111694;
+  --rc-panel-veil: linear-gradient(115deg, #23252c55, #1011169e);
+  --rc-session-badge-base: #09090db8;
+  --rc-pitwall-surface: #12131985;
   // Brand and actions
   --rc-red: #ff0024;            // brand red: active line, focus of fields, race colour
   --rc-red-strong: #eb0020;     // primary button fill (white text reaches 4.5:1, PIP-640)

@@ -350,13 +350,13 @@ onMounted(() => {
 .spotter-page .racing-select { width: 100%; }
 .spotter-hero h1 { margin: 0 0 26px; font-size: 34px; font-weight: 650; }
 .spotter-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 22px; align-items: stretch; }
-.spotter-main { min-width: 0; display: flex; flex-direction: column; }.racing-panel { border: 1px solid #ffffff40; background: #00000018; }
+.spotter-main { min-width: 0; display: flex; flex-direction: column; }.racing-panel { border: 1px solid #ffffff40; @include controls.veil; }
 h2 { @include controls.section-title; }
 .voice-profile { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin: 0; min-width: 0; padding: 16px 16px 28px; }
 .feature-row::before { content: ''; position: absolute; left: 16px; right: 16px; height: 1px; background: var(--rc-line); pointer-events: none; }
 .feature-row::before { top: 0; }
 .voice-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 720px; }
-.voice-card { position: relative; height: 120px; overflow: hidden; padding: 1px; border: 0; background: #777; clip-path: polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px); color: #fff; cursor: pointer; }
+.voice-card { position: relative; height: 120px; overflow: hidden; padding: 1px; border: 0; background: #777; clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%); color: #fff; cursor: pointer; }
 .voice-card img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.65); clip-path: inherit; }
 .voice-card .voice-name { position: absolute; top: 20px; left: 20px; font: italic 700 22px 'Racer Display',sans-serif; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
 .voice-card.is-active { background: #00ec9d; }.voice-card.is-active img { filter: none; }.voice-card:hover { background: #aaa; }.voice-card.is-active:hover { background: #21ff83; }.voice-card:focus-visible,.voice-card.is-active:focus-visible { background: #fff; outline: none; }
