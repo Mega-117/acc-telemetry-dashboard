@@ -42,11 +42,11 @@ function blur(event: FocusEvent) {
 </template>
 <style scoped>
 .when {border-top:1px solid #ffffff20;position:relative}
-.when button {display:flex;align-items:center;justify-content:space-between;color:#fff;background:none;width:100%;border:0;font:inherit;cursor:pointer;padding:0 12px;height:29px}
+.when button {display:flex;align-items:center;justify-content:space-between;color:var(--rc-ink);background:none;width:100%;border:0;font:inherit;cursor:pointer;padding:0 12px;height:29px}
 .when button:hover,.when button[aria-pressed=true] {background:#ffffff18}
 .when button[aria-pressed=true] {box-shadow:inset 3px 0 #ff0024}
 .when .summary {height:44px;gap:12px;padding:0;font-weight:600}
-.summary span {margin-left:auto;color:#ccc;font-weight:400}
+.summary span {margin-left:auto;color:var(--rc-ink-label);font-weight:400}
 .summary .custom {color:#ffd400}
 .drawer {height:0;opacity:0;transform:translateY(-9px);transition:height .3s ease,opacity .2s,transform .3s;position:relative}
 .expanded .drawer {height:48px;opacity:1;transform:none}
@@ -56,6 +56,6 @@ svg {transition:transform .28s}
 .options {pointer-events:none;position:absolute;bottom:calc(100% + 4px);left:0;right:0;background:#131317f2;backdrop-filter:blur(8px);border:1px solid #444;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 6px 25px #0009;max-height:55vh;overflow:auto;opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
 .open .options {pointer-events:auto;visibility:visible;opacity:1;transform:none}
 .options>button {grid-column:1/-1}
-.options strong {color:#ccc;display:block;padding:6px 12px;border-top:1px solid #ffffff26}
+.options strong {color:var(--rc-ink-label);display:block;padding:6px 12px;border-top:1px solid #ffffff26}
 @media(prefers-reduced-motion:reduce){.when *{transition:none!important}}
 </style>

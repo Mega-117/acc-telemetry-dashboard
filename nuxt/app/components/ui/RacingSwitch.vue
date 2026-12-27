@@ -28,6 +28,6 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 /* One rigid slider travels behind the end stops; only its position animates. */
 .racing-switch__thumb { position: absolute; inset: 0 auto 0 0; width: 46px; background: var(--switch-color); clip-path: polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%); transform: translateX(-13px); transition: transform .24s cubic-bezier(.22,.8,.25,1),background-color .18s ease; }
 .racing-switch.is-on { --switch-color: #21ff83; filter: drop-shadow(0 0 3px #00ff6633); }.racing-switch.is-on .racing-switch__track::before { background: #002d15; }.racing-switch.is-on .racing-switch__thumb { transform: translateX(27px); }
-.racing-switch:hover:not(:disabled) { filter: brightness(1.2) drop-shadow(0 0 4px #ffffff15); }.racing-switch:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }.racing-switch:disabled { opacity: .35; cursor: not-allowed; }
+.racing-switch:hover:not(:disabled) { filter: brightness(1.2) drop-shadow(0 0 4px #ffffff15); }.racing-switch:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }.racing-switch:disabled { opacity: .35; cursor: not-allowed; }
 @media(prefers-reduced-motion: reduce) { .racing-switch__thumb { transition: none; } }
 </style>

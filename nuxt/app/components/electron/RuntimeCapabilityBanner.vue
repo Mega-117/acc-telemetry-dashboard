@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin-top: 6px;
 
-  i { flex: 1; height: 3px; background: #ffffff1f; }
+  i { flex: 1; height: 3px; background: var(--rc-surface-3); }
   span { display: block; height: 100%; background: var(--toast-tone); box-shadow: 0 0 6px var(--toast-tone); transition: width 180ms ease; }
   em { font: 600 11px 'Inter', sans-serif; font-style: normal; font-variant-numeric: tabular-nums; color: #ffffffcc; }
 }

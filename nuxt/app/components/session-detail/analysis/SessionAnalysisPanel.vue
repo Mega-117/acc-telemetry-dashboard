@@ -622,24 +622,24 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
 // instead of a dark box going red; only its height follows the strip's ◀ ▶.
 .whole-lap { flex: none; height: 50px;
   svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } }
-.compare-gap { display: grid; justify-items: center; align-content: center; min-width: 104px; height: 38px; margin: 0; padding: 0 10px; line-height: 1.1; color: #b3b3b8;
+.compare-gap { display: grid; justify-items: center; align-content: center; min-width: 104px; height: 38px; margin: 0; padding: 0 10px; line-height: 1.1; color: var(--rc-ink-muted);
   strong { font: 700 16px 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #e6e6ea; }
   em { font-style: normal; font-size: 11px; }
   &.gain strong { color: #3ddc5a; } &.loss strong { color: #ff5a6e; } }
-.compare-gap__label { color: #8a8a90; font: 700 9px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.compare-gap__label { color: var(--rc-ink-faint); font: 700 9px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 // Narrow screens: the two laps one under the other, the gap between them (they need about 620 px side by side).
 .compare-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.compare-swap { width: 34px; height: 26px; padding: 0; border: 1px solid #ffffff40; background: #ffffff0d; color: #fff; font: 700 15px/1 "Inter", sans-serif; cursor: pointer;
-  &:hover { border-color: #fff; } &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
+.compare-swap { width: 34px; height: 26px; padding: 0; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 15px/1 "Inter", sans-serif; cursor: pointer;
+  &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 @media (max-width: 860px) { .compare { flex-wrap: wrap; } .compare > .lap-pill { flex: 1 1 100%; max-width: none; } .compare-mid { flex: 1 1 100%; flex-direction: row; justify-content: center; } .compare-gap { height: 30px; display: flex; gap: 6px; justify-content: center; align-items: baseline; } }
-.analysis-empty { padding: 30px 0; color: #aaa; }
+.analysis-empty { padding: 30px 0; color: var(--rc-ink-eyebrow); }
 .analysis-note { margin: 4px 0 0; color: #77777d; font-size: 11px; }
 .gain { color: #3ddc5a; }
 .loss { color: #ff5a6e; }
 // 06/11 (user): no frame around the map either, as the charts: the thin line under it separates it from the pages below.
 .panel { display: grid; gap: 8px; padding: 0 0 22px; border-bottom: 1px solid #ffffff2b; align-content: start; }
-.map-legend { display: flex; gap: 5px; align-items: center; color: #8a8a90; font-size: 11px;
-  i { width: 14px; height: 3px; margin-left: 6px; &.g { background: #3ddc5a; } &.r { background: #ff5a6e; } &.n { background: #8a8a90; } } }
+.map-legend { display: flex; gap: 5px; align-items: center; color: var(--rc-ink-faint); font-size: 11px;
+  i { width: 14px; height: 3px; margin-left: 6px; &.g { background: #3ddc5a; } &.r { background: #ff5a6e; } &.n { background: var(--rc-ink-faint); } } }
 
 // Garage 61 analyzer: left bar, map + delta in the middle, channels on the right, sector strip on top of the charts.
 // 06/11 (user): a thin line between the columns, with air on both sides (24 px; each column 24 px wider, the content

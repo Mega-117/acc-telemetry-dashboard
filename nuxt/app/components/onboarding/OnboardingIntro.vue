@@ -322,13 +322,13 @@ $ease: cubic-bezier(.22, .61, .36, 1);
 .onboarding__rail { display: grid; width: 100%; margin: 0; padding: 0; list-style: none; transition: grid-template-columns .6s $ease; }
 .onboarding__rail-item { min-width: 0;
   button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 4px; transition: color .4s ease; border: 0; background: none; color: #77777d; font: 600 12px/1 'Inter', 'Segoe UI', sans-serif; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; text-align: left;
-    &:hover { color: #fff; }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } }
+    &:hover { color: var(--rc-ink); }
+    &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; } }
   &.is-done button { color: #c9c9ce; }
-  &.is-now button { color: #fff; } }
-.onboarding__rail-n { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: #ffffff14; color: inherit; font: 700 14px/1 'Racer Display', 'Inter', sans-serif; transform: skewX(-12deg); transition: background .5s ease, color .5s ease;
+  &.is-now button { color: var(--rc-ink); } }
+.onboarding__rail-n { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--rc-surface-2); color: inherit; font: 700 14px/1 'Racer Display', 'Inter', sans-serif; transform: skewX(-12deg); transition: background .5s ease, color .5s ease;
   .is-done & { background: $ok; color: #04150a; }
-  .is-now & { background: $red; color: #fff; animation: onb-pop .7s $ease; } }
+  .is-now & { background: $red; color: var(--rc-ink); animation: onb-pop .7s $ease; } }
 @keyframes onb-pop { 0% { transform: skewX(-12deg) scale(.85) } 60% { transform: skewX(-12deg) scale(1.06) } 100% { transform: skewX(-12deg) scale(1) } }
 .onboarding__rail-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 // Six names never fit: only the current step shows its name (the others on hover, via title).
@@ -338,21 +338,21 @@ $ease: cubic-bezier(.22, .61, .36, 1);
 // PIP-749: its own fixed column after the rail (six steps no longer leave room to float over
 // the last one): the steps keep equal widths and the same size on every screen.
 .onboarding__skip-slot { position: relative; flex: 0 0 132px; align-self: stretch; margin-left: 20px; display: flex; align-items: center; justify-content: flex-end; }
-.onboarding__skip { padding: 8px 0; border: 0; background: none; white-space: nowrap; color: #8a8a90; font: 500 13px/1 'Inter', 'Segoe UI', sans-serif; cursor: pointer; transition: color .3s ease;
-  &:hover { color: #fff; text-decoration: underline; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
+.onboarding__skip { padding: 8px 0; border: 0; background: none; white-space: nowrap; color: var(--rc-ink-faint); font: 500 13px/1 'Inter', 'Segoe UI', sans-serif; cursor: pointer; transition: color .3s ease;
+  &:hover { color: var(--rc-ink); text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; } }
 .onboarding__confirm { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; display: grid; gap: 12px; width: 320px; padding: 14px 16px; border: 1px solid $line; background: #141417; color: #c9c9ce; font: 400 13px/1.45 'Inter', 'Segoe UI', sans-serif; text-align: left; box-shadow: 0 12px 30px #000a; }
 .onboarding__confirm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
-.onboarding__confirm-go { padding: 9px 16px; border: 0; background: $red; color: #fff; font: 700 13px/1 'Inter', sans-serif; cursor: pointer;
+.onboarding__confirm-go { padding: 9px 16px; border: 0; background: $red; color: var(--rc-ink); font: 700 13px/1 'Inter', sans-serif; cursor: pointer;
   &:hover { background: #f21a33; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; } }
 
 // Step content
 .onboarding__stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .onboarding__media { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 9; background: #000; border-bottom: 1px solid $line; overflow: hidden; }
 .onboarding__video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .onboarding__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; padding: 0 32px; }
-.onboarding__title { margin: 0; font: 700 28px/1.05 'Racer Display', 'Inter', 'Segoe UI', sans-serif; white-space: nowrap; text-transform: uppercase; color: #fff; em { font-style: inherit; color: $red; } }
+.onboarding__title { margin: 0; font: 700 28px/1.05 'Racer Display', 'Inter', 'Segoe UI', sans-serif; white-space: nowrap; text-transform: uppercase; color: var(--rc-ink); em { font-style: inherit; color: $red; } }
 .onboarding__copy { margin: 12px 0 0; max-width: 680px; color: rgba(255, 255, 255, .82); font: 400 16px/1.4 'Inter', 'Segoe UI', sans-serif; }
 // What else is there: small tags with the red underline of the active choices.
 .onboarding__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none;
@@ -361,13 +361,13 @@ $ease: cubic-bezier(.22, .61, .36, 1);
 .onb-fade-enter-active, .onb-fade-leave-active { transition: opacity .3s ease; }
 .onb-fade-enter-from, .onb-fade-leave-to { opacity: 0; }
 .onboarding__link.is-hidden { visibility: hidden; }
-.onboarding__link { padding: 6px 0; border: 0; background: none; color: #b3b3b8; font: 500 14px/1 'Inter', 'Segoe UI', sans-serif; cursor: pointer;
-  &:hover:not(:disabled) { color: #fff; text-decoration: underline; }
+.onboarding__link { padding: 6px 0; border: 0; background: none; color: var(--rc-ink-muted); font: 500 14px/1 'Inter', 'Segoe UI', sans-serif; cursor: pointer;
+  &:hover:not(:disabled) { color: var(--rc-ink); text-decoration: underline; }
   &:disabled { opacity: .3; cursor: default; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
-.onboarding__next { padding: 15px 40px 15px 34px; border: 0; background: $red; color: #fff; font: 700 18px/1 'Racer Display', 'Inter', sans-serif; text-transform: uppercase; cursor: pointer; clip-path: $cut; transition: background .3s ease;
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; } }
+.onboarding__next { padding: 15px 40px 15px 34px; border: 0; background: $red; color: var(--rc-ink); font: 700 18px/1 'Racer Display', 'Inter', sans-serif; text-transform: uppercase; cursor: pointer; clip-path: $cut; transition: background .3s ease;
   &:hover { background: #f21a33; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; } }
 
 // Last screen: the cut-corner frame draws itself, then the tick, then the words rise.
 .onboarding__finish { align-items: center; justify-content: center; gap: 22px; text-align: center; }
@@ -379,9 +379,9 @@ $ease: cubic-bezier(.22, .61, .36, 1);
 .onboarding__finish-title { font-size: 44px; opacity: 0; animation: onb-up .8s $ease 1.6s forwards; }
 .onboarding__finish-copy { margin: 0; opacity: 0; animation: onb-up .8s $ease 1.9s forwards; }
 // The keys to remember, drawn as keys.
-.onboarding__finish-keys { display: flex; align-items: center; justify-content: center; gap: 12px; color: #b3b3b8; font-size: 15px; text-transform: uppercase; letter-spacing: .1em;
-  kbd { padding: 8px 14px; border: 1px solid $line; background: #ffffff10; color: #fff; font: 700 17px/1 'Inter', sans-serif; letter-spacing: 0; text-transform: none; box-shadow: inset 0 -2px $red; } }
-.onboarding__finish-note { font-size: 14px; color: #8a8a90; }
+.onboarding__finish-keys { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--rc-ink-muted); font-size: 15px; text-transform: uppercase; letter-spacing: .1em;
+  kbd { padding: 8px 14px; border: 1px solid $line; background: #ffffff10; color: var(--rc-ink); font: 700 17px/1 'Inter', sans-serif; letter-spacing: 0; text-transform: none; box-shadow: inset 0 -2px $red; } }
+.onboarding__finish-note { font-size: 14px; color: var(--rc-ink-faint); }
 .onboarding__finish-go { margin-top: 10px; opacity: 0; animation: onb-up .8s $ease 2.2s forwards; }
 @keyframes onb-up { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
 .onboarding__rail-item button:disabled { cursor: default; &:hover { color: inherit; } }

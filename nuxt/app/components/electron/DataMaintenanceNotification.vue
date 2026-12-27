@@ -70,10 +70,10 @@ function close() {
 .notification-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notification-title { font: italic 700 14px/1.2 'Racer Display', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 .notification-message { margin: 0; font-size: 12px; line-height: 1.35; color: #ffffffbf; }
-.notification-close { border: 0; background: none; color: #ffffffb3; font-size: 18px; line-height: 1; cursor: pointer; &:hover { color: #fff; } }
+.notification-close { border: 0; background: none; color: var(--rc-edge-hover); font-size: 18px; line-height: 1; cursor: pointer; &:hover { color: var(--rc-ink); } }
 .notification-retry { justify-self: start; min-height: 34px; padding-inline: 16px; }
 .notification-progress { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-.progress-bar { flex: 1; height: 3px; background: #ffffff1f; }
+.progress-bar { flex: 1; height: 3px; background: var(--rc-surface-3); }
 .progress-fill { height: 100%; background: var(--toast-tone); box-shadow: 0 0 6px var(--toast-tone); transition: width .25s ease; }
 .progress-label { font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #ffffffcc; }
 

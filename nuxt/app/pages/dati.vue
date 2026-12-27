@@ -486,7 +486,7 @@ select { @include controls.select; }
 .data-session { flex: 1; min-width: 0; }
 .data-stint { flex: 0 0 170px; }
 .data-refresh { min-width: 44px; font-size: 18px; }
-.data-meta { margin: 8px 0 14px; color: #8a8a90; font-size: 11px; }
+.data-meta { margin: 8px 0 14px; color: var(--rc-ink-faint); font-size: 11px; }
 .data-error { color: #ff899a; font-size: 12px; }
 .data-empty { padding: 32px 16px; @include controls.veil; color: var(--rc-ink); }
 
@@ -496,14 +496,14 @@ select { @include controls.select; }
 .tele-lap-list { flex: 1; overflow: auto; max-height: 560px; }
 .tele-lap { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 12px; border: 0; background: none; clip-path: none; color: #e6e6ea; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer;
   &::after { display: none; }
-  span { width: 18px; color: #8a8a90; font-size: 12px; text-align: right; }
+  span { width: 18px; color: var(--rc-ink-faint); font-size: 12px; text-align: right; }
   strong { font: 600 14px/1.3 'Inter', sans-serif; }
   &:hover { background: #ffffff0d; }
   &.invalid strong { color: #ff5a6e; }
   // The best lap of the session in fuchsia, as everywhere in sim racing; valid laps stay white.
   &.best strong { color: #e14bff; }
   &.stint-best strong { color: #3ddc5a; }
-  &.selected { box-shadow: inset 3px 0 #ff0024; background: #ff002426; strong { color: #fff; } }
+  &.selected { box-shadow: inset 3px 0 #ff0024; background: #ff002426; strong { color: var(--rc-ink); } }
   &.best.selected strong { color: #e14bff; }
   &.stint-best.selected strong { color: #3ddc5a; }
   &.invalid.selected strong { color: #ff5a6e; } }
@@ -515,11 +515,11 @@ select { @include controls.select; }
 
 .tele-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
 // Small group label with a thin line: what to look at, without boxing the panel again.
-.tele-section { display: flex; align-items: center; gap: 10px; margin: 4px 0 -2px; color: #b3b3b8; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+.tele-section { display: flex; align-items: center; gap: 10px; margin: 4px 0 -2px; color: var(--rc-ink-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   small { color: #77777d; font-weight: 500; letter-spacing: 0; text-transform: none; }
-  &::after { content: ''; flex: 1; height: 1px; background: #ffffff1f; }
+  &::after { content: ''; flex: 1; height: 1px; background: var(--rc-surface-3); }
   &:first-child { margin-top: 0; } }
-.tele-legend { display: inline-flex; align-items: center; gap: 5px; order: 2; color: #8a8a90; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none;
+.tele-legend { display: inline-flex; align-items: center; gap: 5px; order: 2; color: var(--rc-ink-faint); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none;
   i { width: 8px; height: 8px; margin-left: 6px; } }
 .tele-section::after { order: 1; }
 [title] { cursor: help; }
@@ -529,23 +529,23 @@ select { @include controls.select; }
   // The cells sit inside .tele-tr (rows for screen readers): a direct child selector missed them, 16 px and no padding.
   // :where keeps it weaker than the header and lap-time rules below.
   :where(.tele-tr) > span { padding: 3px 12px; font-size: 13px; }
-  .tele-th { color: #fff; font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid $line; margin-bottom: 3px; }
-  .tele-rh { color: #b3b3b8; font-weight: 700; text-align: right; }
+  .tele-th { color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid $line; margin-bottom: 3px; }
+  .tele-rh { color: var(--rc-ink-muted); font-weight: 700; text-align: right; }
   .tele-td { color: #e6e6ea; font-weight: 600; text-align: center; }
   .tele-td--time { font-size: 14px; }
-  .lap-time { color: #fff; }
+  .lap-time { color: var(--rc-ink); }
   .invalid { color: #ff5a6e; }
   .best { color: #e14bff; }
   .stint-best { color: #3ddc5a; }
-  .unreliable { color: #8a8a90; font-style: italic; } }
+  .unreliable { color: var(--rc-ink-faint); font-style: italic; } }
 .tele-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 // Same rows in every column (title + three cells), so all cell edges line up.
 .tele-col { display: grid; grid-template-rows: auto repeat(3, 1fr); gap: 6px;
-  h3 { font-size: 13px; text-align: center; small { color: #8a8a90; font: 500 11px 'Inter', sans-serif; text-transform: none; } } }
+  h3 { font-size: 13px; text-align: center; small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } } }
 .tele-cell { display: grid; justify-items: center; gap: 4px; min-height: 56px; padding: 5px 6px; border: 1px solid $line; background: $cell; align-content: center; }
-.tele-label { color: #b3b3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.tele-label { color: var(--rc-ink-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .tele-wheels { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 14px; font: 600 14px/1.25 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #e6e6ea; b { font-weight: 600; } }
-.tele-value { font: 600 14px/1.25 'Inter', sans-serif; color: #e6e6ea; &.muted { color: #8a8a90; font-size: 11px; font-weight: 500; text-align: center; } }
+.tele-value { font: 600 14px/1.25 'Inter', sans-serif; color: #e6e6ea; &.muted { color: var(--rc-ink-faint); font-size: 11px; font-weight: 500; text-align: center; } }
 
 .tele-row { display: grid; gap: 10px; }
 .tele-row--lap { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -556,14 +556,14 @@ select { @include controls.select; }
   // Label right, value left: the colons line up in every card.
   dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; }
   dt { text-align: right; }
-  dt { color: #b3b3b8; font-weight: 700; &::after { content: ':'; } }
+  dt { color: var(--rc-ink-muted); font-weight: 700; &::after { content: ':'; } }
   dd { margin: 0; color: #e6e6ea; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .lap-time { color: #fff; &.invalid { color: #ff5a6e; } }
+  .lap-time { color: var(--rc-ink); &.invalid { color: #ff5a6e; } }
   .sector-time { color: #e6e6ea; }
   .best, .best-lap { color: #e14bff; }
   .warm { color: #ff5a6e; }
   .cooler { color: #ffd400; } }
-.tele-cell.is-hover-total { cursor: help; &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } }
+.tele-cell.is-hover-total { cursor: help; &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; } }
 
 @media (max-width: 1100px) {
   .tele-grid, .tele-row--lap, .tele-row--facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }

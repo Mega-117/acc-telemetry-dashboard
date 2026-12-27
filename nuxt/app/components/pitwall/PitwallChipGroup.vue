@@ -59,12 +59,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 .chip:hover,
 .chip:focus-visible {
   border-color: rgba(255, 255, 255, 0.4);
-  color: #fff;
+  color: var(--rc-ink);
 }
 
 .chip--active {
   border-color: rgba(255, 255, 255, 0.5);
   background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  color: var(--rc-ink);
 }
 </style>

@@ -49,24 +49,24 @@ const rows = computed(() => {
 </template>
 
 <style scoped lang="scss">
-.zones { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #ffffff1f; background: #ffffff06; font-variant-numeric: tabular-nums; }
+.zones { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--rc-surface-3); background: #ffffff06; font-variant-numeric: tabular-nums; }
 .zones__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  h4 { margin: 0; color: #fff; font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; } }
-.zones__laps { color: #8a8a90; font: 600 11px 'Inter', sans-serif; }
+  h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; } }
+.zones__laps { color: var(--rc-ink-faint); font: 600 11px 'Inter', sans-serif; }
 // 05/11 (user): cards of their own height, never stretched to fill the frame under the map.
 .zone-list { display: grid; grid-auto-rows: minmax(44px, auto); gap: 4px; padding: 3px; }
 .zones__few { margin: 0; color: #a1a1a8; font: 500 12px/1.4 'Inter', sans-serif; }
 // The bar on the left has the colour of the stretch on the map.
 .zone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px;
-  border: 1px solid #ffffff1f; border-left: 4px solid var(--zone); background: #ffffff08; color: #e6e6ea; text-align: left; cursor: pointer; transition: background .15s ease, opacity .15s ease;
+  border: 1px solid var(--rc-surface-3); border-left: 4px solid var(--zone); background: var(--rc-surface-1); color: #e6e6ea; text-align: left; cursor: pointer; transition: background .15s ease, opacity .15s ease;
   &:hover:not(:disabled) { background: #ffffff10; }
-  &.active { background: #ffffff1a; outline: 2px solid #fff; outline-offset: 1px; }
+  &.active { background: #ffffff1a; outline: 2px solid var(--rc-ink); outline-offset: 1px; }
   &:disabled { cursor: default; opacity: .6; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .has-active > .zone-row:not(.active) { opacity: .5; &:hover { opacity: .85; } }
 .zone-what { display: grid; gap: 3px; min-width: 0; }
-.zone-title { color: #fff; font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.zone-title { color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
 .zone-seg { color: var(--zone); font-weight: inherit; }
 .zone-sub { color: #a1a1a8; font: 500 11px/1.35 'Inter', sans-serif; }
-.zone-value { color: #fff; font: 700 16px 'Inter', sans-serif; white-space: nowrap; }
+.zone-value { color: var(--rc-ink); font: 700 16px 'Inter', sans-serif; white-space: nowrap; }
 </style>

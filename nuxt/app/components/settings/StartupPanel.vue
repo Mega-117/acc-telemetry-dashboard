@@ -73,7 +73,7 @@ onMounted(load)
 @use '@/assets/scss/racing-settings' as controls;
 .startup-panel { max-width: none; }
 h2 { @include controls.section-title; margin-bottom: 8px; }
-p,small { color: #aaa; line-height: 1.6; font-size: 13px; }
+p,small { color: var(--rc-ink-eyebrow); line-height: 1.6; font-size: 13px; }
 .startup-option { display: flex; align-items: center; gap: 24px; margin-top: 16px; padding: 16px 0; border-top: 1px solid #ffffff35; }
 strong,small { display: block; } strong { font-size: 14px; font-weight: 550; } small { margin-top: 8px; max-width: 480px; }
 .startup-option > span { flex: 1; }

@@ -131,7 +131,7 @@ const emit = defineEmits<{ send: [] }>()
   border-radius: 8px;
   background: linear-gradient(135deg, #7547e9, #8124f4);
   box-shadow: 0 7px 20px rgba(111, 46, 232, 0.18);
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 12px;
   font-weight: 850;
   letter-spacing: .015em;

@@ -2,6 +2,10 @@ import type { PartialDictionary } from '../types'
 
 export default {
   overview: {
+    firstLap: 'Your first lap',
+    firstLapDesktop: 'Choose your simulator, launch it with Racer Core open and complete a lap. Your times will appear here.',
+    firstLapWeb: 'Open Racer Core on your driving PC, start the simulator and complete a lap. Your synced sessions will appear here.',
+    lastVisit: 'Last time here',
     guide: {
       title: 'On track with Sara',
       intro: 'Explore voice alerts and the quick panel',

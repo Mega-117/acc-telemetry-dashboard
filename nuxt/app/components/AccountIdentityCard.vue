@@ -129,20 +129,20 @@ async function sendPasswordReset() {
 .identity-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 4px 24px; border-left: 1px solid #ffffff1a; }
 .identity-block:first-child { padding-left: 0; border-left: 0; }
 .identity-block:last-child { padding-right: 0; }
-.identity-block h4 { margin: 0; color: #fff; font: italic 700 13px/1.2 'Racer Display', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.identity-block h4 { margin: 0; color: var(--rc-ink); font: italic 700 13px/1.2 'Racer Display', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 .identity-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .identity-field { display: grid; gap: 6px; min-width: 0; }
-.identity-field > span { color: #ccc; font-size: 12px; font-weight: 500; letter-spacing: .3px; }
-.identity-field small { margin-left: 6px; color: #888; font-size: 11px; font-weight: 400; }
-.identity-field input { height: 42px; padding: 0 12px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: #fff; font-size: 14px; }
-.identity-field input:hover { border-color: #ffffff65; }
-.identity-field input:focus { border-color: #ff0024; outline: 1px solid #ff0024; outline-offset: 1px; }
+.identity-field > span { color: var(--rc-ink-label); font-size: 12px; font-weight: 500; letter-spacing: .3px; }
+.identity-field small { margin-left: 6px; color: var(--rc-ink-placeholder); font-size: 11px; font-weight: 400; }
+.identity-field input { height: 42px; padding: 0 12px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font-size: 14px; }
+.identity-field input:hover { border-color: var(--rc-field-edge-hover); }
+.identity-field input:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
 .identity-help { margin: 0; color: #a9a9b3; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .identity-help strong { color: #e6e6ea; font-weight: 600; }
 .identity-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
 .identity-actions p { flex: 1 1 160px; margin: 0; font-size: 12.5px; }
 .is-ok { color: #6ee7a8; }
-.is-error { color: #ff9aaa; }
+.is-error { color: var(--rc-error-text); }
 @media (max-width: 1100px) {
   .identity-grid { grid-template-columns: 1fr; }
   .identity-block, .identity-block:first-child, .identity-block:last-child { padding: 16px 0; border-left: 0; border-top: 1px solid #ffffff1a; }

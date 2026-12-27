@@ -48,10 +48,10 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === props.selec
 
 <style scoped lang="scss">
 .drivers { display: grid; gap: 10px; }
-.drivers__link-toggle { justify-self: start; min-height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: #fff; font: 700 13px 'Inter', sans-serif; cursor: pointer;
-  &[aria-expanded='true'] { border-style: solid; border-color: var(--c, #fff); } &:hover { border-color: #fff; } &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
-.drivers__search { display: grid; gap: 4px; color: #ccc; font: 600 12px 'Inter', sans-serif;
-  input { height: 40px; padding: 0 12px; border: 1px solid #ffffff30; background: #ffffff04; color: #fff; font: 500 14px 'Inter', sans-serif;
-    &:focus { border-color: #fff; outline: 2px solid #fff; outline-offset: 1px; } }
-  small { color: #8a8a90; font-weight: 400; } }
+.drivers__link-toggle { justify-self: start; min-height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer;
+  &[aria-expanded='true'] { border-style: solid; border-color: var(--c, #fff); } &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
+.drivers__search { display: grid; gap: 4px; color: var(--rc-ink-label); font: 600 12px 'Inter', sans-serif;
+  input { height: 40px; padding: 0 12px; border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 500 14px 'Inter', sans-serif;
+    &:focus { border-color: var(--rc-ink); outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
+  small { color: var(--rc-ink-faint); font-weight: 400; } }
 </style>

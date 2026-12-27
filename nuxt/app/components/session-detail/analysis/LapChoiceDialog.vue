@@ -166,35 +166,35 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 .choice-panel-wrap { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000; width: min(520px, 100vw); pointer-events: none; > * { pointer-events: auto; } }
 :global(body:has(.electron-titlebar)) .choice-backdrop, :global(body:has(.electron-titlebar)) .choice-panel-wrap { top: 36px; }
 .choice-dialog { --c: #38bdf8; display: flex; flex-direction: column; gap: 18px; width: min(960px, 100%); max-height: calc(100dvh - 84px); padding: 28px 32px; overflow: hidden;
-  border: 1px solid var(--rc-section-line, #ffffff2e); border-top: 3px solid var(--c); background: #0a0a0df2; color: #fff; outline: none;
+  border: 1px solid var(--rc-section-line, #ffffff2e); border-top: 3px solid var(--c); background: #0a0a0df2; color: var(--rc-ink); outline: none;
   &--ref { --c: #fbbf24; }
   &--panel { height: 100%; max-height: none; width: 100%; box-shadow: -16px 0 30px #000a; } }
-.choice-dialog__swap { margin-left: auto; padding: 4px 10px; border: 1px solid #ffffff40; background: #ffffff0d; color: #fff; font: 700 12px 'Inter', sans-serif; cursor: pointer;
-  &:hover { border-color: #fff; } &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
+.choice-dialog__swap { margin-left: auto; padding: 4px 10px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px 'Inter', sans-serif; cursor: pointer;
+  &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__head { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; } }
 .choice-dialog__swatch { width: 14px; height: 14px; background: var(--c); }
-.choice-dialog__x { width: 38px; height: 38px; border: 1px solid #ffffff40; background: transparent; color: #fff; cursor: pointer; &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
-.choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid #ffffff1f; padding-bottom: 8px;
+.choice-dialog__x { width: 38px; height: 38px; border: 1px solid var(--rc-divider); background: transparent; color: var(--rc-ink); cursor: pointer; &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
+.choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--rc-surface-3); padding-bottom: 8px;
   [role='tablist'] { display: flex; gap: 4px; }
   [role='tab'] { height: 40px; padding: 0 18px; border: 1px solid #ffffff26; background: transparent; color: #cfcfd4; font: 700 14px 'Inter', sans-serif; cursor: pointer;
-    &[aria-selected='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: #fff; box-shadow: inset 0 -3px var(--c); }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } } }
+    &[aria-selected='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--rc-ink); box-shadow: inset 0 -3px var(--c); }
+    &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } } }
 .choice-dialog__single { margin: 0; font: italic 700 15px 'Racer Display', sans-serif; text-transform: uppercase; }
-.choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: #fff; font: 700 13px 'Inter', sans-serif; cursor: pointer;
-  &[aria-pressed='true'] { border-style: solid; border-color: var(--c); } &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
+.choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer;
+  &[aria-pressed='true'] { border-style: solid; border-color: var(--c); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__body { min-height: 220px; overflow-y: auto; padding-right: 4px; }
-.choice-dialog__foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid #ffffff1f; }
-.choice-dialog__msg { margin: 0; padding: 8px 12px; border-left: 2px solid var(--c); background: #ffffff08; color: #e6e6ea; font: 500 14px 'Inter', sans-serif; }
+.choice-dialog__foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--rc-surface-3); }
+.choice-dialog__msg { margin: 0; padding: 8px 12px; border-left: 2px solid var(--c); background: var(--rc-surface-1); color: #e6e6ea; font: 500 14px 'Inter', sans-serif; }
 .choice-dialog :deep(.choice-list) { display: grid; gap: 6px; }
 .choice-dialog :deep(.choice-order) { margin: 0; color: #9a9aa0; font: 600 12px 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-.choice-dialog :deep(.choice-empty) { margin: 6px 0; color: #b3b3b8; font: 500 14px 'Inter', sans-serif; }
-.choice-dialog :deep(.choice-error) { margin: 0; padding: 8px 12px; border-left: 2px solid #ff0024; background: #ff00240a; color: #ff9aaa; font-size: 13px; }
+.choice-dialog :deep(.choice-empty) { margin: 6px 0; color: var(--rc-ink-muted); font: 500 14px 'Inter', sans-serif; }
+.choice-dialog :deep(.choice-error) { margin: 0; padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); font-size: 13px; }
 .choice-dialog :deep(.choice-link) { padding: 0; border: 0; background: none; color: #e6e6ea; font: 600 13px 'Inter', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } }
-.choice-dialog :deep(.choice-btn) { min-height: 40px; padding: 0 16px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); color: #fff; font: 700 13px 'Inter', sans-serif; cursor: pointer;
-  &:disabled { opacity: .45; cursor: default; } &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; } }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; } }
+.choice-dialog :deep(.choice-btn) { min-height: 40px; padding: 0 16px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer;
+  &:disabled { opacity: .45; cursor: default; } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 // Sass cannot add a suffix to :deep(): the ghost variant has its own selector.
-.choice-dialog :deep(.choice-btn--ghost) { border-color: #ffffff40; background: transparent; }
+.choice-dialog :deep(.choice-btn--ghost) { border-color: var(--rc-divider); background: transparent; }
 @media (max-width: 640px) { .choice-backdrop { padding: 10px; } .choice-dialog { padding: 16px; } .choice-dialog__foot { flex-wrap: wrap; } .choice-dialog__msg { flex-basis: 100%; } }
 </style>

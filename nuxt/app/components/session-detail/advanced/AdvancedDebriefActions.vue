@@ -256,7 +256,7 @@ const tyreQuadrants = [
   background: rgba(0, 0, 0, 0.24);
 
   strong {
-    color: #fff;
+    color: var(--rc-ink);
     font-size: 12px;
   }
 

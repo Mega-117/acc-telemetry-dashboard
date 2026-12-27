@@ -33,7 +33,8 @@ export default {
       pressureCorrect: { title: 'Pressioni dopo tre giri', text: 'Correggi pressioni: dopo tre giri completi confronta le pressioni a caldo con il bersaglio e corregge il setup in un clic.' },
       fuelMinutes: { title: 'Benzina a minuti', text: 'Dici quanti minuti vuoi guidare e il programma calcola e imposta i litri, con un giro di riserva.' },
       fuelRace: { title: 'Benzina per la gara', text: 'Dalla griglia, in un clic, la benzina che serve per tutta la gara.' },
-      pitwall: { title: 'Pitwall', text: 'Il tuo box ti segue in diretta: un compagno vede la gara e prepara la sosta per te.' },
+      pitwallStrategy: { title: 'Pitwall 2/2 · Strategia', text: 'Il compagno invia la strategia e Racer Core imposta la sosta nel menu MFD di ACC.' },
+      pitwall: { title: 'Pitwall 1/2 · Diretta', text: 'Il tuo box ti segue in diretta: un compagno vede la gara e prepara la sosta per te.' },
     },
   },
   language: {

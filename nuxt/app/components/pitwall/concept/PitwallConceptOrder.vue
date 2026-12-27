@@ -201,7 +201,7 @@ const chips = computed(() => props.outcomes.map((entry) => {
   border: 0;
   border-radius: 8px;
   background: #e0210b;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-display;
   font-size: 14px;
   letter-spacing: 0.04em;

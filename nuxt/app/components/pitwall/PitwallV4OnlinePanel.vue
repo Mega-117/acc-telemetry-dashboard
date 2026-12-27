@@ -182,7 +182,7 @@ onBeforeUnmount(() => window.removeEventListener('message', message))
 .v4-tools { margin: 0 16px 12px !important; color: #a9a9b2; }
 .v4-tools summary { cursor: pointer; }
 .v4-target { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
-.v4-target select { padding: 8px 12px; color: #e8e8eb; background: #101014; border: 1px solid #ffffff30; }
+.v4-target select { padding: 8px 12px; color: #e8e8eb; background: #101014; border: 1px solid var(--rc-field-edge); }
 .v4-target--choice { margin: 0 16px 12px; color: #ffc400; font-size: 12px; }
 .v4-online > p.v4-receive { margin: -4px 16px 12px; color: #e0b84a; font-size: 12px; }
 .v4-online > p.v4-receive--ready { color: #42cda5; }

@@ -56,6 +56,6 @@ const version = defineModel<string>('version', { required: true })
 /* display: contents tiene i campi nella stessa riga flessibile dei filtri della pagina. */
 .event-filters { display: contents; }
 label { display: grid; gap: 6px; color: rgba(255,255,255,.65); font-size: 11px; }
-select, input { border: 1px solid rgba(255,255,255,.15); background: #1b1b27; color: #fff; border-radius: 0; padding: 10px 14px; color-scheme: dark; }
-select option { color: #fff; background: #11111b; }
+select, input { border: 1px solid rgba(255,255,255,.15); background: #1b1b27; color: var(--rc-ink); border-radius: 0; padding: 10px 14px; color-scheme: dark; }
+select option { color: var(--rc-ink); background: #11111b; }
 </style>

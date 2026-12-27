@@ -59,21 +59,21 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
   // gap) and a slightly fuller ground; the hover fills more. Still flat, not bricks.
   button { position: absolute; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; border: 0; box-shadow: inset -1px 0 #ffffff33;
     background: #ffffff12; color: #c8c8cc; font: 700 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; overflow: hidden; white-space: nowrap; transition: background .15s ease, color .15s ease;
-    &:hover { background: #ffffff2b; color: #fff; }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-    &.active { background: #ffffff33; color: #fff; box-shadow: inset 0 -2px #fff, inset -1px 0 #ffffff33; } }
+    &:hover { background: #ffffff2b; color: var(--rc-ink); }
+    &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
+    &.active { background: #ffffff33; color: var(--rc-ink); box-shadow: inset 0 -2px #fff, inset -1px 0 #ffffff33; } }
   // Each box asks its own width: the full word when it fits.
   &--sectors { height: 26px; button { container-type: inline-size; font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; } }
   &--corners { height: 22px;
     button { container-type: inline-size; background: #ffffff12; font-size: 11px;
       &.gain { color: #3ddc5a; } &.loss { color: #ff5a6e; }
-      &.active { color: #fff; } } } }
+      &.active { color: var(--rc-ink); } } } }
 .strip-long { display: none; }
 @container (min-width: 76px) { .strip-long { display: inline; } .strip-short { display: none; } }
 // 06/11 (user): light as the site's secondary button (.rc-btn: thin white edge, a fuller white on hover), not a dark box
 // going red. The ground stays nearly opaque: the arrows sit over the strip's ends.
-.strip-step { position: absolute; top: 4px; bottom: 4px; z-index: 1; display: grid; place-items: center; width: 34px; padding: 0; border: 0; box-shadow: inset 0 0 0 1px #ffffff59; background: #121217; color: #fff; cursor: pointer; transition: background .15s ease, box-shadow .15s ease;
+.strip-step { position: absolute; top: 4px; bottom: 4px; z-index: 1; display: grid; place-items: center; width: 34px; padding: 0; border: 0; box-shadow: inset 0 0 0 1px #ffffff59; background: #121217; color: var(--rc-ink); cursor: pointer; transition: background .15s ease, box-shadow .15s ease;
   svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   &:hover { background: #2a2a30; box-shadow: inset 0 0 0 1px #ffffffb3; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; }
   &--prev { left: 4px; } &--next { right: 0; } }</style>

@@ -22,8 +22,8 @@ const { t, locale, setLocale } = useI18n()
 @use '@/assets/scss/racing-settings' as controls;
 .language-picker { display: grid; gap: 8px;
   h3 { @include controls.section-title; }
-  p { margin: 0; color: #b3b3b8; font-size: 13px; } }
+  p { margin: 0; color: var(--rc-ink-muted); font-size: 13px; } }
 .language-picker__options { display: flex; flex-wrap: wrap; gap: 10px;
   button { @include controls.action; min-width: 140px; }
-  button.is-active { color: #fff; background: var(--rc-selection, linear-gradient(90deg,#ffffff20,#ffffff05)); box-shadow: inset 0 -3px var(--racing-race); } }
+  button.is-active { color: var(--rc-ink); background: var(--rc-selection, linear-gradient(90deg,#ffffff20,#ffffff05)); box-shadow: inset 0 -3px var(--racing-race); } }
 </style>

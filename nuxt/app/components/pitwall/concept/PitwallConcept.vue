@@ -9,6 +9,7 @@
 // Pitwall, entra. Niente versi, niente scadenze, niente codici da girarsi.
 // Le persone si chiamano col nickname e basta: nome e cognome non compaiono.
 import { computed, ref, watch } from "vue";
+import TutorialTrigger from "~/components/TutorialTrigger.vue";
 import ScrollArea from "~/components/ui/ScrollArea.vue";
 import PitwallConceptFeedback from "~/components/pitwall/concept/PitwallConceptFeedback.vue";
 import PitwallConceptFriends from "~/components/pitwall/concept/PitwallConceptFriends.vue";
@@ -114,9 +115,8 @@ function add(personId: string) {
       <div class="pwc-home__main">
       <section class="pwc-home__mine">
         <header class="pwc-block__head">
-          <h2 class="pwc-block__title">
-            {{ t('pitwallConcept.home.mineTitle') }}
-          </h2>
+          <h2 class="pwc-block__title">{{ t('pitwallConcept.home.mineTitle') }}</h2>
+          <TutorialTrigger initial-video="pitwall" class="pwc-link-btn">{{ t('tutorial.title') }} · Pitwall</TutorialTrigger>
         </header>
 
         <PitwallConceptMyRoom
@@ -268,28 +268,24 @@ function add(personId: string) {
 .pwc-flash.is-warn { border-color: rgba(245, 158, 11, 0.55); color: #f59e0b; }
 
 /* Elementi condivisi: i bottoni d'azione sono il globale .rc-btn (PIP-634). */
-.pwc-link-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $text-secondary;
+:deep(.pwc-link-btn) {
+  padding: 0; border: 0; background: transparent;
+  color: var(--rc-ink-muted);
   font-size: 13px;
   cursor: pointer;
 }
-.pwc-link-btn:hover { color: #ff6b6b; }
+:deep(.pwc-link-btn:hover) { color: #ff6b6b; }
 
 .pwc-back {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: $text-secondary;
+  padding: 0; border: 0; background: transparent;
+  color: var(--rc-ink-muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
 }
-.pwc-back:hover { color: #fff; }
+.pwc-back:hover { color: var(--rc-ink); }
 
 .pwc-avatar {
   display: grid;
@@ -345,7 +341,7 @@ function add(personId: string) {
 }
 .pwc-search:focus-within { border-color: rgba(255, 107, 0, 0.6); }
 .pwc-search svg { width: 20px; flex: none; fill: none; stroke: $text-secondary; stroke-width: 1.6; }
-.pwc-search input { width: 100%; border: 0; outline: 0; background: none; color: #fff; font-size: 15px; }
+.pwc-search input { width: 100%; border: 0; outline: 0; background: none; color: var(--rc-ink); font-size: 15px; }
 .pwc-search button { border: 0; background: none; color: $text-secondary; font-size: 22px; cursor: pointer; }
 
 .pwc-people { display: grid; gap: 8px; margin: var(--pwc-gap) 0 0; padding: 0; list-style: none; }
@@ -525,7 +521,7 @@ function add(personId: string) {
   h2, strong, b { font-family: var(--rc-font), sans-serif; }
   .pwc-block__title { @include racing.section-title; letter-spacing: 0; color: var(--rc-ink); }
   .pwc-block__head { min-height: 34px; margin-bottom: 12px; }
-  .pwc-link-btn { min-height: 32px; font-size: 12px; }
+  :deep(.pwc-link-btn) { min-height: 32px; font-size: 12px; }
   button:focus-visible, input:focus-visible { outline-color: #fff; }
   .pwc-panel, .pwc-race, .pwc-person, .pwc-search, .pwc-flash { border-radius: 0; }
   .pwc-chip { border: 0; padding: 0; font-size: 11px; }
@@ -563,7 +559,7 @@ function add(personId: string) {
   .pwc-start { border: 0; border-radius: 0; padding: 0; font-size: 12px; }
   .pwc-social-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--rc-line); }
   .pwc-social-tabs button { min-height: 34px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--rc-muted); cursor: pointer; font-size: 12px; }
-  .pwc-social-tabs button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--racing-race, #ff0024); }
+  .pwc-social-tabs button[aria-pressed="true"] { color: var(--rc-ink); border-bottom-color: var(--racing-race, #ff0024); }
   .pwc-social-tabs span { margin-left: 5px; font-variant-numeric: tabular-nums; }
   @media(max-width: 1000px) {
     .pwc-home { grid-template-columns: minmax(0,1fr) 290px; gap: 24px; }
@@ -607,7 +603,7 @@ function add(personId: string) {
   .pwc-chip, .pwc-fresh { border: 0; background: transparent; padding: 0; font-size: 11px; }
   .pwc-recipient { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 0 16px 12px; font-size: 12px; }
   .pwc-recipient select { @include racing.select; width: 210px; }
-  .pwc-link-btn { font-size: 12px; min-height: 32px; }
+  :deep(.pwc-link-btn) { font-size: 12px; min-height: 32px; }
   .pwc-flash { border-radius: 0; margin: 0 0 16px; padding: 8px 12px; font-size: 12px; }
   @media (max-width: 1000px) {
     .pwc-live { grid-template-columns: minmax(0,1fr); }
@@ -619,7 +615,7 @@ function add(personId: string) {
 @include phone.touch { .pwc.pwc--home { width: 100%; margin: 0; } }
 @include phone.phone {
   .pwc.pwc--home { padding: var(--app-content-top-space, 16px) 16px 24px; .pwc-home__mine { max-height: none; }
-    .pwc-search, .pwc-link-btn, .pwc-social-tabs button { min-height: 44px; }
+    .pwc-search, :deep(.pwc-link-btn), .pwc-social-tabs button { min-height: 44px; }
   }
 }
 </style>

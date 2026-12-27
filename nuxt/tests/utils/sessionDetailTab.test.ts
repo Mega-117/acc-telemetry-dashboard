@@ -1,13 +1,13 @@
-// PIP-635: il dettaglio sessione parte dalla Telemetria solo quando i giri possono esserci.
+// Ordinary visits start with the session summary. Explicit shared links retain their target.
 import { describe, expect, it } from 'vitest'
 import { initialDetailTab, lapTokenInArchive, type DetailTabContext } from '~/utils/sessionDetailTab'
 
 const base: DetailTabContext = { evo: false, foreign: false, hasLapToken: true, desktop: true, viewingPilot: false }
 
 describe('initialDetailTab', () => {
-  it('opens Telemetria in the desktop app and for a coach viewing a pilot', () => {
-    expect(initialDetailTab(base)).toBe('avanzata')
-    expect(initialDetailTab({ ...base, desktop: false, viewingPilot: true })).toBe('avanzata')
+  it('opens Sessione in the desktop app and for a coach viewing a pilot', () => {
+    expect(initialDetailTab(base)).toBe('sessione')
+    expect(initialDetailTab({ ...base, desktop: false, viewingPilot: true })).toBe('sessione')
   })
 
   it('stays on Sessione where Telemetria cannot have laps', () => {
@@ -17,8 +17,8 @@ describe('initialDetailTab', () => {
     expect(initialDetailTab({ ...base, desktop: false })).toBe('sessione')
   })
 
-  it('PIP-647: in the browser opens Telemetria for a session still in the online archive (30 days)', () => {
-    expect(initialDetailTab({ ...base, desktop: false, inArchive: true })).toBe('avanzata')
+  it('PIP-647: in the browser opens Sessione for a session still in the online archive (30 days)', () => {
+    expect(initialDetailTab({ ...base, desktop: false, inArchive: true })).toBe('sessione')
     expect(initialDetailTab({ ...base, desktop: false, inArchive: true, foreign: true })).toBe('sessione')
     const now = Date.UTC(2026, 9, 27, 12)
     expect(lapTokenInArchive('20261027_100000', now)).toBe(true)

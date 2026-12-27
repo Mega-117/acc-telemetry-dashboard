@@ -47,9 +47,9 @@ watch(() => props.index, (now, before) => { direction.value = now >= before ? 'n
 @media (prefers-reduced-motion: reduce) {
   .under-map-next-enter-active, .under-map-next-leave-active, .under-map-prev-enter-active, .under-map-prev-leave-active { transition: none; } }
 .under-map__dots { flex: none; display: flex; justify-content: center; gap: 10px; padding: 4px 0 2px; }
-.under-map__dot { width: 8px; height: 8px; padding: 0; border: 1px solid #ffffff59; border-radius: 50%; background: transparent; cursor: pointer;
-  &.is-on { background: #fff; border-color: #fff; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.under-map__dot { width: 8px; height: 8px; padding: 0; border: 1px solid var(--rc-edge); border-radius: 50%; background: transparent; cursor: pointer;
+  &.is-on { background: var(--rc-ink); border-color: var(--rc-ink); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
   // A larger hit area than the drawn dot.
   position: relative; &::after { content: ''; position: absolute; inset: -8px; }
 }

@@ -125,7 +125,7 @@ const close = () => {
   line-height: 1;
   
   &:hover {
-    color: #fff;
+    color: var(--rc-ink);
   }
 }
 

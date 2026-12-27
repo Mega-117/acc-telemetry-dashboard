@@ -239,7 +239,7 @@ const formatYLabel = (minutes: number): string => {
 
 // Session colors
 .bar--other { background: #a78bfa; }
-.other-activity { font-size: 12px; color: #ccc; margin: 10px 0 0; }
+.other-activity { font-size: 12px; color: var(--rc-ink-label); margin: 10px 0 0; }
 .other-activity span { display: inline-block; width: 8px; height: 8px; background: #a78bfa; margin-right: 7px; }
 // PIP-654: the site-wide session colours (assets/scss/_racing-theme.scss), one source for every page.
 $color-practice: var(--racing-practice);
@@ -284,7 +284,7 @@ $color-race: var(--racing-race);
   font-family: var(--rc-font-body);
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   margin: 0 0 20px 0;
 }
 
@@ -466,7 +466,7 @@ $color-race: var(--racing-race);
 .legend-value {
   font-size: 24px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   line-height: 1;
 
   small {
@@ -530,16 +530,16 @@ $color-race: var(--racing-race);
   .card-head { margin-bottom: var(--overview-chart-title-gap, 26px); }
   .card-content { flex-direction: column; gap: 18px; }
   .chart-area { min-height: var(--overview-chart-min-height, 165px); flex: 1; }
-  .y-axis { padding-bottom: 32px; min-width: 30px; span { color: #ccc; font-size: 11px; } }
+  .y-axis { padding-bottom: 32px; min-width: 30px; span { color: var(--rc-ink-label); font-size: 11px; } }
   .bars-container { padding-bottom: 32px; gap: 12px; border: 0; }
-  .bar-column { max-width: none; flex: 1; border-bottom: 1px solid #ccc; background: repeating-linear-gradient(to top, #ffffff09 0 1px, transparent 1px 33.33%); }
-  .bar-total { font-size: 11px; color: #ddd; }
+  .bar-column { max-width: none; flex: 1; border-bottom: 1px solid var(--rc-ink-label); background: repeating-linear-gradient(to top, #ffffff09 0 1px, transparent 1px 33.33%); }
+  .bar-total { font-size: 11px; color: var(--rc-ink-soft); }
   .bar-stack { width: 72%; gap: 0; clip-path: polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%); }
   .bar { border-radius: 0; box-shadow: none; }
   .bar--practice { background: var(--racing-practice); }
   .bar--qualify { background: var(--racing-qualify); }
   .bar--race { background: var(--racing-race); }
-  .day-label { bottom: -31px; color: #ddd; font-size: 11px; small { color: #bbb; font-size: 10px; } }
+  .day-label { bottom: -31px; color: var(--rc-ink-soft); font-size: 11px; small { color: #bbb; font-size: 10px; } }
   .legend { flex-direction: row; justify-content: space-between; min-width: 0; padding: 16px 0 0; border: 0; border-top: 1px solid #ffffff18; gap: 10px; }
   .legend-item { flex: 1; min-width: 0; padding: 0; gap: 10px; }
   .legend-item + .legend-item { border-left: 1px solid #ffffff60; padding-left: 18px; }
@@ -548,12 +548,12 @@ $color-race: var(--racing-race);
   .legend-item--qualify .legend-dot { background: var(--racing-qualify); }
   .legend-item--race .legend-dot { background: var(--racing-race); }
   .legend-text { gap: 3px; }
-  .legend-label { font-size: 11px; color: #ddd; font-weight: 400; letter-spacing: 0; }
+  .legend-label { font-size: 11px; color: var(--rc-ink-soft); font-weight: 400; letter-spacing: 0; }
   .legend-item--practice .legend-label { color: var(--rc-ink); }
   .legend-item--qualify .legend-label { color: var(--rc-ink); }
   .legend-item--race .legend-label { color: var(--rc-ink); }
-  .legend-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; small { color: #ddd; font-size: 15px; } }
-  .legend-sessions { color: #ccc; font-size: 12px; }
+  .legend-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; small { color: var(--rc-ink-soft); font-size: 15px; } }
+  .legend-sessions { color: var(--rc-ink-label); font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 </style>

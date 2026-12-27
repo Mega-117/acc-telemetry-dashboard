@@ -301,7 +301,7 @@ let autoSelectToastTimer: ReturnType<typeof setTimeout> | null = null
 const targetUserId = usePilotContext()
 // PIP-651: a shared link carries the tab it was shared from (?tab=telemetria).
 const sharedTab = useRoute().query.tab
-// PIP-635: Telemetria appena si sa che la sessione e' di ACC e che i suoi giri possono esserci.
+// Keep explicit links, otherwise start with the session summary.
 watch(originalSession, (session) => {
   if (!session || tabChosen.value) return
   detailTab.value = initialDetailTab({
@@ -3384,7 +3384,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.7); font-family: $font-primary; font-size: 12px;
   cursor: pointer; transition: all 0.15s;
   svg { width: 14px; height: 14px; }
-  &:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  &:hover { background: rgba(255,255,255,0.08); color: var(--rc-ink); }
   &--accent { border-color: rgba($racing-red,0.3); color: rgba($racing-red,0.8); &:hover { border-color: $racing-red; color: $racing-red; } }
 }
 
@@ -3439,10 +3439,10 @@ const gripZones = computed(() => {
   .detail-tabs { margin: 0; } }
 .header-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 // PIP-635: lo stesso titolo sportivo del dettaglio pista.
-.track-name { @include racing.title; color: #fff; margin: 0; }
+.track-name { @include racing.title; color: var(--rc-ink); margin: 0; }
 .track-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer;
   svg { width: .7em; height: .7em; opacity: .35; transition: opacity .15s, transform .15s; }
-  &:hover { color: #fff; svg { opacity: 1; transform: translateX(2px); } } }
+  &:hover { color: var(--rc-ink); svg { opacity: 1; transform: translateX(2px); } } }
 .laps-table tr.lap-row--link { cursor: pointer; &:hover td { background: #ffffff0a; } }
 .type-badge {
   display: inline-grid; place-items: center; height: 22px; padding: 0 10px; border-radius: 0; font-size: 10px; font-weight: 700; letter-spacing: .06em; line-height: 1;
@@ -3465,13 +3465,13 @@ const gripZones = computed(() => {
   &:hover {
     background: $racing-red;
     border-color: $racing-red;
-    color: #fff;
+    color: var(--rc-ink);
     box-shadow: 0 0 12px rgba($racing-red, 0.4);
   }
 }
 .header-meta { display: flex; gap: 8px; font-size: 13px; color: rgba(255,255,255,0.6); margin-bottom: 10px; .sep { color: rgba(255,255,255,0.2); } .car { color: rgba(255,255,255,0.5); } }
 .meta-when { color: #e6e6ea; font-weight: 600; font-variant-numeric: tabular-nums; }
-.meta-car { display: inline-flex; align-items: center; gap: 8px; padding: 2px 10px 2px 4px; border: 1px solid #ffffff1f; background: #ffffff08; color: #fff; font-weight: 700; }
+.meta-car { display: inline-flex; align-items: center; gap: 8px; padding: 2px 10px 2px 4px; border: 1px solid var(--rc-surface-3); background: var(--rc-surface-1); color: var(--rc-ink); font-weight: 700; }
 .car-logo { width: 24px; height: 24px; object-fit: contain; }
 .start-cond { display: flex; gap: 14px; font-size: 12px; color: rgba(255,255,255,0.7); }
 .cond-label { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: rgba(255,255,255,0.5); padding: 3px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; }
@@ -3486,7 +3486,7 @@ const gripZones = computed(() => {
   min-width: 180px;
 }
 .kpi-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); }
-.kpi-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; color: #fff; }
+.kpi-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; color: var(--rc-ink); }
 .kpi-theo { font-size: 11px; color: rgba(255,255,255,0.5); }
 .kpi-delta {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600;
@@ -3515,7 +3515,7 @@ const gripZones = computed(() => {
   position: sticky; top: 20px; // Resta visibile durante scroll
   max-height: calc(100vh - 140px); // Evita overflow su schermi piccoli
 }
-.master-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: #fff; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 12px 0; }
+.master-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: var(--rc-ink); text-transform: uppercase; letter-spacing: .02em; margin: 0 0 12px 0; }
 
 // 1) STINT HEADER LEGENDA
 .stint-header {
@@ -3800,7 +3800,7 @@ const gripZones = computed(() => {
   color: rgba(255,255,255,0.7);
   cursor: pointer;
   transition: all 0.15s;
-  &:hover:not(:disabled) { background: rgba(#8b5cf6,0.15); border-color: rgba(#8b5cf6,0.4); color: #fff; }
+  &:hover:not(:disabled) { background: rgba(#8b5cf6,0.15); border-color: rgba(#8b5cf6,0.4); color: var(--rc-ink); }
   &--active { background: rgba(#8b5cf6,0.2); border-color: rgba(#8b5cf6,0.5); color: #8b5cf6; }
   &--secondary {
     border-color: rgba(#3b82f6, 0.3);
@@ -3834,7 +3834,7 @@ const gripZones = computed(() => {
   background: linear-gradient(135deg, #8b5cf6, #6366f1);
   border-radius: 2px;
   font-size: 10px; font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .stint-item.compare-selected .stint-checkbox {
   border-color: #8b5cf6;
@@ -3856,7 +3856,7 @@ const gripZones = computed(() => {
   &--r { background: color-mix(in srgb, var(--racing-race) 15%, transparent); color: var(--racing-race); }
   &--l { background: color-mix(in srgb, var(--racing-practice) 15%, transparent); color: var(--racing-practice); }
 }
-.stint-num { font-size: 11px; font-weight: 600; color: #fff; text-align: center; }
+.stint-num { font-size: 11px; font-weight: 600; color: var(--rc-ink); text-align: center; }
 .stint-delta { display: flex; align-items: center; gap: 6px; justify-self: end; padding: 4px 8px; border-radius: 4px; }
 .delta-val { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 700; }
 .delta-lbl { font-size: 8px; font-weight: 700; opacity: 0.8; }
@@ -3879,7 +3879,7 @@ const gripZones = computed(() => {
   display: flex; align-items: center; gap: 12px;
   margin-bottom: 16px;
 }
-.detail-title { font-size: 16px; font-weight: 600; color: #fff; margin: 0; }
+.detail-title { font-size: 16px; font-weight: 600; color: var(--rc-ink); margin: 0; }
 .best-tag {
   font-size: 11px; font-weight: 600; color: $accent-success;
   padding: 4px 8px;
@@ -3909,7 +3909,7 @@ const gripZones = computed(() => {
   border-radius: 4px;
   font-size: 10px; color: rgba(255,255,255,0.6);
   cursor: pointer;
-  &:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+  &:hover { color: var(--rc-ink); border-color: rgba(255,255,255,0.2); }
 }
 
 // ============================================
@@ -4050,7 +4050,7 @@ const gripZones = computed(() => {
     font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 15px;
     font-weight: 600;
-    color: #fff;
+    color: var(--rc-ink);
     letter-spacing: 0.5px;
   }
 
@@ -4201,7 +4201,7 @@ const gripZones = computed(() => {
   border-color: rgba($accent-warning, 0.2);
 }
 .theo-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.6); }
-.theo-val { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: #fff; }
+.theo-val { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: var(--rc-ink); }
 
 // 5) LIMITED DATA
 .limited-data { padding: 10px 14px; background: rgba($accent-warning,0.1); border: 1px solid rgba($accent-warning,0.3); border-radius: 6px; font-size: 12px; color: $accent-warning; margin-bottom: 16px; }
@@ -4286,7 +4286,7 @@ const gripZones = computed(() => {
 }
 .tc-row { display: flex; align-items: center; gap: 10px; }
 .tc-label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.5); min-width: 90px; }
-.tc-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; color: #fff; }
+.tc-value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; color: var(--rc-ink); }
 .tc-dot {
   width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
   &.dot--fast { background: $accent-success; box-shadow: 0 0 6px rgba($accent-success, 0.5); }
@@ -4346,7 +4346,7 @@ const gripZones = computed(() => {
 .tc-duration-value {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 16px; font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .tc-duration-unit {
   font-size: 10px;
@@ -4372,12 +4372,12 @@ const gripZones = computed(() => {
 .tc-cons-simple { display: flex; align-items: center; gap: 12px; flex: 1; }
 .tc-cons-number {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
-  font-size: 16px; font-weight: 700; color: #fff;
+  font-size: 16px; font-weight: 700; color: var(--rc-ink);
 }
 .tc-cons-desc { font-size: 11px; color: rgba(255,255,255,0.5); }
 .tc-cons-count {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
-  font-size: 13px; font-weight: 700; color: #fff;
+  font-size: 13px; font-weight: 700; color: var(--rc-ink);
   white-space: nowrap;
 }
 .tc-cons-bar-wide {
@@ -4466,13 +4466,13 @@ const gripZones = computed(() => {
 
 // CHART - IMPROVED CONTRAST
 .chart-section { margin-bottom: 20px; }
-.chart-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: #fff; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 10px 0; }
+.chart-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: var(--rc-ink); text-transform: uppercase; letter-spacing: .02em; margin: 0 0 10px 0; }
 .chart-wrap { height: 400px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 12px; }
 
 // LAPS TABLE - IMPROVED CONTRAST
 .laps-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .laps-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 12px; }
-.laps-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: #fff; text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+.laps-title { font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; color: var(--rc-ink); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
 
 // A|B TABS
 .laps-tabs { display: flex; gap: 4px; }
@@ -4484,12 +4484,12 @@ const gripZones = computed(() => {
 .lap-tab--a { --rc-toggle-color: #3b82f6; }
 .lap-tab--b { --rc-toggle-color: #8b5cf6; }
 
-.toggle-btn { padding: 5px 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; font-size: 10px; color: rgba(255,255,255,0.6); cursor: pointer; &:hover { color: #fff; } }
+.toggle-btn { padding: 5px 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; font-size: 10px; color: rgba(255,255,255,0.6); cursor: pointer; &:hover { color: var(--rc-ink); } }
 .laps-table-wrap { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.25); border-radius: 8px; }
 .laps-table { width: 100%; border-collapse: collapse; font-size: 11px; }
 .laps-table th { padding: 10px 12px; background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; text-align: left; position: sticky; top: 0; }
-.laps-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); color: #fff; } // Bright white for active rows
-.laps-table .time { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+.laps-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--rc-ink); } // Bright white for active rows
+.laps-table .time { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; color: var(--rc-ink); font-weight: 600; }
 
 // Delta column with colored badge-style backgrounds
 .laps-table .delta {
@@ -4677,7 +4677,7 @@ const gripZones = computed(() => {
   &:hover {
     background: rgba(255,255,255,0.12);
     border-color: rgba(255,255,255,0.2);
-    color: #fff;
+    color: var(--rc-ink);
   }
 
   &--active {
@@ -4925,7 +4925,7 @@ const gripZones = computed(() => {
 .ssc-stint-label {
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   letter-spacing: 0.5px;
 }
 .ssc-header-divider {
@@ -4997,7 +4997,7 @@ const gripZones = computed(() => {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
 }
 
 // Target row
@@ -5025,7 +5025,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 
 // Target section below table (separated)
@@ -5115,7 +5115,7 @@ const gripZones = computed(() => {
     font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 17px;
     font-weight: 700;
-    color: #fff;
+    color: var(--rc-ink);
     text-shadow: 0 0 20px rgba(255,255,255,0.1);
   }
   &--warning {
@@ -5131,13 +5131,13 @@ const gripZones = computed(() => {
   &--laps {
     font-size: 13px;
     font-weight: 700;
-    color: #fff;
+    color: var(--rc-ink);
   }
   &--compact {
     font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 13px;
     font-weight: 600;
-    color: #fff;
+    color: var(--rc-ink);
   }
 }
 .compact-sep {
@@ -5272,7 +5272,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .ssc-progress-bar {
   flex: 1;
@@ -5372,7 +5372,7 @@ const gripZones = computed(() => {
     border-color: rgba(255,255,255,0.5);
   }
   &.active {
-    border-color: #fff;
+    border-color: var(--rc-ink);
     box-shadow: 0 0 8px currentColor;
   }
 
@@ -5576,7 +5576,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   min-width: 80px;
 }
 .perfect-vs-label {
@@ -5687,7 +5687,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .layout2-compare-value--theo {
   color: rgba(255,255,255,0.6);
@@ -5767,7 +5767,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 17px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .layout3-arrow {
   font-size: 14px;
@@ -5848,7 +5848,7 @@ const gripZones = computed(() => {
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .layout4-col-value--theo {
   color: rgba(255,255,255,0.55);
@@ -5951,7 +5951,7 @@ const gripZones = computed(() => {
 }
 .layout5-diff-value {
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
 }
 .layout5-diff-result {
   display: flex;
@@ -6023,7 +6023,7 @@ const gripZones = computed(() => {
     left: 2px;
     width: 14px;
     height: 14px;
-    background: #fff;
+    background: var(--rc-ink);
     border-radius: 50%;
     transition: transform 0.2s;
   }
@@ -6605,7 +6605,7 @@ const gripZones = computed(() => {
   &:hover {
     background: rgba(255,255,255,0.1);
     border-color: rgba(255,255,255,0.4);
-    color: #fff;
+    color: var(--rc-ink);
   }
   &.active {
     background: rgba(245,158,11,0.2);
@@ -6652,7 +6652,7 @@ const gripZones = computed(() => {
     td.metric-value {
       font-size: 18px;
       font-weight: 700;
-      color: #fff;
+      color: var(--rc-ink);
     }
 
     tr:hover {
@@ -6787,9 +6787,9 @@ const gripZones = computed(() => {
   .stint-reference > strong { font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text-primary); }
   .stint-reference > small { font-size: 10px; line-height: 1.4; color: var(--rc-muted); }
   .stint-item.stint-item--builder { display: flex; gap: 8px; min-height: 44px; padding: 8px; background: transparent; border: 0; border-left: 2px solid transparent; border-bottom: 1px solid #ffffff12; border-radius: 0; }
-  .stint-item:hover { background: #ffffff08; }
+  .stint-item:hover { background: var(--rc-surface-1); }
   .stint-item.selected, .stint-item.viewing { background: var(--rc-selection); border-left-color: var(--racing-race, #ff0024); }
-  .stint-item.builder-selected { background: #ffffff0c; border-left-color: #ddd; }
+  .stint-item.builder-selected { background: #ffffff0c; border-left-color: var(--rc-ink-soft); }
   .stint-number { font-size: 12px; min-width: 20px; }
   .stint-laps { display: inline; font-size: 11px; white-space: nowrap; }
   .stint-delta { margin-left: auto; padding: 0; background: none; border: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -6817,7 +6817,7 @@ const gripZones = computed(() => {
   .ssc-table-row { padding: 0; }
   .ssc-table-header { margin: 0; padding: 0; border-bottom: 1px solid var(--rc-line); }
   .ssc-th { font-size: 11px; font-weight: 600; letter-spacing: .4px; }
-  .ssc-table-header { background: #ffffff04; }
+  .ssc-table-header { background: var(--rc-field-fill); }
   .ssc-td--value { font-size: 21px; font-family: var(--rc-font); font-variant-numeric: tabular-nums; }
   .ssc-td--theo { color: var(--rc-muted); }
   .ssc-td--compact { display: block; line-height: 1.6; font-size: 11px; overflow-wrap: anywhere; }
@@ -6844,7 +6844,7 @@ const gripZones = computed(() => {
   .compare-condition-card--a { border-color: #3b82f6; }
   .compare-condition-card--b { border-color: #a78bfa; }
   .cross-session-header { background: transparent; border: 0; border-bottom: 1px solid var(--rc-line); border-radius: 0; padding: 8px 0; }
-  button:focus-visible, summary:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  button:focus-visible, summary:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
   @media (max-width: 1000px) {
     .master-detail, .master-detail--comparing { grid-template-columns: 220px minmax(0, 1fr); }
     .detail { padding: 16px; }
@@ -6867,7 +6867,7 @@ const gripZones = computed(() => {
   .master-title { margin-bottom: 14px; font-size: 14px; }
   .analysis-mode { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--rc-line); }
   .analysis-mode button { flex: 1; border: 0; border-bottom: 2px solid transparent; background: none; padding: 10px 6px; color: var(--rc-muted); font-size: 14px; cursor: pointer; }
-  .analysis-mode button[aria-pressed='true'] { color: white; border-bottom-color: #ff0024; }
+  .analysis-mode button[aria-pressed='true'] { color: white; border-bottom-color: var(--rc-red); }
   .stint-columns, .stint-item.stint-item--builder { display: grid; grid-template-columns: 30px minmax(70px, 1fr) 34px 72px; gap: 8px; align-items: center; }
   .stint-columns { padding: 0 8px 8px; font-size: 11px; color: var(--rc-muted); }
   .stint-columns span:nth-child(n+3) { text-align: right; }
@@ -7013,13 +7013,13 @@ const gripZones = computed(() => {
   .ssc-theory-meta summary { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 0; }
   .ssc-theory-meta summary svg { flex-shrink: 0; }
   .reference-popover { width: min(360px, 75vw); padding: 20px; text-align: left; text-transform: none; letter-spacing: 0; font-weight: 400; }
-  .reference-title { font-size: 15px; color: #fff; }
+  .reference-title { font-size: 15px; color: var(--rc-ink); }
   .reference-popover p { font-size: 13px; line-height: 1.5; color: #b8b8c0; margin: 8px 0 16px; }
   .reference-popover h5 { font-size: 13px; margin: 16px 0 10px; color: white; }
   .reference-popover dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 18px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--rc-line); }
   .reference-popover dt { font-size: 12px; color: #aaaab4; }
-  .reference-popover dd { margin: 0; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
-  .target-info summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .reference-popover dd { margin: 0; font-size: 13px; color: var(--rc-ink); font-variant-numeric: tabular-nums; text-align: right; }
+  .target-info summary:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
   @media(max-width: 550px) {
     .target-info .reference-popover { right: auto; left: -90px; width: min(360px, calc(100vw - 64px)); box-sizing: border-box; }
   }
@@ -7053,7 +7053,7 @@ const gripZones = computed(() => {
   .compare-layout .ssc-table-row--total .ssc-td--duration { font-size: 20px; color: #f1f1f4; }
   .comparison-stint-block { margin-top: 0; box-shadow: none; }
   .comparison-stint-block + .comparison-stint-block { margin-top: 24px; }
-  .compare-layout .comparison-stint-heading { background: #ffffff08; border-top: 1px solid #ffffff28; border-bottom: 1px solid #ffffff20; }
+  .compare-layout .comparison-stint-heading { background: var(--rc-surface-1); border-top: 1px solid #ffffff28; border-bottom: 1px solid #ffffff20; }
   .compare-layout .ssc-table-header + .comparison-stint-block .comparison-stint-heading { border-top: 0; }
   .comparison-stint-heading .ssc-td { font-size: 14px; font-weight: 600; }
   .comparison-no-stint { color: #888892; font-weight: 400; font-size: 12px; }
@@ -7118,15 +7118,15 @@ const gripZones = computed(() => {
 }
 .autoselect-notification-text { flex: 1 1 auto; }
 .autoselect-notification-action {
-  padding: 4px 10px; border: 1px solid #ffffff40; border-radius: 0; background: transparent; color: #fff;
+  padding: 4px 10px; border: 1px solid var(--rc-divider); border-radius: 0; background: transparent; color: var(--rc-ink);
   font: 600 12px 'Inter', sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease;
-  &:hover { background: #ffffff14; border-color: #ffffffa6; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  &:hover { background: var(--rc-surface-2); border-color: #ffffffa6; }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 .autoselect-notification-close {
   padding: 2px 4px; border: 0; background: none; color: #ffffff80; font-size: 14px; cursor: pointer; transition: color 140ms ease;
-  &:hover { color: #fff; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  &:hover { color: var(--rc-ink); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 @include toast.toast-motion(autoselect-toast);
 

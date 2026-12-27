@@ -161,7 +161,7 @@ const sessionRisk = 'Pressione FL 27.6 psi a fine stint (fuori finestra → fred
   font-size: 11px;
   line-height: 1.55;
 
-  strong { color: #fff; font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
+  strong { color: var(--rc-ink); font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
 }
 
 .adv-context-side {
@@ -236,7 +236,7 @@ const sessionRisk = 'Pressione FL 27.6 psi a fine stint (fuori finestra → fred
 .kpi-value {
   display: block;
   margin: 5px 0 2px;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
   font-size: 17px;
 }

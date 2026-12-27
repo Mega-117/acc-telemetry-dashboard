@@ -150,6 +150,9 @@ const lastCarDate = computed(() => {
 const lastTrack = computed(() => overviewProjection.value?.lastTrack || null)
 const lastTrackName = computed(() => lastTrack.value?.name || t('overview.nextTrack'))
 const lastSession = computed(() => overviewProjection.value?.lastSession || null)
+// Avoid showing setup instructions to the coach or while data is still loading.
+const firstVisit = computed(() => !pilotContext.value && !lastSession.value && !lastTrack.value
+  && (overviewStatus.value === 'empty' || overviewStatus.value === 'ready'))
 // Column labels are stored in Italian in the cached projection: shown through their key.
 const COLUMN_KEYS: Record<string, TranslationKey> = { Qualifica: 'overview.columns.qualify', Gara: 'overview.columns.race', 'Media gara': 'overview.columns.avgRace', 'Giro migliore': 'overview.columns.bestLap' }
 const columnLabel = (label: string) => COLUMN_KEYS[label] ? t(COLUMN_KEYS[label]) : label
@@ -230,13 +233,17 @@ function goToStats() {
           <UiResponsiveImage :src="lastCarImage" :alt="lastCarName" :sizes="OVERVIEW_CAR_SIZES" loading="eager" fetchpriority="high" class="last-drive__image" />
           <div class="last-drive__game"><GameLogo :game-id="consultedGame" /></div>
           <div class="last-drive__identity">
-            <h1>{{ lastTrackName }}</h1>
-            <h2>{{ lastCarName }}</h2>
-            <p>{{ lastCarDate }}</p>
+            <h1>{{ firstVisit ? t('overview.firstLap') : lastTrackName }}</h1>
+            <h2 v-if="!firstVisit">{{ lastCarName }}</h2>
+            <p v-if="!firstVisit">{{ lastCarDate }}</p>
           </div>
         </div>
         <div class="last-drive__results">
-          <table class="performance-table" :aria-label="t('overview.performanceAria')">
+          <div v-if="firstVisit" class="first-lap">
+            <p>{{ t(checksLocalSessions ? 'overview.firstLapDesktop' : 'overview.firstLapWeb') }}</p>
+            <RcButton v-if="consultedGame === 'acc'" to="/spotter">{{ t('overview.guide.spotter') }}</RcButton>
+          </div>
+          <table v-else class="performance-table" :aria-label="t('overview.performanceAria')">
             <tbody>
               <tr>
                 <td v-for="column in performanceColumns" :key="column.label">
@@ -253,8 +260,8 @@ function goToStats() {
               </tr>
             </tbody>
           </table>
-          <div class="last-drive__actions">
-            <RcButton v-if="hasTrackPages" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
+          <div v-if="!firstVisit || checksLocalSessions" class="last-drive__actions">
+            <RcButton v-if="hasTrackPages && !firstVisit" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
             <RcButton variant="primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t('overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
           </div>
         </div>
@@ -306,11 +313,15 @@ function goToStats() {
   flex: none; width: 100%;
   height: clamp(var(--overview-chart-min-height, 165px), calc(var(--dashboard-viewport-height, 100dvh) - 640px), 280px);
 }
+.first-lap {
+  p { color: var(--rc-ink-soft); line-height: 1.5; max-width: 57ch; margin: 8px 0 16px; }
+  a { text-decoration: none; }
+}
 .overview-error { color: #ffafba; padding: 12px; }
-.overview-error button { color: #fff; background: transparent; border: 1px solid #aaa; padding: 6px 12px; }
+.overview-error button { color: var(--rc-ink); background: transparent; border: 1px solid var(--rc-ink-eyebrow); padding: 6px 12px; }
 .overview-placeholder > :not(.overview-loading-label) { visibility: hidden; }
-.overview-placeholder::after { content: ''; position: absolute; inset: 16px; background: #ffffff08; animation: loading-pulse 1.5s ease-in-out infinite alternate; }
-.overview-loading-label { position: absolute; left: 24px; top: 24px; color: #ccc; }
+.overview-placeholder::after { content: ''; position: absolute; inset: 16px; background: var(--rc-surface-1); animation: loading-pulse 1.5s ease-in-out infinite alternate; }
+.overview-loading-label { position: absolute; left: 24px; top: 24px; color: var(--rc-ink-label); }
 @keyframes loading-pulse { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .overview-placeholder::after { animation: none; } }
 @media (min-width: 1500px) { .last-drive__hero { min-height: 440px; } }

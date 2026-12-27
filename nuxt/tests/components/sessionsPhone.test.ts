@@ -60,6 +60,19 @@ beforeEach(() => {
 afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.unstubAllGlobals() })
 
 describe('sessions on a phone', () => {
+  it('resets the active session type without leaving the list', async () => {
+    const w = await render()
+    expect(w.find('.filters-reset').exists()).toBe(false)
+    await w.findAll('.racing-filter-tabs button')[3]!.trigger('click')
+    await flushPromises()
+    ;(w.get('.filters-reset').element as HTMLButtonElement).focus()
+    await w.get('.filters-reset').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.racing-filter-tabs button')[0]!.attributes('aria-pressed')).toBe('true')
+    expect(w.find('.filters-reset').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('.racing-filter-tabs button').element)
+    expect(ids(w)).toBe(2)
+  })
   it('adds the next pages at the end of the list, each session once, and has no page numbers', async () => {
     const w = await render()
     expect(w.find('.pager').exists()).toBe(false)

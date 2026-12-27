@@ -120,14 +120,14 @@ details { position: relative; }
 summary { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 46px; padding: 5px 14px; border: 1px solid #ffffff85; background: transparent; color: #eee; cursor: pointer; font-size: 12px; }
 summary::-webkit-details-marker { display: none; }
 summary :deep(.game-logo) { width: 120px; height: 32px; }
-.arrow-icon { margin-left: auto; flex-shrink: 0; color: #ddd; transition: transform .2s ease; }
+.arrow-icon { margin-left: auto; flex-shrink: 0; color: var(--rc-ink-soft); transition: transform .2s ease; }
 details[open] .arrow-icon { transform: rotate(180deg); }
-.game-options { position: absolute; top: calc(100% + 6px); right: 0; width: min(320px, 85vw); z-index: 100; border: 1px solid #ffffff40; background: #141417; box-shadow: 0 10px 30px #000a; padding: 5px; }
+.game-options { position: absolute; top: calc(100% + 6px); right: 0; width: min(320px, 85vw); z-index: 100; border: 1px solid var(--rc-divider); background: #141417; box-shadow: 0 10px 30px #000a; padding: 5px; }
 .game-options button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; text-align: left; background: transparent; border: 0; color: #eee; cursor: pointer; font: inherit; font-size: 12px; }
 .game-options button:hover, .game-options button[aria-pressed=true] { background: #ffffff12; }
 .game-options :deep(.game-logo) { width: 90px; height: 36px; }
-.game-options small { display: block; color: #aaa; margin-top: 4px; }
-summary:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.game-options small { display: block; color: var(--rc-ink-eyebrow); margin-top: 4px; }
+summary:focus-visible, button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 @media (max-width: 700px) { .game-selector { width: 160px; } summary { padding-inline: 10px; gap: 10px; } summary :deep(.game-logo) { width: 104px; } }
 // PIP-639: phone, second row of the top bar: logo and arrow both inside.
 @media (max-width: 420px) { .game-selector { width: 136px; margin-right: 0; } summary { gap: 6px; } summary :deep(.game-logo) { width: 86px; } }

@@ -331,7 +331,7 @@ const degDots = [
 }
 
 .stint-card-n {
-  color: #fff;
+  color: var(--rc-ink);
   font: 800 12px/1 var(--rc-font-body);
 }
 

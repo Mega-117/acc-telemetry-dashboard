@@ -228,7 +228,7 @@ const closeMaintenanceNotification = () => {
   flex-shrink: 0;
   width: 100%;
   height: 36px;
-  background: #0a0a0f;
+  background: var(--rc-page);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
@@ -280,7 +280,7 @@ const closeMaintenanceNotification = () => {
   
   &:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    color: var(--rc-ink);
   }
   
   // Close button - larger and extends to edge
@@ -290,7 +290,7 @@ const closeMaintenanceNotification = () => {
     
     &:hover {
       background: #e10600;
-      color: #fff;
+      color: var(--rc-ink);
     }
   }
   

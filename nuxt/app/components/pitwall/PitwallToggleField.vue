@@ -101,7 +101,7 @@ const OPTIONS = computed<{ value: boolean | null, label: string, title: string }
    decisione, non un ripiego, e deve vedersi quanto l'accensione. */
 .toggle-field__option.is-selected {
   background: var(--pitwall-accent, #7c5cff);
-  color: #fff;
+  color: var(--rc-ink);
   font-weight: 600;
 }
 </style>

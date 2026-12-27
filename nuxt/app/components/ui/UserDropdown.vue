@@ -157,7 +157,7 @@ $color-racing-orange: $racing-orange;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-family;
   font-size: 14px;
   font-weight: 500;
@@ -219,7 +219,7 @@ $color-racing-orange: $racing-orange;
 
   &:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    color: var(--rc-ink);
   }
 
   &--disabled {

@@ -178,7 +178,7 @@ function goToTrack(id: string) {
 .history-filters label { display: grid; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--rc-ink-muted); }
 .page-subtitle { margin: 0 0 0 auto; color: var(--rc-ink-muted); font-size: 12px; line-height: 34px; }
 .tracks-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 24px; }
-.track-card { --card-cut: 12px; --card-border: var(--rc-border); position: relative; display: block; min-width: 0; padding: 1px; background: transparent; color: #fff; text-decoration: none; clip-path: polygon(0 0,calc(100% - var(--card-cut)) 0,100% var(--card-cut),100% 100%,0 100%); }
+.track-card { --card-cut: 12px; --card-border: var(--rc-border); position: relative; display: block; min-width: 0; padding: 1px; background: transparent; color: var(--rc-ink); text-decoration: none; clip-path: polygon(0 0,calc(100% - var(--card-cut)) 0,100% var(--card-cut),100% 100%,0 100%); }
 /* A hollow polygon preserves the diagonal border without filling the card. */
 .track-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--card-border); clip-path: polygon(evenodd,0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 0,1px 1px,1px calc(100% - 1px),calc(100% - 1px) calc(100% - 1px),calc(100% - 1px) 12.414px,calc(100% - 12.414px) 1px,1px 1px); }
 .track-card__surface { height: 100%; background: transparent; }

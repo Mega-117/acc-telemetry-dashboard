@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
 
 .coach-label {
   margin: 0 0 3px;
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 15px;
   font-weight: 700;
 }

@@ -44,11 +44,11 @@ function choose(action: 'edit' | 'delete') {
 
 <style scoped lang="scss">
 .race-options__toggle {
-  display: grid; place-items: center; width: 40px; height: 40px; padding: 7px; border: 0; background: none; color: #fff; cursor: pointer;
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 7px; border: 0; background: none; color: var(--rc-ink); cursor: pointer;
   transition: background-color 140ms ease;
   svg { display: block; }
-  &:hover, &.is-open { background: #ffffff14; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  &:hover, &.is-open { background: var(--rc-surface-2); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 // Frosted glass above the page (z-index over the overview, under the race modal's 1000).
 .race-options__menu {
@@ -63,7 +63,7 @@ function choose(action: 'edit' | 'delete') {
   svg { flex-shrink: 0; color: #b4b4b4; }
   a + .race-options__edit { border-top: 1px solid #ffffff24; margin-top: 4px; }
   .race-options__delete, .race-options__delete svg { color: #ff7a8e; }
-  a:hover, button:hover:not(:disabled), a:focus-visible, button:focus-visible { background: #ffffff14; outline: none; }
+  a:hover, button:hover:not(:disabled), a:focus-visible, button:focus-visible { background: var(--rc-surface-2); outline: none; }
   button:disabled { opacity: .4; cursor: default; }
 }
 .race-menu-enter-active, .race-menu-leave-active { transition: opacity 160ms ease, transform 160ms ease; }

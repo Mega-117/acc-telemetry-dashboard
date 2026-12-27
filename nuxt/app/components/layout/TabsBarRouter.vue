@@ -138,10 +138,10 @@ function onTabClick(tab: { id: string }) {
   // took its clicks: the arrow showed but did nothing.
   position: absolute; z-index: 2; left: 24px; top: 50%; transform: translateY(-50%);
   display: grid; place-items: center; width: 40px; height: 40px;
-  border: 1px solid transparent; background: transparent; color: #ccc; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: var(--rc-ink-label); cursor: pointer;
   transition: color 150ms, background-color 150ms, border-color 150ms;
-  &:hover { color: #fff; background: #ffffff0d; border-color: #ffffff30; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  &:hover { color: var(--rc-ink); background: #ffffff0d; border-color: var(--rc-field-edge); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 
 .tabsbar__indicator {
@@ -203,7 +203,7 @@ function onTabClick(tab: { id: string }) {
     padding: 0 4px;
     border-radius: 8px;
     background: $accent-danger;
-    color: #fff;
+    color: var(--rc-ink);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0;
@@ -225,7 +225,7 @@ function onTabClick(tab: { id: string }) {
   }
 
   &--active {
-    color: #fff;
+    color: var(--rc-ink);
 
     &::after {
       content: '';

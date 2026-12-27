@@ -259,10 +259,10 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 .pilot-back {
   position: absolute; left: 0; top: 50%; transform: translateY(-50%);
   display: grid; place-items: center; width: 40px; height: 40px;
-  border: 1px solid transparent; background: transparent; color: #ccc; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: var(--rc-ink-label); cursor: pointer;
   transition: color 150ms, background-color 150ms, border-color 150ms;
-  &:hover { color: #fff; background: #ffffff0d; border-color: #ffffff30; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  &:hover { color: var(--rc-ink); background: #ffffff0d; border-color: var(--rc-field-edge); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 @include phone.touch { .pilot-back { width: 44px; height: 44px; } }
 // Una sola fascia: percorso a sinistra, gioco a destra; spazio sotto per la riga di stato del selettore.
@@ -289,12 +289,12 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
   &__link {
     display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
     color: inherit; font: inherit; text-decoration: none; cursor: pointer;
-    &:hover { color: #fff; }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    &:hover { color: var(--rc-ink); }
+    &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }
   }
   // Il pilota che stai guardando: arancio, come il vecchio "Stai visualizzando".
   &__pilot { color: $racing-orange; font-weight: 600; &:hover { color: color.adjust($racing-orange, $lightness: 10%); } }
-  &__here { color: #fff; font-weight: 600; }
+  &__here { color: var(--rc-ink); font-weight: 600; }
 }
 
 // === PILOT TABS ===
@@ -320,8 +320,8 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
   background: transparent;
   white-space: nowrap;
   cursor: pointer;
-  &:hover { color: #fff; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  &:hover { color: var(--rc-ink); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; }
   &::after {
     content: '';
     position: absolute;

@@ -24,7 +24,7 @@ definePageMeta({ layout: 'dashboard' })
 
 <style scoped>
 .pitwall-unavailable { max-width: 720px; margin: 64px auto; padding: 32px; border: 1px solid #353535; background: #101012; }
-h1 { font-size: 16px; text-transform: uppercase; color: #aaa; margin: 0 0 24px; }
+h1 { font-size: 16px; text-transform: uppercase; color: var(--rc-ink-eyebrow); margin: 0 0 24px; }
 h2 { font-size: 28px; margin: 0 0 16px; }
-p { color: #aaa; line-height: 1.6; }
+p { color: var(--rc-ink-eyebrow); line-height: 1.6; }
 </style>

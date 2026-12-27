@@ -1,10 +1,10 @@
-// User 28/11: the tutorial window (user menu > Tutorial), ACC only. One source for the six videos of the
+// User 28/11: the tutorial window (user menu > Tutorial), ACC only. One source for the seven videos of the
 // Racer Core YouTube channel (@Racer_Core, public feed read 28/11), in the order a new driver needs them.
 export const TRAILER_ID = 'pgC4Z8FYOr8'
 
 export interface TutorialVideo {
   /** i18n key under tutorial.videos */
-  key: 'trailer' | 'pressureEstimate' | 'pressureCorrect' | 'fuelMinutes' | 'fuelRace' | 'pitwall'
+  key: 'trailer' | 'pressureEstimate' | 'pressureCorrect' | 'fuelMinutes' | 'fuelRace' | 'pitwall' | 'pitwallStrategy'
   /** YouTube video id (11 characters) */
   youtubeId: string
 }
@@ -16,6 +16,7 @@ export const TUTORIAL_VIDEOS: readonly TutorialVideo[] = Object.freeze([
   { key: 'fuelMinutes', youtubeId: 'ZjH-vIw0o7w' },
   { key: 'fuelRace', youtubeId: '_SYVy6mHl_4' },
   { key: 'pitwall', youtubeId: 'TreVrN-LSRA' },
+  { key: 'pitwallStrategy', youtubeId: '4RA62eS3rTY' },
 ])
 
 const ID = /^[A-Za-z0-9_-]{11}$/

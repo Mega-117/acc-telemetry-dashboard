@@ -118,7 +118,7 @@ onUnmounted(() => {
     display: block;
     margin-bottom: 6px;
     font-size: 12px;
-    color: #fff;
+    color: var(--rc-ink);
   }
   
   :deep(b) {

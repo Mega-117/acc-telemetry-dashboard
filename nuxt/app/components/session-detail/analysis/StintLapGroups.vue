@@ -36,7 +36,7 @@ const meta = (g: { startFuelL: number | null }) => g.startFuelL !== null
 .stint-groups { display: grid; gap: 14px; }
 .stint-groups__group { display: grid; gap: 4px; }
 .stint-groups__head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 6px; border-bottom: 1px solid var(--rc-section-line, #ffffff40);
-  strong { font: 800 12px/1.2 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+  strong { font: 800 12px/1.2 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--rc-ink); }
 }
 /* The same pill as the rows' "Stint gara / Stint qualifica" (LapChoiceRow .choice-row__kind). */
 .stint-groups__kind { --k: #b3b3b8; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent);
@@ -44,5 +44,5 @@ const meta = (g: { startFuelL: number | null }) => g.startFuelL !== null
   &.is-qualify { --k: var(--racing-qualify, #ffc400); }
   &.is-race { --k: color-mix(in srgb, var(--racing-race, #ff0024) 80%, white); }
 }
-.stint-groups__meta { margin-left: auto; font: 500 12px/1.2 'Inter', sans-serif; color: #b3b3b8; font-variant-numeric: tabular-nums; }
+.stint-groups__meta { margin-left: auto; font: 500 12px/1.2 'Inter', sans-serif; color: var(--rc-ink-muted); font-variant-numeric: tabular-nums; }
 </style>

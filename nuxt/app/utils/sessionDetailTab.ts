@@ -1,5 +1,4 @@
-// PIP-635: la vista con cui si apre il dettaglio sessione. Telemetria quando i giri della sessione
-// possono esserci (programma desktop, o archivio online del pilota visto dal coach); Sessione negli altri casi.
+// PIP-829: open the summary first, except for an explicit link to telemetry.
 export interface DetailTabContext {
   /** Sessione di Assetto Corsa EVO: la Telemetria non c'e'. */
   evo: boolean
@@ -30,7 +29,5 @@ export function lapTokenInArchive(token: string | null | undefined, now = Date.n
 export function initialDetailTab(ctx: DetailTabContext): 'sessione' | 'avanzata' {
   if (ctx.evo || !ctx.hasLapToken) return 'sessione'
   // A shared link opens where it was shared from; without laps the page goes back to Sessione by itself.
-  if (ctx.requested) return ctx.requested
-  if (ctx.foreign) return 'sessione'
-  return ctx.desktop || ctx.viewingPilot || ctx.inArchive ? 'avanzata' : 'sessione'
+  return ctx.requested ?? 'sessione'
 }

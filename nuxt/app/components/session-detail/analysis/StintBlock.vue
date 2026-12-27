@@ -52,9 +52,9 @@ const lines = computed(() => stintVerdict(props.summary).map(line => ({ ...line,
 <style scoped lang="scss">
 // The Settori box (SessionAnalysisPanel .side-box / .sector-row): Racer Display title and names, flat cells, red/green gap.
 // 05/11 (user): rows of their own height - never stretched to fill the frame under the map, empty space below is fine.
-.stint-block { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #ffffff1f; background: #ffffff06; font-variant-numeric: tabular-nums; }
+.stint-block { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--rc-surface-3); background: #ffffff06; font-variant-numeric: tabular-nums; }
 .stint-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  h4 { margin: 0; color: #fff; font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+  h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 }
 .stint-block__meta { color: #a1a1a8; font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .stint-block__rows { display: grid; grid-template-rows: auto; grid-auto-rows: 34px; gap: 3px; }
@@ -62,10 +62,10 @@ const lines = computed(() => stintVerdict(props.summary).map(line => ({ ...line,
   &--wide { grid-template-columns: 104px 1fr; }
   &--head { color: #a1a1a8; font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 }
-.stint-block__name { display: grid; place-items: center; padding: 6px 0; background: #ffffff0d; color: #fff; font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
-.stint-block__cell { display: grid; place-items: center; background: #ffffff08; color: #e6e6ea; font: 600 14px 'Inter', sans-serif;
+.stint-block__name { display: grid; place-items: center; padding: 6px 0; background: #ffffff0d; color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.stint-block__cell { display: grid; place-items: center; background: var(--rc-surface-1); color: #e6e6ea; font: 600 14px 'Inter', sans-serif;
   &--purple { color: #c084fc; font-size: 15px; font-weight: 700; }
 }
-.stint-block__gap { display: grid; place-items: center; color: #fff; font: 700 14px 'Inter', sans-serif; }
-.stint-block__note { flex: none; margin: 0; color: #8a8a90; font: 500 11px/1.35 'Inter', sans-serif; }
+.stint-block__gap { display: grid; place-items: center; color: var(--rc-ink); font: 700 14px 'Inter', sans-serif; }
+.stint-block__note { flex: none; margin: 0; color: var(--rc-ink-faint); font: 500 11px/1.35 'Inter', sans-serif; }
 </style>

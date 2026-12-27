@@ -1,6 +1,10 @@
 // Panoramica: last drive, upcoming races calendar, weekly activity.
 export default {
   overview: {
+    firstLap: 'Il tuo primo giro',
+    firstLapDesktop: 'Scegli il simulatore, avvialo con Racer Core aperto e completa un giro. Al rientro troverai qui i tuoi tempi.',
+    firstLapWeb: 'Apri Racer Core sul PC di guida, avvia il simulatore e completa un giro. Qui potrai consultare le sessioni sincronizzate.',
+    lastVisit: 'L’ultima volta qui',
     guide: {
       title: 'In pista con Sara',
       intro: 'Scopri gli avvisi vocali e il pannello rapido',

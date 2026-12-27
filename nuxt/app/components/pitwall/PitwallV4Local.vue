@@ -45,7 +45,7 @@ onBeforeUnmount(() => { clearInterval(timer); void stop() })
   </section>
 </template>
 <style scoped>
-.v4-local { padding: 16px; color: #ddd; }
+.v4-local { padding: 16px; color: var(--rc-ink-soft); }
 button { min-height: 44px; padding: 8px 16px; margin-bottom: 12px; }
 iframe { display: block; width: 100%; height: calc(100vh - 200px); min-height: 640px; border: 1px solid #34383d; background: #0b0d0e; }
 </style>

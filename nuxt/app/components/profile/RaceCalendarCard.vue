@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
 
 .event-form h4 {
   margin: 0;
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 15px;
 }
 
@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
-    color: #fff;
+    color: var(--rc-ink);
     font-family: $font-primary;
     font-size: 14px;
 
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, $racing-red, $racing-orange);
   border: 0;
   border-radius: 10px;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-primary;
   font-size: 13px;
   font-weight: 700;
@@ -503,7 +503,7 @@ onBeforeUnmount(() => {
   }
 
   strong {
-    color: #fff;
+    color: var(--rc-ink);
     font-size: 15px;
   }
 }
@@ -513,7 +513,7 @@ onBeforeUnmount(() => {
 
   h4 {
     margin: 0 0 4px;
-    color: #fff;
+    color: var(--rc-ink);
     font-size: 16px;
     line-height: 1.2;
     overflow: hidden;
@@ -581,7 +581,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 
   &:hover {
-    color: #fff;
+    color: var(--rc-ink);
     border-color: rgba($racing-orange, 0.36);
   }
 }

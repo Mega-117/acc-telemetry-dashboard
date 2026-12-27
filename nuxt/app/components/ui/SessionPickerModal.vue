@@ -178,31 +178,31 @@ watch(
 :global(body:has(.electron-titlebar)) .cmp-backdrop { top: 36px; }
 .cmp-modal {
   display: flex; flex-direction: column; gap: 20px; width: min(760px, 100%); max-height: calc(100dvh - 84px); padding: 28px; overflow: hidden;
-  border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: #fff;
+  border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: var(--rc-ink);
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
-  .eyebrow { display: block; margin-bottom: 7px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
+  .eyebrow { display: block; margin-bottom: 7px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
   h2 { margin: 0; font: italic 700 28px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
   // Hover: the white gets brighter (no red: red is for actions and errors).
   .modal-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer;
     transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
-    &:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; } &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } }
+    &:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; } }
 }
 .cmp-sessions { display: flex; flex-direction: column; gap: 12px; min-height: 0;
-  h3 { margin: 0; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; small { margin-left: 8px; color: #888; font: 400 12px 'Inter', sans-serif; text-transform: none; } } }
+  h3 { margin: 0; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; small { margin-left: 8px; color: var(--rc-ink-placeholder); font: 400 12px 'Inter', sans-serif; text-transform: none; } } }
 .cmp-list { display: grid; gap: 4px; min-height: 0; overflow-y: auto; padding-right: 2px; }
-.session-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid #ffffff14; background: #ffffff05; color: #e6e6ea; text-align: left; cursor: pointer;
+.session-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid var(--rc-surface-2); background: #ffffff05; color: #e6e6ea; text-align: left; cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
-  &:hover { background: #ffffff10; border-color: #ffffff40; } &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } }
+  &:hover { background: #ffffff10; border-color: var(--rc-divider); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; } }
 .row-left, .row-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .row-right { flex-shrink: 0; }
 .session-chip { padding: 3px 8px; border: 1px solid currentColor; font: 700 10px 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase;
-  &--practice { color: var(--racing-practice); } &--qualify { color: var(--racing-qualify); } &--race { color: var(--racing-race); } &--sessione { color: #aaa; } }
-.session-date { color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.session-car { color: #aaa; font-size: 13px; overflow: hidden; white-space: nowrap; }
-.stat { color: #888; font-size: 12px; white-space: nowrap; }
+  &--practice { color: var(--racing-practice); } &--qualify { color: var(--racing-qualify); } &--race { color: var(--racing-race); } &--sessione { color: var(--rc-ink-eyebrow); } }
+.session-date { color: var(--rc-ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.session-car { color: var(--rc-ink-eyebrow); font-size: 13px; overflow: hidden; white-space: nowrap; }
+.stat { color: var(--rc-ink-placeholder); font-size: 12px; white-space: nowrap; }
 .time { min-width: 92px; font: italic 700 14px 'Racer Display', sans-serif; letter-spacing: .02em; text-align: right;
   &--qualy { color: var(--racing-qualify); } &--race { color: var(--racing-race); } &.is-empty { color: #555; } }
-.spm-empty { margin: 8px 0; color: #888; font-size: 13px; }
+.spm-empty { margin: 8px 0; color: var(--rc-ink-placeholder); font-size: 13px; }
 .spm-load-more { justify-self: center; margin-top: 6px; }
 @media (max-width: 640px) {
   .cmp-backdrop { padding: 14px; }

@@ -513,16 +513,16 @@ onMounted(() => resetAndLoad())
 <style lang="scss" scoped>
 @use '@/assets/scss/variables' as *;
 
-.diagnostics-page { color: #fff; }
+.diagnostics-page { color: var(--rc-ink); }
 .page-header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 24px; }
 .page-header h1 { margin: 4px 0 8px; font-family: $font-primary; font-size: 32px; }
 .page-header p { margin: 0; color: rgba(255,255,255,.55); }
 .eyebrow { color: var(--rc-ink-label) !important; font-size: 11px; font-weight: 800; letter-spacing: 1.8px; }
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-button, select, input { border: 1px solid rgba(255,255,255,.15); background: #1b1b27; color: #fff; border-radius: 0; padding: 10px 14px; color-scheme: dark; }
+button, select, input { border: 1px solid rgba(255,255,255,.15); background: #1b1b27; color: var(--rc-ink); border-radius: 0; padding: 10px 14px; color-scheme: dark; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .5; }
-select option { color: #fff; background: #11111b; }
+select option { color: var(--rc-ink); background: #11111b; }
 .cleanup-button { border-color: rgba(248,113,113,.45); color: #fecaca; }
 .retention-note { margin: -12px 0 20px; color: rgba(255,255,255,.62); font-size: 12px; }
 .estimate-note { display: grid; gap: 4px; margin: -8px 0 20px; padding: 12px 14px; color: rgba(255,255,255,.6); font-size: 12px; background: rgba(59,130,246,.07); border: 1px solid rgba(96,165,250,.2); border-radius: 0; }
@@ -534,18 +534,18 @@ select option { color: #fff; background: #11111b; }
 .filters label { display: grid; gap: 6px; color: rgba(255,255,255,.65); font-size: 11px; }
 .page-summary { margin-left: auto; color: rgba(255,255,255,.65); }
 .event-list, .loading-list { display: grid; gap: 8px; }
-.event-card { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(130px, auto); gap: 14px; align-items: center; width: 100%; padding: 14px; color: #fff; text-align: left; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 0; cursor: pointer; }
+.event-card { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(130px, auto); gap: 14px; align-items: center; width: 100%; padding: 14px; color: var(--rc-ink); text-align: left; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); border-radius: 0; cursor: pointer; }
 .event-card:hover { border-color: rgba(255,255,255,.5); }
 .severity { padding: 5px 7px; border-radius: 0; font-size: 10px; font-weight: 800; text-align: center; text-transform: uppercase; background: rgba(239,68,68,.15); color: #fca5a5; }
 .severity--warning { background: rgba(234,179,8,.15); color: #fde047; }
-.severity--fatal { background: rgba(239,68,68,.28); color: #fff; }
+.severity--fatal { background: rgba(239,68,68,.28); color: var(--rc-ink); }
 .event-main { display: grid; gap: 4px; min-width: 0; }
 .event-main > span { overflow: hidden; color: rgba(255,255,255,.7); text-overflow: ellipsis; white-space: nowrap; }
 .event-main small { color: rgba(255,255,255,.5); }
 .pilot-name { color: var(--rc-ink-soft); font-weight: 700; text-align: right; }
 .loading-card { height: 82px; border: 1px solid rgba(255,255,255,.07); border-radius: 0; background: linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.09), rgba(255,255,255,.03)); background-size: 200% 100%; animation: pulse 1.2s infinite; }
 .empty-state, .error-banner { padding: 28px; text-align: center; color: rgba(255,255,255,.65); border: 1px solid rgba(255,255,255,.08); border-radius: 0; }
-.empty-state h2 { margin-top: 0; color: #fff; }
+.empty-state h2 { margin-top: 0; color: var(--rc-ink); }
 .error-banner { display: flex; align-items: center; justify-content: center; gap: 12px; color: #fca5a5; }
 .pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
 .pagination button { min-width: 42px; }
@@ -559,7 +559,7 @@ select option { color: #fff; background: #11111b; }
 .cleanup-progress { color: #bbf7d0 !important; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .cleanup-confirm { border-color: rgba(248,113,113,.45); color: #fecaca; }
-.detail-close { position: absolute; top: 10px; right: 14px; border: 0; background: transparent; color: #fff; font-size: 28px; }
+.detail-close { position: absolute; top: 10px; right: 14px; border: 0; background: transparent; color: var(--rc-ink); font-size: 28px; }
 .detail-card dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px; margin: 20px 0; }
 .detail-card dt { color: rgba(255,255,255,.5); }
 .detail-card dd { margin: 0; word-break: break-word; }

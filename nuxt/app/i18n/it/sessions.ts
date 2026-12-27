@@ -18,6 +18,7 @@ export default {
       unknown: 'SESSIONE',
     },
     filters: {
+      reset: 'Azzera filtri',
       toggle: 'Filtri',
       aria: 'Filtri sessioni',
       type: 'Tipo di sessione',

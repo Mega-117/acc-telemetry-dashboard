@@ -452,6 +452,6 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
 .map-arrow { fill: #38bdf8; stroke: #fff; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
 .map-dot-lap { fill: #38bdf8; stroke: #fff; stroke-width: calc(1.5px * var(--z, 1)); }
 .map-dot-ref { fill: #0a0a0f; stroke: #fbbf24; stroke-width: calc(2px * var(--z, 1)); }
-.map-none { color: #8a8a90; font-size: 12px; }
-.map-note { margin: 4px 0 0; color: #8a8a90; font-size: 11px; line-height: 1.35; }
+.map-none { color: var(--rc-ink-faint); font-size: 12px; }
+.map-note { margin: 4px 0 0; color: var(--rc-ink-faint); font-size: 11px; line-height: 1.35; }
 </style>

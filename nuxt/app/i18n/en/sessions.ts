@@ -19,6 +19,7 @@ export default {
       unknown: 'SESSION',
     },
     filters: {
+      reset: 'Clear filters',
       toggle: 'Filters',
       aria: 'Session filters',
       type: 'Session type',

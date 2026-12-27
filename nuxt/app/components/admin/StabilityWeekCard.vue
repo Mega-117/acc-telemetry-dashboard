@@ -90,6 +90,6 @@ watch(() => props.nowMs, load)
 .stability__actions { display: flex; align-items: center; }
 .stability__form { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
 .stability__form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
-.stability__form input { background: #0b0b0f; color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 0; padding: 5px 8px; }
+.stability__form input { background: #0b0b0f; color: var(--rc-ink); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 0; padding: 5px 8px; }
 .stability__row { display: flex; gap: 6px; }
 </style>

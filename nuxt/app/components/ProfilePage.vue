@@ -595,7 +595,7 @@ $color-card: #121218;
   @include racing-chrome.chrome;
   min-height: 100vh;
   background: transparent;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-primary;
 }
 
@@ -727,7 +727,7 @@ $color-card: #121218;
   }
 
   &--active {
-    color: #fff;
+    color: var(--rc-ink);
     background: rgba(#ff0024, 0.14);
     border-color: rgba(#ff0024, 0.3);
   }
@@ -751,7 +751,7 @@ $color-card: #121218;
 .profile-card {
   padding: 24px;
   background: transparent;
-  border: 1px solid #ffffff40;
+  border: 1px solid var(--rc-divider);
   border-radius: 0;
 }
 
@@ -893,7 +893,7 @@ $color-card: #121218;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-primary;
   cursor: pointer;
 
@@ -916,7 +916,7 @@ $color-card: #121218;
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: #ff0024;
+  color: var(--rc-red);
   transition: transform 0.2s ease;
 
   svg {
@@ -1043,7 +1043,7 @@ $color-card: #121218;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 0;
-    color: #fff;
+    color: var(--rc-ink);
     font-family: $font-primary;
     font-size: 14px;
 
@@ -1075,7 +1075,7 @@ $color-card: #121218;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-primary;
   cursor: pointer;
 
@@ -1088,7 +1088,7 @@ $color-card: #121218;
   }
 
   strong {
-    color: #ff0024;
+    color: var(--rc-red);
     font-size: 12px;
   }
 
@@ -1135,7 +1135,7 @@ $color-card: #121218;
   }
 
   output {
-    color: #fff;
+    color: var(--rc-ink);
     font-family: var(--rc-font-body); font-variant-numeric: tabular-nums;
     font-size: 12px;
     text-align: right;
@@ -1165,7 +1165,7 @@ $color-card: #121218;
 
   &--active {
     background: rgba(#ff0024, 0.18);
-    color: #ff0024;
+    color: var(--rc-red);
   }
 }
 

@@ -213,8 +213,8 @@ defineExpose({
 
 <style scoped>
 .consent { display: grid; gap: 8px; margin: 4px 0 2px; }
-.consent__row { display: flex; align-items: flex-start; gap: 10px; color: #c9c9d1; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.consent__row { display: flex; align-items: flex-start; gap: 10px; color: var(--rc-ink-check); font-size: 13px; line-height: 1.4; cursor: pointer; }
 .consent__row input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: #ff0024; cursor: pointer; }
-.consent__row a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
-.consent__row a:hover { color: #ff9aaa; }
+.consent__row a { color: var(--rc-ink); text-decoration: underline; text-underline-offset: 2px; }
+.consent__row a:hover { color: var(--rc-error-text); }
 </style>

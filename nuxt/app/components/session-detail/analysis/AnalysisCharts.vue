@@ -293,7 +293,7 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 // 06/11 (user): a fainter grid, so the lines breathe.
 .chart-grid { stroke: #ffffff0b; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 .chart-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--c); border: 1.5px solid #fff; pointer-events: none;
-  &.ref { background: #0a0a0f; border: 2px solid var(--c); } }
+  &.ref { background: var(--rc-page); border: 2px solid var(--c); } }
 // Track Titan header: name on the left in white, live values on the right in the lap colours.
 // Altezza fissa: i riquadri dei valori compaiono e spariscono col cursore senza spostare nulla (niente
 // scrollbar che lampeggia nella colonna centrale).
@@ -303,11 +303,11 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 .chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; min-height: 24px; padding: 0 0 4px 12px;
   // The same start on every chart, whatever the name's length.
   > .chart-title { min-width: 110px; } }
-.chart-title { color: #fff; font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
-  small { color: #8a8a90; font: 500 11px 'Inter', sans-serif; text-transform: none; } }
+.chart-title { color: var(--rc-ink); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
+  small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } }
 // 06/11 (user): the gap of the open stretch well visible - any gain green, any loss red, even -0.002.
 .chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px 'Inter', sans-serif; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
-  &--loss { border-color: #ff0024; background: #e4002b; color: #fff; } &--gain { border-color: #16a34a; background: #16a34a; color: #fff; } }
+  &--loss { border-color: var(--rc-red); background: #e4002b; color: var(--rc-ink); } &--gain { border-color: #16a34a; background: #16a34a; color: var(--rc-ink); } }
 // 06/11 (user, as Track Titan): no boxes and no Δ - a dot in the lap's colour, the label, the value in that colour.
 // A fixed width per number, right-aligned: changing digits never move them.
 .chart-values { display: flex; gap: 16px; font: 600 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// User 28/11: Tutorial window, six ACC videos; the player loads only on play (privacy-enhanced YouTube).
+// User 28/11: Tutorial window, seven ACC videos; the player loads only on play (privacy-enhanced YouTube).
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
@@ -9,10 +9,10 @@ import { TUTORIAL_VIDEOS, tutorialEmbedUrl } from '~/services/tutorial/tutorialV
 setLocale('it')
 
 describe('TutorialDialog', () => {
-  it('lists the six videos and loads no player until play', async () => {
+  it('lists the seven videos and loads no player until play', async () => {
     const wrapper = mount(Dialog, { attachTo: document.body })
     const items = document.querySelectorAll('.tu-list button')
-    expect(items).toHaveLength(6)
+    expect(items).toHaveLength(7)
     expect(document.querySelector('iframe')).toBeNull()
     ;(items[2] as HTMLButtonElement).click()
     await wrapper.vm.$nextTick()
@@ -41,11 +41,24 @@ describe('TutorialDialog', () => {
     w.unmount()
   })
 
+  it('opens both Pitwall lessons directly and loads the remote strategy only on play', async () => {
+    const w = mount(Dialog, { props: { initialVideo: 'pitwall' }, global: { stubs: { teleport: true } } })
+    expect(w.get('.tu-link').attributes('href')).toBe('https://www.youtube.com/watch?v=TreVrN-LSRA')
+    const buttons = w.findAll('.tu-list button')
+    expect(buttons[5]!.attributes('aria-current')).toBe('true')
+    await buttons[6]!.trigger('click')
+    expect(w.get('.tu-link').attributes('href')).toBe('https://www.youtube.com/watch?v=4RA62eS3rTY')
+    expect(w.find('iframe').exists()).toBe(false)
+    await w.get('.tu-poster').trigger('click')
+    expect(w.get('iframe').attributes('src')).toContain('/embed/4RA62eS3rTY?autoplay=1')
+    w.unmount()
+  })
+
   it('every video has a valid id, and a bad id gives no player', () => {
-    expect(TUTORIAL_VIDEOS).toHaveLength(6)
+    expect(TUTORIAL_VIDEOS).toHaveLength(7)
     for (const v of TUTORIAL_VIDEOS) expect(tutorialEmbedUrl(v.youtubeId)).not.toBeNull()
-    // the six videos of the channel, each once (28/11)
-    expect(new Set(TUTORIAL_VIDEOS.map(v => v.youtubeId)).size).toBe(6)
+    // the seven videos of the channel, each once (28/11)
+    expect(new Set(TUTORIAL_VIDEOS.map(v => v.youtubeId)).size).toBe(7)
     expect(tutorialEmbedUrl('x"><script>')).toBeNull()
   })
 })

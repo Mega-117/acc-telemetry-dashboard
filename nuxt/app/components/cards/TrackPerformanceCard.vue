@@ -233,7 +233,7 @@ function formatGripBadge(grip?: string | null) {
   font-family: var(--rc-font-body);
   font-size: 26px;
   font-weight: 800;
-  color: #fff;
+  color: var(--rc-ink);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   text-shadow: 0 3px 20px rgba(0, 0, 0, 0.9);
@@ -326,7 +326,7 @@ function formatGripBadge(grip?: string | null) {
   font-family: var(--rc-font-body);
   font-size: 20px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   letter-spacing: 0.5px;
 }
 

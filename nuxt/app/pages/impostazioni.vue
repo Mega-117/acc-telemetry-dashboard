@@ -66,18 +66,18 @@ onMounted(async () => {
 <style scoped lang="scss">
 @use '@/assets/scss/phone' as phone;
 @use '@/assets/scss/racing-settings' as controls;
-.settings-page { width: 100%; color: #fff; box-sizing: border-box; }
+.settings-page { width: 100%; color: var(--rc-ink); box-sizing: border-box; }
 .settings-content { @include controls.content-frame;
   // Same sides as every other page (PageContainer inside the dashboard): the column starts under the menu's first tab.
   @media (min-width: 701px) { padding-left: var(--app-page-x); padding-right: calc(var(--app-page-x) - var(--app-page-scrollbar)); } }
 .settings-page__title { margin-bottom: 28px; }
 .settings-page__title h1 { margin: 0 0 8px; font-size: 34px; font-weight: 650; }
-.settings-page__title span { color: #aaa; font-size: 14px; }
+.settings-page__title span { color: var(--rc-ink-eyebrow); font-size: 14px; }
 .settings-shell { @include controls.panel; display: grid; grid-template-columns: 230px minmax(0,1fr); gap: 28px; padding: 24px; align-items: stretch; }
 aside { border-right: 1px solid #ffffff35; padding-right: 24px; }
 aside button { @include controls.action; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; margin-bottom: 12px; background: transparent; text-align: left; }
 aside button::after { opacity: 0; }
-aside button.is-active { color: #fff; background: linear-gradient(110deg,#ffffff20,#ffffff05); box-shadow: inset 4px 0 #fff; }
+aside button.is-active { color: var(--rc-ink); background: linear-gradient(110deg,#ffffff20,#ffffff05); box-shadow: inset 4px 0 #fff; }
 aside button.is-active::after { opacity: .5; }
 main { min-width: 0; }
 @media(max-width:1000px) { .settings-shell { grid-template-columns: 180px minmax(0,1fr); gap: 20px; padding: 20px; } }

@@ -82,9 +82,9 @@ $sel: #ffd400;
 @keyframes replica-open { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: none } }
 .replica__logo { align-self: center; width: 56px; height: 28px; object-fit: contain; }
 .replica__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 72px)); gap: 5px; }
-.replica__tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 62px; padding: 4px; border: 1px solid #ffffff1f; border-radius: 0; background: #ffffff0f; color: #d9d9de; font: 600 10px/1.15 'Inter', sans-serif; text-align: center; cursor: pointer; transition: background .35s ease, color .35s ease, outline-color .35s ease;
+.replica__tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 62px; padding: 4px; border: 1px solid var(--rc-surface-3); border-radius: 0; background: #ffffff0f; color: #d9d9de; font: 600 10px/1.15 'Inter', sans-serif; text-align: center; cursor: pointer; transition: background .35s ease, color .35s ease, outline-color .35s ease;
   &:focus-visible { outline: none; }
-  &.is-selected { outline: 2px solid $sel; outline-offset: -2px; color: #fff; }
+  &.is-selected { outline: 2px solid $sel; outline-offset: -2px; color: var(--rc-ink); }
   &.is-confirmed { background: $sel; color: #241c00; } }
 .replica__badge { position: absolute; top: 3px; right: 3px; padding: 1px 3px; border: 1px solid #ffd43b88; color: #ffd43b; font-size: 7px; line-height: 1; }
 .replica__badge--count { border-color: #00ff8888; color: #00ff88; .is-confirmed & { border-color: #241c0066; color: #241c00; } }
@@ -99,6 +99,6 @@ $sel: #ffd400;
   small { font-size: 9px; font-weight: 800; line-height: 10px; letter-spacing: .6px; }
   &.is-on { background: #00e676; border-color: #00ff88; color: #052517; }
   &:focus-visible { outline: 2px solid $sel; outline-offset: -2px; } }
-.replica__status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 11px/1.3 'Inter', sans-serif; color: #b3b3b8; }
+.replica__status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 11px/1.3 'Inter', sans-serif; color: var(--rc-ink-muted); }
 @media (prefers-reduced-motion: reduce) { .replica, .replica__voice { animation: none; } }
 </style>

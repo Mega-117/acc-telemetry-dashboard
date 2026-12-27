@@ -85,8 +85,8 @@ const gDot = (v: { lat: number, long: number } | null) => v ? { x: 50 + (v.lat /
 </template>
 
 <style scoped lang="scss">
-.car { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; border: 1px solid #ffffff1f; background: #ffffff06; }
-.car-title { color: #b3b3b8; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.car { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; border: 1px solid var(--rc-surface-3); background: #ffffff06; }
+.car-title { color: var(--rc-ink-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .car-body, .car-g { display: grid; justify-items: center; gap: 4px; svg { width: 100%; max-width: 120px; } }
 .car-path { stroke: #ffffff26; stroke-width: 1; stroke-dasharray: 3 3; }
 .car-shell { fill: #1c1c22; stroke: #ffffff59; stroke-width: 1; }
@@ -96,7 +96,7 @@ const gDot = (v: { lat: number, long: number } | null) => v ? { x: 50 + (v.lat /
 .g-axis { stroke: #ffffff14; stroke-width: 1; }
 .g-lap { fill: #38bdf8; stroke: #fff; stroke-width: 1.2; }
 .g-ref { fill: #0a0a0f; stroke: #fbbf24; stroke-width: 1.5; }
-.car-fact { margin: 0; color: #8a8a90; font-size: 11px; b { color: #e6e6ea; font-variant-numeric: tabular-nums; } }
+.car-fact { margin: 0; color: var(--rc-ink-faint); font-size: 11px; b { color: #e6e6ea; font-variant-numeric: tabular-nums; } }
 .car-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; color: #77777d; font-size: 10px;
   i { width: 8px; height: 8px; margin-left: 4px; } }
 </style>

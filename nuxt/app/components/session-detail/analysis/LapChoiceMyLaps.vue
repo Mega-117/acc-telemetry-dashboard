@@ -117,5 +117,5 @@ const pastBests = computed(() => rows.value.flatMap((s: MySessionRow): PastBest[
 
 <style scoped lang="scss">
 .my-laps { display: grid; gap: 18px; }
-.my-laps__block { display: grid; gap: 8px; h4 { margin: 0; color: #fff; font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase; } }
+.my-laps__block { display: grid; gap: 8px; h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase; } }
 </style>

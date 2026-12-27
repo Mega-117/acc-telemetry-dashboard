@@ -70,17 +70,17 @@ async function confirm() {
 .danger p { color: var(--rc-ink-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
 .del-backdrop { position: fixed; inset: 0; z-index: 3100; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
 :global(body:has(.electron-titlebar)) .del-backdrop { top: 36px; }
-.del-modal { width: min(520px, 100%); padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: #fff; }
+.del-modal { width: min(520px, 100%); padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: var(--rc-ink); }
 .del-modal header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .del-modal h2 { margin: 0; font: italic 700 22px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
-.del-modal p { color: #c9c9d1; font-size: 13.5px; line-height: 1.5; }
+.del-modal p { color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.5; }
 .modal-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; }
-.modal-close:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; }
+.modal-close:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; }
 .del-field { display: grid; gap: 6px; margin-top: 12px; }
-.del-field span { color: #ccc; font-size: 12px; }
-.del-field input { height: 42px; padding: 0 12px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: #fff; font-size: 14px; }
-.del-field input:focus { border-color: #ff0024; outline: 1px solid #ff0024; outline-offset: 1px; }
-.del-step { margin-top: 14px; color: #fff; }
-.del-error { margin-top: 12px; padding: 8px 12px; border-left: 2px solid #ff0024; background: #ff00240a; color: #ff9aaa; }
+.del-field span { color: var(--rc-ink-label); font-size: 12px; }
+.del-field input { height: 42px; padding: 0 12px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font-size: 14px; }
+.del-field input:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
+.del-step { margin-top: 14px; color: var(--rc-ink); }
+.del-error { margin-top: 12px; padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); }
 .del-modal footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 </style>

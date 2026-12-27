@@ -30,7 +30,7 @@ defineProps<{
   font-family: $font-primary;
   font-size: 16px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
   margin-bottom: 16px;
 }
 

@@ -3,6 +3,7 @@
 // TrackDetailPage - Track detail with projection-first data
 // ============================================
 
+import RcSelect from '~/components/ui/RcSelect.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useGameContext } from '~/composables/useGameContext'
@@ -71,7 +72,7 @@ async function loadTrackProjection() {
     if (ticket !== revision) return
     history.value = data
     const saved = savedFilters.value[`${targetUserId.value || 'self'}:${consultedGame.value}`]
-    selectedCategory.value = consultedGame.value === 'acc' ? (saved?.active ? saved.category || '' : options.value.defaultCategory || '') : ''
+    selectedCategory.value = consultedGame.value === 'acc' && saved?.active ? saved.category || '' : ''
     selectedCar.value = saved?.active ? saved.car || '' : consultedGame.value === 'acc' ? '' : options.value.defaultCar
     const availableGrips = [...new Set(data.flatMap(s => Object.entries(s.summary.best_by_grip || {}).filter(([, g]) => g.bestQualy || g.bestRace || g.bestAvgRace).map(([g]) => g)))]
     selectedGrip.value = availableGrips.includes('Optimum') ? 'Optimum' : availableGrips[0] || (consultedGame.value === 'acc' ? 'Optimum' : 'Unknown')
@@ -127,6 +128,7 @@ const recentSessions = computed(() => (trackProjection.value?.recentSessions || 
     const timestamp = (session: typeof a) => Date.parse(session.dateStart || `${session.date}T${session.time || '00:00'}`) || 0
     return timestamp(b) - timestamp(a)
   }))
+const lastVisit = computed(() => recentSessions.value[0])
 const activityStats = computed(() => trackProjection.value?.activity || {
   totalLaps: 0,
   validLaps: 0,
@@ -280,19 +282,27 @@ function goToSession(id: string) {
     <div class="track-history-filters">
       <div v-if="consultedGame === 'acc'" class="track-filter track-filter--category">
         <label for="track-category">{{ t('tracks.category') }}</label>
-        <select id="track-category" v-model="selectedCategory">
+        <RcSelect compact id="track-category" v-model="selectedCategory">
           <option value="">{{ t('stats.all') }}</option>
           <option v-for="cat in options.categories" :key="cat" :value="cat">{{ cat }}</option>
-        </select>
+        </RcSelect>
       </div>
       <div class="track-filter track-filter--car">
         <label for="track-car">{{ t('overview.races.car') }}</label>
-        <select id="track-car" v-model="selectedCar">
+        <RcSelect compact id="track-car" v-model="selectedCar">
           <option value="">{{ t('stats.all') }}</option>
           <option v-for="car in cars" :key="car" :value="car">{{ formatCarName(car) }}</option>
-        </select>
+        </RcSelect>
       </div>
     </div>
+    <button v-if="lastVisit && !isProjectionLoading && !loadError" type="button" class="last-visit" @click="goToSession(lastVisit.id)">
+      <span class="last-visit__title">{{ t('overview.lastVisit') }}</span>
+      <span>{{ formatShortDate(lastVisit.date) }} · {{ lastVisit.time }}</span>
+      <span>{{ lastVisit.car }}</span>
+      <strong v-if="lastVisit.bestQualy">Q {{ lastVisit.bestQualy }}</strong>
+      <strong v-if="lastVisit.bestRace">G {{ lastVisit.bestRace }}</strong>
+      <UiRacingIcon name="chevron" :size="16" aria-hidden="true" />
+    </button>
     <div class="track-header-activity" :aria-label="t('tracks.activityAria')">
         <div class="activity-summary-item">
           <span class="activity-summary-label">{{ t('stats.trend.sessions') }}</span>
@@ -330,9 +340,9 @@ function goToSession(id: string) {
           </div>
           <div class="track-filter track-filter--grip">
             <label for="track-grip">Grip</label>
-            <select id="track-grip" v-model="selectedGrip">
+            <RcSelect compact id="track-grip" v-model="selectedGrip">
               <option v-for="grip in gripConditions" :key="grip" :value="grip">{{ grip === 'Unknown' ? t('common.notAvailable') : grip }}</option>
-            </select>
+            </RcSelect>
           </div>
 
           <p v-if="consultedGame === 'evo' && selectedGrip === 'Unknown'" class="reference-empty-note">
@@ -362,11 +372,11 @@ function goToSession(id: string) {
                 <div>
                   <span class="reference-card-kicker">{{ t('sessionDetail.conditions.startFuel') }}</span>
                 </div>
-                <select v-model="selectedRaceReferenceBucket" class="race-reference-card__select" :aria-label="t('tracks.fuelAria')">
+                <RcSelect compact v-model="selectedRaceReferenceBucket" class="race-reference-card__select" :aria-label="t('tracks.fuelAria')">
                   <option v-for="bucket in raceFuelBuckets" :key="bucket.bucket" :value="bucket.bucket">
                     {{ bucket.bucket }}L
                   </option>
-                </select>
+                </RcSelect>
               </div>
               <div class="race-reference-card__metrics">
                 <button
@@ -453,9 +463,25 @@ function goToSession(id: string) {
 .activity-summary-item { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
 .activity-summary-label { color: var(--rc-muted); font-size: 11px; }
 .activity-summary-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.last-visit {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; width: 100%; padding: 14px 16px;
+  margin-bottom: 20px; text-align: left; cursor: pointer; background: var(--rc-panel-veil);
+  color: var(--rc-ink-soft); border: 0; border-left: 3px solid var(--rc-red); font: 500 14px/1.4 var(--rc-font-body);
+  &__title, strong { color: var(--rc-ink); font: italic 700 18px/1.2 var(--rc-font-display); text-transform: uppercase; }
+  strong { white-space: nowrap; }
+  svg { margin-left: auto; }
+  &:hover { background: var(--rc-surface-2); }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }
+}
+@media (max-width: 600px) {
+  .last-visit { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .last-visit span { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .last-visit .last-visit__title { grid-area: 1 / 1; }
+  .last-visit svg { grid-area: 1 / 2; }
+}
 .track-filter { display: flex; flex-direction: column; gap: 6px; }
 .track-filter label { font-size: 11px; color: var(--rc-muted); }
-.track-filter select, .race-reference-card__select { @include controls.select; background-color: var(--rc-data-field); width: 148px; }
+.track-filter select, .race-reference-card__select { background-color: var(--rc-data-field); width: 148px; }
 .track-history-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .track-filter--car select { width: min(260px, 65vw); }
 .track-filter--category select { width: 144px; }
@@ -494,7 +520,7 @@ function goToSession(id: string) {
 .track-sessions :deep(.pagination) { margin-top: 28px; }
 @media (max-width: 1200px) {
   .track-header { flex-wrap: wrap; }
-  .page-layout { grid-template-columns: 1fr; grid-template-areas: "chart" "references" "sessions"; }
+  .page-layout { grid-template-columns: 1fr; grid-template-areas: "references" "chart" "sessions"; }
   .best-reference-stack { display: grid; grid-template-columns: 1fr 2fr; align-items: start; }
   .race-reference-card__metrics { grid-template-columns: 1fr 1fr; }
 }

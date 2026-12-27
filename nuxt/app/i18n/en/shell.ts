@@ -34,7 +34,8 @@ export default {
       pressureCorrect: { title: 'Pressures after three laps', text: 'Pressure correction: after three full laps it compares the hot pressures with the target and corrects the setup in one click.' },
       fuelMinutes: { title: 'Fuel by minutes', text: 'Say how many minutes you want to drive and the app works out and sets the litres, with one reserve lap.' },
       fuelRace: { title: 'Fuel for the race', text: 'From the grid, in one click, the fuel for the whole race.' },
-      pitwall: { title: 'Pitwall', text: 'Your pit crew follows you live: a teammate watches the race and prepares your stop.' },
+      pitwallStrategy: { title: 'Pitwall 2/2 · Strategy', text: 'Your teammate sends the strategy and Racer Core sets up the pit stop in the ACC MFD.' },
+      pitwall: { title: 'Pitwall 1/2 · Live view', text: 'Your pit crew follows you live: a teammate watches the race and prepares your stop.' },
     },
   },
   language: {

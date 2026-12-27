@@ -85,7 +85,7 @@ const tabs = [
   }
 
   &--active {
-    color: #fff;
+    color: var(--rc-ink);
 
     &::after {
       content: '';

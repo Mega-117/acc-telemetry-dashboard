@@ -36,13 +36,6 @@
     "rc-btn": 3,
     "rc-switch": 1
   },
-  "components/pages/SessioniPage.vue": {
-    "rc-btn": 1,
-    "rc-switch": 1
-  },
-  "components/pages/TrackDetailPage.vue": {
-    "select": 4
-  },
   "components/pitwall/PitwallV4OnlinePanel.vue": {
     "select": 3
   },

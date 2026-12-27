@@ -320,7 +320,7 @@ watch(searchQuery, () => {
   font-family: var(--rc-font-display);
   font-size: 24px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   margin-bottom: 8px;
   letter-spacing: 1px;
 }
@@ -368,7 +368,7 @@ watch(searchQuery, () => {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0;
-  color: #fff;
+  color: var(--rc-ink);
   font-family: $font-primary;
   font-size: 14px;
   transition: all 0.2s ease;
@@ -418,7 +418,7 @@ watch(searchQuery, () => {
 
   &:hover:not(:disabled) {
     border-color: rgba(#fff, 0.4);
-    color: #fff;
+    color: var(--rc-ink);
   }
 
   &:disabled {
@@ -467,7 +467,7 @@ watch(searchQuery, () => {
     .lr-cta {
       background: rgba(#fff, 0.15);
       border-color: rgba(#fff, 0.3);
-      color: #fff;
+      color: var(--rc-ink);
       
       svg { transform: translateX(2px); }
     }
@@ -478,7 +478,7 @@ watch(searchQuery, () => {
   font-family: $font-primary;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -494,7 +494,7 @@ watch(searchQuery, () => {
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
+  color: var(--rc-ink);
   flex-shrink: 0;
 }
 
@@ -515,7 +515,7 @@ watch(searchQuery, () => {
   
   &--pilot {
     background: rgba(#fff, 0.15);
-    color: #fff;
+    color: var(--rc-ink);
   }
   
   &--coach {
@@ -528,7 +528,7 @@ watch(searchQuery, () => {
   font-family: $font-primary;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rc-ink);
   text-align: center;
 }
 

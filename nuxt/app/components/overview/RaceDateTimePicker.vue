@@ -134,12 +134,12 @@ function done() {
 .dt-picker { position: relative; min-width: 0; }
 .dt-picker__field {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 46px; padding: 0 14px;
-  border: 1px solid #ffffff30; background: #ffffff04; color: #fff; font: 400 14px 'Inter', sans-serif; text-align: left; cursor: pointer;
+  border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 400 14px 'Inter', sans-serif; text-align: left; cursor: pointer;
   svg { flex-shrink: 0; color: #b4b4b4; }
-  &:hover { border-color: #ffffff65; }
-  &:focus-visible, &.is-open { border-color: #ff0024; outline: 1px solid #ff0024; outline-offset: 1px; }
-  &.is-invalid { border-color: #ff0024; }
-  .is-placeholder { color: #888; }
+  &:hover { border-color: var(--rc-field-edge-hover); }
+  &:focus-visible, &.is-open { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
+  &.is-invalid { border-color: var(--rc-red); }
+  .is-placeholder { color: var(--rc-ink-placeholder); }
 }
 // Floating above the modal (z-index over its 1000): frosted glass, the fields under it show only as blurred shapes.
 .dt-picker__panel {
@@ -151,27 +151,27 @@ function done() {
 .dt-picker__head {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
   strong { font: italic 700 15px 'Racer Display', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
-  button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; background: none; color: #ddd; cursor: pointer;
-    &:hover { border-color: #ffffff30; color: #fff; } }
+  button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; background: none; color: var(--rc-ink-soft); cursor: pointer;
+    &:hover { border-color: var(--rc-field-edge); color: var(--rc-ink); } }
 }
 .dt-picker__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-.dt-picker__weekday { padding: 4px 0; color: #888; font: 600 11px 'Inter', sans-serif; text-align: center; }
+.dt-picker__weekday { padding: 4px 0; color: var(--rc-ink-placeholder); font: 600 11px 'Inter', sans-serif; text-align: center; }
 .dt-picker__day {
   height: 34px; border: 1px solid transparent; background: none; color: #e6e6ea; font: 500 13px 'Inter', sans-serif;
   font-variant-numeric: tabular-nums; cursor: pointer;
   &:hover { background: #ffffff12; }
   &.is-out { color: #5c5c62; }
-  &.is-today { border-color: #ffffff40; }
-  &.is-selected { background: #ff0024; border-color: #ff0024; color: #fff; font-weight: 700; }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  &.is-today { border-color: var(--rc-divider); }
+  &.is-selected { background: var(--rc-red); border-color: var(--rc-red); color: var(--rc-ink); font-weight: 700; }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
 }
 .dt-picker__time {
   display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff1a;
-  > span { margin-right: 4px; color: #ccc; font-size: 12px; }
-  input { width: 46px; height: 36px; padding: 0; border: 1px solid #ffffff30; background: #ffffff04; color: #fff; font: 600 15px 'Inter', sans-serif;
+  > span { margin-right: 4px; color: var(--rc-ink-label); font-size: 12px; }
+  input { width: 46px; height: 36px; padding: 0; border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 600 15px 'Inter', sans-serif;
     font-variant-numeric: tabular-nums; text-align: center;
-    &:focus { border-color: #ff0024; outline: none; } }
-  b { color: #888; }
+    &:focus { border-color: var(--rc-red); outline: none; } }
+  b { color: var(--rc-ink-placeholder); }
 }
 .dt-picker__done { margin-left: auto; min-height: 36px; padding-inline: 18px; }
 .dt-drawer-enter-active, .dt-drawer-leave-active { transition: opacity 180ms ease, transform 180ms ease; }

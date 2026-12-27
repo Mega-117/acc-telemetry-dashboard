@@ -125,7 +125,7 @@ defineProps<{
     transform: scale(1.05);
 
     svg {
-      color: #fff;
+      color: var(--rc-ink);
     }
   }
 }
@@ -135,7 +135,7 @@ defineProps<{
   height: 100%;
   background-size: cover;
   background-position: center;
-  background-color: #0a0a0f;
+  background-color: var(--rc-page);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -173,7 +173,7 @@ defineProps<{
   font-family: var(--rc-font-body);
   font-size: 28px;
   font-weight: 800;
-  color: #fff;
+  color: var(--rc-ink);
   letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 8px;

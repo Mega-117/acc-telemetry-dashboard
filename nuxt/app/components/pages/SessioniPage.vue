@@ -11,7 +11,7 @@ import { gameLabel } from '~/services/telemetry/gameCatalog'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
 import { sessionGame, sessionFilterType, sessionCarCategory } from '~/services/telemetry/gameIdentity'
 import RacingSessionList from '~/components/sessions/RacingSessionList.vue'
-import { vRcSwitch } from '~/directives/rcSwitch'
+import RcSegmented from '~/components/ui/RcSegmented.vue'
 import { useI18n } from '~/i18n'
 import { sessionTiming } from '~/services/telemetry/fuelHistorySummary'
 import { ref, computed, onBeforeUnmount, onMounted, shallowRef, watch, nextTick } from 'vue'
@@ -291,6 +291,19 @@ const filterCar = ref(restored?.filters.car ?? 'all')
 const filterTimeRange = ref((restored?.filters.range ?? 'all') as 'today' | '7d' | '30d' | 'all')
 // 01/11: on a phone the four selects fold behind a "Filtri" button (with how many are set), as usual on mobile.
 const filtersOpen = ref(false)
+const typeOptions = computed(() => (['all', 'practice', 'qualify', 'race'] as const).map(value => ({
+  value, label: value === 'all' ? t('sessions.filters.all') : getTypeLabel(value),
+})))
+const filterBar = ref<HTMLElement>()
+async function resetFilters() {
+  filterType.value = 'all'
+  filterTrack.value = 'all'
+  filterCarCategory.value = 'all'
+  filterCar.value = 'all'
+  filterTimeRange.value = 'all'
+  await nextTick()
+  filterBar.value?.querySelector<HTMLButtonElement>('.racing-filter-tabs [aria-pressed="true"]')?.focus({ preventScroll: true })
+}
 const activeFilters = computed(() => [filterTrack.value, filterCarCategory.value, filterCar.value, filterTimeRange.value].filter(v => v !== 'all').length)
 // PIP-728 (owner 21/12: a click answers within 100 ms, the page within 300): the filters are buttons and drop-downs,
 // not typing - the list reloads at once (the 300 ms wait made every filter click at least that slow). Two quick
@@ -439,30 +452,15 @@ function goToSession(id: string) {
     </p>
 
     <section
-      class="session-filters"
+      ref="filterBar" class="session-filters"
       :aria-label="t('sessions.filters.aria')"
     >
-      <div
-        v-rc-switch
-        class="racing-filter-tabs rc-switch"
-        role="group"
-        :aria-label="t('sessions.filters.type')"
-      >
-        <button
-          v-for="type in (['all', 'practice', 'qualify', 'race'] as const)"
-          :key="type"
-          type="button"
-          :aria-pressed="filterType === type"
-          :class="{ 'is-active': filterType === type }"
-          @click="filterType = type"
-        >
-          {{ type === 'all' ? t('sessions.filters.all') : getTypeLabel(type) }}
-        </button>
-      </div>
-      <button type="button" class="filters-toggle rc-btn rc-btn--compact" :aria-expanded="filtersOpen" aria-controls="session-filter-selects" @click="filtersOpen = !filtersOpen">
+      <RcSegmented v-model="filterType" class="racing-filter-tabs"
+        :options="typeOptions" :aria-label="t('sessions.filters.type')" />
+      <RcButton compact class="filters-toggle" :aria-expanded="filtersOpen" aria-controls="session-filter-selects" @click="filtersOpen = !filtersOpen">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         {{ t('sessions.filters.toggle') }}<span v-if="activeFilters" class="filters-toggle__count">{{ activeFilters }}</span>
-      </button>
+      </RcButton>
       <div id="session-filter-selects" class="racing-filter-selects" :class="{ 'is-open': filtersOpen }">
         <RcSelect
           v-model="filterTrack" compact
@@ -528,6 +526,9 @@ function goToSession(id: string) {
           </option>
         </RcSelect>
       </div>
+      <RcButton compact v-if="activeFilters || filterType !== 'all'" class="filters-reset" @click="resetFilters">
+        {{ t('sessions.filters.reset') }}
+      </RcButton>
     </section>
 
     <UiScrollArea
@@ -608,7 +609,7 @@ function goToSession(id: string) {
 .filters-toggle { display: none; }
 @include phone.phone {
   .filters-toggle { display: inline-flex; align-items: center; gap: 6px; }
-  .filters-toggle__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 0; background: var(--racing-accent, #ff0024); color: #fff; font: 700 11px 'Inter', sans-serif; }
+  .filters-toggle__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 0; background: var(--racing-accent, #ff0024); color: var(--rc-ink); font: 700 11px 'Inter', sans-serif; }
   .racing-filter-selects { display: none; flex: 1 1 100%; &.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } select { width: 100%; min-height: 44px; } }
 }
 .sessions-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
@@ -629,7 +630,7 @@ function goToSession(id: string) {
 // PIP-823: on a phone the types share the row; the button of the other filters is beside or below them.
 @include phone.phone {
   .session-filters { gap: 8px; margin-bottom: 8px; }
-  .filters-toggle { min-height: 44px; }
+  .filters-toggle, .filters-reset { min-height: 44px; }
 }
 @include phone.touch { .sessions-scroll { margin-right: 0; scrollbar-gutter: auto; } }
 // On its side a phone has room for all the filters on one line.

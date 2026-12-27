@@ -49,9 +49,9 @@ async function load() {
 
 <style scoped lang="scss">
 .shared-lap { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 10px; border: 1px solid #fbbf24; background: #14110a; }
-.shared-field { display: grid; gap: 4px; flex: 1 1 320px; color: #b3b3b8; font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em;
-  input { height: 34px; padding: 0 10px; border: 1px solid #ffffff2e; background: #0a0a0f; color: #e6e6ea; font: 500 13px 'Inter', sans-serif; text-transform: none; letter-spacing: 0; } }
-.shared-load { height: 34px; padding: 0 14px; border: 1px solid #fbbf24; background: #fbbf2422; color: #fff; font: 700 12px 'Inter', sans-serif; cursor: pointer; &:disabled { opacity: .5; cursor: default; } }
+.shared-field { display: grid; gap: 4px; flex: 1 1 320px; color: var(--rc-ink-muted); font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em;
+  input { height: 34px; padding: 0 10px; border: 1px solid #ffffff2e; background: var(--rc-page); color: #e6e6ea; font: 500 13px 'Inter', sans-serif; text-transform: none; letter-spacing: 0; } }
+.shared-load { height: 34px; padding: 0 14px; border: 1px solid #fbbf24; background: #fbbf2422; color: var(--rc-ink); font: 700 12px 'Inter', sans-serif; cursor: pointer; &:disabled { opacity: .5; cursor: default; } }
 .shared-close { height: 34px; width: 34px; border: 1px solid #ffffff2e; background: #ffffff0a; color: #e6e6ea; cursor: pointer; }
 .shared-error { flex-basis: 100%; margin: 0; color: #ff5a6e; font-size: 12px; }
 </style>

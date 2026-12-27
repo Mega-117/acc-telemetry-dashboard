@@ -232,7 +232,7 @@ const sourceLabel: Record<MfdSource, string> = {
 
 .mfd__value {
   overflow: hidden;
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

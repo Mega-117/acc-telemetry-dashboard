@@ -107,21 +107,21 @@ onBeforeUnmount(() => listen(false))
   &.is-ideal { border-style: dashed; } }
 // The side label keeps its own width (TU stays square); 01/11: what follows it has the same width on both pills
 // (body and time fixed), so the two laps line up.
-.lap-pill__side { align-self: stretch; display: grid; place-items: center; flex: none; padding: 0 7px; background: var(--c); color: #0a0a0f; font: italic 700 12px 'Racer Display', sans-serif; text-transform: uppercase; }
+.lap-pill__side { align-self: stretch; display: grid; place-items: center; flex: none; padding: 0 7px; background: var(--c); color: var(--rc-page); font: italic 700 12px 'Racer Display', sans-serif; text-transform: uppercase; }
 // 05/11 (user): fixed size whatever the lap - one line for the name (cut with …), one for the tags (empty or not).
 .lap-pill { height: 46px; box-sizing: border-box; }
 .lap-pill__body { display: grid; grid-template-rows: 18px 17px; gap: 1px; flex: none; width: clamp(170px, 15vw, 240px); min-width: 0; padding: 3px 0; p { margin: 0; } }
-.lap-pill__main { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; color: #fff; font: 700 13px 'Inter', sans-serif; }
+.lap-pill__main { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; }
 .lap-pill__driver { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lap-pill__lap { color: #d4d4da; font: 600 12px 'Inter', sans-serif; }
-.lap-pill__status { font: 700 13px 'Inter', sans-serif; &.is-valid { color: #3ddc5a; } &.is-invalid { color: #ff8a98; } &.is-incomplete, &.is-unknown { color: #b3b3b8; } }
-.lap-pill__why { padding: 0 2px; border: 0; background: none; color: #fde68a; font: 700 13px 'Inter', sans-serif; cursor: help; &:focus-visible { outline: 2px solid #fff; } }
+.lap-pill__status { font: 700 13px 'Inter', sans-serif; &.is-valid { color: #3ddc5a; } &.is-invalid { color: #ff8a98; } &.is-incomplete, &.is-unknown { color: var(--rc-ink-muted); } }
+.lap-pill__why { padding: 0 2px; border: 0; background: none; color: #fde68a; font: 700 13px 'Inter', sans-serif; cursor: help; &:focus-visible { outline: 2px solid var(--rc-ink); } }
 .lap-pill__tags { display: flex; flex-wrap: nowrap; overflow: hidden; align-items: center; gap: 3px; > span { flex: none; padding: 0 4px; border: 1px solid #ffffff24; color: #c8c8cc; font: 600 11px/15px 'Inter', sans-serif; font-variant-numeric: tabular-nums; } }
-.lap-pill__time { margin-left: auto; color: #fff; font: italic 700 18px 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 82px; text-align: right; &.is-best { color: #c084fc; } &.is-invalid { color: #ff5a6e; } }
+.lap-pill__time { margin-left: auto; color: var(--rc-ink); font: italic 700 18px 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 82px; text-align: right; &.is-best { color: #c084fc; } &.is-invalid { color: #ff5a6e; } }
 .lap-pill__actions { display: flex; align-items: center; gap: 3px; }
-.lap-pill__change, .lap-pill__actions :slotted(button) { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0 7px; border: 1px solid #ffffff40; background: #ffffff0d; color: #fff; font: 700 12px 'Inter', sans-serif; cursor: pointer;
+.lap-pill__change, .lap-pill__actions :slotted(button) { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0 7px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px 'Inter', sans-serif; cursor: pointer;
   &:hover:not(:disabled) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; }
   &:disabled { opacity: .5; cursor: default; } }
 // The card as one button: pointer, and the ▾ lights up wherever the mouse is on it.
 .lap-pill.is-clickable { cursor: pointer;

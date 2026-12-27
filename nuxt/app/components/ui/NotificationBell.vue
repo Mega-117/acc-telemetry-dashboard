@@ -127,7 +127,7 @@ onMounted(() => {
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    color: var(--rc-ink);
   }
 
   &--active {
@@ -146,7 +146,7 @@ onMounted(() => {
   top: -4px;
   right: -4px;
   background: $racing-red;
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 10px;
   font-weight: bold;
   padding: 2px 5px;

@@ -74,18 +74,18 @@ async function send() {
 <style scoped>
 .rp-backdrop { position: fixed; inset: 0; z-index: 3200; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
 :global(body:has(.electron-titlebar)) .rp-backdrop { top: 36px; }
-.rp-modal { width: min(560px, 100%); padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: #fff; }
+.rp-modal { width: min(560px, 100%); padding: 26px; border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: var(--rc-ink); }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
-.eyebrow { display: block; margin-bottom: 6px; color: #aaa; font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
+.eyebrow { display: block; margin-bottom: 6px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
 h2 { margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
-p { color: #c9c9d1; font-size: 13.5px; line-height: 1.55; }
+p { color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.55; }
 .modal-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer; }
-.modal-close:hover { color: #fff; border-color: #ffffffa6; background: #ffffff12; }
+.modal-close:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; }
 .rp-field { display: grid; gap: 6px; margin-top: 8px; }
-.rp-field span { color: #ccc; font-size: 12px; }
-.rp-field textarea { padding: 10px 12px; border: 1px solid #ffffff30; border-radius: 0; background: #ffffff04; color: #fff; font: 14px/1.5 'Inter', sans-serif; resize: vertical; }
-.rp-field textarea:focus { border-color: #ff0024; outline: 1px solid #ff0024; outline-offset: 1px; }
-.rp-outcome { color: #fff; font-size: 15px; }
-.rp-error { padding: 8px 12px; border-left: 2px solid #ff0024; background: #ff00240a; color: #ff9aaa; }
+.rp-field span { color: var(--rc-ink-label); font-size: 12px; }
+.rp-field textarea { padding: 10px 12px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font: 14px/1.5 'Inter', sans-serif; resize: vertical; }
+.rp-field textarea:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
+.rp-outcome { color: var(--rc-ink); font-size: 15px; }
+.rp-error { padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); }
 footer { display: flex; justify-content: flex-end; margin-top: 16px; }
 </style>

@@ -155,7 +155,7 @@ function onInput(event: Event) {
 }
 
 .field__head strong {
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.06em;
@@ -242,7 +242,7 @@ function onInput(event: Event) {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 20px;
   font-weight: 900;
   line-height: 1;
@@ -289,7 +289,7 @@ function onInput(event: Event) {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--rc-ink);
   font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

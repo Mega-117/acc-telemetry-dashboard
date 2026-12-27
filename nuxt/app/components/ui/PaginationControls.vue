@@ -173,14 +173,14 @@ async function nextPage() {
   &:hover {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.15);
-    color: #fff;
+    color: var(--rc-ink);
   }
 
   // White glow active state
   &--active {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.5);
-    color: #fff;
+    color: var(--rc-ink);
     font-weight: 600;
     box-shadow: 
       0 0 12px rgba(255, 255, 255, 0.25),
@@ -210,7 +210,7 @@ async function nextPage() {
   &:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.15);
-    svg { color: #fff; }
+    svg { color: var(--rc-ink); }
   }
 
   &:disabled {
@@ -226,9 +226,9 @@ async function nextPage() {
   .pagination-controls, .pagination-pages { gap: 4px; }
   .pagination-controls { max-width: 100%; padding: 4px; }
   .pagination-pages { flex-wrap: wrap; justify-content: center; }
-  .page-btn, .pagination-btn { flex-shrink: 0; min-width: 32px; width: auto; height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: #ffffff08; box-shadow: inset 0 0 0 1px #ffffff40; color: #ededf0; font: italic 700 13px/1 'Racer Display', sans-serif; }
+  .page-btn, .pagination-btn { flex-shrink: 0; min-width: 32px; width: auto; height: 32px; padding: 0 10px; border: 0; border-radius: 0; background: var(--rc-surface-1); box-shadow: inset 0 0 0 1px #ffffff40; color: #ededf0; font: italic 700 13px/1 'Racer Display', sans-serif; }
   // Frecce ben leggibili: bianche, e anche da spente restano visibili (solo piu' tenui).
-  .pagination-btn { padding: 0 6px; svg { color: #fff; } }
+  .pagination-btn { padding: 0 6px; svg { color: var(--rc-ink); } }
   .pagination-btn:disabled { opacity: 1; box-shadow: inset 0 0 0 1px #ffffff26; svg { color: #8a8a8a; } }
   .pagination-btn:hover:not(:disabled) { background: var(--racing-data-hover); box-shadow: inset 0 0 0 1px #ffffffb3; }
   .page-btn--active { background: var(--racing-data-accent, #ff0024); }

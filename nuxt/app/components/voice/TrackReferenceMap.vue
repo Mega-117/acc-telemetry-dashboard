@@ -278,9 +278,9 @@ defineExpose({ toScreen, toWorld })
 .track-ref-map__centre--road { stroke: #2b2b2b; stroke-width: 9; stroke-dasharray: none; stroke-linecap: round; }
 .track-ref-map__dot { cursor: grab; }
 .track-ref-map__dot circle { fill: #1b1b1b; stroke: #ff0024; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.track-ref-map__dot { color: #fff; }
+.track-ref-map__dot { color: var(--rc-ink); }
 .track-ref-map__dot.is-selected circle { fill: #ff0024; stroke: #fff; }
 .track-ref-map__tools { display: flex; gap: 6px; margin-top: 8px; }
-.track-ref-map__tools button { border: 1px solid #333; background: #181818; color: #ddd; padding: 4px 10px; cursor: pointer; }
+.track-ref-map__tools button { border: 1px solid #333; background: #181818; color: var(--rc-ink-soft); padding: 4px 10px; cursor: pointer; }
 .track-ref-map__hint { display: flex; gap: 14px; margin: 8px 0 0; color: #8a8a8a; font-size: 12px; }
 </style>

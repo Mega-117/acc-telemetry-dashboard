@@ -507,7 +507,7 @@ function stepAll(direction: 1 | -1) {
   border: 1px solid var(--pwc-line);
   border-radius: 6px;
   background: #0b1119;
-  color: #fff;
+  color: var(--rc-ink);
 }
 
 .pwc-step {
@@ -518,7 +518,7 @@ function stepAll(direction: 1 | -1) {
   border-radius: 6px;
   overflow: hidden;
 }
-.pwc-step button { border: 0; background: rgba(255, 255, 255, 0.05); color: #fff; cursor: pointer; }
+.pwc-step button { border: 0; background: rgba(255, 255, 255, 0.05); color: var(--rc-ink); cursor: pointer; }
 .pwc-step button:hover { background: rgba(255, 107, 0, 0.16); }
 .pwc-step b {
   display: grid;
