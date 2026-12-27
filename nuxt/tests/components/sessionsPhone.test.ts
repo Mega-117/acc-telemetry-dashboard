@@ -63,6 +63,7 @@ describe('sessions on a phone', () => {
   it('resets the active session type without leaving the list', async () => {
     const w = await render()
     expect(w.find('.filters-reset').exists()).toBe(false)
+    expect(w.findAll('.racing-filter-tabs button').map(b => b.text())).toEqual(['Tutto', 'PROVE LIBERE', 'QUALIFICA', 'GARA'])
     await w.findAll('.racing-filter-tabs button')[3]!.trigger('click')
     await flushPromises()
     ;(w.get('.filters-reset').element as HTMLButtonElement).focus()

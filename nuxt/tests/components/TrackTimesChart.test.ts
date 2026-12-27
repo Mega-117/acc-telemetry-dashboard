@@ -12,18 +12,33 @@ vi.mock('~/composables/usePilotContext', () => ({ usePilotContext: () => ref(nul
 vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPublicPath: (path: string) => path }) }))
 
 vi.mock('vue-chartjs', () => ({ Line: { name: 'Line', props: ['data', 'options'], template: '<canvas />' } }))
-vi.stubGlobal('useState', (_key: string, init: () => unknown) => ref(init()))
+const savedFilters = ref<Record<string, unknown>>({})
+vi.stubGlobal('useState', (key: string, init: () => unknown) => key === 'track-history-filters' ? savedFilters : ref(init()))
 const doc = (id: string, track: string, date: string, laps = 3, car = 'Ferrari') => ({sessionId: id, meta: { gameId: 'acc', track, car, date_start: date, session_type: 0 }, summary: { laps, lapsValid: laps, totalTime: 300000, best_race_ms: 114000 }})
 const history = Array.from({ length: 20 }, (_, i) => ({
   sessionId: `2026_09_20T12_${String(i).padStart(2, '0')}_00_nurburgring`, date: '20 set', bestRace: i === 10 ? '2:41.500' : '1:54.000',
 }))
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 8, 24, 12)) })
-afterEach(() => vi.useRealTimers())
+afterEach(() => { savedFilters.value = {}; vi.useRealTimers() })
 
 // PIP-665: these checks read the Italian texts; the default would follow the system language.
 setLocale('it')
 
 describe('TrackTimesChart controls and consumer data', () => {
+  it('keeps the active GT4 filter from the track list and opens the last matching drive', async () => {
+    savedFilters.value = { 'self:acc': { active: true, category: 'GT4', car: '' } }
+    gateway.getVehicleHistory.mockResolvedValue([
+      doc('other', 'imola', '2026-09-22T11:00:00'),
+      doc('matching', 'imola', '2026-09-20T12:00:00', 3, 'Mercedes AMG GT4'),
+    ])
+    const w = mount(TrackDetailPage, { props: { trackId: 'imola' }, global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' } } } })
+    await flushPromises()
+    expect((w.get('#track-category').element as HTMLSelectElement).value).toBe('GT4')
+    expect(w.findAll('.session-row')).toHaveLength(1)
+    await w.get('.last-visit').trigger('click')
+    expect(w.emitted('go-to-session')?.at(-1)).toEqual(['matching', '/sessioni/matching'])
+    w.unmount()
+  })
   it('paginates nonempty track sessions newest first, groups days and resets when category changes', async () => {
     const rows = Array.from({ length: 27 }, (_, i) => ({
       id: `s${i}`, date: i < 26 ? '2026-09-20' : '2026-09-21',

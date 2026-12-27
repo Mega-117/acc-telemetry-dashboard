@@ -19,6 +19,19 @@ const projection = (name: string) => ({ ...buildCommonOverviewProjection([], 'ev
   lastTrack: { id: 'Monza', name: 'Monza', bestQualy: '1:20.000' }, lastSession: { id: name } })
 beforeEach(() => { pilot.value = null; game.value = 'acc'; owner.value = 'qa'; cloudReady.value = true; vi.clearAllMocks() })
 const stubs = { LayoutPageContainer: { template: '<main><slot /></main>' }, UiResponsiveImage: true, OverviewUpcomingRacesCard: true, CardsActivityCard: true, NuxtLink: true }
+it('offers the first lap guide only for an empty personal overview', async () => {
+  const props = { prepared: { uid: 'qa', projection: null, events: [] } }
+  const page = mount(Page, { props, global: { stubs } })
+  await flushPromises()
+  expect(page.find('.first-lap').exists()).toBe(true)
+  expect(page.find('.performance-table').exists()).toBe(false)
+  page.unmount()
+  pilot.value = 'qa'
+  const other = mount(Page, { props, global: { stubs } })
+  await flushPromises()
+  expect(other.find('.first-lap').exists()).toBe(false)
+  other.unmount()
+})
 const cloudReadyEvent = () => window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', { detail: { uid: 'qa', scope: 'cloud-ready' } }))
 // PIP-665: these checks read the Italian texts; the default would follow the system language.
 setLocale('it')
@@ -29,6 +42,7 @@ it('PIP-555: preparata prima del cloud senza dati resta in caricamento, poi cari
   const wrapper = mount(Page, { props: { prepared: { uid: 'qa', projection: null, events: [], pending: true } }, global: { stubs } })
   await flushPromises()
   expect(wrapper.text()).toContain('Caricamento dati…')
+  expect(wrapper.find('.first-lap').exists()).toBe(false)
   expect(wrapper.get('.last-drive').classes()).toContain('overview-placeholder')
   expect(mocks.acc).not.toHaveBeenCalled()
   cloudReady.value = true
@@ -37,6 +51,7 @@ it('PIP-555: preparata prima del cloud senza dati resta in caricamento, poi cari
   expect(mocks.acc).toHaveBeenCalledTimes(1)
   expect(mocks.acc).toHaveBeenCalledWith('qa')
   expect(wrapper.text()).toContain('Dal cloud')
+  expect(wrapper.find('.first-lap').exists()).toBe(false)
   wrapper.unmount()
 })
 it('PIP-555: il cloud e\' gia\' pronto quando la pagina si monta (evento perso): carica subito', async () => {
