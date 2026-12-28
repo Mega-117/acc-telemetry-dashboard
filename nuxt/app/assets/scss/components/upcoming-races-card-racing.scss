@@ -1,6 +1,7 @@
 @use '@/assets/scss/racing-modal' as modal;
 // Racing look of the race calendar card and its modal (moved out of UpcomingRacesCard.vue, PIP-641).
 @use '@/assets/scss/racing-settings' as controls;
+.calendar-panel { container: calendar-panel / inline-size; }
 .race-modal-motion-enter-active { transition: opacity 220ms ease; }
 .race-modal-motion-leave-active { transition: opacity 160ms ease; }
 .race-modal-motion-enter-active .race-modal { transition: transform 220ms cubic-bezier(.2,.7,.2,1); }
@@ -40,7 +41,9 @@
   label { min-width: 0; gap: 8px; align-content: start; }
   label > span, .race-field > span { color: #ccc; font-size: 12px; font-weight: 500; letter-spacing: .3px; }
   // PIP-823: the drop-downs of track and car, as tall as the fields beside them.
-  .racing-select { width: 100%; height: 46px; padding-left: 14px; --rc-control-text: 14px; }
+  .race-details summary { cursor: pointer; font: italic 700 13px 'Racer Display', sans-serif; text-transform: uppercase; }
+  .race-details > label, .race-details fieldset { margin-top: 12px; }
+  .racing-select { background-color: var(--rc-surface-2); width: 100%; height: 46px; padding-left: 14px; --rc-control-text: 14px; }
   .racing-select.is-invalid { border-color: var(--rc-red); }
   input.is-invalid { border-color: #ff0024; }
   input { width: 100%; min-width: 0; height: 46px; border-radius: 0; border-color: #ffffff30; background: #ffffff04; font-size: 14px; font-weight: 400; }

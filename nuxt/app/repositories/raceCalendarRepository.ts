@@ -192,10 +192,12 @@ export async function loadUpcomingRaceCalendarEvents(userId: string, gameId: str
   if (summary && hasAllUpcomingRaces(summary)) return (summary.events as RaceCalendarEvent[]).filter(matches)
   const result: RaceCalendarEvent[] = []
   let cursor: QueryDocumentSnapshot | undefined
+  // Match the index's time-zone margin without paging through years of past races.
+  const cutoff = raceCalendarIndexCutoff(new Date(nowMs).toISOString())
   // Read ordered pages until 25 matching upcoming events or the collection ends.
   // No composite game index or legacy data migration is required.
   for (;;) {
-    const clauses: QueryConstraint[] = [orderBy('startsAt', 'asc'), limit(100)]
+    const clauses: QueryConstraint[] = [where('startsAt', '>=', cutoff), orderBy('startsAt', 'asc'), limit(100)]
     if (cursor) clauses.push(startAfter(cursor))
     const page = await trackedGetDocs(query(eventCollection(userId), ...clauses), CALLER)
     result.push(...page.docs.map(mapEvent).filter(matches))

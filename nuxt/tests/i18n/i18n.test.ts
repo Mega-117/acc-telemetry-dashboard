@@ -81,7 +81,7 @@ describe('i18n', () => {
     const lap = (fields: Record<string, unknown>) => ({ lap_number: 1, lap_time_ms: 90000, is_valid: true, ...fields }) as unknown as Parameters<typeof lapStatus>[0]
     setLocale('en')
     expect(getRaceCalendarCountdown(tomorrow, now)?.ariaLabel).toBe('1 day to the next race')
-    expect(validateRaceForm(empty, now.getTime()).title).toBe('Enter the race title.')
+    expect(validateRaceForm(empty, now.getTime()).title).toBeUndefined()
     expect(stintTypeLabel('R')).toBe('Race')
     expect(lapStatus(lap({ is_valid: false, pit_out_lap: true }))).toBe('Invalid · Pit out')
     expect(lapShareErrorMessage(new Error('share-daily-cap'))).toBe('You have reached today’s shares.')

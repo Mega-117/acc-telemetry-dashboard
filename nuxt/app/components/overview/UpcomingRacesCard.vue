@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import RcButton from '~/components/ui/RcButton.vue'
+import { formatLocalDateKey } from '~/utils/telemetryFormat'
 import RaceHub from './RaceHub.vue'
 import { CirclePlus, X } from '@lucide/vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -56,7 +56,7 @@ const errorMessage = ref('')
 const modalMode = ref<ModalMode>('create')
 const selectedEvent = ref<RaceCalendarEvent | null>(null)
 const isModalOpen = ref(false)
-const agendaOpen = ref(false)
+const detailsOpen = ref(false)
 const nowMs = ref(Date.now())
 const clockActivity = usePresentationInterval(() => { nowMs.value = Date.now() }, 1000)
 const form = ref({
@@ -97,8 +97,7 @@ const modalTitle = computed(() => {
 const modalSubmitLabel = computed(() => {
   if (isSaving.value) return t('overview.races.saving')
   if (modalMode.value === 'delete') return t('overview.races.confirmDelete')
-  if (modalMode.value === 'edit') return t('overview.races.confirmEdit')
-  return t('overview.races.add')
+  return t('overview.races.save')
 })
 
 function formatEventDate(value: string): string {
@@ -129,6 +128,7 @@ function countdownText(event: RaceCalendarEvent): string {
 }
 
 function resetForm() {
+  detailsOpen.value = false
   fieldErrors.value = {}
   form.value = {
     title: '',
@@ -142,8 +142,10 @@ function resetForm() {
 
 function hydrateForm(event: RaceCalendarEvent) {
   fieldErrors.value = {}
+  const title = event.title === event.trackName ? '' : event.title || ''
+  detailsOpen.value = !!(title || event.simGridUrl || event.raceUrl)
   form.value = {
-    title: event.title || '',
+    title,
     startsAt: event.startsAt || '',
     trackName: event.trackName || '',
     carName: event.carName || '',
@@ -158,12 +160,20 @@ function openCreateModal() {
   selectedEvent.value = null
   modalMode.value = 'create'
   resetForm()
+  const now = new Date()
+  const earliest = new Date(now.getTime() + 15 * 60_000)
+  const start = now.getHours() < 20 ? new Date(now.setHours(20,0,0,0)) : earliest
+  form.value.startsAt = formatLocalDateKey(start) + 'T' + start.toTimeString().slice(0,5)
   isModalOpen.value = true
 }
 
 function addForDay(day: string) {
   openCreateModal()
-  if (day && isModalOpen.value) form.value.startsAt = day + 'T20:00'
+  if (day && isModalOpen.value) {
+    const today = formatLocalDateKey(new Date())
+    if (day > today) form.value.startsAt = day + 'T20:00'
+    else if (day === today && !form.value.startsAt.startsWith(today)) form.value.startsAt = today + 'T23:59'
+  }
 }
 
 function openEditModal(event: RaceCalendarEvent) {
@@ -213,10 +223,11 @@ const fieldProps = (key: RaceFormField) => ({
 
 function validateForm(): RaceCalendarEventInput | null {
   fieldErrors.value = validateRaceForm(form.value, Date.now())
+  if (fieldErrors.value.simGridUrl || fieldErrors.value.raceUrl) detailsOpen.value = true
   if (Object.keys(fieldErrors.value).length) return null
   return {
     gameId: selectedEvent.value?.gameId || props.gameId || 'acc',
-    title: form.value.title,
+    title: form.value.title.trim() || form.value.trackName.trim(),
     startsAt: form.value.startsAt,
     trackName: form.value.trackName,
     carName: form.value.carName,
@@ -315,13 +326,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="upcoming-races-card coach-card" :class="{ 'upcoming-races-card--racing': racing }">
-    <RaceHub v-if="boardTrack && !agendaOpen" :key="userId || ''" :track="boardTrack" :uid="userId" :now="nowMs" :events="upcomingEvents"
+  <section class="upcoming-races-card coach-card" :class="{ 'upcoming-races-card--racing': racing, 'calendar-panel': boardTrack }">
+    <RaceHub v-if="boardTrack" :key="userId || ''" :track="boardTrack" :uid="userId" :now="nowMs" :events="upcomingEvents"
       :blocked="!cloudWriteGate.allowed" :reason="cloudWriteGate.message" :retry="calendarLoadError"
       :status="!cloudSessionReady ? t('overview.races.offline') : isLoading ? t('overview.races.loading') : calendarLoadError ? t('overview.races.unavailable') : ''"
-      @agenda="agendaOpen = true" @reload="refreshEvents" @add="addForDay" />
+      @edit="openEditModal" @delete="openDeleteModal" @reload="refreshEvents" @add="addForDay" />
     <template v-else>
-    <RcButton v-if="boardTrack" compact @click="agendaOpen = false">‹ {{ t('overview.hub.calendar') }}</RcButton>
     <div class="coach-card__header race-header">
       <div>
         <span v-if="!racing" class="eyebrow">{{ t('overview.races.calendar') }}</span>
@@ -423,28 +433,18 @@ onBeforeUnmount(() => {
           </div>
 
           <template v-else>
+            <RaceDateTimePicker v-model="form.startsAt" :invalid="!!fieldErrors.startsAt" describedby="race-startsAt-error" />
+            <RaceFieldError id="race-startsAt-error" :message="fieldErrors.startsAt" />
             <label>
-              <span>{{ t('overview.races.title') }}</span>
-              <input v-model="form.title" type="text" :placeholder="t('overview.races.titlePlaceholder')" v-bind="fieldProps('title')" />
-              <RaceFieldError id="race-title-error" :message="fieldErrors.title" />
-            </label>
-            <div class="form-row">
-              <div class="race-field">
-                <span id="race-startsAt-label">{{ t('overview.races.when') }}</span>
-                <RaceDateTimePicker v-model="form.startsAt" :invalid="!!fieldErrors.startsAt" describedby="race-startsAt-label race-startsAt-error" />
-                <RaceFieldError id="race-startsAt-error" :message="fieldErrors.startsAt" />
-              </div>
-              <label>
                 <span>{{ t('overview.races.track') }}</span>
                 <RcSelect v-if="accCatalog" v-model="form.trackName" v-bind="fieldProps('trackName')">
                   <option value="" disabled>{{ t('overview.races.chooseTrack') }}</option>
                   <option v-if="typedTrack" :value="typedTrack">{{ typedTrack }}</option>
                   <option v-for="name in RACE_TRACK_NAMES" :key="name" :value="name">{{ name }}</option>
                 </RcSelect>
-                <input v-else v-model="form.trackName" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
+                <input v-else v-model="form.trackName" name="track" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
                 <RaceFieldError id="race-trackName-error" :message="fieldErrors.trackName" />
               </label>
-            </div>
             <label>
               <span>{{ t('overview.races.car') }} <small class="field-optional">{{ t('overview.races.optionalOne') }}</small></span>
               <RcSelect v-if="accCatalog" v-model="form.carName">
@@ -456,6 +456,12 @@ onBeforeUnmount(() => {
               </RcSelect>
               <input v-else v-model="form.carName" type="text" :placeholder="t('overview.races.carPlaceholder')" />
             </label>
+            <details class="race-details" :open="detailsOpen" @toggle="detailsOpen = ($event.target as HTMLDetailsElement).open">
+              <summary>{{ t('overview.races.details') }}</summary>
+              <label>
+                <span>{{ t('overview.races.title') }}</span>
+                <input v-model="form.title" name="title" type="text" :placeholder="form.trackName || t('overview.races.titlePlaceholder')" />
+              </label>
             <fieldset class="race-links">
               <legend>{{ t('overview.races.links') }} <small class="field-optional">{{ t('overview.races.optionalMany') }}</small></legend>
               <div class="form-row">
@@ -471,6 +477,7 @@ onBeforeUnmount(() => {
               </label>
               </div>
             </fieldset>
+            </details>
           </template>
 
           <footer>

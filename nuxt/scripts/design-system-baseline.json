@@ -19,9 +19,6 @@
   "components/onboarding/OnboardingIntro.vue": {
     "dialog": 2
   },
-  "components/overview/RaceDateTimePicker.vue": {
-    "dialog": 1
-  },
   "components/overview/UpcomingRacesCard.vue": {
     "rc-btn": 2,
     "dialog": 1

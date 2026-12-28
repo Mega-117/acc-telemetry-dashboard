@@ -7,7 +7,7 @@ import { useI18n } from '~/i18n'
 // PIP-641: the "…" menu of a planned race. It floats above the page (in <body>, attached to its button) so the
 // frosted glass really blurs what is behind it and the next rows or buttons never show through; it opens below or,
 // without room, above. Open and hover states are a white veil: red is kept for errors and the delete action.
-defineProps<{ label: string, simGridUrl?: string, raceUrl?: string, compact?: boolean, disabled?: boolean }>()
+defineProps<{ label: string, caption?: string, simGridUrl?: string, raceUrl?: string, compact?: boolean, disabled?: boolean }>()
 const emit = defineEmits<{ edit: [], delete: [] }>()
 const { t } = useI18n()
 
@@ -32,6 +32,7 @@ function choose(action: 'edit' | 'delete') {
     <Teleport to="body">
       <Transition name="race-menu">
         <div v-if="open" ref="menu" class="race-options__menu" :class="`is-${floating.place.value?.placement ?? 'below'}`" :style="floating.style()" role="menu" :aria-label="label">
+          <strong v-if="caption" class="race-context">{{ caption }}</strong>
           <a v-if="simGridUrl" :href="simGridUrl" target="_blank" rel="noopener" role="menuitem" @click="open = false"><ExternalLink :size="17" aria-hidden="true" /><span>SimGrid</span></a>
           <a v-if="raceUrl" :href="raceUrl" target="_blank" rel="noopener" role="menuitem" @click="open = false"><ExternalLink :size="17" aria-hidden="true" /><span>{{ t('overview.races.raceLink') }}</span></a>
           <button type="button" role="menuitem" class="race-options__edit" :disabled="disabled" @click="choose('edit')"><Pencil :size="17" aria-hidden="true" /><span>{{ t('overview.races.edit') }}</span></button>
@@ -43,6 +44,7 @@ function choose(action: 'edit' | 'delete') {
 </template>
 
 <style scoped lang="scss">
+.race-context { display:block; padding:8px 12px; font-size:12px; overflow-wrap:anywhere; }
 .race-options__toggle {
   display: grid; place-items: center; width: 40px; height: 40px; padding: 7px; border: 0; background: none; color: var(--rc-ink); cursor: pointer;
   transition: background-color 140ms ease;

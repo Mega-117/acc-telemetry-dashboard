@@ -49,7 +49,7 @@ assert.match(
 
 assert.match(
   overviewPage,
-  /OverviewUpcomingRacesCard\s+:user-id="targetUserId"/,
+  /<OverviewUpcomingRacesCard\b[^>]*\s:user-id="targetUserId"/,
   'Panoramica should render upcoming pilot races in the former recent activity slot'
 )
 
@@ -74,4 +74,3 @@ for (const relativePath of forbiddenSecondarySnapshotFiles) {
 }
 
 console.log('[NO_STARTUP_RAW_PREFETCH_CHECK] OK')
-

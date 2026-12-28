@@ -41,7 +41,7 @@ describe('validateRaceForm', () => {
   it('returns one message per wrong field', () => {
     expect(validateRaceForm(ok, Date.now())).toEqual({})
     expect(validateRaceForm({ ...ok, title: ' ', trackName: '', startsAt: '' }, Date.now()))
-      .toEqual({ title: 'Scrivi il titolo della gara.', trackName: 'Indica la pista.', startsAt: 'Scegli data e ora.' })
+      .toEqual({ trackName: 'Indica la pista.', startsAt: 'Scegli data e ora.' })
   })
   it('refuses a past date and links without http(s)', () => {
     const errors = validateRaceForm({ ...ok, startsAt: '2020-01-01T21:00', raceUrl: 'discord.gg/x' }, Date.now())
@@ -51,33 +51,14 @@ describe('validateRaceForm', () => {
 })
 
 describe('RaceDateTimePicker', () => {
-  it('picks a day keeping the default evening time, then edits the time', async () => {
-    const view = mount(RaceDateTimePicker, { props: { modelValue: '' }, global: { stubs: { teleport: true } } })
-    expect(view.text()).toContain('Scegli data e ora')
-    await view.get('.dt-picker__field').trigger('click')
-    const day15 = view.findAll('.dt-picker__day').find(b => b.text() === '15' && !b.classes('is-out'))!
-    await day15.trigger('click')
-    const picked = view.emitted('update:modelValue')!.at(-1)![0] as string
-    expect(picked).toMatch(/-15T21:00$/)
-    await view.setProps({ modelValue: picked })
-    const [hour, minute] = view.findAll('.dt-picker__time input')
-    await hour!.setValue('19'); await hour!.trigger('change')
-    await minute!.setValue('30'); await minute!.trigger('change')
-    expect(view.emitted('update:modelValue')!.at(-1)![0]).toBe(picked.replace('T21:00', 'T19:30'))
-  })
-
-  it('closes on Escape without letting the modal close too', async () => {
-    const view = mount(RaceDateTimePicker, { props: { modelValue: '2099-10-02T18:00' }, attachTo: document.body, global: { stubs: { teleport: true } } })
-    await view.get('.dt-picker__field').trigger('click')
-    expect(view.find('.dt-picker__panel').exists()).toBe(true)
+  it('updates native date and time separately in local time', async () => {
+    const view = mount(RaceDateTimePicker, { props: { modelValue: '2099-10-02T18:00' } })
+    await view.get('input[type=time]').setValue('20:30')
     await flushPromises()
-    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
-    let reachedParent = false
-    document.body.addEventListener('keydown', () => { reachedParent = true }, { once: true })
-    view.get('.dt-picker__day').element.dispatchEvent(event)
-    await view.vm.$nextTick()
-    expect(view.find('.dt-picker__panel').exists()).toBe(false)
-    expect(reachedParent).toBe(false)
+    expect(view.emitted('update:modelValue')?.[0]).toEqual(['2099-10-02T20:30'])
+    await view.setProps({ modelValue: '2099-10-02T20:30' })
+    await view.get('input[type=date]').setValue('2099-10-03')
+    expect(view.emitted('update:modelValue')?.[1]).toEqual(['2099-10-03T20:30'])
     view.unmount()
   })
 })

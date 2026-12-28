@@ -65,8 +65,10 @@ for (const token of [
   'grip: lastTrack.value?.bestQualyGrip',
   'grip: lastTrack.value?.bestRaceGrip',
   'grip: lastTrack.value?.bestAvgRaceGrip',
-  'v-if="column.grip"',
-  ':title="column.grip"',
+  'time: c.best, grip: c.grip',
+  'v-for="cell in row.cells"',
+  'v-if="cell.grip"',
+  ':title="cell.grip"',
   'class="grip-badge"'
 ]) {
   assert.ok(page.includes(token), `PanoramicaPage missing card binding: ${token}`)

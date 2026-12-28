@@ -11,9 +11,8 @@ const LINK = /^https?:\/\/\S+$/i
 export function validateRaceForm(form: RaceForm, nowMs: number): RaceFormErrors {
   const errors: RaceFormErrors = {}
   const { t } = useI18n()
-  if (!form.title.trim()) errors.title = t('overview.form.titleRequired')
   const when = parseRaceDateTime(form.startsAt)
-  if (!when) errors.startsAt = t('overview.form.dateRequired')
+  if (!when || new Date(form.startsAt).getHours() !== when.hour) errors.startsAt = t('overview.form.dateRequired')
   // A past race would vanish from "Prossima gara" as soon as it is saved.
   else if (new Date(when.year, when.month, when.day, when.hour, when.minute).getTime() < nowMs) errors.startsAt = t('overview.form.datePast')
   if (!form.trackName.trim()) errors.trackName = t('overview.form.trackRequired')

@@ -323,3 +323,10 @@ it('PIP-806 (Codex 20/12): an old race outside the summary moved to tomorrow app
   expect(after.events.map((e: any) => e.id)).toContain('p0')
   expect(after.events.find((e: any) => e.id === 'p0').startsAt).toBe('2026-12-21T20:00')
 })
+
+it('skips old history when reading upcoming races without an index', async () => {
+  events = Array.from({ length: 110 }, (_, i) => ({ id: 'past' + i, data: eventData('2021-01-01T10:00') }))
+  events.push({ id: 'future', data: eventData('2026-09-23T12:00') })
+  expect((await loadUpcomingRaceCalendarEvents('u1','acc')).map(e => e.id)).toEqual(['future'])
+  expect(fake.getDocs).toHaveBeenCalledTimes(1)
+})
