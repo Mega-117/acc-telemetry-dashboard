@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
+import { existsSync } from 'node:fs'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setLocale } from '~/i18n'
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import Ranking from '~/components/overview/AccRanking.vue'
 import Calendar from '~/components/overview/UpcomingRacesCard.vue'
 import { ACC_CAR_OPTIONS } from '~/constants/accCatalog'
 import RaceDateTimePicker from '~/components/overview/RaceDateTimePicker.vue'
 import Activity from '~/components/cards/ActivityCard.vue'
 import { overviewEntryKey } from '~/services/auth/overviewEntryPreparation'
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() }))
+const mocks = vi.hoisted(() => ({ rank: vi.fn(), load: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() }))
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({ currentUser: ref({ uid: 'qa' }), profileUser: ref({ uid: 'qa' }), cloudSessionReady: ref(true), userRole: ref('pilot') }) }))
 vi.mock('~/composables/useRuntimeCapabilityGate', () => ({ useRuntimeCapabilityGate: () => ({ gate: () => ref({ allowed: true }) }) }))
 vi.mock('~/repositories/raceCalendarRepository', () => ({ loadRaceCalendarEvents: mocks.load, loadUpcomingRaceCalendarEvents: mocks.load, createRaceCalendarEvent: mocks.create, updateRaceCalendarEvent: mocks.update, deleteRaceCalendarEvent: mocks.remove }))
+vi.mock('~/repositories/accRankingRepository', () => ({ readRanking: mocks.rank, clearRanking: vi.fn(), RankingCapacityError: Error }))
 vi.mock('~/repositories/statsRepository', () => ({ loadStatsSessions: async () => [] }))
 const event = { id: 'event', title: 'Gara QA', startsAt: '2099-10-01T19:00', trackName: 'Monza', carName: 'Ferrari' }
 beforeEach(() => { vi.clearAllMocks(); mocks.load.mockResolvedValue([event]) })
@@ -236,4 +239,78 @@ it('rejects a late calendar response after game switch and exposes a recoverable
  await wrapper.get('.race-empty button').trigger('click'); await flushPromises()
  expect(wrapper.text()).toContain('Gara QA')
  wrapper.unmount()
+})
+
+it('keeps only the first three and personal or fourth row with WebP watermarks', async () => {
+  for (const [count, place] of [[0,0],[1,1],[2,2],[3,1],[4,2],[6,6],[6,0]] as const) {
+    const rows = Array.from({length:count}, (_,i) => ({
+      uid: i+1 === place ? 'qa' : String(i), name: 'Pilota '+(i+1), car:'bmw_m4_gt3', ms:90000+i, dry:true, grip:'Optimum',
+    }))
+    mocks.rank.mockResolvedValue({rows, incomplete:false})
+    const w=mount(Ranking,{props:{preview:true,initialTrack:'spa'},global:{stubs:{NuxtLink:true}}})
+    await flushPromises()
+    expect(w.findAll('.podium button')).toHaveLength(Math.min(3,count))
+    expect(w.findAll('button.line')).toHaveLength(count>3?1:0)
+    if(count>=3) expect(w.findAll('.position').map(e=>e.text())).toEqual(['2','1','3'])
+    if(count) expect(w.get('.watermark').attributes('src')).toContain('bmw.webp')
+    if(place) expect(w.get('.mine').text()).toContain('Pilota '+place)
+    if(count>3) expect(w.get('button.line').text()).toContain('Pilota '+Math.max(4,place))
+    w.unmount()
+  }
+})
+it('keeps ties, details and filters local on the full ranking', async () => {
+  const rows = Array.from({length:5}, (_,i) => ({uid:String(i), name:'Name '+i, car:'bmw_m4_gt3', ms:90000+Math.max(i,1), dry:true, grip:'Optimum'}))
+  mocks.rank.mockResolvedValue({rows,incomplete:false})
+  const w=mount(Ranking,{props:{initialTrack:'spa'}})
+  await flushPromises()
+  expect(w.findAll('.podium .position').map(e=>e.text())).toEqual(['1','1','3'])
+  expect(w.findAll('button.line')).toHaveLength(2)
+  await w.get('.podium button').trigger('click')
+  expect(w.get('.detail').text()).toContain('Optimum')
+  await w.get('.podium button').trigger('keydown.esc')
+  expect(w.find('.detail').exists()).toBe(false)
+  await w.findAll('select').at(-1)!.setValue('Wet')
+  expect(w.find('.podium').exists()).toBe(false)
+  expect(mocks.rank).toHaveBeenCalledTimes(1)
+  w.unmount()
+})
+
+it('has all twenty WebP watermarks available in the public directory', () => {
+  for (const mark of ["alpine","aston_martin","audi","bentley","bmw","brabham","chevrolet","ferrari","ford","ginetta","honda","jaguar","ktm","lamborghini","lexus","maserati","mclaren","mercedes","nissan","porsche"]) {
+    expect(existsSync('public/standings/podium/'+mark+'.webp')).toBe(true)
+  }
+})
+it('keeps the selected day inside the calendar and hides unrelated circuit art', async () => {
+  const w=mount(Calendar,{props:{userId:'qa',initialUserId:'qa',initialEvents:[{...event,trackName:'Unknown'}] as any,boardTrack:'spa',racing:true},global:{stubs:{teleport:true}}})
+  await flushPromises()
+  expect(w.find('.next img').exists()).toBe(false)
+  const day=w.get('.days button')
+  await day.trigger('click')
+  expect(w.find('.selection').exists()).toBe(true)
+  await day.trigger('keydown.esc')
+  expect(w.find('.selection').exists()).toBe(false)
+  w.unmount()
+})
+
+it('throttles visibility retries after a failed ranking but permits manual reload', async () => {
+  mocks.rank.mockRejectedValueOnce(new Error('capacity')).mockResolvedValue({ rows: [], incomplete: false })
+  const w = mount(Ranking, { props: { initialTrack: 'spa' } })
+  try {
+    await flushPromises()
+    expect(document.hidden).toBe(false)
+    for (let i = 0; i < 2; i++) {
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+    }
+    expect(mocks.rank).toHaveBeenCalledTimes(1)
+    await w.get('.reload').trigger('click')
+    await flushPromises()
+    expect(mocks.rank).toHaveBeenCalledTimes(2)
+  } finally { w.unmount() }
+})
+
+it('fills four, five and six week calendars and counts down inside a day', async () => {
+  const { monthDays, countdown } = await import('~/services/telemetry/accRanking')
+  expect([1, 2, 4].map(month => monthDays(new Date(2021, month, 1)).length)).toEqual([28, 35, 42])
+  expect(countdown(3661000)).toBe('01:01:01')
 })

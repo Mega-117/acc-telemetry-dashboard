@@ -50,7 +50,92 @@ it('does not publish an offline snapshot as a complete leaderboard', async () =>
 it('refuses oversized rankings before downloading raw sessions', async () => {
   get.mockResolvedValueOnce({docs:Array(101).fill({})})
   await expect(readRanking('a','spa',controller().signal)).rejects.toThrow()
-  get.mockResolvedValueOnce({docs:[]}).mockResolvedValueOnce({docs:Array(1201).fill({})})
   await expect(readRanking('a','spa',controller().signal)).rejects.toThrow()
+  expect(get).toHaveBeenCalledTimes(1)
+  get.mockResolvedValueOnce({docs:Array.from({length:6},(_,i)=>({id:String(i),data:()=>({})}))})
+    .mockResolvedValueOnce({docs:Array(1201).fill({})})
+  await expect(readRanking('a','spa',controller().signal,true)).rejects.toThrow()
+  expect(get).toHaveBeenCalledTimes(3)
+  await expect(readRanking('a','spa',controller().signal)).rejects.toThrow()
+  expect(get).toHaveBeenCalledTimes(3)
   expect(read).not.toHaveBeenCalled()
+})
+
+it('reuses a circuit after switching tracks and expires it after two minutes', async () => {
+  const clock = vi.spyOn(Date,'now').mockReturnValue(0)
+  try {
+    const signal = controller().signal
+    await readRanking('a','spa',signal)
+    await readRanking('a','monza',signal)
+    clock.mockReturnValue(119999)
+    expect((await readRanking('a','spa',signal)).rows).toHaveLength(1)
+    expect(get).toHaveBeenCalledTimes(4)
+    clock.mockReturnValue(120000)
+    await readRanking('a','spa',signal)
+    expect(get).toHaveBeenCalledTimes(6)
+  } finally { clock.mockRestore() }
+})
+it('shares pending reads but cancellation only detaches one viewer of the same race', async () => {
+  const a = controller()
+  const one = readRanking('a','spa',a.signal)
+  const two = readRanking('a','spa',controller().signal)
+  a.abort()
+  expect((await one).rows).toEqual([])
+  expect((await two).rows).toHaveLength(1)
+  expect(get).toHaveBeenCalledTimes(2)
+  expect(read).toHaveBeenCalledTimes(1)
+})
+it('discards late data after a change of account', async () => {
+  const signal = controller().signal
+  const one = readRanking('a','spa',signal)
+  const two = readRanking('b','spa',signal)
+  expect((await one).rows).toEqual([])
+  expect((await two).rows).toHaveLength(2)
+  expect((await readRanking('b','spa',signal)).rows).toHaveLength(2)
+  expect(get).toHaveBeenCalledTimes(4)
+})
+
+it('shares a forced refresh with an active read and stops work after all readers leave', async () => {
+  const signal = controller().signal
+  const pair = await Promise.all([readRanking('a','spa',signal), readRanking('a','spa',signal,true)])
+  expect(pair.map(result=>result.rows.length)).toEqual([1,1])
+  expect(get).toHaveBeenCalledTimes(2)
+  const c = controller()
+  const pending = readRanking('a','monza',c.signal)
+  c.abort()
+  expect((await pending).rows).toEqual([])
+  expect(get).toHaveBeenCalledTimes(3)
+})
+it('evicts the oldest of six circuits and expires partial snapshots after 30 seconds', async () => {
+  const clock = vi.spyOn(Date,'now').mockReturnValue(0)
+  try {
+    const signal = controller().signal
+    read.mockRejectedValueOnce(Error('missing'))
+    expect((await readRanking('a','spa',signal)).incomplete).toBe(true)
+    clock.mockReturnValue(29999)
+    await readRanking('a','spa',signal)
+    expect(get).toHaveBeenCalledTimes(2)
+    clock.mockReturnValue(30000)
+    expect((await readRanking('a','spa',signal)).incomplete).toBe(false)
+    for (const track of ['monza','imola','donington','zolder','misano','spa']) await readRanking('a',track,signal)
+    expect(get).toHaveBeenCalledTimes(16)
+  } finally { clock.mockRestore() }
+})
+it.each(['Gino Admin', 'GinoAdmin'])('skips only the reserved admin nickname %s before issuing driver queries', async nickname => {
+  get.mockResolvedValueOnce({docs:[{id:'admin',data:()=>({nickname})},{id:'other',data:()=>({nickname:'Gino'})}]})
+  const result = await readRanking('a','spa',controller().signal)
+  expect(result.rows.map(row=>row.uid).sort()).toEqual(['a','other'])
+  expect(get).toHaveBeenCalledTimes(3)
+})
+
+it('discards late chunks when a different viewer has started loading', async () => {
+  let finish!: (data: unknown) => void
+  read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const first = readRanking('a','spa',controller().signal)
+  await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+  const second = readRanking('b','spa',controller().signal)
+  finish({raw:{}})
+  expect((await first).rows).toEqual([])
+  expect((await second).rows).toHaveLength(2)
+  expect(read).toHaveBeenCalledTimes(3)
 })

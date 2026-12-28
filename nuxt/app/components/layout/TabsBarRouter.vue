@@ -106,7 +106,7 @@ function onTabClick(tab: { id: string }) {
         :to="tab.to"
         :prefetch-on="{ interaction: true, visibility: false }"
         class="tab"
-        :class="{ 'tab--active': isActive(tab.to), 'tab--section-start': tab.id === 'spotter' }"
+        :class="{ 'tab--ranking': tab.id === 'classifica', 'tab--active': isActive(tab.to), 'tab--section-start': tab.id === 'spotter' }"
         @click="onTabClick(tab)"
       >
         {{ t(tab.label as TranslationKey) }}
@@ -157,6 +157,7 @@ function onTabClick(tab: { id: string }) {
 .tabsbar--sliding .tab--active::after { display: none; }
 
 .tabsbar__inner:has(.tab--title) { margin-inline: auto; justify-content: center; }
+.tab.tab--ranking { text-transform: uppercase; }
 .tab.tab--title { cursor: default; text-transform: uppercase; }
 .tabsbar__inner {
   position: relative;

@@ -3,6 +3,7 @@ import type { PartialDictionary } from '../types'
 export default {
   overview: {
     hub: {
+      units: 'D,H,MIN,SEC',
       capacity: 'History exceeds the local leaderboard limit.',
       loading: 'Loading lap times…', error: 'Leaderboard unavailable.',
       calendar: 'Calendar',

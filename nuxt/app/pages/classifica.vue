@@ -14,7 +14,7 @@ useHeaderBack(() => router.push('/panoramica'), () => t('nav.overview'))
 
 <template>
   <LayoutPageContainer>
-    <AccRanking v-if="consultedGame === 'acc'" :initial-track="String(route.query.track || 'monza')" />
+    <AccRanking v-if="consultedGame === 'acc'" :initial-category="String(route.query.category || 'GT3')" :initial-track="String(route.query.track || 'monza')" />
     <p v-else>{{ t('stats.accOnly') }}</p>
   </LayoutPageContainer>
 </template>

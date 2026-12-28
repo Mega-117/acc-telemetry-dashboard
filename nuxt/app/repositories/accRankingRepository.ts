@@ -10,12 +10,18 @@ const maxProfiles = 100
 const maxSessions = 1200
 const caller = 'AccRankingRepository'
 const cache = new Map<string, Time[]>()
-let recent: { track: string, at: number, incomplete: boolean, rows: Time[] } | undefined
+type Snapshot = { rows: Time[], incomplete: boolean }
+type Flight = { controller: AbortController, readers: number, result: Promise<Snapshot> }
+const recent = new Map<string, Snapshot & { at: number, overLimit?: boolean }>()
+const pending = new Map<string, Flight>()
+const cancelled = (): Snapshot => ({ rows: [], incomplete: true })
 let owner = ''
 
 export function clearRanking() {
   cache.clear()
-  recent = undefined
+  recent.clear()
+  for (const flight of pending.values()) flight.controller.abort()
+  pending.clear()
   owner = ''
 }
 
@@ -30,23 +36,73 @@ export async function readRanking(viewer: string, track: string, signal: AbortSi
   if (signal.aborted) return { rows: [], incomplete: true }
   if (owner !== viewer) clearRanking()
   owner = viewer
-  if (!force && recent?.track === track && Date.now() - recent.at < (recent.incomplete ? 30000 : 120000)) {
-    return { rows: recent.rows, incomplete: recent.incomplete }
+  const hit = recent.get(track)
+  if (!force && hit && Date.now() - hit.at < (hit.incomplete ? 30000 : 120000)) {
+    recent.delete(track)
+    recent.set(track, hit)
+    if (hit.overLimit) throw new RankingCapacityError()
+    return { rows: hit.rows, incomplete: hit.incomplete }
   }
+  recent.delete(track)
+  let flight = pending.get(track)
+  // Manual refresh bypasses stored results, but never cancels another active reader.
+  if (!flight || flight.controller.signal.aborted) {
+    const controller = new AbortController()
+    const remember = (data: Snapshot, overLimit = false) => {
+      if (controller.signal.aborted || owner !== viewer) return cancelled()
+      // Keep at most five recent circuits. The cache holds lap minima, never raw telemetry.
+      if (recent.size >= 5) recent.delete(recent.keys().next().value!)
+      recent.set(track, { ...data, at: Date.now(), overLimit })
+      return data
+    }
+    const result = fetchCircuit(viewer,track,controller.signal).then(remember, error => {
+      if (error instanceof RankingCapacityError) remember({ rows: [], incomplete: false }, true)
+      throw error
+    }).finally(() => {
+      if (pending.get(track)?.controller === controller) pending.delete(track)
+    })
+    flight = { controller, result, readers: 0 }
+    pending.set(track, flight)
+  }
+  return subscribe(flight,signal)
+}
+
+async function subscribe(flight: Flight, signal: AbortSignal) {
+  flight.readers++
+  const detach = () => {
+    if (--flight.readers === 0) flight.controller.abort()
+  }
+  signal.addEventListener('abort',detach,{once:true})
+  try {
+    const result = await flight.result
+    return signal.aborted || flight.controller.signal.aborted ? cancelled() : result
+  } catch (error) {
+    if (signal.aborted || flight.controller.signal.aborted) return cancelled()
+    throw error
+  } finally {
+    signal.removeEventListener('abort',detach)
+    if (!signal.aborted) flight.readers--
+  }
+}
+
+async function fetchCircuit(viewer: string, track: string, signal: AbortSignal): Promise<Snapshot> {
   const profiles = await trackedGetDocs(query(collection(db,'publicProfiles'),limit(maxProfiles+1)),caller)
+  if (signal.aborted) return cancelled()
   if (profiles.docs.length > maxProfiles) throw new RankingCapacityError()
   if (profiles.metadata?.fromCache) throw new Error('Ranking requires an online snapshot')
   const names = new Map<string,string>([[viewer,'']])
   for (const profile of profiles.docs) {
     const nick = profile.data().nickname
-    names.set(profile.id, typeof nick === 'string' ? nick.trim().slice(0,40) : '')
+    const nickname = typeof nick === 'string' ? nick.trim().slice(0,40) : ''
+    if (nickname.toLowerCase().replace(/\s+/g, '') === 'ginoadmin') names.delete(profile.id)
+    else names.set(profile.id, nickname)
   }
   const drivers = [...names.keys()]
   const jobs: { uid: string, id: string, hash: string }[] = []
   const rows: Time[] = []
   let incomplete = false
   let remaining = maxSessions
-  async function worker() {
+  async function loadMetadata() {
     while (!signal.aborted) {
       const uid = drivers.shift()
       if (!uid) break
@@ -54,13 +110,18 @@ export async function readRanking(viewer: string, track: string, signal: AbortSi
         where('meta.track','in',trackKeys(track)),limit(remaining+1)),caller).catch(() => null)
       if (!sessions || sessions.metadata?.fromCache) { incomplete = true; continue }
       remaining -= sessions.docs.length
-      if (remaining < 0) throw new RankingCapacityError()
+      if (remaining < 0) {
+        drivers.length = 0
+        throw new RankingCapacityError()
+      }
       for (const doc of sessions.docs) {
         const data = doc.data()
         if ((data.meta?.gameId || 'acc') !== 'acc' || data.rawChunkCount === 0) continue
         jobs.push({uid, id: doc.id, hash: data.fileHash})
       }
     }
+  }
+  async function loadMinima() {
     while (!signal.aborted) {
       const job = jobs.shift()
       if (!job) break
@@ -80,7 +141,9 @@ export async function readRanking(viewer: string, track: string, signal: AbortSi
       for (const time of times) rows.push({ ...time, name: names.get(job.uid) || '' })
     }
   }
-  await Promise.all(Array.from({length:6},worker))
-  if (!signal.aborted && owner === viewer) recent = {track, incomplete, at: Date.now(), rows}
+  // Never start chunk reads for a track which exceeds the metadata budget.
+  // Each query spends only the remaining budget plus one document to detect overflow.
+  await loadMetadata()
+  await Promise.all(Array.from({length:6},loadMinima))
   return { rows, incomplete }
 }

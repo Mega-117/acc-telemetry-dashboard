@@ -2,6 +2,7 @@
 export default {
   overview: {
     hub: {
+      units: 'GG,ORE,MIN,SEC',
       capacity: 'Storico troppo ampio per la classifica locale.',
       loading: 'Caricamento tempi…', error: 'Classifica non disponibile.',
       calendar: 'Calendario',
