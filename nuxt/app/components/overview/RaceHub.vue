@@ -128,7 +128,7 @@ function typeName(type: number) {
 </template>
 
 <style scoped lang="scss">
-.hub { --panel-min:clamp(298px,34vh,380px); --image-width:min(49.5cqi, var(--panel-min) - var(--header-size,36px) - 8px); position:relative; width:100%; flex:1; height:var(--panel-min); min-height:var(--panel-min); display:grid; grid-template-rows:var(--header-size,36px) minmax(0,1fr); gap:8px; color:var(--rc-ink); container-type:inline-size; }
+.hub { --controls:34px; --header-size:var(--controls); --row-gap:12px; --panel-min:clamp(298px,34vh,380px); --image-width:min(49.5cqi, var(--panel-min) - var(--header-size) - var(--row-gap)); position:relative; width:100%; flex:1; height:var(--panel-min); min-height:var(--panel-min); display:grid; grid-template-rows:var(--header-size) minmax(0,1fr); gap:var(--row-gap); color:var(--rc-ink); container-type:inline-size; }
 :where(button:not(.rc-switch button)) { border:0; background:transparent; padding:0; color:inherit; cursor:pointer; font:inherit; }
 button:where(:not(.add,.rc-switch button)):hover,.days button[aria-pressed=true] { background:var(--rc-surface-3); }
 button:disabled { opacity:.45; cursor:default; }
@@ -136,7 +136,7 @@ button:disabled { opacity:.45; cursor:default; }
 .switches { gap:8px; justify-content:space-between; }
 .month button,.caption strong,.timer b,.flag { font:italic 700 clamp(13px,3.8cqi,18px)/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
 .switches .rc-switch { flex-shrink:0; }
-.switches .add .rc-btn { min-height:32px; padding:0 12px 0 9px; gap:4px; font-size:13px; }
+.switches .add .rc-btn { min-height:var(--controls); padding:0 12px 0 9px; gap:4px; font-size:13px; }
 .switches .add .rc-btn span { padding-top:1px; }
 .switches .add:disabled .rc-btn { pointer-events:none; }
 .switches .add:focus-visible { outline:2px solid var(--rc-ink); outline-offset:1px; }
@@ -152,10 +152,13 @@ button:disabled { opacity:.45; cursor:default; }
 .caption strong { display:block; font-size:clamp(15px,3.55cqi,20px); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .caption small { font-size:12px; }
 .timer { width:100%; padding-top:6px; margin-top:6px; border-top:1px solid var(--rc-section-line); container-type:inline-size; }
-.timer b { display:flex; justify-content:center; font-size:clamp(11px,12cqi,22px); }
+.timer b,.timer small { display:flex; justify-content:center; font-size:clamp(11px,12cqi,22px); }
 .timer b span { width:.67em; text-align:center; }
 .timer b .colon { width:.4em; }
-.timer small { display:flex; justify-content:space-around; font-size:clamp(8px,7cqi,10px); margin-top:3px; }
+/* One unit spans two digits and the space of one separator. */
+.timer small { display:grid; grid-template-columns:repeat(4,1.74em); text-align:center; margin-top:3px; }
+.timer small span { font-size:clamp(8px,7cqi,10px); }
+.timer:has(b span:nth-child(12)) small { grid-template-columns:2.41em repeat(3,1.74em); }
 .dates { display:grid; grid-template-rows:33px 1fr; min-width:0; }
 .month { justify-content:space-between; }
 .month button { min-height:32px; min-width:26px; display:grid; place-items:center; font-size:clamp(12px,3.4cqi,17px); }
@@ -171,7 +174,7 @@ i { width:5px; height:3px; background:var(--rc-ink); }
 i[data-type="0"] { background:var(--rc-practice); }
 i[data-type="1"] { background:var(--rc-qualify); }
 i[data-type="2"] { background:var(--rc-red); }
-.selection { position:absolute; top:calc(var(--header-size,36px) + 8px); bottom:0; left:0; margin-block:auto; height:var(--image-width); width:var(--image-width); background:var(--rc-overlay-card); padding:10px; overflow:auto; font-size:13px; line-height:1.55; }
+.selection { position:absolute; top:calc(var(--header-size) + var(--row-gap)); bottom:0; left:0; margin-block:auto; height:var(--image-width); width:var(--image-width); background:var(--rc-overlay-card); padding:10px; overflow:auto; font-size:13px; line-height:1.55; }
 .selection span,.selection button { display:block; text-align:left; }
 .close { float:right; padding:4px; }
 @container(max-width:440px) {
@@ -189,7 +192,7 @@ i[data-type="2"] { background:var(--rc-red); }
   .days { min-height:0; }
   .caption small { font-size:clamp(11px,3cqi,13px); }
   .timer { grid-column:3; margin:0; padding:0; border:0; }
-  .timer b { font-size:clamp(11px,14cqi,24px); }
+  .timer b,.timer small { font-size:clamp(11px,13.5cqi,24px); }
   .timer small { margin-top:5px; }
   .days button { font-size:13px; padding:0 0 3px; }
   .days .scheduled::after { height:4px; }
@@ -209,7 +212,8 @@ i[data-type="2"] { background:var(--rc-red); }
   .switches .add svg { display:none; }
 }
 @media (max-width:900px),(pointer:coarse) {
-  .hub { --panel-min:384px; --header-size:52px; }
+  .hub { --panel-min:384px; --controls:46px; }
+  .switches .rc-switch { padding-block:0; }
   .switches :deep(.rc-switch button),.switches .add { min-height:44px; }
 }
 </style>
