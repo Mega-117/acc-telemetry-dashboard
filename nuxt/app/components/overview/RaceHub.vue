@@ -128,7 +128,7 @@ function typeName(type: number) {
 </template>
 
 <style scoped lang="scss">
-.hub { --image-width:48%; position:relative; width:100%; flex:1; min-height:clamp(298px,34vh,380px); display:grid; grid-template-rows:var(--header-size,36px) minmax(0,1fr); gap:8px; color:var(--rc-ink); container-type:inline-size; }
+.hub { --panel-min:clamp(298px,34vh,380px); --image-width:min(49.5cqi, var(--panel-min) - var(--header-size,36px) - 8px); position:relative; width:100%; flex:1; height:var(--panel-min); min-height:var(--panel-min); display:grid; grid-template-rows:var(--header-size,36px) minmax(0,1fr); gap:8px; color:var(--rc-ink); container-type:inline-size; }
 :where(button:not(.rc-switch button)) { border:0; background:transparent; padding:0; color:inherit; cursor:pointer; font:inherit; }
 button:where(:not(.add,.rc-switch button)):hover,.days button[aria-pressed=true] { background:var(--rc-surface-3); }
 button:disabled { opacity:.45; cursor:default; }
@@ -141,16 +141,17 @@ button:disabled { opacity:.45; cursor:default; }
 .switches .add:disabled .rc-btn { pointer-events:none; }
 .switches .add:focus-visible { outline:2px solid var(--rc-ink); outline-offset:1px; }
 
-.calendar { display:grid; grid-template-columns:var(--image-width) minmax(0,1fr); gap:2cqi; min-height:0; }
+.calendar { display:grid; grid-template-columns:var(--image-width) minmax(0,1fr); gap:14px; min-height:0; align-items:center; }
 .calendar [role=status] { align-self:center; font-size:13px; overflow-wrap:anywhere; }
+.next,.dates { height:var(--image-width); }
 .next { position:relative; display:flex; flex-direction:column; justify-content:flex-end; padding:10px; text-align:left; isolation:isolate; overflow:hidden; border:1px solid var(--rc-divider-soft); }
 .next img,.next::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; z-index:-2; }
-.next::before { content:''; background:var(--rc-track-shade); z-index:-1; }
+.next::before { content:''; background:linear-gradient(transparent 48%, var(--rc-data-shade) 62%, var(--rc-overlay-card) 94%); z-index:-1; }
 .flag { align-self:flex-start; margin-bottom:auto; font-size:11px; background:var(--rc-session-badge-base); padding:5px; }
-.caption { width:100%; }
-.caption strong { display:block; font-size:clamp(15px,4.2cqi,22px); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.caption { width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 6px; }
+.caption strong { display:block; font-size:clamp(15px,3.55cqi,20px); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .caption small { font-size:12px; }
-.timer { width:100%; padding-top:8px; margin-top:9px; border-top:1px solid var(--rc-section-line); container-type:inline-size; }
+.timer { width:100%; padding-top:6px; margin-top:6px; border-top:1px solid var(--rc-section-line); container-type:inline-size; }
 .timer b { display:flex; justify-content:center; font-size:clamp(11px,12cqi,22px); }
 .timer b span { width:.67em; text-align:center; }
 .timer b .colon { width:.4em; }
@@ -170,19 +171,29 @@ i { width:5px; height:3px; background:var(--rc-ink); }
 i[data-type="0"] { background:var(--rc-practice); }
 i[data-type="1"] { background:var(--rc-qualify); }
 i[data-type="2"] { background:var(--rc-red); }
-.selection { position:absolute; top:calc(var(--header-size,36px) + 8px); bottom:0; left:0; width:var(--image-width); background:var(--rc-overlay-card); padding:10px; overflow:auto; font-size:13px; line-height:1.55; }
+.selection { position:absolute; top:calc(var(--header-size,36px) + 8px); bottom:0; left:0; margin-block:auto; height:var(--image-width); width:var(--image-width); background:var(--rc-overlay-card); padding:10px; overflow:auto; font-size:13px; line-height:1.55; }
 .selection span,.selection button { display:block; text-align:left; }
 .close { float:right; padding:4px; }
 @container(max-width:440px) {
-  .calendar { grid-template-columns:1fr; grid-template-rows:78px 1fr; gap:5px; }
-  .next img { width:min(25%,78px); object-position:center; }
-  .next { flex-direction:row; align-items:center; gap:5px; background:var(--rc-data-shade); padding:6px; }
-  .next::before { background:var(--rc-reference-base); }
-  .flag { display:none; }
-  .timer { width:46%; flex-shrink:0; margin:0; padding:0; border:0; }
-  .caption { min-width:0; padding-left:min(27%,82px); }
-  .caption strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .selection { bottom:auto; width:100%; height:78px; padding:6px; }
+  .calendar,.selection { --photo:clamp(62px,min(26.4cqi,var(--panel-min) - 234px),96px); }
+  .calendar { grid-template-columns:1fr; grid-template-rows:calc(var(--photo) + 2px) minmax(0,1fr); gap:8px; align-items:stretch; }
+  .next,.dates { height:auto; }
+  .next { --space:clamp(6px,2.7cqi,10px); display:grid; grid-template-columns:var(--photo) minmax(0,1fr) 36%; gap:var(--space); align-items:center; padding:0 var(--space) 0 0; background:var(--rc-data-shade); }
+  .next img { position:static; width:var(--photo); height:var(--photo); z-index:0; }
+  .next::before,.flag { display:none; }
+  .caption { grid-column:2 / 3; min-width:0; display:grid; gap:5px; }
+  .next:not(:has(img)) .caption { grid-column-start:1; padding-inline-start:var(--space); }
+  .caption:last-child { grid-column-end:-1; }
+  .caption strong { font-size:clamp(12px,3.4cqi,16px); letter-spacing:-.02em; }
+  .dates { min-height:0; grid-template-rows:33px minmax(0,1fr); }
+  .days { min-height:0; }
+  .caption small { font-size:clamp(11px,3cqi,13px); }
+  .timer { grid-column:3; margin:0; padding:0; border:0; }
+  .timer b { font-size:clamp(11px,14cqi,24px); }
+  .timer small { margin-top:5px; }
+  .days button { font-size:13px; padding:0 0 3px; }
+  .days .scheduled::after { height:4px; }
+  .selection { bottom:auto; width:100%; height:calc(var(--photo) + 2px); padding:6px; }
 }
 @container(max-width:390px) {
   .switches :deep(.rc-switch button) { padding-inline:8px; font-size:12px; }
@@ -198,7 +209,7 @@ i[data-type="2"] { background:var(--rc-red); }
   .switches .add svg { display:none; }
 }
 @media (max-width:900px),(pointer:coarse) {
-  .hub { min-height:384px; --header-size:52px; }
+  .hub { --panel-min:384px; --header-size:52px; }
   .switches :deep(.rc-switch button),.switches .add { min-height:44px; }
 }
 </style>
