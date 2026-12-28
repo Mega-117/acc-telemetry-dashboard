@@ -3,6 +3,18 @@
   "groups": {
     "frontend": [
       {
+        "id": "pipeline",
+        "cwd": "nuxt",
+        "argv": [
+          "pwsh",
+          "-NoProfile",
+          "-NonInteractive",
+          "-File",
+          "scripts/check_fe_pipeline.ps1"
+        ],
+        "timeoutSeconds": 300
+      },
+      {
         "id": "typecheck",
         "cwd": "nuxt",
         "argv": [
@@ -63,18 +75,6 @@
           "check:deps-graph"
         ],
         "timeoutSeconds": 180
-      },
-      {
-        "id": "pipeline",
-        "cwd": "nuxt",
-        "argv": [
-          "pwsh",
-          "-NoProfile",
-          "-NonInteractive",
-          "-File",
-          "scripts/check_fe_pipeline.ps1"
-        ],
-        "timeoutSeconds": 300
       },
       {
         "id": "coverage",
