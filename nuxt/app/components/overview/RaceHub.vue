@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Plus, X } from '@lucide/vue'
+import RacingIcon from '~/components/ui/RacingIcon.vue'
 import { useI18n } from '~/i18n'
 import type { RaceCalendarEvent } from '~/repositories/raceCalendarRepository'
 import { loadStatsSessions } from '~/repositories/statsRepository'
@@ -115,7 +116,11 @@ function typeName(type: number) {
           </span>
         </button>
         <button type="button" class="add" :title="blocked ? reason : t('overview.races.add')" :aria-label="t('overview.races.add')" :disabled="blocked" @click="$emit('add', selected > today ? selected : '')">
-          <span class="rc-btn"><Plus :size="14" /><span>{{ t('overview.races.add') }}</span></span>
+          <span class="rc-btn rc-btn--compact">
+            <Plus :size="18" :stroke-width="2.6" aria-hidden="true" />
+            <span>{{ t('overview.races.add') }}</span>
+            <RacingIcon name="chevron" :size="16" class="rc-btn__arrow" />
+          </span>
         </button>
         <div v-if="first && !status" class="timer">
           <b><span v-for="(ch,i) in clock" :key="i" :class="{ colon: ch === ':' }">{{ ch }}</span></b>
@@ -163,8 +168,7 @@ button:disabled { opacity:.45; cursor:default; }
 .switches { gap:8px; justify-content:space-between; }
 .month button,.caption strong,.timer b,.flag { font:italic 700 clamp(13px,3.8cqi,18px)/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
 .switches .rc-switch { flex-shrink:0; }
-.calendar .add .rc-btn { min-height:var(--controls); padding:0 12px 0 9px; gap:4px; font-size:13px; }
-.calendar .add .rc-btn span { padding-top:1px; }
+.calendar .add .rc-btn { min-height:var(--controls); }
 .calendar .add:disabled .rc-btn { pointer-events:none; }
 .calendar .add:focus-visible { outline:2px solid var(--rc-ink); outline-offset:1px; }
 
@@ -185,6 +189,7 @@ button:disabled { opacity:.45; cursor:default; }
 .next img,.next::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
 .next:not(.cover) img { object-fit:contain; object-position:center 36%; }
 .next::before { content:''; background:linear-gradient(transparent 46%, var(--rc-data-shade) 68%, var(--rc-overlay-card)); z-index:-1; }
+.next:not(.cover)::before { background:linear-gradient(transparent 42%, var(--rc-data-shade) 61%, var(--rc-overlay-card) 97%); }
 .flag {
   position:absolute; inset:6px auto auto 6px; display:flex; font-size:clamp(10px,5.5cqi,12px);
   filter:drop-shadow(0 2px 3px var(--rc-data-shade)); color:var(--rc-ink);
@@ -197,9 +202,9 @@ button:disabled { opacity:.45; cursor:default; }
 .cover strong { font-size:clamp(18px,12.7cqi,30px); }
 .cover small { display:flex; gap:7px; align-items:center; font:italic 700 14px 'Racer Display',sans-serif; letter-spacing:.14em; }
 .cover small::before { content:''; width:24px; height:3px; background:var(--rc-red); }
-.add,.timer { grid-row:2; justify-content:center; border-top:1px solid var(--rc-section-line); }
+.add,.timer { grid-row:2; justify-content:center; }
 .add { grid-column:1; }
-.timer { grid-column:2; display:flex; flex-direction:column; position:relative; container-type:inline-size; isolation:isolate; }
+.timer { border-top:1px solid var(--rc-section-line); grid-column:2; display:flex; flex-direction:column; position:relative; container-type:inline-size; isolation:isolate; }
 .timer::before {
   content:''; position:absolute; inset:6px 30% 6px 5%; transform:skewX(-15deg);
   background:linear-gradient(90deg,color-mix(in srgb,var(--rc-red) 16%,transparent),transparent);
@@ -252,18 +257,21 @@ i[data-type="2"] { background:var(--rc-red); }
   .days button { font-size:13px; padding:0 0 3px; }
   .days .scheduled::after { height:4px; }
 }
-@container race-hub (max-width:390px) {
+@container race-hub (max-width:404px) {
   .switches :deep(.rc-switch button) { padding-inline:8px; font-size:12px; }
-  .calendar .add .rc-btn { padding-inline:6px 9px; font-size:11px; }
+  .calendar .add .rc-btn { padding-inline:6px 9px; font-size:11px; gap:4px; }
 }
-@container race-hub (max-width:330px) {
+@container race-hub (max-width:338px) {
   .switches { gap:4px; }
   .switches :deep(.rc-switch button) { padding-inline:4px; font-size:11px; }
   .calendar .add .rc-btn { padding-inline:3px 6px; font-size:10px; gap:2px; }
 }
-@container race-hub (max-width:270px) {
+@container race-hub (max-width:300px) {
   .switches :deep(.rc-switch button) { padding-inline:2px; font-size:10px; }
-  .calendar .add svg { display:none; }
+}
+@container race-hub (max-width:270px) {
+  .calendar .add svg:first-child { width:12px; }
+  .calendar .add .rc-btn__arrow { display:none; }
 }
 @media (max-width:900px),(pointer:coarse) {
   .hub { --panel-min:384px; --controls:46px; }
