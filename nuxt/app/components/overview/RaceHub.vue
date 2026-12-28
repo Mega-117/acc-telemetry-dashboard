@@ -8,7 +8,7 @@ import { formatLocalDateKey as key, parseTelemetryDate, formatTrackName } from '
 import { countdown, monthDays } from '~/services/telemetry/accRanking'
 import { TRACK_METADATA, resolveTrackMetadata } from '~/services/projections/trackMetadata'
 import { responsiveImage } from '~/utils/responsiveImage'
-import RcButton from '~/components/ui/RcButton.vue'
+import RcSegmented from '~/components/ui/RcSegmented.vue'
 import AccRanking from './AccRanking.vue'
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ add: [date: string], agenda: [], reload: [] }>()
 const { t, intlLocale } = useI18n()
-const board = ref(false)
+const view = ref<'calendar' | 'ranking'>('calendar')
 const month = ref(new Date())
 const selected = ref('')
 const today = computed(() => key(new Date(props.now)))
@@ -71,11 +71,15 @@ function typeName(type: number) {
 <template>
   <div class="hub">
     <div class="switches">
-      <button :aria-pressed="!board" @click="board = false">{{ t('overview.hub.calendar') }}</button>
-      <button :aria-pressed="board" @click="board = true">{{ t('overview.hub.board') }}</button>
-      <RcButton compact v-if="!board" class="add" :title="blocked ? reason : t('overview.races.add')" :aria-label="t('overview.races.add')" :disabled="blocked" @click="$emit('add', !board && selected > today ? selected : '')"><Plus :size="14" /><span>{{ t('overview.races.add') }}</span></RcButton>
+      <RcSegmented v-model="view" compact :options="[
+        { value: 'calendar', label: t('overview.hub.calendar') },
+        { value: 'ranking', label: t('overview.hub.board') },
+      ]" />
+      <button type="button" v-if="view === 'calendar'" class="add" :title="blocked ? reason : t('overview.races.add')" :aria-label="t('overview.races.add')" :disabled="blocked" @click="$emit('add', selected > today ? selected : '')">
+        <span class="rc-btn"><Plus :size="14" /><span>{{ t('overview.races.add') }}</span></span>
+      </button>
     </div>
-    <AccRanking v-if="board" :initial-track="track" preview />
+    <AccRanking v-if="view === 'ranking'" :initial-track="track" preview />
     <template v-else>
       <div class="calendar">
         <div v-if="status" role="status">{{ status }} <button v-if="retry" @click="$emit('reload')">{{ t('common.retry') }}</button></div>
@@ -124,19 +128,20 @@ function typeName(type: number) {
 </template>
 
 <style scoped lang="scss">
-.hub { --image-width:45%; position:relative; width:100%; flex:1; min-height:clamp(298px,34vh,380px); display:grid; grid-template-rows:var(--header-size,36px) minmax(0,1fr); gap:8px; color:var(--rc-ink); container-type:inline-size; }
-:where(button:not(.add)) { border:0; background:transparent; padding:0; color:inherit; cursor:pointer; font:inherit; }
-button:where(:not(.add)):hover,.days button[aria-pressed=true] { background:var(--rc-surface-3); }
+.hub { --image-width:48%; position:relative; width:100%; flex:1; min-height:clamp(298px,34vh,380px); display:grid; grid-template-rows:var(--header-size,36px) minmax(0,1fr); gap:8px; color:var(--rc-ink); container-type:inline-size; }
+:where(button:not(.rc-switch button)) { border:0; background:transparent; padding:0; color:inherit; cursor:pointer; font:inherit; }
+button:where(:not(.add,.rc-switch button)):hover,.days button[aria-pressed=true] { background:var(--rc-surface-3); }
 button:disabled { opacity:.45; cursor:default; }
 .switches,.month,.add { display:flex; align-items:center; }
-.switches { gap:3cqi; border-bottom:1px solid var(--rc-section-line); }
-.switches button:where(:not(.add)),.month button,.caption strong,.timer b,.flag { font:italic 700 clamp(13px,3.8cqi,18px)/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
-.switches button:where(:not(.add)) { font-size:clamp(12px,3.2cqi,16px); height:36px; border-bottom:2px solid transparent; color:var(--rc-ink-muted); }
-.switches button[aria-pressed=true] { border-color:var(--rc-red); color:var(--rc-ink); }
-.switches .add { margin-left:auto; height:30px; min-height:30px; padding:0 10px; gap:4px; justify-content:center; font-size:clamp(10px,2.55cqi,12px); line-height:1; white-space:nowrap; }
-.switches .add span { padding-top:1px; }
+.switches { gap:8px; justify-content:space-between; }
+.month button,.caption strong,.timer b,.flag { font:italic 700 clamp(13px,3.8cqi,18px)/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
+.switches .rc-switch { flex-shrink:0; }
+.switches .add .rc-btn { min-height:32px; padding:0 12px 0 9px; gap:4px; font-size:13px; }
+.switches .add .rc-btn span { padding-top:1px; }
+.switches .add:disabled .rc-btn { pointer-events:none; }
+.switches .add:focus-visible { outline:2px solid var(--rc-ink); outline-offset:1px; }
 
-.calendar { display:grid; grid-template-columns:var(--image-width) minmax(0,1fr); gap:3cqi; min-height:0; }
+.calendar { display:grid; grid-template-columns:var(--image-width) minmax(0,1fr); gap:2cqi; min-height:0; }
 .calendar [role=status] { align-self:center; font-size:13px; overflow-wrap:anywhere; }
 .next { position:relative; display:flex; flex-direction:column; justify-content:flex-end; padding:10px; text-align:left; isolation:isolate; overflow:hidden; border:1px solid var(--rc-divider-soft); }
 .next img,.next::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; z-index:-2; }
@@ -179,12 +184,21 @@ i[data-type="2"] { background:var(--rc-red); }
   .caption strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .selection { bottom:auto; width:100%; height:78px; padding:6px; }
 }
-@container(max-width:330px) {
-  .switches { gap:6px; }
-  .switches button:where(:not(.add)) { font-size:11px; }
-  .switches .add { padding:0 3px; font-size:9px; gap:1px; }
+@container(max-width:390px) {
+  .switches :deep(.rc-switch button) { padding-inline:8px; font-size:12px; }
+  .switches .add .rc-btn { padding-inline:6px 9px; font-size:11px; }
 }
-@media (max-width:900px),(pointer:coarse) { .hub { min-height:384px; --header-size:52px; }
-  .switches button:where(:not(.add)) { height:52px; }
-  .switches .add { min-height:44px; } }
+@container(max-width:330px) {
+  .switches { gap:4px; }
+  .switches :deep(.rc-switch button) { padding-inline:4px; font-size:11px; }
+  .switches .add .rc-btn { padding-inline:3px 6px; font-size:10px; gap:2px; }
+}
+@container(max-width:270px) {
+  .switches :deep(.rc-switch button) { padding-inline:2px; font-size:10px; }
+  .switches .add svg { display:none; }
+}
+@media (max-width:900px),(pointer:coarse) {
+  .hub { min-height:384px; --header-size:52px; }
+  .switches :deep(.rc-switch button),.switches .add { min-height:44px; }
+}
 </style>

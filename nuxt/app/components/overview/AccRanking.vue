@@ -189,7 +189,7 @@ b,strong { font:italic 700 16px/1.1 'Racer Display',sans-serif; text-transform:u
 }
 .watermark:is([src$="ferrari.webp"],[src$="porsche.webp"],[src$="maserati.webp"],[src$="lamborghini.webp"]) { width:auto; max-width:92%; height:148%; left:50%; top:45%; }
 .podium[data-count="3"] .watermark:is([src$="aston_martin.webp"],[src$="audi.webp"],[src$="ford.webp"],[src$="ktm.webp"],[src$="jaguar.webp"]) { top:27%; }
-.podium .position { position:absolute; left:-3px; bottom:17%; z-index:-1; opacity:.43; font-size:clamp(72px,11cqi,128px); line-height:.86; color:var(--metal); }
+.podium .position { position:absolute; left:clamp(5px,1.3cqi,10px); bottom:17%; z-index:-1; opacity:.43; font-size:clamp(72px,11cqi,128px); line-height:.86; color:var(--metal); }
 .podium strong { color:var(--metal); font-size:clamp(21px,3cqi,32px); }
 .podium .driver { font-size:clamp(15px,2cqi,21px); }
 .podium :is(.driver,strong,small) { text-shadow:0 2px 6px var(--rc-overlay-card); }

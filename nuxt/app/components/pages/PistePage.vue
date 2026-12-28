@@ -107,7 +107,7 @@ function goToTrack(id: string) {
 </script>
 <template>
   <LayoutPageContainer>
-    <GameContextTransition :game-id="consultedGame" :busy="loading">
+    <GameContextTransition class="track-catalog" :game-id="consultedGame" :busy="loading">
     <p v-if="failed" role="alert">{{ t('tracks.loadError') }} <button @click="loadTracks">{{ t('common.retry') }}</button></p>
     <p v-else-if="!loading && !sortedTracks.length">{{ t('tracks.empty') }}</p>
     <div class="history-filters">
@@ -177,6 +177,7 @@ function goToTrack(id: string) {
 .history-filters .racing-select--car { width: 232px; max-width: 100%; }
 .history-filters label { display: grid; gap: 6px; font-size: 11px; line-height: 1.2; color: var(--rc-ink-muted); }
 .page-subtitle { margin: 0 0 0 auto; color: var(--rc-ink-muted); font-size: 12px; line-height: 34px; }
+.track-catalog { container: tracks / inline-size; }
 .tracks-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 24px; }
 .track-card { --card-cut: 12px; --card-border: var(--rc-border); position: relative; display: block; min-width: 0; padding: 1px; background: transparent; color: var(--rc-ink); text-decoration: none; clip-path: polygon(0 0,calc(100% - var(--card-cut)) 0,100% var(--card-cut),100% 100%,0 100%); }
 /* A hollow polygon preserves the diagonal border without filling the card. */
@@ -190,7 +191,7 @@ function goToTrack(id: string) {
 .track-card--unplayed .card-content { opacity: .65; }
 
 .card-image-section { position: relative; display: grid; align-items: end; isolation: isolate; aspect-ratio: 1; min-height: min-content; overflow: hidden; background: #090b0e; }
-.card-track-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; z-index: -1; }
+.card-track-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: -1; }
 .track-caption { padding: 38px 12px 10px; background: var(--rc-track-shade); color: var(--rc-ink); }
 .track-name { margin: 0 0 4px; font: italic 700 clamp(14px, 7.25cqi, 22px)/1.04 var(--rc-font-display); letter-spacing: -.015em; text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 1px 5px #000; }
 .track-stats { display: flex; flex-wrap: wrap; column-gap: 4px; font: 500 12px/1.35 var(--rc-font-body); color: var(--rc-track-caption); }
@@ -217,9 +218,11 @@ function goToTrack(id: string) {
   .track-caption { padding-inline: 6px; }
   .card-content { padding-inline: 6px; }
 }
-@media(max-width: 1220px) { .tracks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; } }
-@media(max-width: 760px) { .tracks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; } }
-@media(max-width: 520px) { .tracks-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } }
+/* Six square photos fit once the available space allows 225px per card. */
+@container tracks (min-width: 1450px) { .tracks-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 20px; } }
+@container tracks (max-width: 1119px) { .tracks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; } }
+@container tracks (max-width: 759px) { .tracks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; } }
+@container tracks (max-width: 519px) { .tracks-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } }
 @media(prefers-reduced-motion: reduce) { .track-card::after { transition: none; } }
 .tracks-grid { @include controls.tokens; }
 
