@@ -4,6 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { setLocale } from '~/i18n'
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import RaceHub from '~/components/overview/RaceHub.vue'
 import Ranking from '~/components/overview/AccRanking.vue'
 import Calendar from '~/components/overview/UpcomingRacesCard.vue'
 import { ACC_CAR_OPTIONS } from '~/constants/accCatalog'
@@ -313,4 +314,39 @@ it('fills four, five and six week calendars and counts down inside a day', async
   const { monthDays, countdown } = await import('~/services/telemetry/accRanking')
   expect([1, 2, 4].map(month => monthDays(new Date(2021, month, 1)).length)).toEqual([28, 35, 42])
   expect(countdown(3661000)).toBe('01:01:01')
+})
+
+it('opens on the calendar, renders a fixed timer and loads the ranking only on demand', async () => {
+  mocks.rank.mockResolvedValue({ rows: [], incomplete: false })
+  const w = mount(RaceHub, {
+    props: { track: 'spa', uid: 'qa', now: Date.parse(event.startsAt) - 90061000,
+      events: [event] as any, blocked: false, status: '', retry: false },
+    global: { stubs: { NuxtLink: true } },
+  })
+  await flushPromises()
+  expect(w.get('.timer b').text()).toBe('01:01:01:01')
+  expect(w.findAll('.timer small span')).toHaveLength(4)
+  expect(w.get('.next img').attributes('src')).toContain('monza')
+  expect(w.get('.timer small').text()).toBe('GGOREMINSEC')
+  try {
+    setLocale('en')
+    await flushPromises()
+    expect(w.get('.timer small').text()).toBe('DHMINSEC')
+  } finally { setLocale('it') }
+  expect(mocks.rank).not.toHaveBeenCalled()
+  await w.get('.next').trigger('click')
+  expect(w.emitted('agenda')).toHaveLength(1)
+  await w.get('.switches button:nth-child(2)').trigger('click')
+  await flushPromises()
+  expect(w.find('.calendar').exists()).toBe(false)
+  expect(mocks.rank).toHaveBeenCalledTimes(1)
+  w.unmount()
+})
+
+it('preserves the GT4 category when opening the full ranking', async () => {
+  mocks.rank.mockResolvedValue({ rows: [], incomplete: false })
+  const w = mount(Ranking, { props: { initialTrack: 'spa', initialCategory: 'GT4' } })
+  await flushPromises()
+  expect((w.findAll('select')[1]!.element as HTMLSelectElement).value).toBe('GT4')
+  w.unmount()
 })
