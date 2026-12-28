@@ -110,6 +110,13 @@
   clip-path: polygon(-1px -1px, calc(100% - 11px) -1px, calc(100% + 1px) 11px, calc(100% + 1px) calc(100% + 1px), -1px calc(100% + 1px));
   transition: background-color .15s ease, color .15s ease;
   svg { display: block; flex-shrink: 0; }
+  // Solo il testo assorbe la larghezza extra, anche con una icona iniziale.
+  &:has(> .rc-btn__arrow) {
+    display: inline-grid;
+    grid-template-columns: 1fr auto;
+    text-align: center;
+    &:has(> svg:not(.rc-btn__arrow)) { grid-template-columns: auto 1fr auto; }
+  }
   .rc-btn__arrow { transition: transform .15s ease; }
   // 28/10: same hover for links (NuxtLink) and buttons — the global `a:hover` colour must not win here.
   &:hover:not(:disabled), &:focus-visible { --rc-btn-edge: #ffffffb3; background: #ffffff1a; color: #fff; }

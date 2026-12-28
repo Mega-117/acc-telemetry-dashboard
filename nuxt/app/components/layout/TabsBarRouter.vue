@@ -47,6 +47,7 @@ const baseTabs = [
 
 const { consultedGame } = useGameContext()
 const tabs = computed(() => {
+  if (!props.phone && route.path === '/classifica') return [baseTabs[0]!, { id: 'classifica', label: 'overview.hub.board', to: route.fullPath }]
   const all = [...baseTabs, ...(canAccessHud.value ? [{ id: 'hud', label: 'nav.hud', to: '/hud' }] : []), { id: 'dati', label: 'nav.data', to: '/dati' }]
   // PIP-793 (owner 13/12): with iRacing chosen only Panoramica and Sessioni (no Piste, Pitwall, Spotter, HUD, Dati).
   return tabsForGame(all, consultedGame.value)
@@ -54,7 +55,7 @@ const tabs = computed(() => {
 
 // Check if tab is active based on current route
 const isActive = (tabTo: string) => {
-  return route.path.startsWith(tabTo)
+  return route.path.startsWith(tabTo.split('?')[0]!)
 }
 
 // Linea rossa unica che scorre dalla voce precedente a quella nuova e prende la sua larghezza.
@@ -239,4 +240,3 @@ function onTabClick(tab: { id: string }) {
   }
 }
 </style>
-

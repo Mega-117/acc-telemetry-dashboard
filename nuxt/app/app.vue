@@ -447,6 +447,7 @@ const dashboardRoutePrefixes = [
   // PIP-623: link "Condividi giro" aperto nel browser (il frammento resta nella destinazione).
   '/giro',
   // PIP-619: Statistiche (senza questa voce un ricaricamento riportava alla Panoramica).
+  '/classifica',
   '/statistiche'
 ]
 

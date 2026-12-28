@@ -61,8 +61,9 @@ export async function refreshOwnStats(params: {
 }
 
 /** La copia compatta online di una sessione del proprietario; `reads` = documenti letti (chunk). */
-export async function readCloudSessionRaw(uid: string, sessionId: string): Promise<{ raw: unknown | null, reads: number }> {
+export async function readCloudSessionRaw(uid: string, sessionId: string, requireServer = false): Promise<{ raw: unknown | null, reads: number }> {
   const snap = await trackedGetDocs(query(collection(db, `users/${uid}/sessions/${sessionId}/rawChunks`), orderBy('idx', 'asc')), CALLER)
+  if (requireServer && snap.metadata.fromCache) return { raw: null, reads: 0 }
   const text = snap.docs.map(d => String(d.data()?.chunk || '')).join('')
   const reads = Math.max(1, snap.docs.length)
   if (!text) return { raw: null, reads }

@@ -105,6 +105,8 @@ export default defineConfig({
         'app/repositories/adminStabilityRepository.ts',
         // PIP-619: Statistiche di attivita' (calcoli e riepilogo dal PC).
         'app/services/telemetry/activityStats.ts',
+        'app/services/telemetry/accRanking.ts',
+        'app/repositories/accRankingRepository.ts',
         'app/services/sync/statsSummaryService.ts',
         // PIP-623: giri online (Condividi giro, coach, archivio).
         'app/services/telemetry/lapShareLink.ts',

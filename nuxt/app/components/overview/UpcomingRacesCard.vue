@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RcButton from '~/components/ui/RcButton.vue'
+import RaceHub from './RaceHub.vue'
 import { CirclePlus, X } from '@lucide/vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { overviewEntryKey } from '~/services/auth/overviewEntryPreparation'
@@ -27,6 +29,7 @@ import { useI18n } from '~/i18n'
 
 const props = defineProps<{
   userId: string | null | undefined
+  boardTrack?: string
   racing?: boolean
   gameId?: string
   initialEvents?: RaceCalendarEvent[]
@@ -53,8 +56,9 @@ const errorMessage = ref('')
 const modalMode = ref<ModalMode>('create')
 const selectedEvent = ref<RaceCalendarEvent | null>(null)
 const isModalOpen = ref(false)
+const agendaOpen = ref(false)
 const nowMs = ref(Date.now())
-const clockActivity = usePresentationInterval(() => { nowMs.value = Date.now() }, 60_000)
+const clockActivity = usePresentationInterval(() => { nowMs.value = Date.now() }, 1000)
 const form = ref({
   title: '',
   startsAt: '',
@@ -155,6 +159,11 @@ function openCreateModal() {
   modalMode.value = 'create'
   resetForm()
   isModalOpen.value = true
+}
+
+function addForDay(day: string) {
+  openCreateModal()
+  if (day && isModalOpen.value) form.value.startsAt = day + 'T20:00'
 }
 
 function openEditModal(event: RaceCalendarEvent) {
@@ -307,6 +316,12 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="upcoming-races-card coach-card" :class="{ 'upcoming-races-card--racing': racing }">
+    <RaceHub v-if="boardTrack && !agendaOpen" :key="userId || ''" :track="boardTrack" :uid="userId" :now="nowMs" :events="upcomingEvents"
+      :blocked="!cloudWriteGate.allowed" :reason="cloudWriteGate.message" :retry="calendarLoadError"
+      :status="!cloudSessionReady ? t('overview.races.offline') : isLoading ? t('overview.races.loading') : calendarLoadError ? t('overview.races.unavailable') : ''"
+      @agenda="agendaOpen = true" @reload="refreshEvents" @add="addForDay" />
+    <template v-else>
+    <RcButton v-if="boardTrack" compact @click="agendaOpen = false">‹ {{ t('overview.hub.calendar') }}</RcButton>
     <div class="coach-card__header race-header">
       <div>
         <span v-if="!racing" class="eyebrow">{{ t('overview.races.calendar') }}</span>
@@ -388,6 +403,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    </template>
     <Teleport to="body">
       <Transition name="race-modal-motion" @after-leave="resetClosedModal">
       <div v-if="isModalOpen" class="race-modal-backdrop" :class="{ 'race-modal-backdrop--racing': racing }" @click.self="closeModal">

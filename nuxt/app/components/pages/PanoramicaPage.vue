@@ -340,15 +340,15 @@ function goToStats() {
             </tbody>
           </table>
           <div v-if="!firstVisit || checksLocalSessions" class="last-drive__actions">
-            <RcButton v-if="hasTrackPages && !firstVisit" :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
-            <RcButton variant="primary" :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t(drive ? 'overview.drive.analyse' : 'overview.lastSession') }}<UiRacingIcon name="chevron" :size="16" class="rc-btn__arrow" /></RcButton>
+            <RcButton v-if="hasTrackPages && !firstVisit" :compact="!!drive" arrow :disabled="!lastTrack" @click="goToTrack">{{ t('overview.trackDetail') }}</RcButton>
+            <RcButton variant="primary" :compact="!!drive" arrow :disabled="(!lastSession?.id && !checksLocalSessions) || openingSession" @click="goToSession">{{ t(drive ? 'overview.drive.analyse' : 'overview.lastSession') }}</RcButton>
           </div>
         </div>
         <span v-if="isOverviewPlaceholder" class="overview-loading-label" role="status">{{ t('common.loadingData') }}</span>
       </section>
 
       <aside class="racing-overview__side">
-        <OverviewUpcomingRacesCard :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
+        <OverviewUpcomingRacesCard :board-track="!pilotContext && consultedGame === 'acc' ? lastTrack?.id || 'monza' : undefined" :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
         <CardsActivityCard class="overview-activity" :data="activityData" :practice-total="activityTotals.practice" :qualify-total="activityTotals.qualify" :race-total="activityTotals.race" :other-total="overviewProjection?.otherActivity" racing :aria-busy="isOverviewPlaceholder" :stats-link="consultedGame === 'acc'" :count-sessions="countSessions" @open-stats="goToStats" />
       </aside>
     </div>
@@ -363,7 +363,7 @@ function goToStats() {
 .last-drive { display: flex; flex-direction: column; position: relative; }
 // The image fades onto black, not onto the animated background behind the card.
 .last-drive__hero { position: relative; isolation: isolate; background: #020202; flex: 1; min-height: 340px; }
-.last-drive__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; mask-image: linear-gradient(#000 55%, #000b 74%, transparent 100%); }
+.last-drive__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; mask-image: linear-gradient(#000 55%, #000b 74%, transparent 100%); }
 .last-drive__hero::after { content: ''; position: absolute; top: 0; right: 0; width: 320px; max-width: 80%; height: 210px; pointer-events: none; clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(to bottom left, #000b, #0007 24%, #0003 40%, transparent 50%); }
 .last-drive__game { position: absolute; top: 12px; right: 12px; width: clamp(120px, 13vw, 180px); padding: 14px 16px; z-index: 1; }
 .last-drive__identity { position: absolute; bottom: 20px; left: 24px; right: 24px; text-shadow: 0 2px 12px #000; }
@@ -456,19 +456,21 @@ function goToStats() {
 .last-drive--acc {
   container-type: inline-size;
   background: #07070ab3;
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
   .last-drive__hero { min-height: clamp(275px, 98cqi, 54svh); }
   @media (min-width: 901px) {
     .last-drive__hero { min-height: clamp(260px, 100svh - 494px, 78cqi); }
   }
-  .last-drive__identity { inset: auto 4.5cqi 14px; }
+  --drive-divider-gap: 14px;
+  .last-drive__identity { inset: auto 4.5cqi var(--drive-divider-gap); }
   .last-drive__identity h1 { font-size: clamp(24px, 8.5cqi, 48px); overflow-wrap: anywhere; }
   .last-drive__identity h2 { font-size: clamp(16px, 4.8cqi, 29px); }
   .last-drive__game { padding: 0; top: 5cqi; right: 5cqi; width: min(24cqi, 144px); }
-  .last-drive__results { padding: 0 4.5cqi 14px; }
-  .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
-  @media (min-width: 1051px) { .last-drive__actions button { max-width: 210px; } }
-  .last-drive__actions button { flex: 1; min-width: 0; padding-inline: 1cqi; font-size: clamp(10px, 3.2cqi, 15px); }
+  .last-drive__results { padding: 0 4.5cqi var(--drive-divider-gap); }
+  .last-drive__actions { padding-top: var(--drive-divider-gap); }
+  @media (max-width: 1050px) {
+    .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
+    .last-drive__actions button { flex: 1; min-width: 0; min-height: 42px; padding-inline: 1cqi; font-size: clamp(10px, 3.2cqi, 15px); }
+  }
   svg { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-width: 1.8; }
 }
 .drive-tag, .drive-times h3, .drive-times strong {
@@ -477,7 +479,8 @@ function goToStats() {
 }
 .drive-tag {
   position: absolute; top: 5cqi; left: 4.5cqi; display: flex;
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 45%));
+  span:last-child { clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
   span { background: #08090d; padding: .6em 1em; }
   .race { background: var(--rc-red-strong); }
   .qualify { background: var(--rc-qualify); color: #08090d; }
@@ -501,15 +504,20 @@ function goToStats() {
   span { display: block; min-height: 1.3em; font-size: clamp(10px, 3.3cqi, 15px); line-height: 1.3; }
 }
 @media (min-width: 1051px) {
-  .last-drive--acc .last-drive__hero { min-height: clamp(max(300px, min(65cqi, 100svh - 410px)), 100svh - 446px, 86cqi); }
+  .overview-tools:has(.race-guide) { display: none; }
+  .racing-overview:has(.last-drive--acc) { max-width: 1580px; margin-inline: auto; width: 100%; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .last-drive--acc { --drive-divider-gap: 16px; }
+  .last-drive--acc .last-drive__hero { min-height: clamp(300px, 100svh - 440px, 86cqi); }
   .last-drive--acc .last-drive__game { width: clamp(144px, 27cqi, 190px); top: 24px; right: 4.5cqi; }
-  .last-drive--acc .last-drive__identity h1 { font-size: clamp(30px, 6.4cqi, 43px); }
-  .last-drive--acc .last-drive__identity h2 { font-size: clamp(19px, 3.8cqi, 25px); }
+  .last-drive--acc .last-drive__identity h1 { font-size: clamp(30px, 6cqi, 40px); }
+  .last-drive--acc .last-drive__identity h2 { font-size: clamp(18px, 3.4cqi, 22px); margin-top: 2px; }
+  .drive-weather { margin-top: 10px; font-size: 15px; }
   .drive-tag { top: 26px; font-size: 15px; }
-  .drive-times { padding-block: 14px; text-align: center; }
+  .last-drive--acc .last-drive__actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; margin-inline: auto; }
+  .drive-times { padding-block: 18px; text-align: center; }
   .drive-times > div + div { padding-left: 0; }
   .drive-times h3 { justify-content: center; font-size: 14px; }
-  .drive-times strong { font-size: clamp(28px, 5.4cqi, 36px); margin-block: .2em; }
+  .drive-times strong { font-size: clamp(26px, 5cqi, 32px); margin-block: 6px 4px; }
   .drive-times span { font-size: 14px; }
 }
 @container (max-width: 340px) {

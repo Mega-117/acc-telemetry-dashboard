@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({ load: vi.fn(), create: vi.fn(), update: vi.fn(
 vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({ currentUser: ref({ uid: 'qa' }), profileUser: ref({ uid: 'qa' }), cloudSessionReady: ref(true), userRole: ref('pilot') }) }))
 vi.mock('~/composables/useRuntimeCapabilityGate', () => ({ useRuntimeCapabilityGate: () => ({ gate: () => ref({ allowed: true }) }) }))
 vi.mock('~/repositories/raceCalendarRepository', () => ({ loadRaceCalendarEvents: mocks.load, loadUpcomingRaceCalendarEvents: mocks.load, createRaceCalendarEvent: mocks.create, updateRaceCalendarEvent: mocks.update, deleteRaceCalendarEvent: mocks.remove }))
+vi.mock('~/repositories/statsRepository', () => ({ loadStatsSessions: async () => [] }))
 const event = { id: 'event', title: 'Gara QA', startsAt: '2099-10-01T19:00', trackName: 'Monza', carName: 'Ferrari' }
 beforeEach(() => { vi.clearAllMocks(); mocks.load.mockResolvedValue([event]) })
 
@@ -20,6 +21,21 @@ beforeEach(() => { vi.clearAllMocks(); mocks.load.mockResolvedValue([event]) })
 setLocale('it')
 
 describe('racing overview components', () => {
+  it('opens the calendar and the existing race actions from the new hub', async () => {
+    const wrapper = mount(Calendar, { props: { userId: 'qa', initialUserId: 'qa', initialEvents: [event] as any, boardTrack: 'spa', racing: true }, global: { stubs: { teleport: true } } })
+    await flushPromises()
+    expect(wrapper.get('.next').text()).toContain('Monza')
+    expect(wrapper.get('.next b').text()).toMatch(/\d+:\d+:\d+/)
+    await wrapper.get('.next').trigger('click')
+    expect(wrapper.text()).toContain('Gara QA')
+    await wrapper.get('.rc-btn').trigger('click')
+    await wrapper.get('.month button:last-of-type').trigger('click')
+    await wrapper.get('.days button').trigger('click')
+    await wrapper.get('.add').trigger('click')
+    expect(wrapper.find('form').exists()).toBe(true)
+    expect(mocks.create).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
   it('shows a prepared calendar immediately and reloads on owner change', async () => {
     const wrapper = mount(Calendar, { props: { userId: 'qa', initialUserId: 'qa', initialEvents: [event] as any, racing: true } })
     expect(wrapper.text()).toContain('Gara QA')
