@@ -1,0 +1,19 @@
+{
+  "name": "racercore-acc-ranking",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --test projection.test.mjs",
+    "backfill": "npm run build && node backfill.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^7.0.0"
+  }
+}

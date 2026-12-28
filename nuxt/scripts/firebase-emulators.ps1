@@ -37,7 +37,7 @@ try {
             --project accsuite117 `
             --only auth,firestore `
             --config firebase.json `
-            "npm --prefix nuxt run test:firebase:rules"
+            "npm --prefix nuxt run test:firebase:rules && npm --prefix nuxt/scripts/ranking-functions test"
         $exitCode = $LASTEXITCODE
     }
     else {

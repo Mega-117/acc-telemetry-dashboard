@@ -962,6 +962,12 @@ service cloud.firestore {
     }
 
     // Public profile surface for cross-user features (nickname/avatar only).
+    // Derived exclusively by Admin SDK. Mirror the verified session read policy.
+    match /rankingGames/{game}/tracks/{circuit}/pages/{page} {
+      allow read: if game == 'acc' && isSignedIn();
+      allow write: if false;
+    }
+
     match /publicProfiles/{userId} {
       allow read: if isSignedIn();
       allow create: if (isAccountOwner(userId) || isAdmin())

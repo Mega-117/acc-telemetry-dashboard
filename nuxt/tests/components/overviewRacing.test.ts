@@ -293,7 +293,7 @@ it('keeps the selected day inside the calendar and hides unrelated circuit art',
   w.unmount()
 })
 
-it('throttles visibility retries after a failed ranking but permits manual reload', async () => {
+it('keeps the podium without refresh buttons and retries on a later visit', async () => {
   mocks.rank.mockRejectedValueOnce(new Error('capacity')).mockResolvedValue({ rows: [], incomplete: false })
   const w = mount(Ranking, { props: { initialTrack: 'spa' } })
   try {
@@ -304,7 +304,10 @@ it('throttles visibility retries after a failed ranking but permits manual reloa
       await flushPromises()
     }
     expect(mocks.rank).toHaveBeenCalledTimes(1)
-    await w.get('.reload').trigger('click')
+    expect(w.find('.reload').exists()).toBe(false)
+    const clock = vi.spyOn(Date,'now').mockReturnValue(Date.now()+120001)
+    document.dispatchEvent(new Event('visibilitychange'))
+    clock.mockRestore()
     await flushPromises()
     expect(mocks.rank).toHaveBeenCalledTimes(2)
   } finally { w.unmount() }
@@ -339,6 +342,7 @@ it('opens on the calendar, renders a fixed timer and loads the ranking only on d
   await w.get('.switches button:nth-child(2)').trigger('click')
   await flushPromises()
   expect(w.find('.calendar').exists()).toBe(false)
+  expect(w.find('.reload').exists()).toBe(false)
   expect(mocks.rank).toHaveBeenCalledTimes(1)
   w.unmount()
 })

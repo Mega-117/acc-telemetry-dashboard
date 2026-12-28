@@ -139,3 +139,47 @@ it('discards late chunks when a different viewer has started loading', async () 
   expect((await second).rows).toHaveLength(2)
   expect(read).toHaveBeenCalledTimes(3)
 })
+
+it('reads one projected circuit without raw queries and invalidates after sync', async () => {
+  vi.stubEnv('VITE_ACC_RANKING_PROJECTION','1')
+  try {
+    const row = {uid:'a', name:'A', ms:97000, grip:'Fast', dry:true, car:'bmw_m4_gt3', type:2}
+    get.mockResolvedValue({docs:[{data:()=>({version:1,game:'acc',track:'spa',rows:[row]})}]})
+    const signal = controller().signal
+    expect((await readRanking('a','spa',signal)).rows).toEqual([row])
+    await readRanking('a','spa',signal)
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(read).not.toHaveBeenCalled()
+    const { markRankingChanged } = await import('~/services/telemetry/rankingRevision')
+    markRankingChanged('a')
+    await readRanking('a','spa',signal)
+    expect(get).toHaveBeenCalledTimes(2)
+    await expect(readRanking('a','spa',signal,false,'evo')).rejects.toThrow()
+    expect(get).toHaveBeenCalledTimes(2)
+    get.mockResolvedValue({docs:[{data:()=>({version:1,game:'evo',track:'spa',rows:[row]})}]})
+    await expect(readRanking('a','spa',signal,true)).rejects.toThrow()
+    get.mockResolvedValue({docs:[{data:()=>({version:3})}]})
+    await expect(readRanking('a','imola',signal)).rejects.toThrow()
+    expect(read).not.toHaveBeenCalled()
+  } finally { vi.unstubAllEnvs() }
+})
+
+it('coalesces repeated sync notices and bounds the retry for slow projections', async () => {
+  const { scheduleRankingUpdate, rankingRevision } = await import('~/services/telemetry/rankingRevision')
+  vi.useFakeTimers()
+  try {
+    vi.stubEnv('VITE_ACC_RANKING_PROJECTION','1')
+    const before = rankingRevision.value
+    scheduleRankingUpdate('a')
+    vi.advanceTimersByTime(1000)
+    scheduleRankingUpdate('b')
+    vi.advanceTimersByTime(5000)
+    expect(rankingRevision.value).toBe(before)
+    vi.advanceTimersByTime(1000)
+    expect(rankingRevision.value.uid).toBe('b')
+    const initial = rankingRevision.value
+    vi.advanceTimersByTime(19000)
+    expect(rankingRevision.value).not.toBe(initial)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally { vi.useRealTimers(); vi.unstubAllEnvs() }
+})

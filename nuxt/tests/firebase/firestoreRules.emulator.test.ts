@@ -1453,3 +1453,16 @@ describe('decision 27/10: notification inbox behind the bell', () => {
     await assertSucceeds(updateDoc(userRef, { consent: { ...consent, choicesAt: '2026-10-27T10:01:00.000Z', usage: false, library: true } }))
   })
 })
+
+it('restricts ranking pages to verified readers and rejects forged results', async () => {
+  const pilot = testEnv.authenticatedContext(PILOT_UID, { email_verified:true }).firestore()
+  const path = 'rankingGames/acc/tracks/spa/pages/0'
+  await testEnv.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(),path),{version:1,rows:[]}))
+  await assertSucceeds(getDocs(collection(pilot,'rankingGames/acc/tracks/spa/pages')))
+  await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(),path)))
+  await assertFails(getDoc(doc(testEnv.authenticatedContext('pending').firestore(),path)))
+  await assertFails(setDoc(doc(pilot,path),{rows:[]}))
+  await assertFails(deleteDoc(doc(pilot,path)))
+  await assertFails(getDoc(doc(pilot,'rankingGames/acc/drivers/pilot/laps/id')))
+  await assertFails(getDocs(collection(pilot,'rankingGames/evo/tracks/spa/pages')))
+})

@@ -1,4 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["scripts/ranking-functions/{build,index,backfill,projection.test}.mjs"],
   "playwright": { "config": ["playwright.visual.config.ts"], "entry": ["visual/*.pw.ts"] }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { extractTimes, rankTimes, countdown, monthDays } from '~/services/telemetry/accRanking'
+import { extractTimes } from '~/services/telemetry/accLapMinima'
+import { rankTimes, countdown, monthDays } from '~/services/telemetry/accRanking'
 
 const lap = { is_valid: true, lap_time_ms: 90000, track_grip_status: 'Fast', rain_intensity: 'No Rain' }
 const race = { game_id: 'acc', session_info: { track: 'monza', car: 'bmw_m4_gt3', session_type: 2 },
@@ -26,4 +27,9 @@ describe('ACC ranking', () => {
     expect(countdown(90061000)).toBe('1d 01:01:01')
     expect(countdown(-10)).toBe('00:00:00')
   })
+})
+
+it('rejects a foreign simulator even when another tag and circuit match ACC', () => {
+  const raw = {gameId:'acc',session_info:{track:'spa',car:'m4',session_type:2,game_id:'evo'},stints:[{laps:[lap]}]}
+  expect(extractTimes(raw,'spa','a','A')).toEqual([])
 })

@@ -1,3 +1,4 @@
+import { scheduleRankingUpdate } from '~/services/telemetry/rankingRevision'
 import { clearTelemetryGatewayCache } from '~/composables/useTelemetryGateway'
 import { clearSessionPagerCache } from '~/composables/useSessionPager'
 import { clearSessionLoaderCache } from '~/composables/useSessionLoader'
@@ -74,6 +75,7 @@ export function invalidateTelemetryCaches(options: TelemetryCacheInvalidationOpt
     }
   }
 
+  if (uid && (scope === 'sync' || scope === 'profile')) scheduleRankingUpdate(uid)
   if (dispatchEvent && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('acc:telemetry-cache-invalidated', {
       detail: { uid: uid || null, scope }

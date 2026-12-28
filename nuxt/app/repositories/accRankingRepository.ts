@@ -1,4 +1,5 @@
 import { collection, limit, query, where } from 'firebase/firestore'
+import { rankingRevision } from '~/services/telemetry/rankingRevision'
 import { db } from '~/config/firebase'
 import { trackedGetDocs } from '~/composables/useFirebaseTracker'
 import { readCloudSessionRaw } from './statsRepository'
@@ -16,6 +17,7 @@ const recent = new Map<string, Snapshot & { at: number, overLimit?: boolean }>()
 const pending = new Map<string, Flight>()
 const cancelled = (): Snapshot => ({ rows: [], incomplete: true })
 let owner = ''
+let seenRevision = rankingRevision.value
 
 export function clearRanking() {
   cache.clear()
@@ -32,19 +34,22 @@ export function trackKeys(track: string) {
 }
 
 // Only read the requested circuit. Revalidate session membership, never retain raw telemetry.
-export async function readRanking(viewer: string, track: string, signal: AbortSignal, force = false) {
+export async function readRanking(viewer: string, track: string, signal: AbortSignal, force = false, game = 'acc') {
+  if (game !== 'acc') throw new Error('Unsupported ranking game')
+  const board = JSON.stringify([game,track])
   if (signal.aborted) return { rows: [], incomplete: true }
-  if (owner !== viewer) clearRanking()
+  if (owner !== viewer || (seenRevision !== rankingRevision.value && rankingRevision.value.uid === viewer)) clearRanking()
+  seenRevision = rankingRevision.value
   owner = viewer
-  const hit = recent.get(track)
+  const hit = recent.get(board)
   if (!force && hit && Date.now() - hit.at < (hit.incomplete ? 30000 : 120000)) {
-    recent.delete(track)
-    recent.set(track, hit)
+    recent.delete(board)
+    recent.set(board, hit)
     if (hit.overLimit) throw new RankingCapacityError()
     return { rows: hit.rows, incomplete: hit.incomplete }
   }
-  recent.delete(track)
-  let flight = pending.get(track)
+  recent.delete(board)
+  let flight = pending.get(board)
   // Manual refresh bypasses stored results, but never cancels another active reader.
   if (!flight || flight.controller.signal.aborted) {
     const controller = new AbortController()
@@ -52,17 +57,17 @@ export async function readRanking(viewer: string, track: string, signal: AbortSi
       if (controller.signal.aborted || owner !== viewer) return cancelled()
       // Keep at most five recent circuits. The cache holds lap minima, never raw telemetry.
       if (recent.size >= 5) recent.delete(recent.keys().next().value!)
-      recent.set(track, { ...data, at: Date.now(), overLimit })
+      recent.set(board, { ...data, at: Date.now(), overLimit })
       return data
     }
-    const result = fetchCircuit(viewer,track,controller.signal).then(remember, error => {
+    const result = fetchCircuit(viewer,game,track,controller.signal).then(remember, error => {
       if (error instanceof RankingCapacityError) remember({ rows: [], incomplete: false }, true)
       throw error
     }).finally(() => {
-      if (pending.get(track)?.controller === controller) pending.delete(track)
+      if (pending.get(board)?.controller === controller) pending.delete(board)
     })
     flight = { controller, result, readers: 0 }
-    pending.set(track, flight)
+    pending.set(board, flight)
   }
   return subscribe(flight,signal)
 }
@@ -85,7 +90,20 @@ async function subscribe(flight: Flight, signal: AbortSignal) {
   }
 }
 
-async function fetchCircuit(viewer: string, track: string, signal: AbortSignal): Promise<Snapshot> {
+async function fetchCircuit(viewer: string, game: string, track: string, signal: AbortSignal): Promise<Snapshot> {
+  // Enable only after deploying the read rule, server triggers and historical import.
+  // Never fall back to N session reads on a projection error.
+  if (import.meta.env.VITE_ACC_RANKING_PROJECTION === '1') {
+    const pages = await trackedGetDocs(query(collection(db,'rankingGames',game,'tracks',track,'pages')),caller)
+    if (signal.aborted) return cancelled()
+    if (pages.metadata?.fromCache) throw new Error('Ranking requires an online snapshot')
+    const rows = pages.docs.flatMap(page => {
+      const data = page.data()
+      if (data.version !== 1 || data.game !== game || data.track !== track || !Array.isArray(data.rows)) throw new Error('Invalid ranking page')
+      return data.rows as Time[]
+    })
+    return { rows, incomplete:false }
+  }
   const profiles = await trackedGetDocs(query(collection(db,'publicProfiles'),limit(maxProfiles+1)),caller)
   if (signal.aborted) return cancelled()
   if (profiles.docs.length > maxProfiles) throw new RankingCapacityError()
@@ -116,7 +134,7 @@ async function fetchCircuit(viewer: string, track: string, signal: AbortSignal):
       }
       for (const doc of sessions.docs) {
         const data = doc.data()
-        if ((data.meta?.gameId || 'acc') !== 'acc' || data.rawChunkCount === 0) continue
+        if ([data.gameId,data.game_id,data.meta?.gameId,data.meta?.game_id].some(tag => tag != null && tag !== game) || data.rawChunkCount === 0) continue
         jobs.push({uid, id: doc.id, hash: data.fileHash})
       }
     }
@@ -125,7 +143,7 @@ async function fetchCircuit(viewer: string, track: string, signal: AbortSignal):
     while (!signal.aborted) {
       const job = jobs.shift()
       if (!job) break
-      const key = JSON.stringify([track,job.uid,job.id,job.hash])
+      const key = JSON.stringify([game,track,job.uid,job.id,job.hash])
       let times = cache.get(key)
       if (!times) {
         const result = await readCloudSessionRaw(job.uid,job.id,true).catch(() => null)

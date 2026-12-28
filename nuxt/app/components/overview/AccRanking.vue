@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, computed, ref, shallowRef, watch } from 'vue'
-import { RefreshCw, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useI18n } from '~/i18n'
 import { ACC_TRACK_OPTIONS } from '~/constants/accCatalog'
@@ -8,6 +8,7 @@ import { RankingCapacityError, readRanking, clearRanking } from '~/repositories/
 import { grips, rankTimes, type Time } from '~/services/telemetry/accRanking'
 import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
 import { CAR_CATEGORIES, formatCarName, formatLapTime, getCarCategory } from '~/utils/telemetryFormat'
+import { rankingRevision } from '~/services/telemetry/rankingRevision'
 import RcSelect from '~/components/ui/RcSelect.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 
@@ -20,6 +21,11 @@ const category = ref<string>(CAR_CATEGORIES.find(c => c === props.initialCategor
 const car = ref('')
 const grip = ref('dry')
 const refresh = ref(0)
+watch(rankingRevision, change => {
+  if (change.uid !== uid.value) return
+  checkedAt = 0
+  if (!document.hidden) refresh.value++
+})
 let checkedAt = 0
 function revalidate() {
   if (!document.hidden && Date.now() - checkedAt >= (partial.value ? 30000 : 120000) && !pending.value) refresh.value++
@@ -123,7 +129,6 @@ function metric(value: number, unit: string) { return Number.isFinite(value) ? M
           <option v-for="g in grips" :key="g">{{ g }}</option>
         </RcSelect>
       </template>
-      <button class="reload" :disabled="pending || !uid" :aria-label="t('overview.hub.refresh')" @click="refresh++"><RefreshCw :size="16" /></button>
     </div>
     <p v-if="!uid || pending || failed || !ranking.length && !partial" role="status">{{ !uid ? t('overview.races.offline') : pending ? t('overview.hub.loading') : overLimit ? t('overview.hub.capacity') : failed ? t('overview.hub.error') : t('overview.hub.empty') }}</p>
     <template v-else-if="ranking.length">
@@ -159,10 +164,8 @@ function metric(value: number, unit: string) { return Number.isFinite(value) ? M
 .ranking { position:relative; width:100%; max-width:1200px; margin:0 auto; color:var(--rc-ink); container-type:inline-size; font-variant-numeric:tabular-nums; }
 button:not(.rc-btn) { background:none; color:inherit; border:0; cursor:pointer; padding:0; }
 b,strong { font:italic 700 16px/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
-.filters { display:grid; grid-template-columns:198px 108px 176px 142px 34px; align-items:center; gap:8px; margin-bottom:22px; }
+.filters { display:grid; grid-template-columns:198px 108px 176px 142px; align-items:center; gap:8px; margin-bottom:22px; }
 .filters :deep(select) { width:100%; min-width:0; }
-.reload { display:grid; place-items:center; min-height:34px; }
-.reload:disabled { opacity:.45; }
 .podium { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:12px; height:184px; align-items:end; margin-bottom:18px; }
 .podium button {
   --metal:var(--rc-podium-gold);
@@ -201,13 +204,13 @@ button.line,.labels { padding:11px 9px; font-size:14px; border-top:1px solid var
 .car img { width:32px; height:22px; object-fit:contain; }
 .line strong { font-size:19px; }
 .line.mine { box-shadow:inset 3px 0 var(--rc-red); background:linear-gradient(90deg,color-mix(in srgb,var(--rc-red) 20%,transparent),transparent); }
-button.line:hover,.reload:hover { background:linear-gradient(90deg,var(--rc-surface-3),var(--rc-surface-1)); }
+button.line:hover { background:linear-gradient(90deg,var(--rc-surface-3),var(--rc-surface-1)); }
 .labels { font-size:12px; text-transform:uppercase; background:var(--rc-surface-2); }
 p { margin:0; padding-block:8px; }
 .detail { position:fixed; z-index:20; bottom:12%; left:50%; transform:translateX(-50%); width:min(440px,90vw); padding:16px; background:var(--rc-overlay-card); border:1px solid var(--rc-section-line); box-shadow:0 10px 40px var(--rc-overlay-shadow); font-size:14px; }
 .detail button { float:right; padding:5px; }
 .mini { display:flex; flex-direction:column; min-height:0; gap:6px; overflow:auto; }
-.mini .filters { grid-template-columns:minmax(0,210px) 1fr 32px; margin:0; }
+.mini .filters { grid-template-columns:minmax(0,210px) 1fr; margin:0; }
 .mini .filters b { font-size:14px; }
 .mini .podium { flex:1; min-height:109px; margin:0; gap:6px; }
 .mini .podium button { padding:6px 9px 10px; gap:3px; }
@@ -222,8 +225,7 @@ p { margin:0; padding-block:8px; }
 .mini .detail { position:absolute; inset:auto 0 42px; transform:none; width:100%; }
 footer { margin-top:auto; padding-top:7px; border-top:1px solid var(--rc-section-line); display:flex; justify-content:flex-end; }
 @container (max-width:730px) {
-  .filters { grid-template-columns:1.2fr 1fr 34px; }
-  .filters .reload { grid-area:1/3/3/4; }
+  .filters { grid-template-columns:1.2fr 1fr; }
   .podium { gap:5px; height:166px; }
   .podium button { padding:7px 5px; }
   .podium .position { font-size:clamp(52px,15cqi,84px); bottom:42%; }
@@ -237,9 +239,9 @@ footer { margin-top:auto; padding-top:7px; border-top:1px solid var(--rc-section
   .car img { width:24px; height:16px; }
   .line strong { grid-area:1/3; }
   .line > :last-child { grid-area:2/3; font-size:12px; }
-  .mini .reload,.mini .line > :first-child { grid-row:1; }
+  .mini .line > :first-child { grid-row:1; }
   .mini .line strong:last-child { grid-area:1/4; font-size:16px; }
-  .mini .filters { grid-template-columns:minmax(0,64%) 1fr 32px; }
+  .mini .filters { grid-template-columns:minmax(0,64%) 1fr; }
 }
 @container (max-width:380px) {
   .mini .podium button { padding-inline:4px; }
