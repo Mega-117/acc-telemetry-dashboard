@@ -354,3 +354,27 @@ it('preserves the GT4 category when opening the full ranking', async () => {
   expect((w.findAll('select')[1]!.element as HTMLSelectElement).value).toBe('GT4')
   w.unmount()
 })
+
+it('refreshes only the current driver and defers hidden sync until the next visit', async () => {
+  const { markRankingChanged } = await import('~/services/telemetry/rankingRevision')
+  mocks.rank.mockResolvedValue({ rows: [], incomplete: false })
+  const w = mount(Ranking, { props: { initialTrack: 'spa' } })
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  try {
+    await flushPromises()
+    markRankingChanged('other')
+    await flushPromises()
+    expect(mocks.rank).toHaveBeenCalledTimes(1)
+    markRankingChanged('qa')
+    await flushPromises()
+    expect(mocks.rank).toHaveBeenCalledTimes(2)
+    hidden.mockReturnValue(true)
+    markRankingChanged('qa')
+    await flushPromises()
+    expect(mocks.rank).toHaveBeenCalledTimes(2)
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(mocks.rank).toHaveBeenCalledTimes(3)
+  } finally { hidden.mockRestore(); w.unmount() }
+})
