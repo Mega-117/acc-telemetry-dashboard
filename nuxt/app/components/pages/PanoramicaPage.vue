@@ -481,8 +481,8 @@ function goToStats() {
   position: absolute; top: 5cqi; left: 4.5cqi; display: flex;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 45%));
   span:last-child { clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
-  span { background: #08090d; padding: .6em 1em; }
-  .race { background: var(--rc-red-strong); }
+  span { color: var(--rc-ink); background: var(--rc-badge-dark); padding: .6em 1em; }
+  .race { background: var(--rc-badge-race); }
   .qualify { background: var(--rc-qualify); color: #08090d; }
   .practice { background: var(--rc-practice); }
 }

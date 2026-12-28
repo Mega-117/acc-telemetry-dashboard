@@ -29,7 +29,7 @@ describe('racing overview components', () => {
     const wrapper = mount(Calendar, { props: { userId: 'qa', initialUserId: 'qa', initialEvents: [event] as any, boardTrack: 'spa', racing: true }, global: { stubs: { teleport: true } } })
     await flushPromises()
     expect(wrapper.get('.next').text()).toContain('Monza')
-    expect(wrapper.get('.next b').text()).toMatch(/\d+:\d+:\d+/)
+    expect(wrapper.get('.timer b').text()).toMatch(/\d+:\d+:\d+/)
     await wrapper.get('.next').trigger('click')
     expect(wrapper.text()).toContain('Gara QA')
     await wrapper.get('.rc-btn').trigger('click')
@@ -380,4 +380,36 @@ it('refreshes only the current driver and defers hidden sync until the next visi
     await flushPromises()
     expect(mocks.rank).toHaveBeenCalledTimes(3)
   } finally { hidden.mockRestore(); w.unmount() }
+})
+
+it('keeps the monthly cover in sync and jumps to the following race without replacing the countdown', async () => {
+  const w = mount(RaceHub, { props: {
+    track: 'spa', now: new Date(2026, 11, 28).getTime(), events: [],
+    blocked: false, status: '', retry: false,
+  } })
+  for (let n = 1; n <= 12; n++) {
+    const file = 'calendar/' + String(n === 1 ? 12 : n - 1).padStart(2, '0') + '.webp'
+    expect(existsSync('public/' + file)).toBe(true)
+    expect(w.get('.next img').attributes('src')).toContain(file)
+    await w.get('.month button:last-of-type').trigger('click')
+  }
+  await w.get('.month button:nth-child(2)').trigger('click')
+  expect(w.find('.timer').exists()).toBe(false)
+  const next = { ...event, startsAt: '2026-12-31T21:00' }
+  const later = { ...event, id: 'later', trackName: 'Imola', startsAt: '2027-01-06T20:00' }
+  await w.setProps({ events: [next, later] as any })
+  expect(w.get('.flag').text()).toContain('Prossima')
+  expect(w.get('.caption small').text()).toContain('31 dic')
+  expect(w.find('.caption svg').exists()).toBe(false)
+  const clock = w.get('.timer').text()
+  await w.get('.following').trigger('click')
+  expect(w.get('.month').text()).toContain('2027')
+  expect(w.get('.days .scheduled').text()).toBe('6')
+  expect(w.get('.timer').text()).toBe(clock)
+  await w.get('.days .scheduled').trigger('click')
+  await w.get('.add').trigger('click')
+  expect(w.emitted('add')).toEqual([['2027-01-06']])
+  await w.setProps({ events: [] })
+  expect(w.find('.following').exists()).toBe(false)
+  w.unmount()
 })
