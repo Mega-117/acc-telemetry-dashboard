@@ -329,4 +329,5 @@ it('skips old history when reading upcoming races without an index', async () =>
   events.push({ id: 'future', data: eventData('2026-09-23T12:00') })
   expect((await loadUpcomingRaceCalendarEvents('u1','acc')).map(e => e.id)).toEqual(['future'])
   expect(fake.getDocs).toHaveBeenCalledTimes(1)
+  expect(fake.getDocs.mock.calls[0]?.[0].clauses).toContainEqual({ limit: 100 })
 })

@@ -419,7 +419,15 @@ it('selects by id among two races and targets only that race', async () => {
   const w = mount(RaceHub, { props: { now: new Date(2099, 9, 1, 16).getTime(), track: 'monza',
     events: [event, second] as any, blocked: false, retry: false, status: '' }, global: { stubs: { teleport: true } } })
   await w.get('.scheduled').trigger('click')
+  await w.get('.race-choice').trigger('keydown', { key: 'Escape' })
+  expect(w.find('.choices').exists()).toBe(false)
+  await w.get('.scheduled').trigger('click')
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await flushPromises()
+  expect(w.find('.choices').exists()).toBe(false)
+  await w.get('.scheduled').trigger('click')
   await w.get('.race-choice').trigger('focusout', { relatedTarget: null })
+  expect(w.get('.choices').attributes('role')).toBe('group')
   await w.findAll('.race-choice')[1]!.trigger('click')
   expect(w.get('.caption').text()).toContain('Training')
   await w.get('.race-options__toggle').trigger('click')
@@ -444,4 +452,19 @@ it('creates without optional fields and keeps a compatible title', async () => {
   await w.get('form').trigger('submit')
   expect(mocks.create).toHaveBeenCalledWith('qa', expect.objectContaining({ title: 'Monza', startsAt: day.attributes('data-day')+'T20:00' }))
   w.unmount()
+})
+
+it('suggests a future time after 20:00 and starts with optional details closed', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 28, 20, 10))
+  const w = mount(Calendar, { props: { userId: 'qa', boardTrack: 'spa', racing: true }, global: { stubs: { teleport: true } } })
+  try {
+    await flushPromises()
+    await w.get('[data-day="2026-12-28"]').trigger('click')
+    expect((w.get('input[type=time]').element as HTMLInputElement).value).toBe('20:25')
+    expect((w.get('.race-details').element as HTMLDetailsElement).open).toBe(false)
+  } finally {
+    w.unmount()
+    vi.useRealTimers()
+  }
 })

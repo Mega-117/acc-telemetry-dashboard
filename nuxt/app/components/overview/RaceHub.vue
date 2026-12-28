@@ -191,13 +191,13 @@ function dateLabel(date: Date) {
               <span v-else />
             </template>
           </div>
-          <div v-if="agenda.length && !status" ref="choicesPanel" class="choices" @keydown.esc.stop="closeChoices">
-            <button type="button" class="close" :aria-label="t('common.close')" @click="closeChoices"><X :size="18" /></button>
+          <div v-if="agenda.length && !status" ref="choicesPanel" class="choices" role="group" :aria-label="dateLabel(new Date(chooser+'T12:00'))">
+            <button type="button" class="close" @keydown.esc.stop="closeChoices" :aria-label="t('common.close')" @click="closeChoices"><X :size="18" /></button>
             <strong>{{ dateLabel(new Date(chooser+'T12:00')) }}</strong>
-            <button v-for="race in agenda" :key="race.id" class="race-choice" @click="selectRace(race)">
+            <button v-for="race in agenda" :key="race.id" class="race-choice" @keydown.esc.stop="closeChoices" @click="selectRace(race)">
               {{ race.startsAt.slice(11,16) }} · {{ race.title || race.trackName }}
             </button>
-            <button :disabled="blocked" @click="emit('add',chooser); chooser = ''">+ {{ t('overview.races.add') }}</button>
+            <button :disabled="blocked" @keydown.esc.stop="closeChoices" @click="emit('add',chooser); chooser = ''">+ {{ t('overview.races.add') }}</button>
           </div>
         </div>
       </div>
