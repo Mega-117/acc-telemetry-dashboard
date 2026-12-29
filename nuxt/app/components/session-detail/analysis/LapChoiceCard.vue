@@ -125,7 +125,7 @@ onBeforeUnmount(() => listen(false))
   &:disabled { opacity: .5; cursor: default; } }
 // The card as one button: pointer, and the ▾ lights up wherever the mouse is on it.
 .lap-pill.is-clickable { cursor: pointer;
-  &:hover .lap-pill__change:not(:disabled) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); } }
+  &:hover .lap-pill__change:not(:disabled) { color: var(--c); border-color: transparent; background: transparent; } }
 // Over the page, under the pill: opening it never moves the charts.
 .lap-pill__info { position: absolute; top: calc(100% + 4px); left: -1px; right: -1px; z-index: 30; display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--c); background: #121218; box-shadow: 0 10px 24px #000a; }
 .lap-pill__reason { margin: 0; color: #e6e6ea; font: 500 12px/1.4 'Inter', sans-serif; &:first-child { color: #fde68a; } }
@@ -140,26 +140,20 @@ onBeforeUnmount(() => listen(false))
   .lap-pill__change { min-width: 44px; min-height: 44px; }
 }
 
-.lap-pill {
-  border-color: var(--rc-divider-soft);
-  border-left: 3px solid var(--c);
-  background: color-mix(in srgb, var(--c) 5%, transparent);
-}
-.lap-pill__side { color: var(--c); background: transparent; padding-inline: 8px 0; }
 .lap-pill__tags > span { border: 0; padding: 0; font-weight: 500; }
 .lap-pill__tags > span + span { margin-left: 5px; }
-.lap-pill__change { border-color: transparent; background: transparent; }
+.lap-pill__change { border: 0; background: transparent; }
 @media (max-width: 700px) {
   .lap-pill {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto auto;
     grid-template-areas: 'side time actions' 'body time actions';
     gap: 2px 6px;
-    padding: 7px 4px 7px 10px;
+    padding: 6px 4px 6px 8px;
     height: auto;
     min-height: 72px;
   }
-  .lap-pill__side { grid-area: side; writing-mode: horizontal-tb; transform: none; width: auto; justify-self: start; font-size: 12px; }
+  .lap-pill__side { grid-area: side; writing-mode: horizontal-tb; transform: none; width: auto; justify-self: start; font-size: 12px; padding: 2px 6px; }
   .lap-pill__time { grid-area: time; min-width: 0; }
   .lap-pill__actions { grid-area: actions; }
   .lap-pill__body { grid-area: body; min-width: 0; grid-template-rows: auto auto; }

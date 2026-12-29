@@ -80,7 +80,7 @@
   strong { font: 700 16px 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: var(--rc-ink-soft); }
   em { font-style: normal; font-size: 11px; }
   &.gain strong { color: var(--rc-success); } &.loss strong { color: var(--rc-danger-text); } }
-.compare-gap__label { color: var(--rc-ink-faint); font: 700 11px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.compare-gap__label { color: var(--rc-ink-faint); font: 700 9px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 // Narrow screens: the two laps one under the other, the gap between them (they need about 620 px side by side).
 .compare-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .compare-swap { width: 34px; height: 26px; padding: 0; border: 1px solid var(--rc-divider); background: color-mix(in srgb, var(--rc-ink) 5%, transparent); color: var(--rc-ink); font: 700 15px/1 "Inter", sans-serif; cursor: pointer;
@@ -130,28 +130,31 @@
   .tracce-center > .under-map { min-height: 260px; } } @media (max-width: 700px) { .tracce-center > .under-map { min-height: 0; } }
 @media (min-width: 701px) and (max-width: 1100px) { .layout-tracce { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "left center" "right right"; } }
 
-// Keep times clear of the proportional bars, even at the largest loss.
-.layout-tracce {
-  .side-box--sectors { padding-bottom: 12px; }
-  .sector-rows { gap: 8px; }
-  .sector-row { padding-block: 4px; gap: 2px 6px; }
-  .sector-time { font-variant-numeric: tabular-nums; font-size: 13px; }
-  .sector-who { font-size: 10px; }
-  .corner-row { grid-template-columns: 46px minmax(0,1fr); gap: 12px; align-items: center; }
-  .corner-row--head { font-size: 11px; font-weight: 500; text-transform: none; }
-  .corner-row--head > :last-child { text-align: right; }
-  .corner-row:not(.active) .corner-num { background: transparent; }
-  .corner-bar { background: transparent; padding: 0 0 5px; min-height: 30px; font-variant-numeric: tabular-nums; }
-  .corner-bar::before, .corner-bar__fill { position: absolute; inset: auto auto 0 0; height: 3px; }
-  .corner-bar::before { content: ''; width: 100%; background: var(--rc-divider-soft); }
-  .corner-bar__value { font-size: 14px; text-shadow: none; }
-  .is-loss > .corner-bar__value { color: var(--rc-danger-text); }
-  .is-gain > .corner-bar__value { color: var(--rc-success-text); }
-  .corner-list { gap: 7px; }
-  .whole-row:empty { display: none; }
+.layout-tracce .whole-row:empty { display: none; }
+@media (max-width: 1100px) {
+  // Keep times clear of the proportional bars, even at the largest loss.
+  .layout-tracce {
+    .side-box--sectors { padding-bottom: 12px; }
+    .sector-rows { gap: 8px; }
+    .sector-row { padding-block: 4px; gap: 2px 6px; }
+    .sector-time { font-variant-numeric: tabular-nums; font-size: 13px; }
+    .sector-who { font-size: 10px; }
+    .corner-row { grid-template-columns: 46px minmax(0,1fr); gap: 12px; align-items: center; }
+    .corner-row--head { font-size: 11px; font-weight: 500; text-transform: none; }
+    .corner-row--head > :last-child { text-align: right; }
+    .corner-row:not(.active) .corner-num { background: transparent; }
+    .corner-bar { background: transparent; padding: 0 0 5px; min-height: 30px; font-variant-numeric: tabular-nums; }
+    .corner-bar::before, .corner-bar__fill { position: absolute; inset: auto auto 0 0; height: 3px; }
+    .corner-bar::before { content: ''; width: 100%; background: var(--rc-divider-soft); }
+    .corner-bar__value { font-size: 14px; text-shadow: none; }
+    .is-loss > .corner-bar__value { color: var(--rc-danger-text); }
+    .is-gain > .corner-bar__value { color: var(--rc-success-text); }
+    .corner-list { gap: 7px; }
+  }
+
 }
 @media (min-width: 1101px) {
-  .layout-tracce--wide { grid-template-columns: clamp(200px,16vw,280px) clamp(300px,29vw,520px) minmax(0,1fr); }
+  .layout-tracce--wide { grid-template-columns: 234px clamp(300px,29vw,520px) minmax(0,1fr); }
   .layout-tracce > .tracce-center::after { top: 0; }
 }
 @media (max-width: 860px) {
