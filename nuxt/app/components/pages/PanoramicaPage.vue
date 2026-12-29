@@ -455,7 +455,6 @@ function goToStats() {
 .racing-overview { @include controls.tokens; }
 .last-drive--acc {
   container-type: inline-size;
-  background: #07070ab3;
   .last-drive__hero { min-height: clamp(275px, 98cqi, 54svh); }
   @media (min-width: 901px) {
     .last-drive__hero { min-height: clamp(260px, 100svh - 494px, 78cqi); }
