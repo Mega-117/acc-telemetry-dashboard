@@ -140,7 +140,11 @@ watch(
   { immediate: true }
 )
 watch(()=>props.showLibrary, show=>{
-  if(props.isOpen)void nextTick(()=>modalEl.value?.querySelector<HTMLElement>('.modal-close')?.focus())
+  if (props.isOpen) void nextTick(() => {
+    const modal = modalEl.value
+    if (!modal || modal.contains(document.activeElement)) return
+    modal.querySelector<HTMLElement>('[aria-pressed=true], .modal-close')?.focus()
+  })
   if(show && props.isOpen && !isLoadingSessions.value && !modalSessions.value.length) void pages.loadFirst()
 })
 </script>

@@ -10,7 +10,7 @@ const data=computed(()=>{
   const a=props.sides[0]!
   const lines=props.sides.map((s,i)=>{
     const color=i?'#ffbf32':'#45c2ff'
-    return { label:props.sides.length>1?(i?'B':'A')+' · '+s.model.car+' · '+Number(s.stint.fuelStart?.toFixed(1))+' L':props.it?'Tempo giro':'Lap time',
+    return { label:props.sides.length>1?(i?'B':'A')+' · '+s.model.car+' · '+(Number.isFinite(s.stint.fuelStart)&&s.stint.fuelStart>0?Number(s.stint.fuelStart.toFixed(1))+' L':'—'):props.it?'Tempo giro':'Lap time',
       borderColor:color,borderDash:i?[7,3]:[],borderWidth:2,pointRadius:s.count>50?2:3,pointBackgroundColor:color,
       data:s.rows.map((r,j)=>s.clean[j]?r.lap_time_ms:null),fill:true,
       backgroundColor:({chart:c}:ScriptableContext<'line'>)=>{
@@ -35,9 +35,9 @@ const options:ChartOptions<'line'>={responsive:true,maintainAspectRatio:false,an
   <div class="plot">
     <div class="tools"><h3>{{it?'Andamento dei tempi':'Lap times'}}</h3>
       <span v-for="line in data.datasets" :key="line.label"><i :style="{borderColor:line.borderColor,borderStyle:line.fill?'solid':'dashed'}"/>{{line.label}}</span>
-      <button aria-label="Zoom out" @click="chart?.chart?.zoom(0.8)">−</button>
-      <button aria-label="Zoom in" @click="chart?.chart?.zoom(1.2)">+</button>
-      <button aria-label="Reset zoom" @click="chart?.chart?.resetZoom()">↺</button>
+      <button :aria-label="it?'Riduci':'Zoom out'" @click="chart?.chart?.zoom(0.8)">−</button>
+      <button :aria-label="it?'Ingrandisci':'Zoom in'" @click="chart?.chart?.zoom(1.2)">+</button>
+      <button :aria-label="it?'Reimposta zoom':'Reset zoom'" @click="chart?.chart?.resetZoom()">↺</button>
     </div>
     <div class="canvas"><Line :key="sides.map(s=>s.model.id+'-'+s.stint.number).join()" ref="chart" :data="data" :options="options"/></div>
   </div>

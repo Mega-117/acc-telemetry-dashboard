@@ -7145,6 +7145,13 @@ function changeAnalysisMode() {
 </style>
 
 <style lang="scss">
+.session-detail-wrapper:has(.view-head),.review.chooser{
+  --rc-comparison-a: #45c2ff;
+  --rc-comparison-b: #ffbf32;
+  --rc-session-ideal: #ba9bff;
+  --rc-session-gain: #45e6a3;
+  --rc-session-loss: #ff4562;
+}
 .session-detail-wrapper:has(.view-head){
   --map-width:clamp(280px,25vw,400px);
   --view-gap:clamp(16px,1.8vw,30px);
@@ -7183,7 +7190,7 @@ function changeAnalysisMode() {
   .chart{padding-top:2px}
   .view-head{flex:none}
   .tracce-right{min-height:0;padding:0;background:none}
-  .sector-rows,.side-box--sectors,.corner-row--head{display:none}
+  .corner-row--head{display:none}
   details{border-bottom:1px solid var(--rc-divider-soft);padding:0 0 8px}
   summary{display:flex;align-items:center;justify-content:space-between;min-height:38px;cursor:pointer;font-size:15px;color:var(--rc-ink-soft)}
   summary::after{content:'+'}details[open] summary::after{content:'−'}

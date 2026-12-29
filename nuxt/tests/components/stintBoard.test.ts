@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import {describe,it,expect,vi} from 'vitest'
-import {mount} from '@vue/test-utils'
+import {flushPromises,mount} from '@vue/test-utils'
+import StintPlot from '~/components/session-detail/StintPlot.vue'
+vi.mock('vue-chartjs',()=>({Line:{name:'Line',props:['data'],template:'<div/>'}}))
 import StintBoard from '~/components/session-detail/StintBoard.vue'
 import {setLocale} from '~/i18n'
 import type {SessionDisplayModel} from '~/types/sessionDisplayModel'
@@ -13,13 +15,31 @@ const demo = {
 } as unknown as SessionDisplayModel
 
 describe('Affianca stint',()=>{
+  it('traccia due serie distinte e interrompe la linea sui giri esclusi',async()=>{
+    const side={rows:[{lap:4,lap_time_ms:90000},{lap:5,lap_time_ms:91000}],clean:[true,false],count:2,model:demo,stint:demo.stints[0]}
+    const plot=mount(StintPlot,{props:{it:true,sides:[side,{...side,stint:{...side.stint,fuelStart:undefined},clean:[false,true]}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]}})
+    const data=plot.getComponent({name:'Line'}).props('data')
+    expect(plot.text()).not.toContain('NaN')
+    expect(plot.get('[aria-label="Ingrandisci"]').exists()).toBe(true)
+    expect(data.labels).toEqual(['G1','G2'])
+    expect(data.datasets.map((s:{data:unknown})=>s.data)).toEqual([[90000,null],[null,91000]])
+    expect(data.datasets[0].borderColor).not.toBe(data.datasets[1].borderColor)
+    await plot.setProps({sides:[{...side,ref:100000,target:100600}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]})
+    const single=plot.getComponent({name:'Line'}).props('data')
+    expect(single.datasets[2].data).toEqual([100600,100600])
+    plot.unmount()
+  })
   it('tiene A dopo inversione, annullamento e nuova scelta e ripristina lo stint iniziale',async()=>{
     const page=mount(StintBoard,{props:{
       model:demo,other:demo,number:1,history:{},car:'ferrari_296_gt3',trackId:'donington',game:'acc',sessionId:'s',
       load:async()=>null,canOpen:()=>true
-    },global:{stubs:{StintPlot:true,UiSessionPickerModal:{props:['isOpen'],template:'<div v-if="isOpen"><button id="cancel" @click="$emit(\'close\')"/><slot/></div>'}}}})
+    },global:{stubs:{StintPlot:true,UiSessionPickerModal:{name:'UiSessionPickerModal',props:['isOpen'],template:'<div v-if="isOpen"><button id="cancel" @click="$emit(\'close\')"/><slot/></div>'}}}})
     const click=async(q:string,i=0)=>page.findAll(q)[i]!.trigger('click')
     await click('.stints .action')
+    page.getComponent({name:'UiSessionPickerModal'}).vm.$emit('select','other')
+    await flushPromises()
+    expect(page.text()).not.toContain('Caricamento…')
+    expect(page.get('[role=alert]').text()).toContain('non disponibile')
     await click('.option.session-row')
     expect(page.get('.diff').text()).toBe('+0.001')
     await click('.pair button',1)

@@ -19,6 +19,9 @@ describe('Sessione B7',()=>{
   })
   it('limita best, media e settori ai giri in comune e inverte B meno A',()=>{
     const s=reviewStint(model(),1,'a',{},5)!
+    const race=reviewStint(model(),1,'a',{'a:1':{theoRace:100000}} as unknown as Parameters<typeof reviewStint>[3],5)!
+    expect(race.target).toBe(100600)
+    expect(race.onTarget).toBe(4)
     expect(s.bestMs).toBe(100000)
     expect(s.avgMs).toBe(100400)
     expect(s.sectors[2]).toBe(33000)

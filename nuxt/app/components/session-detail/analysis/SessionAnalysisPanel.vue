@@ -480,7 +480,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
       <!-- PIP-695: two cards always in sight, "Tu  +1.733 s  Riferimento" (Track Titan colours): whose lap, which one,
            when, its status and why the reference; "Cambia" opens the chooser. The view sits apart, on the right. -->
       <div class="compare" role="group" :aria-label="t('telemetry.compareAria')">
-        <LapChoiceCard :car="lap?.car" side="you" :pending="loading" :choice="choice.youCard.value" :ideal-scope="idealScope" :disabled="!sessionEntries.length" @change="openChooser('you')" />
+        <LapChoiceCard :car="lap?.car" :pilot-name="pilotName" side="you" :pending="loading" :choice="choice.youCard.value" :ideal-scope="idealScope" :disabled="!sessionEntries.length" @change="openChooser('you')" />
         <div class="compare-mid">
           <!-- 01/11: only the number (the colour says faster or slower; the words stay in the tooltip). -->
           <!-- 05/11 (user): a small "Distacco" over the number, and the dot as every other time on the page. -->

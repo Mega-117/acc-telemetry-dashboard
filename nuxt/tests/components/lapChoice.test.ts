@@ -37,6 +37,10 @@ let wrapper: VueWrapper | null = null
 afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = '' })
 
 describe('LapChoiceCard', () => {
+  it('identifies the manufacturer of the selected reference', () => {
+    wrapper = mount(LapChoiceCard, { props: { side:'ref', choice: ref, car:'Ferrari 296 GT3' } })
+    expect(wrapper.get('.lap-pill__logo').attributes('src')).toMatch(/ferrari/i)
+  })
   // 01/11 (pill): one low line; when it was driven in the tooltip, the reason behind ⓘ (opens on click too).
   it('shows driver with TU, lap and time, status in words; when in the tooltip, the reason behind ⓘ', async () => {
     wrapper = mount(LapChoiceCard, { props: { side: 'ref', choice: { ...ref, sessionType: 'race' }, reason: { kind: 'myBest' } } })

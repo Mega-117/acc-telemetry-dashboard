@@ -43,10 +43,15 @@ async function open(spanOfLap2: number) {
   }
   // Other drivers' and coach laps are not what this checks: their requests fail at once (no 2.5 s wait).
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
-  const view = mount(SessionAnalysisPanel, { props: { sessionToken: SESSION, laps }, global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true } } })
+  const container = document.createElement('div')
+  container.className = 'session-detail-wrapper'
+  const observe = vi.fn()
+  vi.stubGlobal('ResizeObserver', class { observe = observe; disconnect() {} })
+  const view = mount(SessionAnalysisPanel, { attachTo: container, props: { sessionToken: SESSION, laps }, global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true } } })
   await flushPromises()
   await new Promise(resolve => setTimeout(resolve, 0))
   await flushPromises()
+  expect(observe).toHaveBeenCalledWith(container)
   return { view, noteFeatureUse }
 }
 
