@@ -279,8 +279,11 @@ p { margin:0; padding-block:8px; }
   .podium strong { font-size:clamp(15px,5cqi,22px); }
   .podium small { font-size:clamp(9px,2.5cqi,12px); }
   .labels,.grip { display:none; }
-  .ranking:not(.mini) .line:not(.labels) { grid-template-columns:30px minmax(0,1fr) auto; padding-block:7px; gap:4px 8px; }
-  button.line + button.line { border-top:1px solid var(--racing-data-line, color-mix(in srgb,var(--rc-divider-soft) 60%,transparent)); }
+  .ranking:not(.mini) .line:not(.labels) { grid-template-columns:30px minmax(0,1fr) auto; padding-block:9px; gap:4px 8px; }
+  .ranking:not(.mini) button.line {
+    border-top:1px solid transparent;
+    border-image:linear-gradient(to right, transparent, var(--rc-divider-soft) 10% 90%, transparent) 1;
+  }
   .line > :first-child { grid-row:1/3; }
   .car { grid-area:2/2; font-size:12px; gap:4px; }
   .car img { width:24px; height:16px; }
