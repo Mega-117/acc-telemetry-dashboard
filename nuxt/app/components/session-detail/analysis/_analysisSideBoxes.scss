@@ -80,8 +80,8 @@
 // One reading order for the lap breakdown, plots and track context.
 .layout-tracce {
   display: grid;
-  grid-template-columns: 218px minmax(0, 1fr) clamp(270px, 22vw, 400px);
-  grid-template-areas: 'losses charts track';
+  grid-template-columns: clamp(270px, calc(25% - 10px), 400px) minmax(0, 1fr) clamp(218px, calc(20% - 8px), 320px);
+  grid-template-areas: 'track charts losses';
   gap: 20px;
   overflow: hidden;
   --trace-loss: color-mix(in srgb, var(--rc-red) 85%, var(--rc-ink));
