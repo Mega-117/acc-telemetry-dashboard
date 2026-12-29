@@ -39,9 +39,9 @@ const facts = computed(() => {
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
 .session-summary { @include controls.tokens; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0 0 16px; border-block: 1px solid var(--rc-section-line); }
-.session-summary > div { padding: 12px 16px; }
-dt { font: 400 11.5px/1.3 var(--rc-font-body); color: var(--rc-ink-muted); }
+.session-summary > div { padding: 12px 4px; }
+dt { font: 500 13px/1.3 var(--rc-font-body); color: var(--rc-ink-muted); }
 dd { margin: 4px 0 0; font: italic 700 20px/1.2 var(--rc-font-display); font-variant-numeric: tabular-nums; color: var(--rc-ink); white-space: nowrap; }
 .session-summary__best dd { color: var(--rc-record, #e040fb); }
-@media (max-width: 700px) { .session-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); > div { padding: 10px 6px; } dd { font-size: 17px; } } }
+@media (max-width: 700px) { .session-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); > div { padding: 9px 2px; } dt { font-size: 12px; } dd { font-size: 17px; } } }
 </style>

@@ -2,8 +2,9 @@
 import RcButton from '~/components/ui/RcButton.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { Info } from '@lucide/vue'
+import { sessionDataReferences } from '~/services/session-detail/sessionDataPresentation'
 import SessionSummaryStrip from '~/components/session-detail/SessionSummaryStrip.vue'
-import { stintTypeLabel, gripAbbreviation, lapPointAppearance, lapCountLabel, deltaClass } from '~/services/session-detail/sessionPresentation'
+import { repeatsSessionTimes, showStintTarget, stintTypeLabel, gripAbbreviation, lapPointAppearance, lapCountLabel, deltaClass } from '~/services/session-detail/sessionPresentation'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { initialDetailTab, lapTokenInArchive } from '~/utils/sessionDetailTab'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
@@ -1241,6 +1242,19 @@ function formatTheoreticalReferenceLabel(reference: TheoreticalReferenceDetails 
   return `${label}: storico ${formatLapTime(reference.historicMs)}${bucket} | temp storico ${historicTemp} | temp stint ${formatReferenceTemp(reference.stintTemp)} | corr. ${formatReferenceCorrection(reference.adjustmentMs)}`
 }
 
+const stintBestReference = computed(() => selectedStint.value?.type === 'Q'
+  ? theoreticalTimes.value.theoQualy : theoreticalTimes.value.theoRace)
+const hasStintReference = computed(() => Boolean(stintBestReference.value ||
+  (selectedStint.value?.type !== 'Q' && theoreticalTimes.value.theoAvgRace)))
+
+// A filtered stint can differ from the session even when there was only one.
+const singleStint = computed(() => session.value.stints.length === 1 && !comparisonOpen.value)
+const summaryMatchesStint = computed(() => {
+  const stint = selectedStint.value
+  if (!singleStint.value || !stint || hasStintReference.value || excludedLaps.value.size) return false
+  return repeatsSessionTimes(sessionDataReferences(fullSession.value), stint)
+})
+
 const selectedBestTheoreticalReference = computed(() => {
   if (!selectedStint.value) return null
   return selectedStint.value.type === 'Q'
@@ -2072,8 +2086,7 @@ const chartData = computed(() => {
   ]
 
   // Add target zone line for Race stints (when toggle is on)
-  const isRace = !isQualy
-  if (isRace && (showTargetZone.value && !isAnyComparison.value) && lapsA.length > 0) {
+  if (showTargetZone.value && lapsA.length && showStintTarget(targetLine, isQualy, isAnyComparison.value)) {
     datasets.push({
       _role: 'target',
       label: t('sessionDetail.chart.target', { seconds: TARGET_THRESHOLD_S }),
@@ -2204,12 +2217,12 @@ const chartData = computed(() => {
   return { labels, datasets: visibleDatasets }
 })
 
-const chartOptions = {
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
     legend: {
-      display: true,
+      display: chartData.value.datasets.filter(d => !d.label?.startsWith('_')).length > 1,
       position: 'bottom' as const,
       labels: {
         color: 'rgba(255,255,255,0.7)',
@@ -2275,7 +2288,7 @@ const chartOptions = {
     x: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: 'rgba(255,255,255,0.6)', font: { size: 11 } } },
     y: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: 'rgba(255,255,255,0.6)', font: { size: 11 }, callback: (v: string | number) => typeof v === 'number' ? secondsToTime(v) : v } }
   }
-}
+}))
 
 // ========================================
 // HELPERS
@@ -2618,13 +2631,13 @@ const gripZones = computed(() => {
     <div
       v-if="!lapView || telemetryOff"
       class="master-detail"
-      :class="{ 'master-detail--comparing': comparisonOpen }"
+      :class="{ 'master-detail--comparing': comparisonOpen, 'master-detail--single': singleStint }"
     >
       <!-- MASTER: Stint List with Header (collassata in modalita' Avanzata) -->
       <aside
         class="master"
       >
-        <h2 class="master-title">Stint</h2>
+        <span v-if="singleStint && selectedStint && session.type === 'practice'" class="single-kind">{{ stintTypeLabel(selectedStint.type) }}</span>
         <div class="analysis-mode" role="group" :aria-label="t('sessionDetail.mode.aria')">
           <button type="button" :aria-pressed="!comparisonOpen" @click="comparisonOpen = false">{{ t('sessionDetail.mode.analysis') }}</button>
           <button type="button" :aria-pressed="comparisonOpen" :aria-controls="comparisonOpen ? 'session-comparison-builder' : undefined" @click="comparisonOpen = true">{{ t('sessionDetail.mode.compare') }}</button>
@@ -2792,9 +2805,9 @@ const gripZones = computed(() => {
 
         <!-- NORMAL MODE: Single stint list with [+A] [+B] buttons -->
         <template v-else>
-          <div v-if="!comparisonOpen" class="stint-reference" aria-live="polite">
+          <div v-if="!comparisonOpen && stintBestReference && session.stints.length > 1" class="stint-reference" aria-live="polite">
             <span>{{ t('sessionDetail.stint.reference') }} · Stint {{ effectiveStintNumber }}</span>
-            <strong>{{ (selectedStint?.type === 'Q' ? theoreticalTimes.theoQualy : theoreticalTimes.theoRace) ? formatLapTime(selectedStint?.type === 'Q' ? theoreticalTimes.theoQualy : theoreticalTimes.theoRace) : t('common.notAvailable') }}</strong>
+            <strong>{{ formatLapTime(stintBestReference) }}</strong>
             <small>{{ t('sessionDetail.stint.referenceHint') }}</small>
           </div>
           <div class="stint-columns" aria-hidden="true"><span>#</span><span>{{ t('sessions.list.type') }}</span><span>{{ t('sessions.list.laps') }}</span><span v-if="!comparisonOpen">{{ t('sessionDetail.stint.deltaRef') }}</span><span v-else>A / B</span></div>
@@ -2856,6 +2869,7 @@ const gripZones = computed(() => {
       <!-- DETAIL: Analysis Panel -->
       <section class="detail">
         <SessionDetailPanel
+          :compact="singleStint"
           :comparison-open="comparisonOpen"
           :label="comparisonTitle || `Stint ${displayedStintNumber ?? '—'}`"
         >
@@ -3004,7 +3018,7 @@ const gripZones = computed(() => {
         <!-- SINGLE STINT: Stats Card (non-compare mode) -->
         <!-- ========================================== -->
         <div v-if="!isCompareMode && !isCrossSessionCompare && !isBuilderSameSessionCompare && displayedStint"
-             :class="['stint-stats-card', `racing-theme--${racingStyle}`]">
+             :class="['stint-stats-card', { 'stint-stats-card--summary': summaryMatchesStint }, `racing-theme--${racingStyle}`]">
 
           <aside class="stint-context" :aria-label="t('sessionDetail.conditions.stintAria')">
             <dl class="stint-context-data">
@@ -3035,13 +3049,14 @@ const gripZones = computed(() => {
             </div>
           </aside>
 
-            <div class="ssc-table">
+            <div class="ssc-table" :class="{ 'ssc-table--solo': !hasStintReference }">
               <div class="ssc-table-header">
                 <div class="ssc-th ssc-th--label"></div>
                 <div class="ssc-th">STINT</div>
                 <div class="ssc-th ssc-th--theo">
                   {{ t('sessionDetail.table.reference') }}
-                              <details
+                  <span v-if="!hasStintReference">· {{ t('common.notAvailable') }}</span>
+                  <details
               v-if="selectedBestTheoreticalReferenceLabel || selectedAvgTheoreticalReferenceLabel"
               class="ssc-theory-meta"
               data-testid="theoretical-reference-meta"
@@ -3122,7 +3137,7 @@ const gripZones = computed(() => {
           <div class="chart-header-row">
             <h3 class="chart-title">
               <template v-if="isAnyComparison">{{ t('sessionDetail.chart.compareTitle') }} — {{ comparisonTitle }}</template>
-              <template v-else>{{ t('sessionDetail.chart.title') }} — Stint {{ displayedStintNumber }}</template>
+              <template v-else>{{ t('sessionDetail.chart.title') }}</template>
             </h3>
             <!-- Chart Toolbar -->
             <div class="chart-toolbar">
@@ -3207,7 +3222,7 @@ const gripZones = computed(() => {
                 B: Stint #{{ stint.number }}
               </button>
             </div>
-            <h4 v-else class="laps-title">{{ t('sessionDetail.laps.title') }} — Stint {{ displayedStintNumber }}</h4>
+            <h4 v-else class="laps-title">{{ t('sessionDetail.laps.title') }} <span class="swipe-hint" aria-hidden="true">↔</span></h4>
           </div>
 
           <!-- COMPARISON VIEW: Side-by-side A vs B -->
@@ -7087,6 +7102,165 @@ const gripZones = computed(() => {
   }
 }
 
+</style>
+
+<style scoped lang="scss">
+.session-detail-page {
+  .session-header--compact { margin: 0 0 14px; }
+  .master-detail { background: transparent; border: 0; }
+  .master-detail::before { top: 0; bottom: 0; }
+  .master { padding: 0 20px 12px 0; }
+  .swipe-hint { display: none; }
+  .single-kind { float: right; line-height: 40px; font-size: 13px; color: var(--rc-ink-muted); }
+  .analysis-mode { margin: 0 0 14px; }
+  .stint-reference { grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; }
+  .stint-reference > strong { font-size: 15px; }
+  .stint-reference > span, .stint-reference > small, .stint-columns { font-size: 12px; }
+  .stint-reference > small { grid-column: 1 / -1; }
+  .detail { padding: 4px 0 0 24px; }
+  .stint-stats-card:not(.compare-layout) {
+    margin-bottom: 16px;
+    .ssc-progress-section { padding: 12px 0 0; gap: 12px; }
+    .ssc-progress-row { gap: 6px; }
+    .ssc-progress-bar { height: 3px; }
+    .ssc-td, .ssc-th { padding-block: 8px; }
+    .ssc-table-header { background: transparent; }
+    .ssc-td--label { font-size: 12px; }
+    .stint-context-data { gap: 12px 16px; }
+    .stint-context dt { margin-bottom: 3px; }
+    .stint-context dd { font-size: 15px; }
+  }
+  .stint-stats-card .ssc-table--solo {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: center;
+    gap: 12px;
+    .ssc-table-header { grid-column: 3; grid-row: 1; display: flex; border: 0; }
+    .ssc-th:not(.ssc-th--theo), .ssc-table-row > :nth-child(n+3) { display: none; }
+    .ssc-th--theo { display: flex; gap: 6px; font-size: 12px; font-weight: 400; text-transform: none; }
+    .ssc-table-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border: 0; }
+    .ssc-td { padding: 0; text-align: left; justify-content: start; }
+  }
+  .chart-section { padding-top: 16px; }
+  .chart-header-row { margin-bottom: 8px; }
+  .chart-wrap { height: clamp(210px, 28vh, 320px); background: transparent; }
+  .laps-section { margin-top: 20px; }
+  @media (max-width: 1200px) {
+    .stint-stats-card:not(.compare-layout) .stint-context {
+      margin-top: 14px; padding-top: 12px; gap: 14px; flex-wrap: wrap;
+      .stint-context-data { grid-template-columns: repeat(auto-fit,minmax(106px,1fr)); flex-basis: 100%; }
+    }
+  }
+  @media (max-width: 860px) {
+    .master { padding: 0 0 12px; }
+    .detail { padding: 14px 0 0; }
+    .analysis-mode { margin-bottom: 10px; }
+    .session-header--compact { gap: 8px; }
+    .session-header--compact .header-id { gap: 7px 10px; }
+    .stint-stats-card .ssc-table--solo {
+      grid-template-columns: 1fr 1fr;
+      .ssc-table-header { grid-column: 1 / -1; grid-row: 2; justify-content: start; }
+      .ssc-th--theo { padding: 0; }
+    }
+  }
+  @media (max-width: 700px) {
+    &.session-detail-page--wide { padding-inline: 16px; }
+    .track-name { font-size: 22px; }
+    .session-header--compact .header-actions { width: 100%; justify-content: space-between; }
+    .session-header--compact .meta-when { font-size: 13px; }
+    .stint-stats-card:not(.compare-layout) .stint-context .stint-context-data { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .stint-context-duration { grid-column: span 2; }
+    .stint-context dd { overflow-wrap: anywhere; }
+    .chart-zoom-hint { display: none; }
+    .chart-wrap { height: 205px; }
+    .stint-columns, .stint-item.stint-item--builder { column-gap: 6px; }
+  }
+}
+
+.session-detail-page {
+  .master-detail--single {
+    grid-template-columns: minmax(0, 1fr);
+    &::before { display: none; }
+    .master { position: static; padding: 0; border: 0; overflow: visible; }
+    .analysis-mode { max-width: 310px; margin: 0; }
+    .detail { padding: 12px 0 0; }
+    .stint-reference, .stint-list, .stint-columns { display: none; }
+    .stint-stats-card:not(.compare-layout) {
+      grid-template-columns: minmax(0,1fr);
+      .stint-context { grid-column: 1; grid-row: 3; border: 0; padding: 0; margin: 14px 0 0; }
+      .stint-context-data { grid-template-columns: repeat(5,minmax(0,1fr)); }
+      .stint-context-duration, .stint-context-fuel { grid-column: auto; }
+      .stint-target { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 12px; margin-top: 12px; }
+      .stint-target > strong { font-size: 18px; }
+      .ssc-progress-section { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+    }
+    .stint-stats-card--summary {
+      .ssc-table--solo { display: flex; align-items: center; }
+      .ssc-th--theo { padding: 0; }
+      .ssc-table-row { display: none; }
+      .ssc-progress-section { padding-top: 4px; }
+    }
+    @media (min-width: 990px) {
+      .stint-stats-card--summary:not(.compare-layout) {
+        grid-template-columns: 260px minmax(0,1fr);
+        .stint-context { grid-column: 2; grid-row: 1 / span 2; margin: 0; align-self: center; }
+      }
+    }
+    @media (max-width: 700px) {
+      .analysis-mode { max-width: none; }
+      .single-kind { margin-left: 12px; }
+      .stint-stats-card:not(.compare-layout) .stint-context .stint-context-data { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .stint-stats-card:not(.compare-layout) .stint-context-duration { grid-column: span 2; }
+    }
+  }
+  .ssc-table--solo .ssc-theory-meta .reference-popover { left: auto; right: 0; }
+  @media (max-width: 860px) {
+    .ssc-table--solo .ssc-theory-meta .reference-popover { right: auto; left: -175px; width: min(340px, calc(100vw - 56px)); }
+  }
+  @media (max-width: 550px) {
+    .stint-stats-card:not(.compare-layout) .ssc-table:not(.ssc-table--solo) {
+      .ssc-table-header, .ssc-table-row { grid-template-columns: 42px minmax(0,1fr) 56px minmax(0,1.25fr); gap: 3px; }
+      .ssc-th--theo { flex-wrap: wrap; gap: 0; }
+      .ssc-th { font-size: 10px; }
+      .ssc-td--value { font-size: clamp(13px, 4vw, 17px); }
+      .ssc-delta { font-size: 13px; }
+    }
+  }
+}
+
+.session-detail-page {
+  .stint-stats-card:not(.compare-layout) .ssc-td--value { font-family: var(--rc-font-body); font-variant-numeric: tabular-nums; }
+  .stint-stats-card--summary .ssc-table--solo .ssc-th--theo { position: relative; }
+  .stint-stats-card--summary .ssc-table--solo .ssc-theory-meta { position: static; }
+  .stint-stats-card--summary .ssc-table--solo .ssc-theory-meta .reference-popover { left: 0; right: auto; top: 100%; }
+  .master-detail--single .stint-stats-card:not(.compare-layout) .ssc-progress-row { width: auto; }
+  @media (min-width: 1001px) {
+    .master-detail--single .stint-stats-card:not(.compare-layout,.stint-stats-card--summary) {
+      grid-template-columns: minmax(0, 1fr) minmax(330px, 32%);
+      gap: 12px 32px;
+      .stint-context { display: block; grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--rc-line); padding-left: 24px; margin: 0; }
+      .stint-context-data { grid-template-columns: 1.25fr 1fr 1fr; }
+      .stint-context-duration { grid-column: span 2; }
+      .stint-context-fuel { grid-column: auto; }
+      .stint-target small { flex-basis: 100%; }
+      .ssc-progress-section { padding-top: 0; flex-direction: row; }
+    }
+  }
+  @media (max-width: 700px) {
+    .swipe-hint { display: inline; margin-left: 6px; color: var(--rc-ink-muted); font: 16px var(--rc-font-body); }
+    // At rest show the three timing columns. Swiping reveals sectors and conditions.
+    .laps-table-wrap { container-type: inline-size; border-radius: 0; }
+    .laps-table:not(.laps-table--compare) {
+      th:first-child { width: auto; min-width: 25cqi; }
+      .time { min-width: 41cqi; }
+      .delta { min-width: 34cqi; }
+      .lap-number-cell { max-width: 25cqi; white-space: normal; }
+      .lap-state { margin: 0 2px; overflow-wrap: anywhere; }
+      th, td { box-sizing: border-box; }
+    }
+    .stint-stats-card .ssc-table--solo .ssc-th--theo { flex-wrap: wrap; }
+  }
+}
 </style>
 
 <!-- Global styles for the teleported "Confronto attivato" toast (it lives in AppNotifications' column). -->

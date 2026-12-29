@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from '~/i18n'
-defineProps<{ comparisonOpen: boolean; label: string }>()
+defineProps<{ comparisonOpen: boolean; label: string; compact?: boolean }>()
 const { t } = useI18n()
 
 </script>
 
 <template>
   <div class="session-analysis">
-    <header class="analysis-toolbar">
+    <header v-if="!compact" class="analysis-toolbar">
       <h2>{{ comparisonOpen ? t('sessionDetail.compareStints') : label }}</h2>
     </header>
     <slot />

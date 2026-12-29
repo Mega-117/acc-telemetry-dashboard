@@ -67,5 +67,5 @@ const lines = computed(() => stintVerdict(props.summary).map(line => ({ ...line,
   &--purple { color: #c084fc; font-size: 15px; font-weight: 700; }
 }
 .stint-block__gap { display: grid; place-items: center; color: var(--rc-ink); font: 700 14px 'Inter', sans-serif; }
-.stint-block__note { flex: none; margin: 0; color: var(--rc-ink-faint); font: 500 11px/1.35 'Inter', sans-serif; }
+.stint-block__note { flex: none; margin: 0; color: var(--rc-ink-muted); font: 500 13px/1.45 'Inter', sans-serif; }
 </style>

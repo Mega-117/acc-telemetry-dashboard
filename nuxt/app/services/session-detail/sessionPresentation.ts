@@ -43,3 +43,16 @@ export function deltaClass(delta: string | undefined, counts = true): 'faster' |
   if (v === 0) return 'ontarget'
   return v <= 0.3 ? 'close' : v <= 0.5 ? 'margin' : 'far'
 }
+
+// Missing references must not draw a line at zero and compress the lap chart.
+export function showStintTarget(targetSeconds: number, qualifying: boolean, comparing: boolean) {
+  return !qualifying && !comparing && Number.isFinite(targetSeconds) && targetSeconds > 0
+}
+
+export function repeatsSessionTimes(
+  summary: { best: number | null, average: number | null },
+  stint: { bestMs: number | null, avgMs: number | null, avgWarning: boolean },
+) {
+  return !stint.avgWarning && !!summary.best && !!summary.average &&
+    summary.best === stint.bestMs && summary.average === stint.avgMs
+}

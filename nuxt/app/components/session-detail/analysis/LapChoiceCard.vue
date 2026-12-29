@@ -139,4 +139,32 @@ onBeforeUnmount(() => listen(false))
   .lap-pill__tags { flex-wrap: wrap; align-content: flex-start; }
   .lap-pill__change { min-width: 44px; min-height: 44px; }
 }
+
+.lap-pill {
+  border-color: var(--rc-divider-soft);
+  border-left: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 5%, transparent);
+}
+.lap-pill__side { color: var(--c); background: transparent; padding-inline: 8px 0; }
+.lap-pill__tags > span { border: 0; padding: 0; font-weight: 500; }
+.lap-pill__tags > span + span { margin-left: 5px; }
+.lap-pill__change { border-color: transparent; background: transparent; }
+@media (max-width: 700px) {
+  .lap-pill {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-areas: 'side time actions' 'body time actions';
+    gap: 2px 6px;
+    padding: 7px 4px 7px 10px;
+    height: auto;
+    min-height: 72px;
+  }
+  .lap-pill__side { grid-area: side; writing-mode: horizontal-tb; transform: none; width: auto; justify-self: start; font-size: 12px; }
+  .lap-pill__time { grid-area: time; min-width: 0; }
+  .lap-pill__actions { grid-area: actions; }
+  .lap-pill__body { grid-area: body; min-width: 0; grid-template-rows: auto auto; }
+  .lap-pill__tags { gap: 2px 7px; }
+  .lap-pill__tags > span + span { margin: 0; }
+  .lap-pill__tags > span { font-size: 12px; }
+}
 </style>

@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { setLocale } from '~/i18n'
 import SessionSummaryStrip from '~/components/session-detail/SessionSummaryStrip.vue'
-import { deltaClass } from '~/services/session-detail/sessionPresentation'
+import { deltaClass, repeatsSessionTimes, showStintTarget } from '~/services/session-detail/sessionPresentation'
 import { recordedSessionForDetail } from '~/services/session-detail/recordedSessionAdapter'
 import type { FullSession } from '~/types/telemetry'
 
@@ -46,5 +46,23 @@ describe('PIP-829 colour of the gap from the best', () => {
   it('an invalid lap faster than the best is neither slower nor a gain', () => {
     expect(deltaClass('−0.110', false)).toBe('neutral')
     expect(deltaClass('+0.778', false)).toBe('far')
+  })
+})
+
+describe('PIP-831 session detail hierarchy', () => {
+  it('only removes an exact duplicate with two recorded times', () => {
+    const summary = { best: 93000, average: 95200 }
+    const stint = { bestMs: 93000, avgMs: 95200, avgWarning: false }
+    expect(repeatsSessionTimes(summary, stint)).toBe(true)
+    expect(repeatsSessionTimes(summary, { ...stint, avgWarning: true })).toBe(false)
+    expect(repeatsSessionTimes(summary, { ...stint, avgMs: 95201 })).toBe(false)
+    expect(repeatsSessionTimes(summary, { ...stint, bestMs: 92999 })).toBe(false)
+    expect(repeatsSessionTimes({ ...summary, average: null }, { ...stint, avgMs: null })).toBe(false)
+  })
+  it('draws the target only for a race with a real reference outside comparisons', () => {
+    expect(showStintTarget(0, false, false)).toBe(false)
+    expect(showStintTarget(93.8, false, false)).toBe(true)
+    expect(showStintTarget(93.8, true, false)).toBe(false)
+    expect(showStintTarget(93.8, false, true)).toBe(false)
   })
 })

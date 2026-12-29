@@ -45,4 +45,18 @@ const meta = (g: { startFuelL: number | null }) => g.startFuelL !== null
   &.is-race { --k: color-mix(in srgb, var(--racing-race, #ff0024) 80%, white); }
 }
 .stint-groups__meta { margin-left: auto; font: 500 12px/1.2 'Inter', sans-serif; color: var(--rc-ink-muted); font-variant-numeric: tabular-nums; }
+
+/* Keep the stint type on individual laps only when it differs from the group. */
+@each $type in race, qualify {
+  .stint-groups__head:has(.stint-groups__kind.is-#{$type}) + .choice-list :deep(.choice-row__kind.is-#{$type}) { display: none; }
+}
+.stint-groups__group .choice-list {
+  :deep(.choice-row__badges:not(:has(> :not(.sr-only)))) { position: absolute; }
+  :deep(.choice-row__tags span) { border: 0; background: transparent; padding-inline: 2px; }
+  @media (max-width: 640px) {
+    :deep(.choice-row.is-aligned .choice-row__main) { flex: 0 1 auto; }
+    :deep(.choice-row.is-aligned .choice-row__tags) { flex-basis: 100%; gap: 10px; }
+    :deep(.choice-row.is-aligned .choice-row__tags span) { width: auto; text-align: left; }
+  }
+}
 </style>
