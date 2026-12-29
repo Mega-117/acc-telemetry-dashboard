@@ -963,6 +963,49 @@ service cloud.firestore {
 
     // Public profile surface for cross-user features (nickname/avatar only).
     // Derived exclusively by Admin SDK. Mirror the verified session read policy.
+    // Spark. A driver may edit only their own field. Shared pages contain no session files.
+    match /sparkAcc/{board}/pages/{page} {
+      function ownEntry() {
+        let uid = request.auth.uid;
+        let entry = request.resource.data[uid];
+        return isWriter(uid) && board.matches('[a-z0-9_-]{1,80}~(GT3|GT4|CUP|GT2|ST|TCX)')
+          && page.matches('([0-9]|1[0-5])') && request.resource.data.size() <= 64
+          && entry.keys().hasOnly(['name','laps'])
+          && entry.name is string && entry.name.size() <= 60
+          && entry.name == get(/databases/$(database)/documents/publicProfiles/$(uid)).data.nickname
+          && entry.laps is string && entry.laps.toUtf8().size() <= 12000
+          && getAfter(/databases/$(database)/documents/users/$(uid)/sparkBoards/$(board)).data.page == page;
+      }
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.keys().hasOnly([request.auth.uid]) && ownEntry();
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data) || ownEntry());
+    }
+
+    match /users/{userId}/{kind}/{id} {
+      function sparkPrivate() {
+        return kind in ['sparkJobs','sparkBoards','sparkBuckets'];
+      }
+      // A revoked seat permits only withdrawal, never another public time.
+      allow create, update: if isOwner(userId) && kind == 'sparkJobs'
+        && request.resource.data.keys().hasOnly(['applied','pending','board','laps'])
+        && request.resource.data.pending == true && request.resource.data.board == ''
+        && request.resource.data.laps == '' && !existsAfter(/databases/$(database)/documents/users/$(userId)/sessions/$(id))
+        && request.resource.data.get('applied','') == (resource == null ? '' : resource.data.get('applied',''));
+      allow update: if isOwner(userId) && kind == 'sparkBuckets'
+        && request.resource.data.keys().hasOnly(['sessions'])
+        && request.resource.data.sessions.diff(resource.data.sessions).addedKeys().size() == 0
+        && request.resource.data.sessions.diff(resource.data.sessions).changedKeys().size() == 0;
+      allow update: if isOwner(userId) && kind == 'sparkBoards'
+        && request.resource.data.keys().hasOnly(['page','summaries','name','laps'])
+        && request.resource.data.page == resource.data.page
+        && request.resource.data.laps == '' && request.resource.data.name == ''
+        && request.resource.data.summaries.size() <= resource.data.summaries.size();
+      allow read, delete: if sparkPrivate() && isOwner(userId);
+      allow create, update: if sparkPrivate() && isWriter(userId);
+    }
+
     match /rankingGames/{game}/tracks/{circuit}/pages/{page} {
       allow read: if game == 'acc' && isSignedIn();
       allow write: if false;

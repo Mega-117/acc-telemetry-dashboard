@@ -106,6 +106,8 @@ export default defineConfig({
         // PIP-619: Statistiche di attivita' (calcoli e riepilogo dal PC).
         'app/services/telemetry/activityStats.ts',
         'app/services/telemetry/accRanking.ts',
+        'app/services/telemetry/sparkRanking.ts',
+        'app/repositories/sparkRankingRepository.ts',
         'app/services/telemetry/accLapMinima.ts',
         'app/services/telemetry/rankingRevision.ts',
         'app/repositories/accRankingRepository.ts',

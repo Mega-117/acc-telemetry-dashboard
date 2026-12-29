@@ -120,6 +120,7 @@ export default {
       editShort: 'Modifica',
       deleteShort: 'Elimina',
       saving: 'Salvataggio...',
+      deletePrompt: 'Eliminare questa gara?',
       confirmDelete: 'Conferma eliminazione',
       save: 'Salva',
       details: 'Altri dettagli',

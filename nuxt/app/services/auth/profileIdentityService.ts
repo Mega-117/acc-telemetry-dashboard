@@ -40,6 +40,10 @@ export async function saveProfileNames(user: User, input: ProfileNames, previous
   if (patch.nickname !== previousNickname) {
     await trackedUpdateDoc(doc(db, 'publicProfiles', user.uid), { nickname: patch.nickname, updatedAt: new Date().toISOString() }, CALLER)
     rememberPublicNickname(user.uid, patch.nickname)
+    if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+      const { refreshNames } = await import('~/repositories/sparkRankingRepository')
+      await refreshNames(db,user.uid).catch(()=>console.warn('Ranking name deferred to next session'))
+    }
     await updateProfile(user, { displayName: patch.nickname }).catch(() => { /* cosmetic: Firestore is the source */ })
   }
   await repairPilotDirectoryFromUser({

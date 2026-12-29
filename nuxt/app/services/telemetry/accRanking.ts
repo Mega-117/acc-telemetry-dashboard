@@ -1,8 +1,19 @@
+import { ACC_CAR_OPTIONS } from '~/constants/accCatalog'
 import { getCarCategory } from '~/utils/telemetryFormat'
 import type { Time } from './accLapMinima'
 export { extractTimes, grips, type Time } from './accLapMinima'
 
-export function rankTimes(times: Time[], category: string, car: string, grip: string, categoryOf: (car: string) => string = getCarCategory) {
+const categories = new Map<string, string>()
+for (const model of ACC_CAR_OPTIONS) {
+  categories.set(model.id.toLowerCase(), model.category.toUpperCase())
+  categories.set(model.name.toLowerCase(), model.category.toUpperCase())
+}
+
+export function rankingCategory(car: string) {
+  return categories.get(car.trim().toLowerCase()) ?? getCarCategory(car)
+}
+
+export function rankTimes(times: Time[], category: string, car: string, grip: string, categoryOf: (car: string) => string = rankingCategory) {
   const best = new Map<string, Time>()
   for (const row of times) {
     if ((category && categoryOf(row.car) !== category) || (car && car !== row.car)) continue

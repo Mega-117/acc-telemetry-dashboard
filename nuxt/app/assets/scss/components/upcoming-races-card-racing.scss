@@ -128,3 +128,21 @@
 // PIP-823: "OGGI" at 38 px was wider than its column on a phone.
 @media (max-width: 700px) { .upcoming-races-card--racing .race-countdown--today .race-countdown__value { font-size: 28px; } }
 .upcoming-races-card--racing .race-empty { border: 0; background: transparent; border-radius: 0; padding: 12px 0; }
+
+.race-modal--racing footer {
+  --rc-race-delete-text: #ff858e;
+  --rc-race-delete-edge: #ff536655;
+  --rc-race-confirm-edge: #ff536666;
+  .edit-delete { color:var(--rc-race-delete-text); border-color:var(--rc-race-delete-edge); min-width:0; margin-right:auto; }
+  &.confirming-delete { flex-wrap:wrap; border-color:var(--rc-race-confirm-edge); }
+  &.confirming-delete strong { margin-right:auto; font-size:15px; }
+  &.confirming-delete .form-error { flex-basis:100%; }
+  @media (max-width:700px) {
+    &.confirming-delete strong { flex-basis:100%; }
+    .confirm-delete { flex:2; white-space:normal; }
+    &:has(.edit-delete) { flex-wrap:wrap; gap:6px; }
+    &:has(.edit-delete) .rc-btn { min-width:0; padding-inline:5px; font-size:12px; }
+    &:has(.edit-delete) .footer-error { order:-1; flex-basis:100%; }
+    &:has(.edit-delete) .footer-error:empty { display:none; }
+  }
+}

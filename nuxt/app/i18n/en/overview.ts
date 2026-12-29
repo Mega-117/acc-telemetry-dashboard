@@ -121,6 +121,7 @@ export default {
       editShort: 'Edit',
       deleteShort: 'Delete',
       saving: 'Saving...',
+      deletePrompt: 'Delete this race?',
       confirmDelete: 'Confirm deletion',
       save: 'Save',
       details: 'More details',

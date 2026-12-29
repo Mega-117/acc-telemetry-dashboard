@@ -2,7 +2,7 @@
 import { formatLocalDateKey } from '~/utils/telemetryFormat'
 import RaceHub from './RaceHub.vue'
 import { CirclePlus, X } from '@lucide/vue'
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { overviewEntryKey } from '~/services/auth/overviewEntryPreparation'
 import { usePresentationInterval } from '~/composables/usePresentationVisibility'
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
@@ -21,6 +21,7 @@ import { preparePage } from '~/services/ui/pagePreparation'
 import { getRaceCalendarCountdown } from '~/utils/raceCalendarCountdown'
 import { validateRaceForm, type RaceFormErrors, type RaceFormField } from '~/utils/raceCalendarForm'
 import { RACE_CAR_GROUPS, RACE_TRACK_NAMES, raceUsesAccCatalog, typedRaceName } from '~/utils/raceCalendarOptions'
+import RcButton from '~/components/ui/RcButton.vue'
 import RcSelect from '~/components/ui/RcSelect.vue'
 import RaceDateTimePicker from './RaceDateTimePicker.vue'
 import RaceFieldError from './RaceFieldError.vue'
@@ -30,6 +31,7 @@ import { useI18n } from '~/i18n'
 const props = defineProps<{
   userId: string | null | undefined
   boardTrack?: string
+  sessionCar?: string
   racing?: boolean
   gameId?: string
   initialEvents?: RaceCalendarEvent[]
@@ -56,6 +58,18 @@ const errorMessage = ref('')
 const modalMode = ref<ModalMode>('create')
 const selectedEvent = ref<RaceCalendarEvent | null>(null)
 const isModalOpen = ref(false)
+const confirmingDelete = ref(false)
+const deleteAction = ref<InstanceType<typeof RcButton>>()
+const cancelDelete = ref<InstanceType<typeof RcButton>>()
+watch(isModalOpen, () => { confirmingDelete.value = false }, { flush:'sync' })
+async function showDeleteConfirmation(show: boolean) {
+  if (isSaving.value) return
+  confirmingDelete.value = show
+  errorMessage.value = ''
+  await nextTick()
+  const target = show ? cancelDelete.value : deleteAction.value
+  target?.$el?.focus()
+}
 const detailsOpen = ref(false)
 const nowMs = ref(Date.now())
 const clockActivity = usePresentationInterval(() => { nowMs.value = Date.now() }, 1000)
@@ -263,7 +277,8 @@ async function refreshEvents() {
   }
 }
 
-async function submitModal() {
+async function submitModal(deleteFromEdit = false) {
+  if (deleteFromEdit !== confirmingDelete.value || (deleteFromEdit && modalMode.value !== 'edit')) return
   if (!props.userId || isSaving.value) return
   errorMessage.value = ''
   if (!cloudWriteGate.value.allowed) {
@@ -272,7 +287,7 @@ async function submitModal() {
   }
   isSaving.value = true
   try {
-    if (modalMode.value === 'delete') {
+    if (deleteFromEdit || modalMode.value === 'delete') {
       if (!selectedEvent.value) return
       await deleteRaceCalendarEvent(props.userId, selectedEvent.value.id)
     } else {
@@ -323,11 +338,21 @@ onBeforeUnmount(() => {
   window.removeEventListener('acc:telemetry-cache-invalidated', handleCacheInvalidated)
   clockActivity.stop()
 })
+const escapeScope = ref<HTMLElement>()
+watch(escapeScope,(element,_,cleanup)=>{
+  if (!element) return
+  const escape = (event:KeyboardEvent)=>{
+    if (!['escape','esc'].includes(event.key.toLowerCase())) return
+    confirmingDelete.value ? void showDeleteConfirmation(false) : closeModal()
+  }
+  element.addEventListener('keydown',escape)
+  cleanup(()=>element.removeEventListener('keydown',escape))
+},{flush:'post'})
 </script>
 
 <template>
   <section class="upcoming-races-card coach-card" :class="{ 'upcoming-races-card--racing': racing, 'calendar-panel': boardTrack }">
-    <RaceHub v-if="boardTrack" :key="userId || ''" :track="boardTrack" :uid="userId" :now="nowMs" :events="upcomingEvents"
+    <RaceHub v-if="boardTrack" :key="userId || ''" :track="boardTrack" :session-car="sessionCar" :uid="userId" :now="nowMs" :events="upcomingEvents"
       :blocked="!cloudWriteGate.allowed" :reason="cloudWriteGate.message" :retry="calendarLoadError"
       :status="!cloudSessionReady ? t('overview.races.offline') : isLoading ? t('overview.races.loading') : calendarLoadError ? t('overview.races.unavailable') : ''"
       @edit="openEditModal" @delete="openDeleteModal" @reload="refreshEvents" @add="addForDay" />
@@ -417,7 +442,7 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <Transition name="race-modal-motion" @after-leave="resetClosedModal">
       <div v-if="isModalOpen" class="race-modal-backdrop" :class="{ 'race-modal-backdrop--racing': racing }" @click.self="closeModal">
-        <form class="race-modal" :class="{ 'race-modal--racing': racing }" novalidate role="dialog" aria-modal="true" :aria-label="modalTitle" @keydown.esc="closeModal" @submit.prevent="submitModal">
+        <form class="race-modal" :class="{ 'race-modal--racing': racing }" novalidate role="dialog" aria-modal="true" :aria-label="modalTitle" ref="escapeScope" @submit.prevent="submitModal()">
           <header>
             <div>
               <span class="eyebrow">{{ t('overview.races.calendar') }}<span v-if="gameId"> · {{ gameLabel(gameId) }}</span></span>
@@ -480,13 +505,22 @@ onBeforeUnmount(() => {
             </details>
           </template>
 
-          <footer>
+          <footer :class="{ 'confirming-delete': confirmingDelete }">
+            <template v-if="confirmingDelete">
+              <strong role="alert">{{ t('overview.races.deletePrompt') }}</strong>
+              <RcButton ref="cancelDelete" type="button" class="cancel-delete" :disabled="isSaving" @click="showDeleteConfirmation(false)">{{ t('common.cancel') }}</RcButton>
+              <RcButton type="button" variant="danger" class="confirm-delete" :disabled="isSaving || !cloudWriteGate.allowed" @click="submitModal(true)">{{ t('overview.races.confirmDelete') }}</RcButton>
+            </template>
+            <template v-else>
+              <RcButton v-if="racing && modalMode === 'edit'" ref="deleteAction" type="button" class="edit-delete" :disabled="isSaving || !cloudWriteGate.allowed" @click="showDeleteConfirmation(true)">{{ t('overview.races.deleteShort') }}</RcButton>
             <!-- General errors (cloud, save failed) next to the buttons the user just pressed. -->
             <p class="footer-error" role="alert" aria-atomic="true"><Transition name="footer-error"><span v-if="errorMessage" class="form-error">{{ errorMessage }}</span></Transition></p>
             <button type="button" :class="racing ? 'rc-btn' : 'secondary-action'" :disabled="isSaving" @click="closeModal">{{ t('common.cancel') }}</button>
             <button :class="racing ? ['rc-btn', modalMode === 'delete' ? 'rc-btn--danger' : 'rc-btn--primary'] : ['primary-action', { danger: modalMode === 'delete' }]" type="submit" :disabled="isSaving || !cloudWriteGate.allowed" :title="cloudWriteGate.allowed ? modalSubmitLabel : cloudWriteGate.message">
               {{ modalSubmitLabel }}
             </button>
+            </template>
+            <span v-if="confirmingDelete && errorMessage" class="form-error" role="alert">{{ errorMessage }}</span>
           </footer>
         </form>
       </div>

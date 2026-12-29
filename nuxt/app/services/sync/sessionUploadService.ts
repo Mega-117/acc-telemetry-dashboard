@@ -281,6 +281,11 @@ export function createSessionUploadService(params: {
         }
         batch.set(sessionRef, sessionDocument, { mergeFields: Object.keys(sessionDocument) })
 
+        if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+          const { enqueue } = await import('~/repositories/sparkRankingRepository')
+          enqueue(batch, db, uid, sessionId, rawObj)
+        }
+
         // PIP-444: `uploads/{fileHash}` non viene piu' scritto. Era un registro di dedupe
         // per hash che nessun lettore consulta (rules senza get, nessun repository/admin):
         // il registro locale conserva gia' hash e stato cloud per file.

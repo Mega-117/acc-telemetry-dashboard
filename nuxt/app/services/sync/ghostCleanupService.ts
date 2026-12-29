@@ -31,7 +31,9 @@ export async function cleanupZeroLapSessions(params: {
       for (const chunk of chunksSnap.docs || []) {
         await deleteDocFn(chunk.ref)
       }
-      await deleteDocFn(doc(db, `users/${uid}/sessions/${docSnap.id}`))
+      if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+        await (await import('~/repositories/sparkRankingRepository')).deleteSession(db, uid, docSnap.id)
+      } else await deleteDocFn(doc(db, `users/${uid}/sessions/${docSnap.id}`))
     }
 
     if (typeof window !== 'undefined') {

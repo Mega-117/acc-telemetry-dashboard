@@ -67,6 +67,9 @@ export async function deleteAccountEverywhere(user: User, password: string, deps
   // (deletion barrier), so one more pass of both leaves nothing behind before the account goes.
   await deleteArchive(user, deps)
   await sweep()
+  if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+    await (await import('~/repositories/sparkRankingRepository')).removeBoards(db,user.uid)
+  }
   onStep?.('profile')
   await trackedDeleteDoc(doc(db, 'publicProfiles', user.uid), CALLER)
   await trackedDeleteDoc(doc(db, 'pilotDirectory', user.uid), CALLER)

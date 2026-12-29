@@ -348,7 +348,7 @@ function goToStats() {
       </section>
 
       <aside class="racing-overview__side">
-        <OverviewUpcomingRacesCard :board-track="!pilotContext && consultedGame === 'acc' ? lastTrack?.id || 'monza' : undefined" :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
+        <OverviewUpcomingRacesCard :session-car="overviewProjection?.lastCar.rawName || lastCarName" :board-track="!pilotContext && consultedGame === 'acc' ? lastTrack?.id || 'monza' : undefined" :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
         <CardsActivityCard class="overview-activity" :data="activityData" :practice-total="activityTotals.practice" :qualify-total="activityTotals.qualify" :race-total="activityTotals.race" :other-total="overviewProjection?.otherActivity" racing :aria-busy="isOverviewPlaceholder" :stats-link="consultedGame === 'acc'" :count-sessions="countSessions" @open-stats="goToStats" />
       </aside>
     </div>

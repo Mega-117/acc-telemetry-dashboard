@@ -208,6 +208,17 @@ const clientDiagnostics = useClientDiagnostics({
   isLeaseCurrent: primaryCloudOwner.isLeaseCurrent
 })
 primaryCloudOwner.registerOwnerDrainer(clientDiagnostics.waitForIdle)
+if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+  watch([primaryCloudOwner.jobsEnabled, () => currentUser.value?.uid], async ([enabled,uid],_,cleanup)=>{
+    if (!enabled || !uid) return
+    const controller = new AbortController()
+    cleanup(()=>controller.abort())
+    const [{db},{startWorker}] = await Promise.all([
+      import('~/config/firebase'),import('~/repositories/sparkRankingRepository')
+    ])
+    startWorker(db,uid,controller.signal)
+  },{immediate:true})
+}
 const { runConfirmedLogout } = useConfirmedLogout(firebaseLogout)
 // Lato pilota del Pit Wall: annuncia il pilota e ascolta gli ordini in arrivo.
 // Vive qui perche' questa e' la finestra che possiede la sessione Firebase; si

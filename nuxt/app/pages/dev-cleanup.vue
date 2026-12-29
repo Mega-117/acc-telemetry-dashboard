@@ -256,7 +256,9 @@ async function deleteSessionEverywhere(uid: string, sessionId: string) {
   }
 
   const sessionRef = doc(db, `users/${uid}/sessions/${sessionId}`)
-  await trackedDeleteDoc(sessionRef, CALLER)
+  if (import.meta.env.VITE_ACC_RANKING_SPARK === '1' || import.meta.env.VITE_ACC_RANKING_SPARK === 'sync') {
+    await (await import('~/repositories/sparkRankingRepository')).deleteSession(db, uid, sessionId)
+  } else await trackedDeleteDoc(sessionRef, CALLER)
   deletedCount.value++
 }
 
