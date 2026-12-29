@@ -191,13 +191,13 @@ const labels = computed(() => {
     // Turn direction from the cross product; the outside is the other side.
     const turn = Math.sign(tx * (p.y - a.y) - ty * (p.x - a.x)) || 1
     const nx = (ty / length) * turn, ny = (-tx / length) * turn
-    const offset = 16 * zoomScale.value
+    const offset = 19 * zoomScale.value
     // The time beside the number, further out on the same side: every corner, in thousandths as in the corner list (01/11).
     const d = props.cornerDeltas?.[c.number]
     const gap = typeof d === 'number' && Number.isFinite(d) ? d : null
-    const far = 34 * zoomScale.value
+    const far = 64 * zoomScale.value
     // Kept inside the drawing: a bend near the edge would push the time out of the map.
-    const margin = 14 * zoomScale.value
+    const margin = 18 * zoomScale.value
     const { cx, cy, span } = frameNow.value
     const box = { x: cx - span / 2, y: cy - span * 0.4, w: span, h: span * 0.8 }
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
@@ -212,8 +212,8 @@ const labels = computed(() => {
   // spot around its own corner, never over another time or a corner number.
   const withGap = raw.filter(r => r.gap)
   const z = zoomScale.value
-  const spots = placeMapLabels(withGap.map(r => ({ anchor: r.apex, preferred: r.preferred, width: 44 * z, height: 13 * z })),
-    raw.map(r => r.point), 11 * z, raw[0]?.keepInside)
+  const spots = placeMapLabels(withGap.map(r => ({ anchor: r.point, preferred: r.preferred, width: 58 * z, height: 18 * z })),
+    raw.map(r => r.point), 13 * z, raw[0]?.keepInside, points.filter((p): p is MapPoint => !!p))
   const at = new Map(withGap.map((r, i) => [r.number, spots[i]!]))
   return raw.map(r => ({ number: r.number, point: r.point, apex: r.apex, gap: r.gap ? { ...r.gap, ...at.get(r.number)! } : null }))
 })
@@ -392,9 +392,9 @@ function onMove(event: PointerEvent) {
       <circle :cx="l.point.x" :cy="l.point.y" :r="27 * zoomScale" class="map-corner__hit" />
       <!-- 05/11 (user): the number of the bend where you lose the most has a red edge and a red ring pulsing around it. -->
       <circle v-if="l.number === worstNumber" :cx="l.point.x" :cy="l.point.y" :r="16 * zoomScale" class="map-worst__pulse" data-testid="map-worst" aria-hidden="true" />
-      <circle :cx="l.point.x" :cy="l.point.y" :r="9 * zoomScale" />
-      <text :x="l.point.x" :y="l.point.y + 4 * zoomScale" :font-size="11 * zoomScale">{{ l.number }}</text>
-      <text v-if="l.gap" :x="l.gap.x" :y="l.gap.y + 4 * zoomScale" :font-size="11 * zoomScale" class="map-corner__gap" :class="l.gap.loss ? 'loss' : 'gain'">{{ l.gap.text }}</text>
+      <circle :cx="l.point.x" :cy="l.point.y" :r="11 * zoomScale" />
+      <text :x="l.point.x" :y="l.point.y + 4 * zoomScale" :font-size="14 * zoomScale">{{ l.number }}</text>
+      <text v-if="l.gap" :x="l.gap.x" :y="l.gap.y + 4 * zoomScale" :font-size="14 * zoomScale" class="map-corner__gap" :class="l.gap.loss ? 'loss' : 'gain'">{{ l.gap.text }}</text>
     </g>
     <circle v-if="refDot" :cx="refDot.x" :cy="refDot.y" :r="5 * zoomScale" class="map-dot-ref" />
     <path v-if="lapArrow" :transform="`translate(${lapArrow.x} ${lapArrow.y}) rotate(${lapArrow.angle}) scale(${zoomScale})`" d="M8 0 L-6 -6 L-3 0 L-6 6 Z" class="map-arrow" />
@@ -447,7 +447,7 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
   .map-corner__gap { paint-order: stroke; stroke: #0a0a0f; stroke-width: calc(3px * var(--z, 1)); stroke-linejoin: round;
     &.loss { fill: var(--trace-loss, var(--rc-red)); } &.gain { fill: var(--rc-success); } }
   &:hover circle:not(.map-corner__hit) { stroke: #fff; }
-  text { fill: #e6e6ea; font-family: 'Inter', sans-serif; font-weight: 700; text-anchor: middle; }
+  text { font-variant-numeric: tabular-nums; fill: #e6e6ea; font-family: 'Inter', sans-serif; font-weight: 700; text-anchor: middle; }
   &.active circle { stroke: #ff0024; stroke-width: calc(2px * var(--z, 1)); } }
 .map-arrow { fill: #38bdf8; stroke: #fff; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
 .map-dot-lap { fill: #38bdf8; stroke: #fff; stroke-width: calc(1.5px * var(--z, 1)); }

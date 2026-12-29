@@ -10,6 +10,17 @@ const sectors = [0, 1, 2].map(i => ({ index: i, left: i * 33.3, width: 33.3 }))
 const corners = [{ number: 1, lost: 0.2, left: 5, width: 10 }, { number: 2, lost: -0.1, left: 40, width: 10 }]
 
 describe('TraceStrip', () => {
+  it('keeps the selection heading and only the other navigation level on a focused range', async () => {
+    const view = mount(TraceStrip, { props: { sectors: [sectors[1]!], corners, selectedSector: 1, selectedCorner: null, canStep: true } })
+    expect(view.get('.strip-selection').text()).toBe('Settore 2')
+    expect(view.findAll('[data-testid="strip-sector"]')).toHaveLength(0)
+    expect(view.findAll('[data-testid="strip-corner"]')).toHaveLength(2)
+    await view.setProps({ selectedSector: null, selectedCorner: 1, corners: [corners[0]!] })
+    expect(view.get('.strip-selection').text()).toBe('Segmento 1')
+    expect(view.findAll('[data-testid="strip-sector"]')).toHaveLength(1)
+    expect(view.findAll('[data-testid="strip-corner"]')).toHaveLength(0)
+    view.unmount()
+  })
   it('keeps the reset available on a custom zoom without step arrows', () => {
     const view = mount(TraceStrip, { props: { sectors, corners, selectedSector: null, selectedCorner: null, zoomed: true, canStep: false } })
     expect(view.get('[data-testid="whole-lap"]').text()).toContain('Giro intero')

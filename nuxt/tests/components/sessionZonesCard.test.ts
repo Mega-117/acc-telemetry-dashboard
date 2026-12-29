@@ -12,19 +12,25 @@ const zone = (n: number, extra: object) => ({ corner: { number: n }, spreadS: 0,
 const insight = { laps: 7, zones: [zone(5, {})], mostMistakes: zone(5, { mistakes: 3, mistakeLossS: 16 }), mostPotential: zone(4, { potentialS: 0.21 }), leastConsistent: zone(2, { spreadS: 0.06 }) } as unknown as SessionZones
 
 describe('SessionZonesCard', () => {
-  it('only "Dove lavorare" on top; mistakes, potential, swing in words, the seconds on the right', () => {
+  it('only "I tuoi giri" on top; mistakes, potential, swing in words, the seconds on the right', () => {
     const view = mount(SessionZonesCard, { props: { insight, selected: null, totalLaps: 10 } })
-    expect(view.get('h4').text()).toBe('Dove lavorare')
+    expect(view.get('h4').text()).toBe('I tuoi giri')
     expect(view.get('.zones__laps').text()).toBe('7 giri validi')
     expect(view.findAll('.zone-row').map(r => r.attributes('data-zone'))).toEqual(['mistakes', 'potential', 'consistency'])
     const card = (key: string) => view.get(`[data-zone="${key}"]`)
-    expect(card('mistakes').get('.zone-title').text()).toBe('Segmento 5 · Qui sbagli spesso')
+    expect(card('mistakes').get('.zone-title').text()).toBe('Segmento 5 · Errori')
     expect(card('mistakes').get('.zone-sub').text()).toBe('3 giri rovinati su 10 (validi e non)')
     expect(card('mistakes').find('.zone-value').exists()).toBe(false)
-    expect(card('potential').get('.zone-title').text()).toBe('Segmento 4 · Qui puoi guadagnare')
+    expect(card('potential').get('.zone-title').text()).toBe('Segmento 4 · Margine personale')
     expect(card('potential').get('.zone-value').text()).toBe('0.2 s')
-    expect(card('consistency').get('.zone-title').text()).toBe('Segmento 2 · Qui non sei costante')
+    expect(card('consistency').get('.zone-title').text()).toBe('Segmento 2 · Costanza')
     expect(card('consistency').get('.zone-value').text()).toBe('0.06 s')
+    view.unmount()
+  })
+
+  it('shows actionable segments before empty advice', () => {
+    const view = mount(SessionZonesCard, { props: { insight: { ...insight, mostMistakes: null }, selected: null, totalLaps: 10 } })
+    expect(view.findAll('.zone-row').map(r => r.attributes('data-zone'))).toEqual(['potential', 'consistency', 'mistakes'])
     view.unmount()
   })
 
@@ -36,14 +42,14 @@ describe('SessionZonesCard', () => {
     const none = view.get('[data-zone="consistency"]')
     expect(none.attributes('disabled')).toBeDefined()
     expect(none.find('.zone-value').exists()).toBe(false)
-    expect(none.get('.zone-title').text()).toBe('Qui non sei costante')
+    expect(none.get('.zone-title').text()).toBe('Costanza')
     expect(none.get('.zone-sub').text()).toBe('Nient’altro da segnalare')
     view.unmount()
   })
 
   it('with too few valid laps the page stays and says how many it needs', () => {
     const view = mount(SessionZonesCard, { props: { insight: { laps: 2, zones: [], mostMistakes: null, mostPotential: null, leastConsistent: null } as unknown as SessionZones, selected: null, totalLaps: 3 } })
-    expect(view.get('h4').text()).toBe('Dove lavorare')
+    expect(view.get('h4').text()).toBe('I tuoi giri')
     expect(view.get('[data-testid="zones-few"]').text()).toBe('Servono almeno 4 giri validi per capire dove lavorare (ne hai 2).')
     expect(view.findAll('.zone-row')).toHaveLength(0)
     view.unmount()

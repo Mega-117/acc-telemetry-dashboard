@@ -23,7 +23,7 @@ const rows = computed(() => {
       value: p ? seconds(p.potentialS) : '', sub: p ? t('telemetry.zones.potentialSub') : t('telemetry.zones.nothingElse') },
     { key: 'consistency', title: t('telemetry.zones.consistencyTitle'), color: ZONE_COLORS.consistency, corner: c?.corner.number ?? null,
       value: c ? seconds(c.spreadS) : '', sub: c ? t('telemetry.zones.consistencySub') : t('telemetry.zones.nothingElse') },
-  ]
+  ].sort((a, b) => Number(a.corner === null) - Number(b.corner === null))
 })
 </script>
 
@@ -54,7 +54,7 @@ const rows = computed(() => {
   h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; } }
 .zones__laps { color: var(--rc-ink-muted); font: 600 12px 'Inter', sans-serif; }
 // 05/11 (user): cards of their own height, never stretched to fill the frame under the map.
-.zone-list { display: grid; grid-auto-rows: minmax(44px, auto); gap: 4px; padding: 3px; }
+.zone-list { display: grid; grid-auto-rows: minmax(44px, auto); gap: 8px; padding: 3px; }
 .zones__few { margin: 0; color: #a1a1a8; font: 500 13px/1.4 'Inter', sans-serif; }
 // The bar on the left has the colour of the stretch on the map.
 .zone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 10px;
@@ -64,8 +64,8 @@ const rows = computed(() => {
   &:disabled { cursor: default; background: transparent; }
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 
-.zone-what { display: grid; gap: 3px; min-width: 0; }
-.zone-title { color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.zone-what { display: grid; gap: 4px; min-width: 0; }
+.zone-title { color: var(--rc-ink); font: 600 14px/1.3 Inter, sans-serif; }
 .zone-seg { color: var(--zone); font-weight: inherit; }
 .zone-sub { color: var(--rc-ink-soft); font: 500 13px/1.4 'Inter', sans-serif; }
 .zone-value { color: var(--rc-ink); font: 700 16px 'Inter', sans-serif; white-space: nowrap; }

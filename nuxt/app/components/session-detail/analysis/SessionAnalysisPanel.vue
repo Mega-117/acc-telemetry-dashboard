@@ -461,7 +461,7 @@ const heat = deltaHeat
 function emptyTrace(): LapTraceView { return { gameId: 'acc', variant: null, sessionId: null, track: '', car: '', lapTimeS: 0, source: '', complete: false, valid: null, fuelL: null, conditions: null, gridStepM: 2, lengthM: 0, channels: {} } }
 // PIP-635: the time in the stretch you look at sits in the Delta header (Garage 61, Delta), fixed. 05/11 (user): the
 // number only - the strip above already names the stretch.
-const deltaRow = computed<ChartRow[]>(() => deltaReference.value ? [{ key: 'delta', title: t('telemetry.rows.delta'), unit: 's', channels: [], delta: true, height: 70,
+const deltaRow = computed<ChartRow[]>(() => deltaReference.value ? [{ key: 'delta', title: t(wholeView.value ? 'telemetry.rows.delta' : 'telemetry.rows.sectionDelta'), unit: 's', channels: [], delta: true, height: 70,
   ...(stretchLoss.value !== null ? { note: formatDelta(stretchLoss.value), noteTone: stretchLoss.value > 0 ? 'loss' as const : stretchLoss.value < 0 ? 'gain' as const : null } : {}) }] : [])
 const speedRow: ChartRow = { key: 'speed', title: t('telemetry.rows.speed'), unit: 'km/h', channels: [{ name: 'speed_kmh' }], height: 100 }
 // One channel per chart: every chart shows only your line and the reference's.
@@ -495,7 +495,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
           <!-- 01/11: only the number (the colour says faster or slower; the words stay in the tooltip). -->
           <!-- 05/11 (user): a small "Distacco" over the number, and the dot as every other time on the page. -->
           <p class="compare-gap" :class="{ gain: (totalDelta ?? 0) < 0, loss: (totalDelta ?? 0) > 0 }" :title="gapTitle">
-            <template v-if="totalDelta !== null && !loading"><span class="compare-gap__label" aria-hidden="true">{{ t('telemetry.gapLabel') }}</span><strong>{{ formatDelta(totalDelta) }}</strong><span class="sr-only"> s, {{ gapWord }}</span><em v-if="invalidPair">{{ t('telemetry.choice.invalidQualifier') }}</em></template>
+            <template v-if="totalDelta !== null && !loading"><span class="compare-gap__label">{{ t('telemetry.gapLabel') }}</span><strong>{{ formatDelta(totalDelta) }} s</strong><span class="sr-only">, {{ gapWord }}</span><em v-if="invalidPair">{{ t('telemetry.choice.invalidQualifier') }}</em></template>
           </p>
         </div>
         <LapChoiceCard side="ref" :pending="loading" :choice="choice.refCard.value" :reason="choice.reason.value" :ideal-scope="idealScope" :pilot-name="pilotName" :disabled="!entries.length" @change="openChooser('ref')" />
@@ -531,9 +531,9 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
         <section class="side-box side-box--sectors" :aria-label="t('telemetry.sectorsTitle')">
           <div v-if="sectorGaps.length" class="sector-rows" :class="{ 'has-active': selectedSector !== null && !zoomRange }">
             <button v-for="(g, i) in sectorGaps" :key="i" type="button" class="sector-row" :class="{ active: selectedSector === i }" :title="sectorTip(g)" @click="selectSector(i)">
-              <span class="sector-name">{{ t('telemetry.sectorN', { n: i + 1 }) }}</span><span class="sector-time"><small class="sector-who">{{ t('telemetry.sectorYou') }}</small> {{ g.mine !== null ? (g.mine / 1000).toFixed(3) : '--' }}</span>
+              <span class="sector-name">{{ t('telemetry.sectorN', { n: i + 1 }) }}</span><span class="sector-time"><small class="sector-who">{{ t('telemetry.sectorYou') }}</small> {{ g.mine !== null ? (g.mine / 1000).toFixed(3) + ' s' : '--' }}</span>
               <span v-if="g.gap !== null" class="sector-gap corner-bar" :class="[`is-${deltaLevel(g.gap / 1000)}`, g.gap > 0 ? 'is-loss' : 'is-gain']">
-                <span class="corner-bar__fill" :style="{ width: `${deltaBars(sectorGaps.map(x => x.gap ?? 0))[i]}%` }" /><span class="corner-bar__value">{{ formatDelta(g.gap / 1000) }}</span></span>
+                <span class="corner-bar__fill" :style="{ width: `${deltaBars(sectorGaps.map(x => x.gap ?? 0))[i]}%` }" /><span class="corner-bar__value">{{ formatDelta(g.gap / 1000) }} s</span></span>
             </button>
           </div>
           <p v-else class="analysis-note">{{ t('telemetry.noSectors') }}</p>

@@ -34,14 +34,14 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
       </button>
     </template>
   </div>
-  <div class="trace-strip">
-    <div v-if="sectors.length" class="strip-row strip-row--sectors">
+  <div v-if="sectors.length || corners.length" class="trace-strip">
+    <div v-if="sectors.length && !(sectors.length === 1 && sectors[0]?.index === selectedSector)" class="strip-row strip-row--sectors">
       <button v-for="s in sectors" :key="s.index" type="button" :class="{ active: selectedSector === s.index }" :style="{ left: `${s.left}%`, width: `${s.width}%` }"
         :title="t('telemetry.sectorStripTitle', { n: s.index + 1 })" data-testid="strip-sector" @click="emit('sector', s.index)">
         <span class="strip-long">{{ t('telemetry.sectorN', { n: s.index + 1 }) }}</span><span class="strip-short">S{{ s.index + 1 }}</span>
       </button>
     </div>
-    <div class="strip-row strip-row--corners">
+    <div v-if="corners.length && !(corners.length === 1 && corners[0]?.number === selectedCorner)" class="strip-row strip-row--corners">
       <button v-for="c in corners" :key="c.number" type="button" :class="[{ active: selectedCorner === c.number }, tone(c.lost)]" :style="{ left: `${c.left}%`, width: `${c.width}%` }"
         :aria-label="t('telemetry.corner', { n: c.number })" :title="`${t('telemetry.corner', { n: c.number })}: ${formatDelta(c.lost)} s`" data-testid="strip-corner" @click="emit('corner', c.number)">
         <template v-if="selectedCorner === c.number">
@@ -55,9 +55,9 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
 
 <style scoped lang="scss">
 // Match the 42px Y axis of AnalysisCharts.
-.trace-strip { display: grid; gap: 2px; padding: 4px 0 4px 42px; }
+.trace-strip { display: grid; gap: 4px; padding: 4px 0 4px 42px; }
 .strip-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.strip-selection { background: var(--trace-selected); color: var(--rc-page); padding: 5px 8px; font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase; }
+.strip-selection { background: var(--trace-selected); color: var(--rc-page); padding: 5px 8px; font: 700 14px Inter, sans-serif; }
 .strip-tools button, .strip-row button { cursor: pointer; border: 0; color: var(--rc-ink);
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
   &:hover { background: var(--rc-surface-3); } }
@@ -66,7 +66,7 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
   svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } }
 .strip-row { position: relative; height: 26px; overflow: hidden;
   button { position: absolute; top: 0; height: 100%; padding: 0; display: grid; place-items: center; container-type: inline-size; overflow: hidden;
-    background: var(--rc-surface-3); box-shadow: inset -2px 0 var(--rc-page); font: italic 700 13px 'Racer Display', sans-serif; text-transform: uppercase;
+    background: var(--rc-surface-3); box-shadow: inset -2px 0 var(--rc-page); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums;
     &.active { color: var(--rc-page); background: var(--trace-selected); } }
   &--corners button { background: var(--rc-surface-1); font: 700 13px Inter,sans-serif;
     &.loss:not(.active) { color: var(--trace-loss); }

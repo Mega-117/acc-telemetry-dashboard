@@ -29,7 +29,7 @@ const TURNS = [0, 35, -35, 70, -70, 110, -110, 150, -150, 180]
 const REACH = [1, 1.35, 1.7]
 
 export function placeMapLabels(items: LabelToPlace[], corners: LabelPoint[], cornerRadius: number,
-  keepInside: (p: LabelPoint) => LabelPoint = p => p): LabelPoint[] {
+  keepInside: (p: LabelPoint) => LabelPoint = p => p, track: readonly LabelPoint[] = []): LabelPoint[] {
   const placed: Box[] = []
   return items.map((item) => {
     const dx = item.preferred.x - item.anchor.x, dy = item.preferred.y - item.anchor.y
@@ -40,16 +40,21 @@ export function placeMapLabels(items: LabelToPlace[], corners: LabelPoint[], cor
       return !placed.some(o => overlaps(o, b)) && !corners.some(c => hitsCircle(b, c, cornerRadius))
     }
     let chosen: LabelPoint | null = null
+    let clearOfLabels: LabelPoint | null = null
     for (const reach of REACH) {
       for (const turn of TURNS) {
         const a = base + (turn * Math.PI) / 180
         const p = keepInside({ x: item.anchor.x + Math.cos(a) * dist * reach, y: item.anchor.y + Math.sin(a) * dist * reach })
-        if (free(p)) { chosen = p; break }
+        if (!free(p)) continue
+        // On a tight bend prefer keeping the text readable over clearing the line.
+        clearOfLabels ??= p
+        const rect = boxOf(p, item.width, item.height)
+        if (!track.some(point => hitsCircle(rect, point, cornerRadius / 3))) { chosen = p; break }
       }
       if (chosen) break
     }
     // Nowhere free (a crowded hairpin): the preferred spot, as before.
-    const at = chosen ?? keepInside(item.preferred)
+    const at = chosen ?? clearOfLabels ?? keepInside(item.preferred)
     placed.push(boxOf(at, item.width, item.height))
     return at
   })

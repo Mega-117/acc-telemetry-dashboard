@@ -116,9 +116,10 @@ const charts = computed(() => props.rows.map(row => {
     ])
   // Graduated axis as Garage 61: round steps (0-20-40…100 for pedals) with a guide line each.
   const digits = row.delta ? 2 : (row.digits ?? 0)
-  const ticks = niceTicks(min, max, height >= 120 ? 5 : 3).map(value => ({
+  const tickCount = row.delta ? 4 : height >= 120 ? 5 : 3
+  const ticks = niceTicks(min, max, tickCount).map(value => ({
     y: y(value),
-    label: `${row.delta && value > 0 ? '+' : ''}${value.toFixed(row.delta ? 2 : stepDigits(min, max, height >= 120 ? 5 : 3, digits))}`,
+    label: `${row.delta && value > 0 ? '+' : ''}${value.toFixed(row.delta ? 2 : stepDigits(min, max, tickCount, digits))}`,
   }))
   return { row, height, lines, deltaLine: row.delta ? line(delta) : '', zero: row.delta ? y(0) : null, origin, y, ticks }
 }))
@@ -226,14 +227,14 @@ function onDouble() {
     <div v-for="(chart, index) in charts" :key="chart.row.key" class="chart">
       <!-- Track Titan header: the channel name, readable, and the values at the cursor. -->
       <div class="chart-head">
-        <span class="chart-title">{{ chart.row.title }}</span>
+        <span class="chart-title">{{ chart.row.title }}<small v-if="chart.row.unit" class="chart-unit">({{ chart.row.unit }})</small></span>
         <span v-if="headerValues[index]" class="chart-values" :style="{ '--w': `${headerValues[index]!.width}ch` }">
           <span class="v" :class="'tone' in headerValues[index]! && headerValues[index]!.tone ? `v--${headerValues[index]!.tone}` : 'v--lap'">{{ tr('telemetry.you') }} <b>{{ headerValues[index]!.lap }}</b></span>
           <span v-if="headerValues[index]!.ref" class="v v--ref">{{ tr('telemetry.refShort') }} <b>{{ headerValues[index]!.ref }}</b></span>
         </span>
         <!-- 06/11 (user): the gap of the open stretch at the right end of the header (as Track Titan's "Diff"), out of the
              line name + values. -->
-        <em v-if="chart.row.note" class="chart-note" :class="chart.row.noteTone ? `chart-note--${chart.row.noteTone}` : null">{{ chart.row.note }}</em>
+        <em v-if="chart.row.note" class="chart-note" :class="chart.row.noteTone ? `chart-note--${chart.row.noteTone}` : null">{{ chart.row.note }}<span v-if="chart.row.unit">&nbsp;{{ chart.row.unit }}</span></em>
       </div>
       <div class="chart-yaxis" :style="{ height: `${chart.height}px` }">
         <span v-for="(t, i) in chart.ticks" :key="i" :style="{ top: `${t.y}px` }">{{ t.label }}</span>
@@ -277,7 +278,7 @@ function onDouble() {
 .chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto 16px; padding: 6px 0 2px 0;
 }
 .chart-yaxis { position: relative;
-  span { position: absolute; right: 6px; transform: translateY(-50%); color: #a1a1a8; font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } }
+  span { position: absolute; right: 6px; transform: translateY(-50%); color: var(--rc-ink-muted); font: 500 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } }
 .chart-plot { position: relative; min-width: 0; }
 svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 .chart-band { fill: #ffffff06; }
@@ -296,10 +297,10 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 // 02/11 (user): the values at the cursor in the middle of the header, the channel name on the left.
 // 06/11 (user: without boxes it was unclear whether the values belong to the chart above or below): the values follow
 // the chart's own name on the left, as one line - "VELOCITÀ  ● Tu 218 km/h  ● Rif. 218 km/h".
-.chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 28px; padding: 0 0 6px;
+.chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 28px; padding: 0 0 8px;
 }
-.chart-title { background: var(--rc-surface-3); padding: 3px 8px; color: var(--rc-ink-soft); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
-  small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } }
+.chart-title { display: inline-flex; gap: 8px; align-items: baseline; background: var(--rc-surface-2); padding: 4px 8px; color: var(--rc-ink); font: 600 14px Inter, sans-serif;
+  small { color: var(--rc-ink-label); font: 500 12px 'Inter', sans-serif; text-transform: none; } }
 // 06/11 (user): the gap of the open stretch well visible - any gain green, any loss red, even -0.002.
 .chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px 'Inter', sans-serif; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
   &--loss { border-color: var(--rc-red); background: #e4002b; color: var(--rc-ink); } &--gain { border-color: #16a34a; background: #16a34a; color: var(--rc-ink); } }
@@ -311,7 +312,7 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
     b { display: inline-block; min-width: var(--w, 5ch); text-align: right; color: var(--vc); font-weight: 700; font-size: 13px; } }
   .v--lap { --vc: #38bdf8; } .v--ref { --vc: #fbbf24; } .v--loss { --vc: var(--trace-loss, var(--rc-red)); } .v--gain { --vc: var(--rc-success); } }
 .chart-grid--x { stroke-dasharray: none; stroke: #ffffff08; }
-.chart-xaxis { grid-column: 2; position: relative; overflow: hidden; height: 16px; color: #a1a1a8; font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+.chart-xaxis { grid-column: 2; position: relative; overflow: hidden; height: 16px; color: var(--rc-ink-muted); font: 500 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 // Labels slide from left-aligned at the start to right-aligned at the end (--p), so the
 // one at the cursor never sticks out of the chart: no scrollbar flashing on the far right.
 .chart-xtick { position: absolute; top: 2px; transform: translateX(calc(-1 * var(--p, 50%))); white-space: nowrap; }

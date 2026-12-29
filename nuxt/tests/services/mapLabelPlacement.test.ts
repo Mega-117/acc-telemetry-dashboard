@@ -6,6 +6,20 @@ const box = (p: { x: number, y: number }, w = 44, h = 13) => ({ x0: p.x - w / 2,
 const overlap = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
 describe('placeMapLabels', () => {
+  it('moves a time clear of the track without pushing it over a corner number', () => {
+    const anchor = { x: 100, y: 100 }
+    const preferred = { x: 100, y: 144 }
+    const [p] = placeMapLabels([{ anchor, preferred, width: 58, height: 18 }], [anchor], 13, undefined, [preferred])
+    expect(overlap(box(p!, 58, 18), box(preferred, 8, 8))).toBe(false)
+    expect(overlap(box(p!, 58, 18), box(anchor, 20, 20))).toBe(false)
+  })
+
+  it('retains the first legible position when the line crosses every available spot', () => {
+    const preferred = { x: 0, y: 0 }
+    const fixed = { x: 0, y: 60 }
+    expect(placeMapLabels([{ anchor: preferred, preferred, width: 58, height: 18 }], [], 13, () => fixed, [fixed])).toEqual([fixed])
+  })
+
   it('a lone time keeps its spot outside the bend', () => {
     const [p] = placeMapLabels([{ anchor: { x: 100, y: 100 }, preferred: { x: 100, y: 134 }, width: 44, height: 13 }], [], 11)
     expect(p).toEqual({ x: 100, y: 134 })
