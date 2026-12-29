@@ -62,3 +62,16 @@ describe('account deletion (PIP-658)', () => {
     expect(calls.some(c => c.startsWith('del:') || c === 'deleteUser')).toBe(false)
   })
 })
+
+const removeBoards=vi.hoisted(()=>vi.fn(async()=>{calls.push('withdraw')}))
+vi.mock('~/repositories/sparkRankingRepository',()=>({removeBoards}))
+it('withdraws published times before deleting the account in Spark mode',async()=>{
+  vi.stubEnv('VITE_ACC_RANKING_SPARK','1')
+  try {
+    const fetchImpl=vi.fn(async()=>new Response('{}',{status:200})) as unknown as typeof fetch
+    calls.length=0
+    await deleteAccountEverywhere(user,'ok',{db:{} as never,workerOrigin:'https://w.example/',fetchImpl})
+    expect(removeBoards).toHaveBeenCalledWith({},'u1')
+    expect(calls.indexOf('withdraw')).toBeLessThan(calls.indexOf('del:publicProfiles/u1'))
+  } finally {vi.unstubAllEnvs()}
+})

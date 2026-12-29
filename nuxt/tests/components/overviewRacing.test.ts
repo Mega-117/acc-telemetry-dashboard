@@ -301,6 +301,15 @@ it('shows only the current driver in first place in the solo demo', async () => 
   w.unmount()
 })
 
+it('keeps all podium entries in the selected GT4 category in preview',async()=>{
+  const w=mount(Ranking,{props:{preview:true,initialTrack:'monza',initialCategory:'GT4',demoCar:'bmw_m4_gt4',demoCount:3}})
+  try {
+    await flushPromises()
+    expect(w.findAll('.position')).toHaveLength(3)
+    expect(mocks.rank).not.toHaveBeenCalled()
+  } finally {w.unmount()}
+})
+
 it('shows five GT3 drivers in the Monza preview without fetching standings', async () => {
   const w = mount(Ranking, { props: { preview:true, initialTrack:'monza', demoCar:'ferrari_296_gt3' } })
   await flushPromises()

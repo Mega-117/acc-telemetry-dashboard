@@ -54,3 +54,13 @@ describe('profile identity (PIP-659)', () => {
     await expect(saveProfileNames(user, { firstName: '', lastName: 'R', nickname: 'abc' }, null)).rejects.toThrow(/nome/)
   })
 })
+
+const refreshNames=vi.hoisted(()=>vi.fn(async()=>{}))
+vi.mock('~/repositories/sparkRankingRepository',()=>({refreshNames}))
+it('refreshes previously published times on nickname change in Spark mode',async()=>{
+  vi.stubEnv('VITE_ACC_RANKING_SPARK','1')
+  try {
+    await saveProfileNames(user,{firstName:'Test',lastName:'Driver',nickname:'NewName'},'OldName')
+    expect(refreshNames).toHaveBeenCalledWith({},'u1')
+  } finally {vi.unstubAllEnvs()}
+})

@@ -229,3 +229,21 @@ describe('prepareSummaryForUpload', () => {
     expect(prepared.reason).toBe('legacy_local_requires_reprocess')
   })
 })
+
+const enqueue=vi.hoisted(()=>vi.fn())
+vi.mock('~/repositories/sparkRankingRepository',()=>({enqueue}))
+it('queues the exact session in the same batch before committing when Spark is enabled',async()=>{
+  vi.stubEnv('VITE_ACC_RANKING_SPARK','1')
+  try {
+    const batch={set:vi.fn(),delete:vi.fn(),commit:vi.fn(async()=>{})}
+    uploadMocks.trackedWriteBatch.mockReturnValueOnce(batch)
+    const service=createSessionUploadService({
+      db:{},chunkSize:100000,getExistingSession:async()=>null,loadRegistryCache:async()=>({}),
+      canSkipViaRegistry:()=>false,listExistingChunks:vi.fn(),
+    })
+    const raw=makeLegacyRaceRaw({ownerId:'qa',summary:{best_rules_version:BEST_RULES_VERSION,provenance:{source:'python'}}})
+    const result=await service.uploadOrUpdateSession(raw,JSON.stringify(raw),'session.json','qa')
+    expect(enqueue).toHaveBeenCalledWith(batch,{},'qa',result.sessionId,raw)
+    expect(enqueue.mock.invocationCallOrder[0]).toBeLessThan(batch.commit.mock.invocationCallOrder[0]!)
+  } finally {vi.unstubAllEnvs()}
+})
