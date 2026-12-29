@@ -445,7 +445,7 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
   .map-corner__hit { fill: transparent; stroke: none; }
   // Readable on the track and the dark background: a dark outline around the digits.
   .map-corner__gap { paint-order: stroke; stroke: #0a0a0f; stroke-width: calc(3px * var(--z, 1)); stroke-linejoin: round;
-    &.loss { fill: #ff8a98; } &.gain { fill: #7ee79a; } }
+    &.loss { fill: var(--trace-loss, var(--rc-red)); } &.gain { fill: var(--rc-success); } }
   &:hover circle:not(.map-corner__hit) { stroke: #fff; }
   text { fill: #e6e6ea; font-family: 'Inter', sans-serif; font-weight: 700; text-anchor: middle; }
   &.active circle { stroke: #ff0024; stroke-width: calc(2px * var(--z, 1)); } }

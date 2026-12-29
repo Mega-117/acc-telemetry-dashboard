@@ -12,7 +12,7 @@ describe('UnderMapSlides', () => {
     const view = mount(UnderMapSlides, { props: { labels: ['Il tuo stint', 'Consigli della sessione'], index: 0 },
       slots: { default: '<template #default="{ index }"><p class="page">page {{ index }}</p></template>' } })
     const dots = view.findAll('.under-map__dot')
-    expect(dots).toHaveLength(2)
+    expect(dots.map(tab => tab.text())).toEqual(['Il tuo stint', 'Consigli della sessione'])
     expect(dots[0]!.attributes('aria-selected')).toBe('true')
     expect(view.get('.page').text()).toBe('page 0')
     await dots[1]!.trigger('click')

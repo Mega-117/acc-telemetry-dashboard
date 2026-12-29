@@ -419,14 +419,22 @@ const range = computed<[number, number]>(() => {
   return corner ? [corner.start, corner.end] : [0, 1]
 })
 const { focus, focusZone } = useFocusZone({ lap, reference: deltaReference, comparison, worst, range, wholeView, selectedSector, selectedCorner, zoomRange })
+// In stacked layouts the map and loss list can be several screens away from the graphs.
+function revealCharts() {
+  if (window.matchMedia('(max-width: 1100px)').matches) {
+    nextTick(() => traceRoot.value?.querySelector('.tracce-right')?.scrollIntoView({ block: 'start' }))
+  }
+}
 function selectSector(index: number) {
   selectedCorner.value = null
   selectedSector.value = selectedSector.value === index ? null : index
+  if (selectedSector.value !== null) revealCharts()
   zoomRange.value = null
 }
 function selectCorner(number: number) {
   selectedSector.value = null
   selectedCorner.value = selectedCorner.value === number && layout.value === 'tracce' ? null : number
+  if (selectedCorner.value !== null) revealCharts()
   zoomRange.value = null
 }
 watch(selectedCorner, () => { zoomRange.value = null })
@@ -514,7 +522,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
 
     <!-- TRACCE, as the Garage 61 analyzer: laps and gaps on the left, the map with the
          lap lines and the delta in the middle, the channels on the right, sectors and corners on top of the charts. -->
-    <div v-else-if="lap" ref="traceRoot" class="layout-tracce" :class="{ 'layout-tracce--wide': deltaPlace === 'top' }" :style="{ height: `${traceHeight}px` }">
+    <div v-else-if="lap" ref="traceRoot" class="layout-tracce" :style="{ height: `${traceHeight}px` }">
       <aside class="tracce-left">
         <!-- Who is faster is already in the coloured pickers above: here only where. -->
         <!-- 05/11 (user: "S1 S2 S3 from afar say nothing"): a clear title, "Settore 1" in full, the time and, below, the band
@@ -552,15 +560,25 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
           </div>
         </section>
       </aside>
+      <div class="tracce-right">
+        <!-- Sectors and corners on top of the charts, aligned to their distance axis and
+             sticky under the lap bar (Track Titan's segment strip, MoTeC's section bar). -->
+        <div class="tracce-top" @wheel="scrollCharts">
+        <TraceStrip :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep" :zoomed="!!zoomRange" @whole="wholeLap"
+          @sector="selectSector" @corner="selectCorner" @step="goStep" />
+        <!-- 01/11: the delta first, fixed with the bar while the other charts scroll under it. -->
+        <AnalysisCharts v-if="deltaReference && deltaPlace === 'top'" class="tracce-delta" :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaTopHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
+        </div>
+        <!-- 05/11 (user): the charts scroll in their own box under the strip and the delta, never behind them. -->
+        <div ref="chartScroll" class="tracce-scroll">
+          <AnalysisCharts :lap="lap" :reference="reference" :rows="traceRows" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="traceRowHeight" :cursor-tag="cursorCorner" :distances="!reference" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
+        </div>
+      </div>
       <div class="tracce-center">
-        <!-- 06/11 (user): the way back to the whole lap, in words for a beginner, over the map, aligned right. Its row is
-             always kept (the map never jumps), the button shows only while a sector, a corner or a dragged stretch is
-             open (also a click on the open box, Esc, double click). -->
-        <div class="whole-row"><RcButton v-if="!wholeView" type="button" compact class="whole-lap" data-testid="whole-lap" :title="t('telemetry.backWholeTitle')" @click="wholeLap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>{{ t('telemetry.backWhole') }}</RcButton></div>
         <div class="panel panel--map">
           <AnalysisMap :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" :corner-deltas="cornerDeltas" @hover="cursor = $event" @select="selectCorner($event)" />
         </div>
-        <!-- 05/11 (user): under the map, pages with dots: the stint of Tu, then the session's advice (always there, with
+        <!-- 05/11 (user): under the map, labelled pages: the stint of Tu, then the session's advice (always there, with
              few laps it says how many it needs). On the session page the map takes the session's colours, as the old
              Giro/Sessione switch. -->
         <UnderMapSlides v-if="stintBlock || zones.active.value" :labels="[stintBlock ? t('telemetry.underMap.stint') : '', t('telemetry.underMap.session')].filter(Boolean)"
@@ -572,20 +590,6 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
         </UnderMapSlides>
         <div v-if="deltaReference && deltaPlace === 'centre'" ref="deltaWrap">
           <AnalysisCharts :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
-        </div>
-      </div>
-      <div class="tracce-right">
-        <!-- Sectors and corners on top of the charts, aligned to their distance axis and
-             sticky under the lap bar (Track Titan's segment strip, MoTeC's section bar). -->
-        <div class="tracce-top" @wheel="scrollCharts">
-        <TraceStrip :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep"
-          @sector="selectSector" @corner="selectCorner" @step="goStep" />
-        <!-- 01/11: the delta first, fixed with the bar while the other charts scroll under it. -->
-        <AnalysisCharts v-if="deltaReference && deltaPlace === 'top'" class="tracce-delta" :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaTopHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
-        </div>
-        <!-- 05/11 (user): the charts scroll in their own box under the strip and the delta, never behind them. -->
-        <div ref="chartScroll" class="tracce-scroll">
-          <AnalysisCharts :lap="lap" :reference="reference" :rows="traceRows" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="traceRowHeight" :cursor-tag="cursorCorner" :distances="!reference" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
         </div>
       </div>
     </div>

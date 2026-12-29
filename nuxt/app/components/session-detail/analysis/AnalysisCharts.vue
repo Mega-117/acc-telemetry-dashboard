@@ -114,14 +114,13 @@ const charts = computed(() => props.rows.map(row => {
       ...(props.reference ? [{ points: line(refSeries[i]!), color: REF, ref: true }] : []),
       { points: line(lapSeries[i]!), color: LAP, ref: false },
     ])
-  const area = row.delta ? `0,${y(0)} ${delta.map((v, i) => `${(i / (SAMPLES - 1) * WIDTH).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} ${WIDTH},${y(0)}` : ''
   // Graduated axis as Garage 61: round steps (0-20-40…100 for pedals) with a guide line each.
   const digits = row.delta ? 2 : (row.digits ?? 0)
   const ticks = niceTicks(min, max, height >= 120 ? 5 : 3).map(value => ({
     y: y(value),
     label: `${row.delta && value > 0 ? '+' : ''}${value.toFixed(row.delta ? 2 : stepDigits(min, max, height >= 120 ? 5 : 3, digits))}`,
   }))
-  return { row, height, lines, area, deltaLine: row.delta ? line(delta) : '', zero: row.delta ? y(0) : null, origin, y, ticks }
+  return { row, height, lines, deltaLine: row.delta ? line(delta) : '', zero: row.delta ? y(0) : null, origin, y, ticks }
 }))
 
 // Dots at the cursor, apart from the lines: moving the mouse never resamples the traces.
@@ -251,10 +250,8 @@ function onDouble() {
           </defs>
           <template v-if="chart.row.delta">
             <!-- Above zero you are behind (red), below you are ahead (green). -->
-            <polygon :points="chart.area" fill="#ff5a6e40" :clip-path="`url(#above-${uid}-${chart.row.key})`" />
-            <polygon :points="chart.area" fill="#3ddc5a40" :clip-path="`url(#below-${uid}-${chart.row.key})`" />
-            <polyline :points="chart.deltaLine" stroke="#ff5a6e" class="chart-line" :clip-path="`url(#above-${uid}-${chart.row.key})`" />
-            <polyline :points="chart.deltaLine" stroke="#3ddc5a" class="chart-line" :clip-path="`url(#below-${uid}-${chart.row.key})`" />
+            <polyline :points="chart.deltaLine" stroke="var(--trace-loss, var(--rc-red))" class="chart-line" :clip-path="`url(#above-${uid}-${chart.row.key})`" />
+            <polyline :points="chart.deltaLine" stroke="var(--trace-gain, var(--rc-success))" class="chart-line" :clip-path="`url(#below-${uid}-${chart.row.key})`" />
             <line x1="0" :x2="WIDTH" :y1="chart.zero!" :y2="chart.zero!" class="chart-zero" />
           </template>
           <polyline v-for="(line, i) in chart.lines" :key="i" :points="line.points" :stroke="line.color" :class="['chart-line', { 'chart-line--ref': line.ref }]" />
@@ -278,8 +275,7 @@ function onDouble() {
 .bands { display: block; width: calc(100% - 51px); margin-left: 43px; height: 18px;
   .band { cursor: pointer; rect { fill: #ffffff0d; stroke: #ffffff1f; stroke-width: 1; vector-effect: non-scaling-stroke; } text { fill: #b3b3b8; font: 700 11px 'Inter', sans-serif; text-anchor: middle; } &:hover rect { fill: #ff002426; } } }
 .chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto 16px; padding: 6px 0 2px 0;
-  // 06/11 (user: "they look glued together", as Track Titan): no box per chart, only a thin line under each one.
-  border-bottom: 1px solid #ffffff17; &:last-child { border-bottom: 0; } }
+}
 .chart-yaxis { position: relative;
   span { position: absolute; right: 6px; transform: translateY(-50%); color: #a1a1a8; font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } }
 .chart-plot { position: relative; min-width: 0; }
@@ -287,7 +283,7 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 .chart-band { fill: #ffffff06; }
 // The stretch to look at: a warm band with edges, the same on every chart (never the only signal: the bar names it).
 .chart-focus { fill: #fbbf2414; stroke: #fbbf2466; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-.chart-line { fill: none; stroke-width: 1.8; vector-effect: non-scaling-stroke; stroke-linejoin: round; &--ref { stroke-width: 1.5; } }
+.chart-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; &--ref { stroke-width: 1.75; } }
 .chart-zero { stroke: #ffffff40; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart-cursor { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .55; }
 // 06/11 (user): a fainter grid, so the lines breathe.
@@ -300,21 +296,20 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 // 02/11 (user): the values at the cursor in the middle of the header, the channel name on the left.
 // 06/11 (user: without boxes it was unclear whether the values belong to the chart above or below): the values follow
 // the chart's own name on the left, as one line - "VELOCITÀ  ● Tu 218 km/h  ● Rif. 218 km/h".
-.chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; min-height: 24px; padding: 0 0 4px 12px;
-  // The same start on every chart, whatever the name's length.
-  > .chart-title { min-width: 110px; } }
-.chart-title { color: var(--rc-ink); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
+.chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 28px; padding: 0 0 6px;
+}
+.chart-title { background: var(--rc-ink); padding: 3px 8px; color: var(--rc-page); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
   small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } }
 // 06/11 (user): the gap of the open stretch well visible - any gain green, any loss red, even -0.002.
 .chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px 'Inter', sans-serif; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
   &--loss { border-color: var(--rc-red); background: #e4002b; color: var(--rc-ink); } &--gain { border-color: #16a34a; background: #16a34a; color: var(--rc-ink); } }
 // 06/11 (user, as Track Titan): no boxes and no Δ - a dot in the lap's colour, the label, the value in that colour.
 // A fixed width per number, right-aligned: changing digits never move them.
-.chart-values { display: flex; gap: 16px; font: 600 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+.chart-values { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 600 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
   .v { --vc: #e6e6ea; display: inline-flex; align-items: center; gap: 6px; height: 20px; color: #a1a1a8;
     &::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vc); }
     b { display: inline-block; min-width: var(--w, 5ch); text-align: right; color: var(--vc); font-weight: 700; font-size: 13px; } }
-  .v--lap { --vc: #38bdf8; } .v--ref { --vc: #fbbf24; } .v--loss { --vc: #ff5a6e; } .v--gain { --vc: #3ddc5a; } }
+  .v--lap { --vc: #38bdf8; } .v--ref { --vc: #fbbf24; } .v--loss { --vc: var(--trace-loss, var(--rc-red)); } .v--gain { --vc: var(--rc-success); } }
 .chart-grid--x { stroke-dasharray: none; stroke: #ffffff08; }
 .chart-xaxis { grid-column: 2; position: relative; overflow: hidden; height: 16px; color: #a1a1a8; font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 // Labels slide from left-aligned at the start to right-aligned at the end (--p), so the
