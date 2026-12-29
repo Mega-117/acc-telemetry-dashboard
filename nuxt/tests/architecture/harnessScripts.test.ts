@@ -57,6 +57,13 @@ describe('quick check (precommit_fast)', () => {
     expect(src).toMatch(/if \(!changed\.length\) process\.exit\(0\)/)
     expect(src).not.toMatch(/filter\(f => f\.startsWith\('nuxt\/'\) && existsSync/)
   })
+  // PIP-828 (29/12): on 28/12 the quick check passed and the full plan stopped at its first check, the one missing here
+  it('runs the structure contracts of the full plan, with the very same command', () => {
+    const plan = JSON.parse(readFileSync(join(NUXT, '..', 'ci-checks.json'), 'utf8'))
+    const [program, ...args] = plan.groups.frontend.find((check: { id: string }) => check.id === 'pipeline').argv
+    expect(src).toContain(`'${program}', [${args.map((arg: string) => `'${arg}'`).join(', ')}]]`)
+    expect(src).toMatch(/guards\.filter\(\(\[name\]\) => name !== PREPARE\)/) // every guard but the preparation runs, this one too
+  })
   it('file names reach eslint, vitest and vue-tsc without a shell; the photos are chosen by run_visual alone', () => {
     expect(src).toMatch(/shell: process\.platform === 'win32' && cmd === npm/)
     expect(src).not.toMatch(/\bnpx\b.*eslint|npx\.cmd/)

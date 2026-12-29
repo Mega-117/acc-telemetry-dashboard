@@ -44,6 +44,9 @@ const guards = [
   ['dipendenze tra moduli', npm, ['run', '-s', 'check:deps-graph']],
   ['file non usati', npm, ['run', '-s', 'check:unused-files']],
   ['controlli scritti a mano', process.execPath, [cli('vitest', 'vitest.mjs'), 'run', 'tests/architecture/designSystemGuard.test.ts', '--reporter=dot']],
+  // PIP-828 (29/12): the structure contracts of the full plan (ci-checks.json «pipeline», about 3 s), with its very
+  // command. On 28/12 the quick check passed and the full gate stopped there, after the publication had started.
+  ['contratti di struttura', 'pwsh', ['-NoProfile', '-NonInteractive', '-File', 'scripts/check_fe_pipeline.ps1']],
 ]
 const expensive = quick ? [
   ['tipi (vue-tsc)', process.execPath, [cli('vue-tsc', 'bin', 'vue-tsc.js'), '--project', `${CHECK_DIR}/tsconfig.app.json`, '--noEmit', '--incremental', 'false']],
