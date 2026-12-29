@@ -61,7 +61,9 @@ describe('quick check (precommit_fast)', () => {
   it('runs the structure contracts of the full plan, with the very same command', () => {
     const plan = JSON.parse(readFileSync(join(NUXT, '..', 'ci-checks.json'), 'utf8'))
     const [program, ...args] = plan.groups.frontend.find((check: { id: string }) => check.id === 'pipeline').argv
-    expect(src).toContain(`'${program}', [${args.map((arg: string) => `'${arg}'`).join(', ')}]]`)
+    const command = `'${program}', [${args.map((arg: string) => `'${arg}'`).join(', ')}]]`
+    const line = src.split('\n').find(text => text.includes(command))
+    expect(line?.trimStart().startsWith('[')).toBe(true) // an entry of the list of guards, not a comment about it
     expect(src).toMatch(/guards\.filter\(\(\[name\]\) => name !== PREPARE\)/) // every guard but the preparation runs, this one too
   })
   it('file names reach eslint, vitest and vue-tsc without a shell; the photos are chosen by run_visual alone', () => {
