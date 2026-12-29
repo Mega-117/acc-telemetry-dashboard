@@ -264,7 +264,7 @@ p { margin:0; padding-block:8px; }
 .mini .podium > * { padding:6px 9px 10px; gap:3px; }
 .mini .podium .position { bottom:26%; font-size:clamp(53px,16.5cqi,90px); }
 .mini .podium strong { font-size:clamp(15px,4.4cqi,24px); }
-.mini .podium .driver { font-size:clamp(11px,3cqi,16px); }
+.mini .podium .driver { font-size:clamp(12px,3cqi,16px); }
 .mini .podium:not([data-count="3"]) strong { font-size:clamp(20px,5.6cqi,30px); }
 .mini .line { grid-template-columns:28px 34px 1fr auto; padding:8px 5px; }
 .mini .car { grid-area:1/2; }

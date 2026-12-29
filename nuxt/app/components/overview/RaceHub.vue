@@ -285,7 +285,7 @@ button:disabled { opacity:.45; cursor:default; }
 .timer b .colon { width:.4em; }
 /* One unit spans two digits and the space of one separator. */
 .timer small { display:grid; grid-template-columns:repeat(4,1.74em); text-align:center; margin-top:3px; }
-.timer small span { font-size:clamp(8px,7cqi,10px); }
+.timer small span { font-size:12px; }
 .timer:has(b span:nth-child(12)) small { grid-template-columns:2.41em repeat(3,1.74em); }
 .calendar:not(.has-race) { grid-template-rows:minmax(0,1fr) 0; padding-block:calc(var(--foot) / 2); }
 .dates { position:relative; grid-area:1/2; display:grid; grid-template-rows:33px minmax(0,1fr); min-width:0; padding-bottom:7px; }
@@ -293,9 +293,15 @@ button:disabled { opacity:.45; cursor:default; }
 .month { justify-content:space-between; }
 .month button { min-height:32px; min-width:26px; display:grid; place-items:center; font-size:clamp(12px,3.4cqi,17px); }
 .days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
-.days small { font-size:11px; text-transform:uppercase; color:var(--rc-ink-check); }
+.days small { font-size:12px; text-transform:uppercase; color:var(--rc-ink-check); }
 .days button:disabled { opacity:.68; }
-.days button { position:relative; padding-bottom:4px; font-size:14px; }
+.days { container-type:inline-size; }
+.days button {
+  position:relative; place-self:center; min-width:0; box-sizing:border-box;
+  height:min(100%, calc((100cqi - 12px) / 7)); aspect-ratio:1;
+  padding:0; font-size:14px;
+}
+.days button:has(i), .days button.scheduled { padding-bottom:4px; }
 .days button[aria-current] { outline:1px solid var(--rc-edge-hover); outline-offset:-1px; }
 .days .scheduled[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--rc-ink); }
 .days .scheduled { background:var(--rc-red); font-weight:bold; }
@@ -311,11 +317,11 @@ i[data-type="2"] { background:var(--rc-red); }
 .choices button { display:block; min-height:36px; text-align:left; width:100%; overflow-wrap:anywhere; }
 .choices .close { float:right; width:32px; text-align:center; }
 @media (min-width:1051px) and (pointer:fine) {
-  .hub { --panel-min:clamp(298px,34vh,310px); }
+  .hub { --panel-min:310px; }
   @container calendar-panel (min-width:441px) {
     .hub {
       --row-gap:var(--calendar-control-gap, 18px);
-      --panel-min:230px;
+      --panel-min:314px;
     }
   }
   @container race-hub (min-width:441px) {
@@ -397,15 +403,7 @@ i[data-type="2"] { background:var(--rc-red); }
     .calendar.has-race .dates { grid-row:1 / -1; padding-bottom:16px; }
     .calendar.has-race .following ~ .dates { padding-bottom:40px; }
     .following { align-self:end; }
-    .days { container-type:inline-size; }
-    .days button {
-      place-self:center;
-      height:min(100%, calc((100cqi - 12px) / 7));
-      aspect-ratio:1;
-      box-sizing:border-box;
-      min-width:0;
-      font-size:16px;
-    }
+    .days button { font-size:16px; }
     .days i { width:6px; height:4px; }
   }
 }
@@ -440,12 +438,12 @@ i[data-type="2"] { background:var(--rc-red); }
   .days { min-height:0; }
   .timer { grid-area:1/2; align-self:end; height:32%; margin:0 6px 3px 10px; pointer-events:none; }
   .timer b,.timer small { font-size:clamp(15px,11.6cqi,20px); }
-  .timer small span { font-size:10px; }
+  .timer small span { line-height:1; }
   .month button { font-size:14px; }
   .days small { font-size:12px; }
   .timer::before { inset:2px 4px 2px 5%; }
   .following { grid-column:1/-1; font-size:clamp(12px,3.8cqi,14px); gap:1px; }
-  .days button { font-size:clamp(13px,4.3cqi,15px); padding:0 0 3px; }
+  .days button { font-size:clamp(14px,4.3cqi,15px); }
   .days .scheduled::after { height:4px; }
 }
 @container race-hub (max-width:404px) {
@@ -454,7 +452,7 @@ i[data-type="2"] { background:var(--rc-red); }
 }
 @container race-hub (max-width:338px) {
   .switches { gap:4px; }
-  .switches :deep(.rc-switch button) { padding-inline:4px; font-size:11px; }
+  .switches :deep(.rc-switch button) { padding-inline:4px; font-size:12px; }
   .calendar .add .rc-btn { padding-inline:3px 6px; font-size:12px; gap:2px; }
 }
 @container race-hub (min-width:301px) and (max-width:338px) {
@@ -464,17 +462,17 @@ i[data-type="2"] { background:var(--rc-red); }
   .calendar .add .rc-btn__arrow { display:none; }
 }
 @container race-hub (max-width:300px) {
-  .switches :deep(.rc-switch button) { padding-inline:2px; font-size:10px; }
+  .switches :deep(.rc-switch button) { padding-inline:2px; }
+  .calendar .add .rc-btn { padding-inline:3px; gap:0; }
+  .calendar .add svg:first-child { display:none; }
 }
-@container race-hub (max-width:270px) {
-  .calendar .add svg:first-child { width:12px; }
-}
-@container calendar-panel (max-width:440px) {
-  .hub { --panel-min:354px; }
-}
-@media (max-width:900px),(pointer:coarse) {
+@media (max-width:1050px),(pointer:coarse) {
   .hub { --panel-min:436px; --controls:46px; }
   .switches .rc-switch { padding-block:0; }
   .switches :deep(.rc-switch button),.calendar .add { min-height:44px; }
+}
+// Stacked photo, six weeks and the optional second event.
+@container calendar-panel (max-width:440px) {
+  .hub { --panel-min:490px; }
 }
 </style>

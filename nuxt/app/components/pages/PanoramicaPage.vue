@@ -469,7 +469,7 @@ function goToStats() {
   .last-drive__actions { padding-top: var(--drive-divider-gap); }
   @media (max-width: 1050px) {
     .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
-    .last-drive__actions button { flex: 1; min-width: 0; min-height: 42px; padding-inline: 1cqi; font-size: clamp(10px, 3.2cqi, 15px); }
+    .last-drive__actions button { flex: 1; min-width: 0; min-height: 42px; padding-inline: 1cqi; font-size: clamp(12px, 3.2cqi, 15px); }
   }
   svg { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-width: 1.8; }
 }
@@ -487,7 +487,7 @@ function goToStats() {
   .practice { background: var(--rc-practice); }
 }
 .drive-weather {
-  display: flex; margin-top: 12px; font-size: clamp(11px, 3.3cqi, 16px);
+  display: flex; margin-top: 12px; font-size: clamp(12px, 3.3cqi, 16px);
   &:empty { display: none; }
   span { display: flex; align-items: center; gap: .35em; }
   span + span { margin-left: .65em; padding-left: .65em; border-left: 1px solid #fff5; }
@@ -496,16 +496,39 @@ function goToStats() {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   padding-block: clamp(13px, 4cqi, 22px); border-block: 1px solid var(--rc-section-line);
   > div + div { border-left: 1px solid var(--rc-section-line); padding-left: 4cqi; }
-  h3 { margin: 0; display: flex; align-items: center; gap: .35em; font-size: clamp(11px, 3.4cqi, 17px); }
+  h3 { margin: 0; display: flex; align-items: center; gap: .35em; font-size: clamp(12px, 3.4cqi, 17px); }
   svg { color: var(--rc-race); }
   div + div svg { color: var(--rc-info); }
   .ideal svg { color: var(--rc-qualify); }
   strong { display: block; font-size: clamp(19px, 7cqi, 42px); margin-block: .28em; }
-  span { display: block; min-height: 1.3em; font-size: clamp(10px, 3.3cqi, 15px); line-height: 1.3; }
+  span { display: block; min-height: 1.3em; font-size: clamp(12px, 3.3cqi, 15px); line-height: 1.3; }
 }
 @media (min-width: 1051px) {
   .overview-tools:has(.race-guide) { display: none; }
-  .racing-overview:has(.last-drive--acc) { max-width: 1580px; margin-inline: auto; width: 100%; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .racing-overview:has(.last-drive--acc) { max-width: 1580px; margin-inline: auto; width: 100%; grid-template-columns: minmax(0, 14fr) minmax(0, 11fr);
+    container: acc-overview / inline-size;
+    @media (pointer:fine) and (min-width:1160px) {
+      // Only split a fixed height when the hub has room for a side-by-side calendar.
+      @container acc-overview (min-width: 1110px) {
+        .last-drive--acc .last-drive__hero { min-height: 300px; }
+        .racing-overview__side:has(.calendar-panel) {
+          --calendar-control-gap: 18px;
+          @media (max-height: 900px) { --calendar-control-gap: 14px; }
+          // Reserve six weeks and the next event on short screens.
+          grid-template-rows: max(352px, calc((100% - 12px) * .45 + var(--calendar-control-gap))) minmax(0, 1fr);
+          height: clamp(682px, 100dvh - 222px, 830px);
+          :deep(.activity-card--racing .chart-area) { flex: 1; height: auto; max-height: clamp(195px, 46cqi, 280px); }
+        }
+      }
+    }
+    --overview-chart-min-height: 160px;
+    --overview-reserved-height: 710px;
+    --overview-chart-title-gap: 12px;
+    :deep(.activity-card--racing) { padding-block: 12px; }
+    :deep(.activity-card--racing .card-content) { gap: 10px; }
+    :deep(.activity-card--racing .bar-stack) { width: min(57%, 35px); }
+    :deep(.activity-card--racing .legend) { padding-top: 10px; }
+  }
   .last-drive--acc { --drive-divider-gap: 16px; }
   .last-drive--acc .last-drive__hero { min-height: clamp(300px, 100svh - 440px, 86cqi); }
   .last-drive--acc .last-drive__game { width: clamp(144px, 27cqi, 190px); top: 24px; right: 4.5cqi; }
@@ -519,6 +542,29 @@ function goToStats() {
   .drive-times h3 { justify-content: center; font-size: 14px; }
   .drive-times strong { font-size: clamp(26px, 5cqi, 32px); margin-block: 6px 4px; }
   .drive-times span { font-size: 14px; }
+}
+@media (max-width: 375px) {
+  .racing-overview:has(.last-drive--acc) .racing-overview__side {
+    :deep(.calendar-panel), :deep(.activity-card--racing) { padding-inline: 10px; }
+  }
+}
+.racing-overview:has(.last-drive--acc) .overview-activity {
+  container: weekly / inline-size;
+  :deep(.chart-area) { max-height: clamp(165px, 52cqi, 280px); }
+  :deep(.y-axis span), :deep(.day-label), :deep(.day-label small),
+  :deep(.legend-label), :deep(.bar-total) { font-size: 12px; }
+  @container weekly (max-width: 440px) {
+    :deep(.bars-container) { gap: 1.5cqi; }
+    :deep(.legend), :deep(.legend-item) { gap: 1.5cqi; }
+    :deep(.legend-item + .legend-item) { padding-left: 1.5cqi; }
+    :deep(.legend-dot) { width: 4px; flex-shrink: 0; }
+    :deep(.legend-value) { font-size: clamp(16px, 5cqi, 21px); }
+    :deep(.card-title) { font-size: clamp(16px, 4.5cqi, 19px); text-wrap: balance; }
+    :deep(.stats-link) { padding-inline: 8px; gap: 5px; }
+  }
+  @container weekly (max-width: 310px) {
+    :deep(.stats-link .rc-btn__arrow) { display: none; }
+  }
 }
 @container (max-width: 340px) {
   .last-drive--acc .last-drive__actions { flex-direction: column; }
