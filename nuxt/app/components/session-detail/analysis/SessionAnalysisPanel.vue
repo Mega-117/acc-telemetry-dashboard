@@ -94,7 +94,7 @@ const library = useReferenceLibrary({ entries, traces, refId, sessionToken: () =
 const loading = ref(false), error = ref(''), fromArchive = ref(false)
 // PIP-635: nessun giro da analizzare: la pagina torna su Sessione se l'aveva aperta da sola.
 const emit = defineEmits<{ unavailable: [], lapLinkHandled: [], removeCompare: [], referenceChosen: [] }>(); watch(error, message => { if (message) emit('unavailable') })
-const { t } = useI18n()
+const { t,locale } = useI18n()
 const cursor = ref<number | null>(null)
 const selectedCorner = ref<number | null>(null)
 const skipped = ref(0)
@@ -299,14 +299,7 @@ const worst = computed(() => [...comparison.value].sort((a, b) => b.timeLostS - 
 const totalDelta = computed(() => lap.value && reference.value ? lap.value.lapTimeS - reference.value.lapTimeS : null)
 // Charts aligned by track position, as MoTeC and Garage 61: the reference dot sits at the same point.
 const refCursor = computed(() => cursor.value)
-// Tracce: the charts fill the window height, taller when there are fewer of them.
-const viewportHeight = ref(900); function measure() { viewportHeight.value = window.innerHeight }
-onMounted(() => { measure(); window.addEventListener('resize', measure) })
-onBeforeUnmount(() => window.removeEventListener('resize', measure))
-// Tracce: under the sticky bar the charts fill one screen (about 150 px for bar and margins).
-// Heights from the five essential channels only: the other channels add rows below, never shrink these.
-const ESSENTIAL_ROWS = 5
-// Tracce fills the window under the lap bar; the five essential charts fill the right column.
+// Fit the available height below the lap selectors.
 const traceRoot = ref<HTMLElement | null>(null)
 // 06/11 (user): the wheel over the fixed top (strip, delta) scrolls the charts below it, with the same feel.
 const { box: chartScroll, onWheel: scrollCharts } = useWheelForward()
@@ -340,32 +333,29 @@ let resizeObserver: ResizeObserver | null = null
 watch([traceRoot, cornersBox], elements => {
   resizeObserver?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
-  resizeObserver = new ResizeObserver(() => measureDelta())
+  resizeObserver = new ResizeObserver(() => measureTrace())
+  const wrapper=traceRoot.value?.closest('.session-detail-wrapper')
+  if(wrapper)resizeObserver.observe(wrapper)
   elements.forEach(el => { if (el) resizeObserver!.observe(el) })
 })
 onBeforeUnmount(() => resizeObserver?.disconnect())
 function measureTrace() {
   const el = traceRoot.value
   if (!el) return
-  traceHeight.value = Math.max(420, Math.floor(window.innerHeight - el.getBoundingClientRect().top))
-  nextTick(() => {
-    // Padding and margins below the panel (page, layout) can still push the page a few
-    // pixels past the window: take them off, so the page itself never scrolls.
-    // 06/11: the session page may hide its scrollbar in Telemetria: found by its class first, then by its overflow.
-    let page: Element | null = el.closest('.session-detail-wrapper') ?? el.parentElement
-    while (page && page !== document.documentElement && !page.classList.contains('session-detail-wrapper') && !/(auto|scroll)/.test(getComputedStyle(page).overflowY)) page = page.parentElement
-    page ??= document.scrollingElement
-    const extra = page ? page.scrollHeight - page.clientHeight : 0
-    if (extra > 0) traceHeight.value = Math.max(420, traceHeight.value - extra)
-    nextTick(measureDelta)
-  })
+  if(!el.getClientRects().length)return
+  const bottom=Math.min(window.innerHeight,el.closest('.session-detail-wrapper')?.getBoundingClientRect().bottom ?? window.innerHeight)
+  traceHeight.value = Math.max(394, Math.floor(bottom - el.getBoundingClientRect().top - 14))
+  nextTick(measureDelta)
 }
 onMounted(() => window.addEventListener("resize", measureTrace))
 onBeforeUnmount(() => window.removeEventListener("resize", measureTrace))
 // Same tall plots as before the window fit (user choice): the charts column scrolls on its own.
-const traceRowHeight = computed(() => Math.max(80, Math.floor((viewportHeight.value - 170) / ESSENTIAL_ROWS) - 30))
+const traceRowHeight = computed(() => {
+  const available=traceHeight.value
+  return Math.min(196, Math.max(60, Math.floor((available-94)/(available<512?2.8:3.8))-49))
+})
 // The fixed delta on top: a little shorter than a channel row, so the charts under it keep their room.
-const deltaTopHeight = computed(() => Math.max(70, Math.round(traceRowHeight.value * 0.8)))
+const deltaTopHeight = computed(() => Math.max(52, Math.round(traceRowHeight.value * 0.8)))
 // Garage 61 keeps the lap bar on the left, always open: sectors and corners say where to look.
 watch([traceRoot, layout, reference, deltaPlace], () => nextTick(measureTrace))
 // Shown again after Sessione: measured while hidden (zero size), so measure now.
@@ -453,7 +443,7 @@ const visibleCorners = computed(() => corners.value.flatMap(c => {
 // VRS: corners from the costliest; heat from green (gaining) through yellow to red (losing).
 const cornersByLoss = computed(() => [...comparison.value].sort((a, b) => b.timeLostS - a.timeLostS))
 // 01/11: the same seconds as the corner list, beside each number on the map.
-const cornerDeltas = computed(() => Object.fromEntries(comparison.value.map(c => [c.corner.number, c.timeLostS])))
+
 // Red where you lose, green where you gain (VRS). PIP-635: full colours, so a loss reads as a loss at a
 // glance; the seconds only shade it a little (full at 0.15 s). Under a hundredth it is even (grey).
 const heat = deltaHeat
@@ -490,7 +480,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
       <!-- PIP-695: two cards always in sight, "Tu  +1.733 s  Riferimento" (Track Titan colours): whose lap, which one,
            when, its status and why the reference; "Cambia" opens the chooser. The view sits apart, on the right. -->
       <div class="compare" role="group" :aria-label="t('telemetry.compareAria')">
-        <LapChoiceCard side="you" :pending="loading" :choice="choice.youCard.value" :ideal-scope="idealScope" :disabled="!sessionEntries.length" @change="openChooser('you')" />
+        <LapChoiceCard :car="lap?.car" side="you" :pending="loading" :choice="choice.youCard.value" :ideal-scope="idealScope" :disabled="!sessionEntries.length" @change="openChooser('you')" />
         <div class="compare-mid">
           <!-- 01/11: only the number (the colour says faster or slower; the words stay in the tooltip). -->
           <!-- 05/11 (user): a small "Distacco" over the number, and the dot as every other time on the page. -->
@@ -498,7 +488,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
             <template v-if="totalDelta !== null && !loading"><span class="compare-gap__label">{{ t('telemetry.gapLabel') }}</span><strong>{{ formatDelta(totalDelta) }} s</strong><span class="sr-only">, {{ gapWord }}</span><em v-if="invalidPair">{{ t('telemetry.choice.invalidQualifier') }}</em></template>
           </p>
         </div>
-        <LapChoiceCard side="ref" :pending="loading" :choice="choice.refCard.value" :reason="choice.reason.value" :ideal-scope="idealScope" :pilot-name="pilotName" :disabled="!entries.length" @change="openChooser('ref')" />
+        <LapChoiceCard :note="refNote" :car="reference?.car" side="ref" :pending="loading" :choice="choice.refCard.value" :reason="choice.reason.value" :ideal-scope="idealScope" :pilot-name="pilotName" :disabled="!entries.length" @change="openChooser('ref')" />
       </div>
       <LapChoiceDialog :open="chooser !== null" :side="chooser ?? 'ref'" :source="choice.source" :apply="applyChoice" :variant="chooserVariant" :ideal-scope="idealScope"
         @close="chooser = null; choice.cancelPending()" />
@@ -512,7 +502,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
       </RcButton>
     </Teleport>
     <p v-if="linkError" class="analysis-note analysis-note--warn" role="alert">{{ linkError }}</p>
-    <p v-if="refNote" class="analysis-note analysis-note--warn">{{ refNote }}</p>
+
     <p v-if="coverageNote && !loading" class="analysis-note analysis-note--warn" role="status" data-testid="coverage-note">{{ coverageNote }}</p>
 
     <p v-if="skipped" class="analysis-note">{{ skipped === 1 ? t('telemetry.skippedOne') : t('telemetry.skipped', { count: skipped }) }}</p>
@@ -523,48 +513,11 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
     <!-- TRACCE, as the Garage 61 analyzer: laps and gaps on the left, the map with the
          lap lines and the delta in the middle, the channels on the right, sectors and corners on top of the charts. -->
     <div v-else-if="lap" ref="traceRoot" class="layout-tracce" :style="{ height: `${traceHeight}px` }">
-      <aside class="tracce-left">
-        <!-- Who is faster is already in the coloured pickers above: here only where. -->
-        <!-- 05/11 (user: "S1 S2 S3 from afar say nothing"): a clear title, "Settore 1" in full, the time and, below, the band
-             of the difference - the sector table of MoTeC and Track Titan, made easier to read. -->
-        <!-- 05/11 (user): no title ("Settore 1, 2, 3" already says it); each card stands out on its own ground. -->
-        <section class="side-box side-box--sectors" :aria-label="t('telemetry.sectorsTitle')">
-          <div v-if="sectorGaps.length" class="sector-rows" :class="{ 'has-active': selectedSector !== null && !zoomRange }">
-            <button v-for="(g, i) in sectorGaps" :key="i" type="button" class="sector-row" :class="{ active: selectedSector === i }" :title="sectorTip(g)" @click="selectSector(i)">
-              <span class="sector-name">{{ t('telemetry.sectorN', { n: i + 1 }) }}</span><span class="sector-time"><small class="sector-who">{{ t('telemetry.sectorYou') }}</small> {{ g.mine !== null ? (g.mine / 1000).toFixed(3) + ' s' : '--' }}</span>
-              <span v-if="g.gap !== null" class="sector-gap corner-bar" :class="[`is-${deltaLevel(g.gap / 1000)}`, g.gap > 0 ? 'is-loss' : 'is-gain']">
-                <span class="corner-bar__fill" :style="{ width: `${deltaBars(sectorGaps.map(x => x.gap ?? 0))[i]}%` }" /><span class="corner-bar__value">{{ formatDelta(g.gap / 1000) }} s</span></span>
-            </button>
-          </div>
-          <p v-else class="analysis-note">{{ t('telemetry.noSectors') }}</p>
-        </section>
-        <!-- VRS: corners from the costliest; the first three carry their rank. -->
-        <!-- PIP-635: only the list here (Delta, Garage 61): a row selects and zooms; the way back is in the charts' bar. -->
-        <!-- 05/11 (user): the session's advice moved under the map (dots); here only this lap's losses. -->
-        <section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
-          <div class="side-head">
-            <h4>{{ t('telemetry.lossTitle') }}</h4>
-          </div>
-          <!-- Column heads as in the Curve table: the rows are corners, the cell the time lost there. -->
-          <div class="corner-row corner-row--head" aria-hidden="true"><span>{{ t('telemetry.cornerHead') }}</span><span>{{ t('telemetry.timeLost') }}</span></div>
-          <div class="corner-list" :class="{ 'has-active': selectedCorner !== null && selectedSector === null && !zoomRange }">
-            <!-- 05/11 (user, as Trophi / Track Titan / Delta): a bar as long as the time lost against the worst corner,
-                 the first three losses stand out, the others step back; near zero a grey number, never a word. -->
-            <button v-for="(c, i) in cornersByLoss" :key="c.corner.number" type="button" class="corner-row" :class="{ active: selectedCorner === c.corner.number }" :title="t('telemetry.cornerTitle', { n: c.corner.number, lap: c.lapMinKmh?.toFixed(0) ?? '--', ref: c.refMinKmh?.toFixed(0) ?? '--' })" @click="selectCorner(c.corner.number)">
-              <span class="corner-num">{{ c.corner.number }}</span>
-              <span class="corner-cell corner-bar" :class="[`is-${deltaLevel(c.timeLostS)}`, c.timeLostS > 0 ? 'is-loss' : 'is-gain']">
-                <span class="corner-bar__fill" :style="{ width: `${deltaBars(cornersByLoss.map(x => x.timeLostS))[i]}%` }" />
-                <span class="corner-bar__value">{{ formatDelta(c.timeLostS) }}</span>
-              </span>
-            </button>
-          </div>
-        </section>
-      </aside>
       <div class="tracce-right">
         <!-- Sectors and corners on top of the charts, aligned to their distance axis and
              sticky under the lap bar (Track Titan's segment strip, MoTeC's section bar). -->
         <div class="tracce-top" @wheel="scrollCharts">
-        <TraceStrip :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep" :zoomed="!!zoomRange" @whole="wholeLap"
+        <TraceStrip :tips="sectorGaps.map(sectorTip)" :gaps="coverageNote ? [] : sectorGaps" :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep" :zoomed="!!zoomRange" @whole="wholeLap"
           @sector="selectSector" @corner="selectCorner" @step="goStep" />
         <!-- 01/11: the delta first, fixed with the bar while the other charts scroll under it. -->
         <AnalysisCharts v-if="deltaReference && deltaPlace === 'top'" class="tracce-delta" :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaTopHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
@@ -576,18 +529,42 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
       </div>
       <div class="tracce-center">
         <div class="panel panel--map">
-          <AnalysisMap :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" :corner-deltas="cornerDeltas" @hover="cursor = $event" @select="selectCorner($event)" />
+          <AnalysisMap :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" @hover="cursor = $event" @focusin="cursor = null" @select="selectCorner($event)" />
         </div>
         <!-- 05/11 (user): under the map, labelled pages: the stint of Tu, then the session's advice (always there, with
              few laps it says how many it needs). On the session page the map takes the session's colours, as the old
              Giro/Sessione switch. -->
+        <!-- A short trace cannot supply the delta chart. Keep the official splits readable. -->
+        <div v-if="coverageNote && sectorGaps.length" class="sector-rows">
+          <button v-for="(g, i) in sectorGaps" :key="i" type="button" class="sector-row"
+            :class="{ active: selectedSector === i }" :title="sectorTip(g)" @click="selectSector(i)">
+            <span class="sector-name">{{ t('telemetry.sectorN', { n: i + 1 }) }}</span>
+            <span class="sector-time">{{ t('telemetry.sectorYou') }} {{ g.mine !== null ? (g.mine / 1000).toFixed(3) : '--' }}</span>
+            <span v-if="g.gap !== null" class="corner-bar__value">{{ formatDelta(g.gap / 1000) }}</span>
+          </button>
+        </div>
+        <details open v-if="comparison.length"><summary>{{locale==='it'?'Distacchi per segmento':'Segment gaps'}}</summary><section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
+          <div class="corner-list" :class="{ 'has-active': selectedCorner !== null && selectedSector === null && !zoomRange }">
+            <!-- 05/11 (user, as Trophi / Track Titan / Delta): a bar as long as the time lost against the worst corner,
+                 the first three losses stand out, the others step back; near zero a grey number, never a word. -->
+            <button v-for="(c, i) in cornersByLoss" :key="c.corner.number" type="button" class="corner-row" :class="{ active: selectedCorner === c.corner.number }" :title="t('telemetry.cornerTitle', { n: c.corner.number, lap: c.lapMinKmh?.toFixed(0) ?? '--', ref: c.refMinKmh?.toFixed(0) ?? '--' })" @click="selectCorner(c.corner.number)">
+              <span class="corner-num">{{ c.corner.number }}</span>
+              <span class="corner-cell corner-bar" :class="[`is-${deltaLevel(c.timeLostS)}`, c.timeLostS > 0 ? 'is-loss' : 'is-gain']">
+                <span class="bar-track"><span class="corner-bar__fill" :style="{ width: `${deltaBars(cornersByLoss.map(x => x.timeLostS))[i]}%` }" />
+                </span><span class="corner-bar__value">{{ formatDelta(c.timeLostS) }}</span>
+              </span>
+            </button>
+          </div>
+        </section>
+</details>
+        <details v-if="stintBlock || zones.active.value"><summary>{{locale==='it'?'Analisi del giro':'Lap analysis'}}</summary>
         <UnderMapSlides v-if="stintBlock || zones.active.value" :labels="[stintBlock ? t('telemetry.underMap.stint') : '', t('telemetry.underMap.session')].filter(Boolean)"
           :index="lossScope === 'session' && stintBlock ? 1 : 0" @update:index="lossScope = $event === 1 || !stintBlock ? 'session' : 'lap'">
           <template #default="{ index }">
             <StintBlock v-if="stintBlock && index === 0" :facts="stintBlock" :summary="stintSummary" />
             <SessionZonesCard v-else :insight="zones.insight.value" :selected="selectedCorner" :total-laps="zones.totalLaps.value" @select="selectCorner($event)" />
           </template>
-        </UnderMapSlides>
+        </UnderMapSlides></details>
         <div v-if="deltaReference && deltaPlace === 'centre'" ref="deltaWrap">
           <AnalysisCharts :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
         </div>

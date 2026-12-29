@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+vi.mock('~/composables/usePublicPath',()=>({usePublicPath:()=>({getPublicPath:(src:string)=>src})}))
 // PIP-695: the two lap cards and the "Cambia" chooser.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'

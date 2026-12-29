@@ -246,10 +246,19 @@ function onDouble() {
           <line v-for="(t, i) in chart.ticks" :key="`g${i}`" x1="0" :x2="WIDTH" :y1="t.y" :y2="t.y" class="chart-grid" />
           <line v-for="(t, i) in xTicks" :key="`x${i}`" :x1="t.x" :x2="t.x" y1="0" :y2="chart.height" class="chart-grid chart-grid--x" />
           <defs v-if="chart.row.delta">
+            <linearGradient :id="'gain-'+uid+'-'+chart.row.key" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="var(--trace-gain,var(--rc-success))" stop-opacity=".16"/>
+              <stop offset="1" stop-color="var(--trace-gain,var(--rc-success))" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient :id="'fade-'+uid+'-'+chart.row.key" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="var(--trace-loss,var(--rc-red))" stop-opacity=".18"/>
+              <stop offset="1" stop-color="var(--trace-loss,var(--rc-red))" stop-opacity="0"/>
+            </linearGradient>
             <clipPath :id="`above-${uid}-${chart.row.key}`"><rect x="0" y="0" :width="WIDTH" :height="chart.zero!" /></clipPath>
             <clipPath :id="`below-${uid}-${chart.row.key}`"><rect x="0" :y="chart.zero!" :width="WIDTH" :height="chart.height" /></clipPath>
           </defs>
           <template v-if="chart.row.delta">
+            <polygon v-for="tone in ['above','below']" :key="tone" :points="'0,'+chart.zero+' '+chart.deltaLine+' '+WIDTH+','+chart.zero" :clip-path="'url(#'+tone+'-'+uid+'-'+chart.row.key+')'" :fill="'url(#'+(tone==='above'?'fade':'gain')+'-'+uid+'-'+chart.row.key+')'"/>
             <!-- Above zero you are behind (red), below you are ahead (green). -->
             <polyline :points="chart.deltaLine" stroke="var(--trace-loss, var(--rc-red))" class="chart-line" :clip-path="`url(#above-${uid}-${chart.row.key})`" />
             <polyline :points="chart.deltaLine" stroke="var(--trace-gain, var(--rc-success))" class="chart-line" :clip-path="`url(#below-${uid}-${chart.row.key})`" />
@@ -280,7 +289,7 @@ function onDouble() {
 .chart-yaxis { position: relative;
   span { position: absolute; right: 6px; transform: translateY(-50%); color: var(--rc-ink-muted); font: 500 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } }
 .chart-plot { position: relative; min-width: 0; }
-svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+svg { display: block; width: 100%; touch-action: pan-y pinch-zoom; cursor: crosshair; }
 .chart-band { fill: #ffffff06; }
 // The stretch to look at: a warm band with edges, the same on every chart (never the only signal: the bar names it).
 .chart-focus { fill: #fbbf2414; stroke: #fbbf2466; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }

@@ -6,10 +6,14 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { LapChoice, LapSide, RefReason } from '~/services/telemetry/lapChoice'
 import { useLapChoiceText } from '~/composables/useLapChoiceText'
-import { formatLapTime } from '~/utils/telemetryFormat'
+import { usePublicPath } from '~/composables/usePublicPath'
+import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
+import { formatLapTime, formatCarName } from '~/utils/telemetryFormat'
 import { useI18n } from '~/i18n'
 
 const props = defineProps<{
+  note?: string
+  car?: string
   side: LapSide
   choice: LapChoice | null
   reason?: RefReason | null
@@ -21,7 +25,13 @@ const props = defineProps<{
   pending?: boolean
 }>()
 const emit = defineEmits<{ change: [] }>()
-const { t } = useI18n()
+const { t,locale } = useI18n()
+const {getPublicPath}=usePublicPath()
+const carName=computed(()=>props.car?formatCarName(props.car):'')
+const badge=computed(()=>{
+  const key=standingsManufacturerFromModel(carName.value)
+  return key?standingsManufacturerLogo(key,getPublicPath)?.src:undefined
+})
 const text = useLapChoiceText()
 const color = computed(() => props.side === 'you' ? '#38bdf8' : '#fbbf24')
 const status = computed(() => props.choice ? text.status(props.choice.status) : null)
@@ -29,7 +39,7 @@ const when = computed(() => props.choice ? text.when(props.choice) : '')
 const tags = computed(() => text.conditionsShort(props.choice?.conditions))
 const lapLabel = computed(() => props.choice?.ideal ? t('telemetry.choice.idealShort') : props.choice?.lapNumber ? t('telemetry.choice.lapShort', { n: props.choice.lapNumber }) : '')
 const reasonText = computed(() => props.side === 'ref' && props.reason ? text.reason(props.reason, { pilotName: props.pilotName }) : '')
-const infoLines = computed(() => [reasonText.value, props.choice?.ideal ? text.idealNote(props.idealScope) : when.value, text.conditions(props.choice?.conditions)].filter(Boolean))
+const infoLines = computed(() => [props.note,reasonText.value, props.choice?.ideal ? text.idealNote(props.idealScope) : when.value, text.conditions(props.choice?.conditions)].filter(Boolean))
 const tooltip = computed(() => infoLines.value.join('\n'))
 // ⓘ opens on a click, a tap or Enter, not only on hover; a second click, Esc or a click elsewhere closes it.
 // Esc is taken first (capture) and marked handled: closing the box never also sends the charts back to the whole lap.
@@ -63,7 +73,8 @@ onBeforeUnmount(() => listen(false))
 
 <template>
   <div ref="root" class="lap-pill" :class="[`lap-pill--${side}`, { 'is-ideal': choice?.ideal, 'is-clickable': !disabled }]" :style="{ '--c': color }" data-testid="lap-pill" @click="onPillClick">
-    <span class="lap-pill__side" :title="t(side === 'you' ? 'telemetry.youHint' : 'telemetry.referenceHint')">{{ text.side(side) }}</span>
+    <span class="lap-pill__side" :title="t(side === 'you' ? 'telemetry.youHint' : 'telemetry.referenceHint')">{{ side==='ref' && car ? (locale==='it'?'Rif.':'Ref.') : text.side(side) }}</span>
+    <img v-if="badge && !pending && choice" class="lap-pill__logo" :src="badge" alt="">
     <div class="lap-pill__body" :title="tooltip">
       <template v-if="pending">
         <p class="lap-pill__main" />
@@ -71,7 +82,7 @@ onBeforeUnmount(() => listen(false))
       </template>
       <template v-else-if="choice">
         <p class="lap-pill__main">
-          <span class="lap-pill__driver">{{ text.driver(choice) }}</span>
+          <span v-if="side!=='you'||!car||pilotName||!lapLabel" class="lap-pill__driver" :title="text.driver(choice)">{{ text.driver(choice) }}</span>
           <span v-if="lapLabel" class="lap-pill__lap">{{ lapLabel }}</span>
           <!-- 01/11: valid says nothing (no tick); invalid is the red time; unknown or incomplete keep their sign. -->
           <span v-if="!choice.ideal && choice.status === 'valid'" class="sr-only">{{ status!.text }}</span>
@@ -80,6 +91,7 @@ onBeforeUnmount(() => listen(false))
         </p>
         <!-- 05/11 (user): the row is always there (empty for the ideal lap, which has no single fuel or grip):
              the two pills never change size. -->
+        <p v-if="carName" class="lap-pill__car" :title="carName">{{carName}}</p>
         <p class="lap-pill__tags">
           <span v-for="tag in tags" :key="tag">{{ tag }}</span>
         </p>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { comparisonClass } from '~/services/session-detail/stintReview'
+import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
+import { usePublicPath } from '~/composables/usePublicPath'
 import RcButton from '~/components/ui/RcButton.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
@@ -22,6 +25,9 @@ const { t, intlLocale } = useI18n()
 
 const props = defineProps<{
   isOpen: boolean
+  category?: string | null
+  stintTitle?: string
+  showLibrary?: boolean
   currentTrack: string
   currentTrackId?: string
   gameId?: string
@@ -45,6 +51,7 @@ function isComparable(s: SessionDocument): boolean {
   // Exclude current session
   if (s.sessionId === props.excludeSessionId) return false
   if (props.gameId && sessionGame(s) !== props.gameId) return false
+  if (props.category !== undefined && (!props.category || comparisonClass(s.meta?.car) !== props.category)) return false
   if (props.currentTrackId) return onHistoryTrack(s, props.currentTrackId)
 
   // Match track
@@ -53,6 +60,11 @@ function isComparable(s: SessionDocument): boolean {
   return sessionTrack.includes(trackNorm) || trackNorm.includes(sessionTrack)
 }
 
+const { getPublicPath } = usePublicPath()
+function badge(car:string) {
+  const key=standingsManufacturerFromModel(car)
+  return key ? standingsManufacturerLogo(key,getPublicPath)?.src : undefined
+}
 const filteredSessions = computed(() => {
   return modalSessions.value
     .filter(isComparable)
@@ -90,7 +102,7 @@ function getTypeLabel(type: string): string {
 
 function selectSession(sessionId: string) {
   emit('select', sessionId)
-  emit('close')
+  if(!props.stintTitle) emit('close')
 }
 
 function closeModal() {
@@ -117,8 +129,8 @@ watch(
     if (typeof window === 'undefined') return
     if (isOpen) {
       openedFrom = document.activeElement as HTMLElement | null
-      void nextTick(() => (modalEl.value?.querySelector<HTMLElement>('.session-row') ?? modalEl.value)?.focus())
-      await pages.loadFirst()
+      void nextTick(() => (modalEl.value?.querySelector<HTMLElement>('.session-row') ?? modalEl.value?.querySelector<HTMLElement>('.modal-close'))?.focus())
+      if(!props.stintTitle||props.showLibrary) await pages.loadFirst()
     } else {
       pages.reset()
       openedFrom?.focus?.()
@@ -127,6 +139,10 @@ watch(
   },
   { immediate: true }
 )
+watch(()=>props.showLibrary, show=>{
+  if(props.isOpen)void nextTick(()=>modalEl.value?.querySelector<HTMLElement>('.modal-close')?.focus())
+  if(show && props.isOpen && !isLoadingSessions.value && !modalSessions.value.length) void pages.loadFirst()
+})
 </script>
 
 <template>
@@ -138,19 +154,20 @@ watch(
         <header>
           <div>
             <span class="eyebrow">{{ t('sessions.picker.eyebrow') }} · {{ formatTrackName(currentTrack) }}</span>
-            <h2>{{ t('sessions.picker.title') }}</h2>
+            <h2>{{ stintTitle || t('sessions.picker.title') }}</h2>
           </div>
           <button type="button" class="modal-close" :aria-label="t('common.close')" @click="closeModal"><X :size="20" aria-hidden="true" /></button>
         </header>
 
-        <section class="cmp-sessions">
+        <slot/>
+        <section v-if="!stintTitle||showLibrary" class="cmp-sessions">
           <h3>{{ t('sessions.picker.yours') }} <small>{{ isLoadingSessions ? t('sessions.picker.loadingLower') : t('sessions.picker.onTrack', { count: filteredSessions.length }) }}</small></h3>
           <div class="cmp-list">
             <button v-for="session in filteredSessions" :key="session.id" type="button" class="session-row" @click="selectSession(session.id)">
               <span class="row-left">
                 <span :class="['session-chip', `session-chip--${session.type}`]">{{ getTypeLabel(session.type) }}</span>
                 <span class="session-date">{{ session.date }} · {{ session.time }}</span>
-                <span class="session-car">{{ session.car }}</span>
+                <span class="session-car"><img v-if="badge(session.car)" :src="badge(session.car)" width="22" height="22" style="object-fit:contain;vertical-align:middle;margin-right:6px" alt="">{{ session.car }}</span>
               </span>
               <span class="row-right">
                 <span class="stat">{{ t('sessions.picker.stat', { laps: lapCountLabel(session.laps), stints: session.stints }) }}</span>

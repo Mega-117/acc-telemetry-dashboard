@@ -3,6 +3,7 @@
 // Silverstone) gives no delta, no "Dove perdi di più" and no measured sectors, and the page says so; the header and
 // the official sector times stay. The sector box says the time is yours.
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPublicPath: (path: string) => path }) }))
 import { setLocale } from '~/i18n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'

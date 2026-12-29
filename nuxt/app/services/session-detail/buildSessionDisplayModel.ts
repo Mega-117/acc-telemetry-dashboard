@@ -106,7 +106,7 @@ export function buildSessionDisplayModel(params: {
       sectorsReliable: lap.sectors_reliable !== false,
       sectors: lap.sector_times_ms?.map((sector) => (sector / 1000).toFixed(3)) || ['-', '-', '-'],
       sector_times_ms: lap.sector_times_ms || [],
-      fuel: Math.round(lap.fuel_remaining),
+      fuel: lap.fuel_remaining,
       airTemp: lap.air_temp,
       roadTemp: lap.road_temp,
       weather: lap.rain_intensity || 'No Rain',

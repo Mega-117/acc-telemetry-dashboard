@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+vi.mock('~/composables/usePublicPath',()=>({usePublicPath:()=>({getPublicPath:(src:string)=>src})}))
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -25,6 +26,24 @@ beforeEach(() => vi.clearAllMocks())
 setLocale('it')
 
 describe('session picker paging (PIP-591)', () => {
+  it('shows other cars of the same category only and waits for history', async () => {
+    const other = session('lamborghini', 'monza')
+    other.meta.car = 'lamborghini_huracan_gt3_evo2'
+    const gt4 = session('gt4', 'monza')
+    gt4.meta.car = 'alpine_a110_gt4'
+    mocks.page.mockResolvedValueOnce({ sessions:[other,gt4,session('wrong','spa')], state:{hasNext:false,currentPage:1} })
+    const view=mount(SessionPickerModal,{props:{isOpen:true,currentTrack:'monza',currentTrackId:'monza',gameId:'acc',excludeSessionId:'current',category:'GT3',stintTitle:'Stint B',showLibrary:false},global:{stubs:{Teleport:true}}})
+    await flushPromises()
+    expect(mocks.page).not.toHaveBeenCalled()
+    await view.setProps({showLibrary:true})
+    await flushPromises()
+    expect(view.findAll('.session-row')).toHaveLength(1)
+    await view.get('.session-row').trigger('click')
+    expect(view.emitted('select')).toEqual([['lamborghini']])
+    expect(view.emitted('close')).toBeUndefined()
+    view.unmount()
+  })
+
   it('opens with one page, the same unfiltered read as before', async () => {
     mocks.page.mockResolvedValueOnce({ sessions: [session('m1', 'monza')], state: { hasNext: false, currentPage: 1 } })
     const view = mountPicker()

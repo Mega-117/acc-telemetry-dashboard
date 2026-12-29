@@ -2,6 +2,7 @@
 // PIP-793 (Codex and Sol 13/12): an iRacing session's Telemetria reads its laps from this PC and sends nothing online,
 // signed in or not: no other drivers, no coach laps, no archive. Its laps have unknown validity: "Tu" is the fastest.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPublicPath: (path: string) => path }) }))
 import { setLocale } from '~/i18n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'

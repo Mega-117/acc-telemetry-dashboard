@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // PIP-623: "Giro di un altro pilota" e "Condividi giro" nella Telemetria.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('~/composables/usePublicPath', () => ({ usePublicPath: () => ({ getPublicPath: (path: string) => path }) }))
 import { setLocale } from '~/i18n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { gzipSync } from 'node:zlib'

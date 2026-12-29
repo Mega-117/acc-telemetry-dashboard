@@ -30,8 +30,7 @@
     "select": 4
   },
   "components/pages/SessionDetailPage.vue": {
-    "rc-btn": 3,
-    "rc-switch": 1
+    "rc-btn": 3
   },
   "components/pitwall/PitwallV4OnlinePanel.vue": {
     "select": 3

@@ -5,6 +5,8 @@ import { useI18n } from '~/i18n'
 
 interface Placed { left: number, width: number }
 const props = defineProps<{
+  tips?: string[]
+  gaps?: {gap:number|null}[]
   sectors: (Placed & { index: number })[]
   corners: (Placed & { number: number, lost: number })[]
   selectedSector: number | null
@@ -22,7 +24,7 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
 
 <template>
   <div v-if="canStep || zoomed" class="strip-tools">
-    <strong v-if="selectedSector !== null || selectedCorner !== null" class="strip-selection" aria-live="polite">{{ selectedSector !== null ? t('telemetry.sectorN', { n: selectedSector + 1 }) : t('telemetry.corner', { n: selectedCorner }) }}</strong>
+    <strong v-if="selectedSector !== null || selectedCorner !== null" class="strip-selection" aria-live="polite">{{ selectedSector !== null ? t('telemetry.sectorN', { n: selectedSector + 1 }) : t('telemetry.corner', { n: selectedCorner! }) }}</strong>
     <button class="whole-lap" type="button" data-testid="whole-lap" :title="t('telemetry.backWholeTitle')" :aria-label="t('telemetry.backWhole')" @click="emit('whole')">↶ {{ t('telemetry.wholeLapShort') }}</button>
     <template v-if="canStep">
       <!-- 06/11 (user): one pair of arrows; their label says what they step, the open sector or segment. -->
@@ -37,8 +39,9 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
   <div v-if="sectors.length || corners.length" class="trace-strip">
     <div v-if="sectors.length && !(sectors.length === 1 && sectors[0]?.index === selectedSector)" class="strip-row strip-row--sectors">
       <button v-for="s in sectors" :key="s.index" type="button" :class="{ active: selectedSector === s.index }" :style="{ left: `${s.left}%`, width: `${s.width}%` }"
-        :title="t('telemetry.sectorStripTitle', { n: s.index + 1 })" data-testid="strip-sector" @click="emit('sector', s.index)">
+        :title="tips?.[s.index] || t('telemetry.sectorStripTitle', { n: s.index + 1 })" data-testid="strip-sector" @click="emit('sector', s.index)">
         <span class="strip-long">{{ t('telemetry.sectorN', { n: s.index + 1 }) }}</span><span class="strip-short">S{{ s.index + 1 }}</span>
+        <span v-if="gaps?.[s.index]?.gap!=null && s.width>17" :class="gaps[s.index]!.gap!>0?'sg-loss':'sg-gain'">{{formatDelta(gaps[s.index]!.gap!/1000)}} s</span>
       </button>
     </div>
     <div v-if="corners.length && !(corners.length === 1 && corners[0]?.number === selectedCorner)" class="strip-row strip-row--corners">

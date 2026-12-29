@@ -97,6 +97,7 @@ function onTabClick(tab: { id: string }) {
     <button v-if="backLabel" class="tabsbar__back" type="button" :aria-label="backLabel" :title="backLabel" @click="emit('back')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
     </button>
+    <div id="session-view-tabs" />
     <div ref="inner" class="tabsbar__inner">
       <span v-if="indicator" class="tabsbar__indicator" aria-hidden="true" :style="{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }" />
       <span v-if="pageTitle" class="tab tab--active tab--title" aria-current="page">{{ pageTitle }}</span>
@@ -124,6 +125,9 @@ function onTabClick(tab: { id: string }) {
 <style lang="scss" scoped>
 @use '@/assets/scss/variables' as *;
 
+#session-view-tabs:empty {display:none}
+#session-view-tabs:not(:empty) {margin-inline:auto}
+#session-view-tabs:not(:empty) ~ .tabsbar__inner {display:none}
 .tabsbar {
   position: relative;
   width: 100%;

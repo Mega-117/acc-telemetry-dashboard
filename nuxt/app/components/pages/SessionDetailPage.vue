@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useTouchLayout } from '~/composables/usePhoneLayout'
+import StintBoard from '~/components/session-detail/StintBoard.vue'
+import { sameClass, comparisonClass } from '~/services/session-detail/stintReview'
 import RcButton from '~/components/ui/RcButton.vue'
 import { vRcSwitch } from '~/directives/rcSwitch'
 import { Info } from '@lucide/vue'
@@ -474,7 +477,7 @@ async function handleSessionBSelect(sessionId: string, userId?: string, nickname
     crossSessionUserId.value = ownerId
     crossSessionNickname.value = nickname || (ownerId === comparisonCurrentUser.value?.uid ? currentUserNickname.value : null)
     const sharedInput = recordedSessionForDetail(data)
-    if (!sharedInput || !fullSession.value || !compatibleRecordedSession(fullSession.value, sharedInput)) throw new Error('Gioco o variante pista non compatibile')
+    if (!sharedInput || !fullSession.value || !compatibleRecordedSession(fullSession.value, sharedInput) || (!userId && !isEvoSession.value && !sameClass(fullSession.value.session_info.car, sharedInput.session_info.car))) throw new Error('Gioco o variante pista non compatibile')
     crossSessionData.value = sharedInput
     activeTableTab.value = 'COMPARE'
     autoSelectBestStints(sharedInput)
@@ -2551,6 +2554,46 @@ const gripZones = computed(() => {
 
   return zones
 })
+const advanced = ref(false)
+const boardActive = computed(() => !advanced.value && !!session.value.stints.length && !!session.value.stints.find(s=>s.number===selectedStintNumber.value))
+const tabHost = shallowRef<HTMLElement|null>(null)
+function findTabHost() { tabHost.value = document.getElementById('session-view-tabs') }
+const touchLayout=useTouchLayout()
+onMounted(findTabHost)
+watch(touchLayout,()=>nextTick(findTabHost),{flush:'post'})
+let staged: {id:string; data:FullSession; owner:string} | null = null
+let previewVersion = 0
+watch(()=>props.sessionId,()=>{previewVersion++; staged=null; advanced.value=false})
+async function loadCandidate(id:string) {
+  const request = ++previewVersion
+  const owner = comparisonCurrentUser.value?.uid
+  const primary = fullSession.value
+  if(!owner || !primary) return null
+  const raw = await telemetryGateway.fetchSessionFull(id,owner)
+  const data = raw && recordedSessionForDetail(raw)
+  if(request!==previewVersion || !data || primary!==fullSession.value || owner!==comparisonCurrentUser.value?.uid ||
+    !compatibleRecordedSession(primary,data) || (!isEvoSession.value && !sameClass(primary.session_info.car,data.session_info.car)))return null
+  staged={id,data,owner}
+  return toDisplayModel(data,id)
+}
+function commitCandidate(id:string) {
+  if(!staged || staged.id!==id || staged.owner!==comparisonCurrentUser.value?.uid)return
+  const {data,owner}=staged
+  clearCrossSession()
+  crossSessionId.value=id
+  crossSessionUserId.value=owner
+  crossSessionData.value=data
+  const token=analysisSessionToken((data as {session_id?:unknown}).session_id,id,data.session_info.date_start)
+  compareTarget.value=token?{ownerUid:owner,sessionToken:token,sharedSessionId:null,label:secondarySession.value.car+' · '+secondarySession.value.date}:null
+  referenceRemoved.value=false
+  staged=null
+}
+function changeAnalysisMode() {
+  resetBuilder()
+  clearCrossSession()
+  comparisonOpen.value=false
+  advanced.value=!advanced.value
+}
 </script>
 
 <template>
@@ -2594,31 +2637,19 @@ const gripZones = computed(() => {
 
     <template v-else>
 
-    <!-- HEADER SESSIONE -->
-    <!-- Identity on the left (what: track and type, then when and with what), actions and
-         the Sessione / Telemetria switch on the right. -->
-    <header class="session-header session-header--compact" :class="{ 'session-header--laps': lapView && !telemetryOff }">
-      <!-- 01/11: in the lap views the two laps take this place (Track Titan shows no track, date or car there). -->
-      <div v-if="panelMounted && !telemetryOff" v-show="lapView" id="session-head-laps" class="header-laps" />
-      <div v-if="!lapView || telemetryOff" class="header-id">
-        <!-- 01/11: one line: track, type, when, car (more height for the views below). -->
-        <!-- The track name opens the track page (the old "Apri pista" button). -->
-        <h1 class="track-name"><button type="button" class="track-link" :title="t('sessionDetail.header.openTrack')" @click="emit('go-to-track', session.trackId)">{{ session.track.toUpperCase() }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></h1>
-        <span :class="['type-badge', `type-badge--${session.type}`]">{{ getTypeLabel(session.type) }}</span>
-        <span class="meta-when">{{ session.date }} <span class="sep">•</span> {{ session.time }}</span>
-        <span class="meta-car"><img v-if="carLogo" :src="carLogo.src" :alt="carLogo.name" class="car-logo">{{ session.car }}</span>
-      </div>
-      <div class="header-actions">
-        <!-- 01/11: in the lap views Confronta and Condividi are icons, the tabs short: everything on the pills' row. -->
-        <!-- 01/11: one Condividi per view: in Telemetria the lap (blue button in Tu), in Sessione the session.
-             Confronta keeps its word: its icon alone looked like "swap the laps". -->
-        <!-- 01/11: not in Telemetria: the Riferimento arrow (Cambia) already picks any lap, session or link. -->
-        <!-- 02/11: no Confronta / Condividi here: another session is put beside from the stint list ("Affianca"). -->
-        <span v-if="panelMounted && !telemetryOff && !isEvoSession" v-show="lapView" id="session-head-share" class="head-share" />
-        <div v-if="!telemetryOff" v-rc-switch class="detail-tabs rc-switch" role="tablist" :aria-label="t('sessionDetail.header.viewAria')" @keydown="onTabKey">
-          <button v-for="tab in DETAIL_TABS" :key="tab.id" type="button" role="tab" :aria-selected="shownTab === tab.id" :tabindex="shownTab === tab.id ? 0 : -1" :class="{ active: shownTab === tab.id }" :title="t(tab.title)" @click="chooseTab(tab.id)">{{ t(tab.label) }}</button>
+    <header class="view-head">
+      <Teleport defer :to="tabHost || 'body'" :disabled="!tabHost">
+        <div v-if="!telemetryOff" class="detail-tabs view-tabs" role="tablist" tabindex="-1" :aria-label="t('sessionDetail.header.viewAria')" @keydown="onTabKey">
+          <button v-for="tab in DETAIL_TABS" :key="tab.id" type="button" role="tab" :aria-selected="shownTab === tab.id" :tabindex="shownTab === tab.id ? 0 : -1" :class="{active:shownTab===tab.id}" :title="t(tab.title)" @click="chooseTab(tab.id)">{{ t(tab.label) }}</button>
         </div>
+      </Teleport>
+      <div class="view-title">
+        <div><h1><button type="button" :title="t('sessionDetail.header.openTrack')" @click="emit('go-to-track',session.trackId)">{{session.track}}</button></h1>
+          <span>{{session.date}} · {{session.time}}</span></div>
+        <div v-if="!lapView||telemetryOff" class="view-car"><img v-if="carLogo" :src="carLogo.src" alt="">{{session.car}} <span>{{getTypeLabel(session.type)}}</span></div>
+        <span v-if="panelMounted && !telemetryOff && !isEvoSession" v-show="lapView" id="session-head-share" class="head-share"/>
       </div>
+      <div v-if="panelMounted && !telemetryOff" v-show="lapView" id="session-head-laps"/>
     </header>
 
     <SessionAnalysisPanel v-if="panelMounted && !telemetryOff" v-show="lapView" :active="lapView" :session-token="evoLocal?.sessionToken ?? analysisToken" :lap-source="evoLapSource" :laps="analysisLaps" :stint-summaries="stintSummaries" :initial-lap="analysisLap" :pilot-uid="externalUserId || (targetUserId && !externalUserId ? targetUserId : null)" :shared-session-id="externalUserId ? props.sessionId : null" :foreign="!!externalUserId" :compare-with="compareTarget" :pending-lap-link="pendingLapLink" :session-type="session?.type ?? null" :read-session="isEvoSession ? undefined : readLinkedSession" :read-session-bests="isEvoSession ? undefined : readSessionBests" @unavailable="onTelemetryUnavailable" @lap-link-handled="pendingLapLink = null" @remove-compare="removeCompare" :reference-removed="referenceRemoved" @reference-chosen="referenceRemoved = false" head-target="#session-head-laps" share-target="#session-head-share" />
@@ -2627,7 +2658,14 @@ const gripZones = computed(() => {
     <!-- MASTER / DETAIL LAYOUT -->
     <!-- ========================================== -->
     <!-- 01/11: its own condition: the Telemetria panel above stays mounted (hidden) once opened. -->
-    <SessionSummaryStrip v-if="fullSession && (!lapView || telemetryOff)" :session="fullSession" />
+    <StintBoard v-if="fullSession && boardActive" v-show="!lapView || telemetryOff" :key="props.sessionId"
+      :model="session" :other="secondarySession" :number="selectedStintNumber" :history="stintTheoreticals"
+      :car="fullSession.session_info.car" :track-id="sessionDetailTrackId(fullSession)" :game="recordingGame(fullSession)||''"
+      :session-id="props.sessionId" :load="loadCandidate" :can-open="lapOpens" @select="selectStintForView"
+      @commit="commitCandidate" @clear="clearCrossSession" @open="openLapTelemetry" @advanced="changeAnalysisMode"/>
+    <template v-if="!boardActive && (!lapView || telemetryOff)">
+    <button v-if="advanced" class="nav-btn" @click="changeAnalysisMode">← {{t('sessionDetail.header.tabPace')}}</button>
+    <SessionSummaryStrip v-if="fullSession" :session="fullSession" />
     <div
       v-if="!lapView || telemetryOff"
       class="master-detail"
@@ -3332,6 +3370,7 @@ const gripZones = computed(() => {
       </section>
     </div>
     </template>
+    </template>
   </LayoutPageContainer>
 
   <!-- Session Picker Modal for cross-session compare -->
@@ -3340,6 +3379,7 @@ const gripZones = computed(() => {
     :current-track="session?.track || ''"
     :current-track-id="fullSession ? sessionDetailTrackId(fullSession) : undefined"
     :game-id="fullSession ? recordingGame(fullSession) || undefined : undefined"
+    :category="fullSession && !isEvoSession ? comparisonClass(fullSession.session_info.car) : undefined"
     :exclude-session-id="props.sessionId"
     @close="showSessionPicker = false"
     @select="handleSessionBSelect"
@@ -7104,6 +7144,104 @@ const gripZones = computed(() => {
 
 </style>
 
+<style lang="scss">
+.session-detail-wrapper:has(.view-head){
+  --map-width:clamp(280px,25vw,400px);
+  --view-gap:clamp(16px,1.8vw,30px);
+  .session-detail-page.session-detail-page--wide{padding:12px var(--view-gap) 18px;margin:0 auto;width:100%;max-width:1980px}
+  .view-title{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 14px;border-bottom:1px solid var(--rc-divider-soft);margin-bottom:16px}
+  .view-title span{font-size:14px;color:var(--rc-ink-check)}
+  .view-title h1{margin:0 0 4px;font:italic 700 clamp(24px,2.1vw,34px)/1.15 'Racer Display',sans-serif}
+  .view-title button:not(.share-lap){border:0;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer}
+  .view-car{display:flex;align-items:center;gap:12px;font-size:16px}
+  .view-car img{width:26px;height:34px;object-fit:contain}
+  .view-car span{border-left:1px solid var(--rc-divider-soft);padding-left:12px}
+  #session-head-laps{margin:0 0 12px}
+  .analysis-bar--head{position:relative;background:none;box-shadow:none;padding:0}
+  .compare{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:100%;min-width:0}
+  .compare-gap{min-width:clamp(98px,8vw,124px);height:auto;padding:0 6px}
+  .compare-gap__label{font-size:13px;margin-bottom:5px}
+  .lap-pill{height:auto;min-height:74px;padding:0 6px 0 0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:6px;max-width:none;width:100%;border:1px solid color-mix(in srgb,var(--c) 44%,transparent);background:linear-gradient(95deg,color-mix(in srgb,var(--c) 10%,transparent),var(--rc-data-shade))}
+  .lap-pill__side{grid-column:1;grid-row:1;width:clamp(50px,5vw,74px);min-height:72px;color:var(--rc-overlay-card);font-size:14px;padding:0;overflow:hidden}
+  .lap-pill__logo{grid-area:1/2;width:30px;height:36px;object-fit:contain}
+  .lap-pill__body{grid-area:1/3;display:flex;flex-direction:column;justify-content:center;gap:2px;width:auto;padding:6px 0;min-width:0}
+  .lap-pill__main,.lap-pill__car{font-size:13px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lap-pill__driver{max-width:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .lap-pill__time{grid-area:1/4;min-width:0;font-size:clamp(16px,1.32vw,20px)}
+  .lap-pill__actions{grid-area:1/5}
+  .lap-pill__change{border:0;background:none;padding:0;min-width:20px}
+  .lap-pill__tags{flex-wrap:wrap;gap:1px 5px}
+  .lap-pill__tags>span{border:none;background:none;padding:0;font:400 12px/16px Inter,sans-serif}
+  .lap-pill__why{border:0;color:var(--c);font-size:15px}
+  .layout-tracce{display:grid;grid-template-columns:var(--map-width) minmax(0,1fr);grid-template-areas:'track charts';gap:var(--view-gap);overflow:visible}
+  .tracce-center{display:flex;flex-direction:column;grid-area:track;min-width:0;gap:6px;overflow:auto;align-items:stretch}
+  .panel--map{height:clamp(195px,30vh,340px);flex:none;display:grid;place-items:center;max-width:100%}
+  .panel--map>*{width:100%;height:100%;min-height:0;max-height:100%}
+  &.session-detail-wrapper--telemetry{overflow-y:auto;scrollbar-gutter:stable}
+  .chart-title{background:none;padding:0}
+  .chart-head{padding-bottom:3px;min-height:22px}
+  .chart{padding-top:2px}
+  .view-head{flex:none}
+  .tracce-right{min-height:0;padding:0;background:none}
+  .sector-rows,.side-box--sectors,.corner-row--head{display:none}
+  details{border-bottom:1px solid var(--rc-divider-soft);padding:0 0 8px}
+  summary{display:flex;align-items:center;justify-content:space-between;min-height:38px;cursor:pointer;font-size:15px;color:var(--rc-ink-soft)}
+  summary::after{content:'+'}details[open] summary::after{content:'−'}
+  .side-box--corners{min-height:0}
+  .corner-list{display:grid;gap:2px;max-height:clamp(160px,26vh,330px);overflow:auto}
+  .corner-row:not(.corner-row--head){display:grid;grid-template-columns:44px minmax(0,1fr);width:100%;min-height:29px;align-items:center;padding:0 6px;gap:6px}
+  .corner-row .corner-bar{display:block;position:relative;height:22px;background:none;border:0;text-align:right;max-width:275px;overflow:visible}
+  .corner-bar__fill{height:6px;top:8px;max-width:100%;background:var(--rc-success)}
+  .bar-track{position:absolute;inset:0 84px 0 0;max-width:174px}
+  .corner-bar__value{font-size:14px;line-height:22px}
+  .is-loss .corner-bar__fill{background:var(--rc-red)}
+  .is-gain .corner-bar__fill{background:var(--rc-session-gain)}
+  .strip-row--sectors{height:34px}
+  .strip-row--sectors button{display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px}
+  .sg-loss{color:var(--rc-session-loss)}.sg-gain{color:var(--rc-session-gain)}
+  @media(min-width:1200px){
+    #session-head-laps{margin-left:calc(var(--map-width) + var(--view-gap))}
+    .analysis:not(:has(.analysis-note)) .tracce-center{margin-top:-86px}
+  }
+  @media(max-width:1199px){
+    --map-width:265px;
+    .lap-pill__side{width:52px}
+  }
+  @media(min-width:981px) and (max-width:1100px){
+    .layout-tracce{height:calc(100dvh - 345px)!important;min-height:460px}
+    .tracce-scroll{overflow:auto}
+    .tracce-right{display:flex}
+    .tracce-center{display:flex;overflow:auto}
+  }
+  @media(max-width:980px){
+    .layout-tracce{height:auto!important;grid-template-columns:minmax(0,1fr);grid-template-areas:'charts' 'track'}
+    .tracce-center{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+    .panel--map{grid-row:span 2}
+    .tracce-right,.tracce-scroll{display:block;overflow:visible}
+    .lap-pill__logo{width:21px}
+    .lap-pill{gap:4px}
+    .lap-pill__body{grid-area:1/3}.lap-pill__side{grid-area:1/1}
+  }
+  @media(max-width:790px){
+    .compare{grid-template-columns:minmax(0,1fr);gap:4px}
+    .compare-gap{display:flex;align-items:center;justify-content:center;gap:8px;min-height:22px}
+    .compare-gap__label{margin:0}
+    .view-title{flex-wrap:wrap;gap:6px}
+    .view-car{font-size:14px}.view-car img{height:23px}
+    .tracce-center{display:flex}
+    .strip-row--sectors button{font-size:12px;gap:4px}
+    .strip-row--sectors .strip-long{display:none}.strip-row--sectors .strip-short{display:inline}
+    .lap-pill__side{height:100%;width:44px;min-height:64px;font-size:12px}
+    .lap-pill{min-height:66px}
+  }
+}
+.view-tabs.detail-tabs{display:flex;justify-content:center;gap:6px;margin:0 auto;min-height:50px}
+.view-tabs.detail-tabs button{position:relative;cursor:pointer;padding:0 20px;font:italic 700 16px 'Racer Display',sans-serif;color:var(--rc-ink-muted);text-transform:uppercase;background:none;border:0}
+.view-tabs.detail-tabs button.active{color:var(--rc-ink)}
+.view-tabs.detail-tabs button.active:after{content:'';position:absolute;bottom:0;inset-inline:0;height:3px;transform:skewX(-40deg);background:var(--rc-red)}
+.view-head>.view-tabs.detail-tabs{margin-bottom:14px}
+
+</style>
 <style scoped lang="scss">
 .session-detail-page {
   .session-header--compact { margin: 0 0 14px; }
