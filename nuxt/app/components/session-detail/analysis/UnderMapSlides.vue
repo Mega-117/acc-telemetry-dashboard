@@ -44,7 +44,7 @@ watch(() => props.index, (now, before) => { direction.value = now >= before ? 'n
   flex: 1; min-height: 38px; border: 0; background: var(--rc-surface-2); color: var(--rc-ink-soft);
   cursor: pointer; font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase;
   &:hover { background: var(--rc-surface-3); }
-  &.is-on { color: var(--rc-page); background: var(--rc-ink); }
+  &.is-on { color: var(--rc-page); background: var(--trace-selected); }
   &:focus-visible { outline: 2px solid var(--rc-red); outline-offset: -2px; }
 }
 @media (max-width: 1100px) {

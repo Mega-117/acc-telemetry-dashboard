@@ -298,7 +298,7 @@ svg { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 // the chart's own name on the left, as one line - "VELOCITÀ  ● Tu 218 km/h  ● Rif. 218 km/h".
 .chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; min-height: 28px; padding: 0 0 6px;
 }
-.chart-title { background: var(--rc-ink); padding: 3px 8px; color: var(--rc-page); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
+.chart-title { background: var(--rc-surface-3); padding: 3px 8px; color: var(--rc-ink-soft); font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em;
   small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } }
 // 06/11 (user): the gap of the open stretch well visible - any gain green, any loss red, even -0.002.
 .chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px 'Inter', sans-serif; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;

@@ -57,7 +57,7 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
 // Match the 42px Y axis of AnalysisCharts.
 .trace-strip { display: grid; gap: 2px; padding: 4px 0 4px 42px; }
 .strip-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.strip-selection { background: var(--rc-ink); color: var(--rc-page); padding: 5px 8px; font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase; }
+.strip-selection { background: var(--trace-selected); color: var(--rc-page); padding: 5px 8px; font: italic 700 14px 'Racer Display', sans-serif; text-transform: uppercase; }
 .strip-tools button, .strip-row button { cursor: pointer; border: 0; color: var(--rc-ink);
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }
   &:hover { background: var(--rc-surface-3); } }
@@ -67,7 +67,7 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
 .strip-row { position: relative; height: 26px; overflow: hidden;
   button { position: absolute; top: 0; height: 100%; padding: 0; display: grid; place-items: center; container-type: inline-size; overflow: hidden;
     background: var(--rc-surface-3); box-shadow: inset -2px 0 var(--rc-page); font: italic 700 13px 'Racer Display', sans-serif; text-transform: uppercase;
-    &.active { color: var(--rc-page); background: var(--rc-ink); } }
+    &.active { color: var(--rc-page); background: var(--trace-selected); } }
   &--corners button { background: var(--rc-surface-1); font: 700 13px Inter,sans-serif;
     &.loss:not(.active) { color: var(--trace-loss); }
     &.gain:not(.active) { color: var(--trace-gain); } } }

@@ -10,8 +10,8 @@
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; h4 { margin: 0; } }
 .sector-rows { display: grid; gap: 6px; padding: 3px; }
 .sector-name { justify-self: start; }
-.sector-row.active .sector-name { color: var(--rc-page); background: var(--rc-ink); padding: 2px 6px; }
-.corner-row:hover .corner-num { color: var(--rc-page); background: var(--rc-ink); }
+.sector-row.active .sector-name { color: var(--rc-page); background: var(--trace-selected); padding: 2px 6px; }
+.corner-row:hover .corner-num { color: var(--rc-page); background: var(--trace-selected); }
 // 05/11 (user): each sector a small card - "SETTORE 1" and its time on one line, the band of the difference below.
 // 05/11 (user): no title; the three cards inside one box (the .side-box frame), each with a lighter ground and a thin border.
 // 06/11 (user): no card frame - name, time and band on the page's ground, a light ground only on hover.
@@ -30,7 +30,7 @@
 // One corner per row, the section scrolls on its own when the list is longer than the column.
 .corner-list { display: grid; gap: 5px; align-content: start; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .corner-row { display: grid; grid-template-columns: 52px 1fr; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; text-align: center;
-  &.active .corner-num { background: #fff; color: #0b0b10; }
+  &.active .corner-num { background: var(--trace-selected); color: var(--rc-page); }
   &.active .corner-cell { box-shadow: none; } }
 .corner-num { position: relative; display: grid; place-items: center; padding: 4px 0; background: #ffffff0d; color: #e6e6ea; font: italic 700 15px 'Racer Display', 'Arial Narrow', sans-serif; }
 .corner-cell { display: grid; place-items: center; color: #fff; font: 700 13px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
@@ -41,7 +41,7 @@
 .corner-bar__value { position: relative; color: #fff; text-shadow: 0 1px 2px #000000a0; }
 
 // Racer Core language: dark cells, thin borders, red accent, italic display titles.
-.analysis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: rc-panel-in 200ms ease-out; }
+.analysis { --trace-selected: color-mix(in srgb, var(--rc-ink) 70%, var(--rc-page)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: rc-panel-in 200ms ease-out; }
 // 02/11: shown again after Sessione (v-show) the view fades in, as the Sessione view does.
 @keyframes rc-panel-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .analysis { animation: none; } }
@@ -89,7 +89,23 @@
 }
 .tracce-left, .tracce-right, .tracce-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .tracce-left { grid-area: losses; gap: 18px; overflow-y: auto; }
-.tracce-right { grid-area: charts; padding: 10px 12px; background: color-mix(in srgb, var(--rc-page) 98%, var(--rc-ink)); }
+.tracce-right {
+  grid-area: charts;
+  padding: 10px 12px;
+  position: relative;
+  isolation: isolate;
+  // Fade only the backdrop. Plot strokes and cursor labels stay fully opaque.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--rc-page) 68%, transparent) 0%, color-mix(in srgb, var(--rc-page) 48%, transparent) 55%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent), linear-gradient(transparent, black 6%, black 94%, transparent);
+    mask-composite: intersect;
+  }
+}
 .tracce-top { display: grid; gap: 6px; flex: none; }
 .tracce-scroll { min-height: 0; flex: 1 1 auto; overflow: hidden auto; scrollbar-width: none; }
 .tracce-center { grid-area: track; gap: 12px; overflow: hidden auto; scrollbar-width: thin;
