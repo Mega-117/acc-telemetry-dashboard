@@ -32,7 +32,7 @@ describe('session picker paging (PIP-591)', () => {
     const gt4 = session('gt4', 'monza')
     gt4.meta.car = 'alpine_a110_gt4'
     mocks.page.mockResolvedValueOnce({ sessions:[other,gt4,session('wrong','spa')], state:{hasNext:false,currentPage:1} })
-    const view=mount(SessionPickerModal,{props:{isOpen:true,currentTrack:'monza',currentTrackId:'monza',gameId:'acc',excludeSessionId:'current',category:'GT3',stintTitle:'Stint B',showLibrary:false},global:{stubs:{Teleport:true}}})
+    const view=mount(SessionPickerModal,{attachTo:document.body,slots:{default:'<button class="active-tab" aria-pressed="true">Altre sessioni</button>'},props:{isOpen:true,currentTrack:'monza',currentTrackId:'monza',gameId:'acc',excludeSessionId:'current',category:'GT3',stintTitle:'Stint B',showLibrary:false},global:{stubs:{Teleport:true}}})
     await flushPromises()
     expect(mocks.page).not.toHaveBeenCalled()
     await view.setProps({showLibrary:true})
@@ -41,6 +41,10 @@ describe('session picker paging (PIP-591)', () => {
     await view.get('.session-row').trigger('click')
     expect(view.emitted('select')).toEqual([['lamborghini']])
     expect(view.emitted('close')).toBeUndefined()
+    ;(view.get('.session-row').element as HTMLElement).focus()
+    await view.setProps({showLibrary:false})
+    await flushPromises()
+    expect(document.activeElement).toBe(view.get('.active-tab').element)
     view.unmount()
   })
 
