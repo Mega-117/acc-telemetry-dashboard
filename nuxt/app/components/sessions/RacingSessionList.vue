@@ -197,7 +197,7 @@ function openSession(event: MouseEvent, id: string) {
 .session-best { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .session-best--qualify { color: var(--racing-qualify); position: relative; }
 .session-best--qualify::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; border-left: 1px solid var(--racing-data-line); }
-.session-best--race { color: var(--rc-ink); }
+.session-best--race { color: var(--racing-race); }
 .best-label { color: var(--racing-data-muted); display: inline-block; width: 24px; }
 .session-best .is-empty { color: var(--racing-data-muted); }
 .session-row:hover,.session-row:focus-within { background: var(--rc-hover); }

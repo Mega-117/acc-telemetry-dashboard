@@ -162,7 +162,7 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 </template>
 
 <style scoped lang="scss">
-.choice-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(8px); }
+.choice-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
 .choice-panel-wrap { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000; width: min(520px, 100vw); pointer-events: none; > * { pointer-events: auto; } }
 :global(body:has(.electron-titlebar)) .choice-backdrop, :global(body:has(.electron-titlebar)) .choice-panel-wrap { top: 36px; }
 .choice-dialog { --c: #38bdf8; display: flex; flex-direction: column; gap: 18px; width: min(960px, 100%); max-height: calc(100dvh - 84px); padding: 28px 32px; overflow: hidden;

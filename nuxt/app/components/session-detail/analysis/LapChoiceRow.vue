@@ -4,7 +4,7 @@
 // (no "Usa" button); the row of the other side swaps the two laps when that is possible. When it was driven and
 // the conditions in words stay in the tooltip.
 import { computed } from 'vue'
-import { formatLapTime } from '~/utils/telemetryFormat'
+import { formatCarName, formatLapTime } from '~/utils/telemetryFormat'
 import type { LapChoice } from '~/services/telemetry/lapChoice'
 import { useLapChoiceText } from '~/composables/useLapChoiceText'
 import { useI18n } from '~/i18n'
@@ -22,7 +22,12 @@ const text = useLapChoiceText()
 const status = computed(() => text.status(props.choice.status))
 const tags = computed(() => props.aligned ? text.conditionSlots(props.choice.conditions) : text.conditionsShort(props.choice.conditions))
 // 02/11 (user): "Stint qualifica" / "Stint gara" (yellow / red).
-const kindText = computed(() => props.kind ? t(`telemetry.choice.kind.${props.kind}`) : '')
+const displayKind = computed(() => {
+  const reason = props.choice.reason
+  if (props.kind || reason?.kind !== 'coach') return props.kind
+  return reason.session === 'qualifying' ? 'qualify' : reason.session === 'race' ? 'race' : null
+})
+const kindText = computed(() => displayKind.value ? t(`telemetry.choice.kind.${displayKind.value}`) : '')
 const lapLabel = computed(() => props.choice.ideal ? t('telemetry.choice.idealShort') : props.choice.lapNumber && !props.brief ? t('sessionDetail.chart.lap', { lap: props.choice.lapNumber }) : '')
 const when = computed(() => props.choice.ideal || props.hideWhen || props.brief ? '' : text.when(props.choice))
 const reasonText = computed(() => {
@@ -30,8 +35,8 @@ const reasonText = computed(() => {
   if (!r) return ''
   if (!props.brief) return text.reason(r)
   // dev.10: a coach lap says its session and that its fuel is unknown, even in the short list.
-  if (r.kind === 'coach') return [r.session ? t(`telemetry.choice.reason.coachSession.${r.session}`) : '', r.fuelKnown ? '' : t('telemetry.choice.reason.coachFuel'),
-    r.otherCar ? t('telemetry.choice.reason.coachClass') : ''].filter(Boolean).join(' · ')
+  if (r.kind === 'coach') return [r.session && !displayKind.value ? t(`telemetry.choice.reason.coachSession.${r.session}`) : '', r.fuelKnown ? '' : t('telemetry.choice.reason.coachFuel'),
+    r.otherCar && !props.choice.note ? t('telemetry.choice.reason.coachClass') : ''].filter(Boolean).join(' · ')
   return r.kind === 'stepUp' && r.pct > 0 ? t('telemetry.choice.reason.fasterShort', { pct: text.decimal(r.pct) }) : ''
 })
 const coach = computed(() => props.choice.reason?.kind === 'coach')
@@ -55,7 +60,7 @@ function onKey(event: KeyboardEvent) {
       <span v-if="lapLabel" class="choice-row__lap">{{ lapLabel }}</span>
       <span v-if="when" class="choice-row__when">{{ when }}</span>
     </span>
-    <span v-if="aligned || kind" class="choice-row__kind" :class="kind ? `is-${kind}` : 'is-none'">{{ kindText }}</span>
+    <span v-if="aligned || displayKind" class="choice-row__kind" :class="displayKind ? `is-${displayKind}` : 'is-none'">{{ kindText }}</span>
     <span v-if="tags.length" class="choice-row__tags"><span v-for="(tag, i) in tags" :key="i" :class="{ 'is-empty': !tag }">{{ tag }}</span></span>
     <span class="choice-row__badges">
       <!-- valid says nothing; invalid is the red time (the word for screen readers only). -->
@@ -63,7 +68,8 @@ function onKey(event: KeyboardEvent) {
       <span v-else-if="!choice.ideal && choice.status !== 'valid'" class="choice-row__status" :class="`is-${choice.status}`" :title="status.text"><span aria-hidden="true">{{ status.icon }}</span><span class="sr-only">{{ status.text }}</span></span>
       <span v-if="choice.best" class="choice-row__best" :title="t('telemetry.choice.status.best')"><span aria-hidden="true">★</span><span class="sr-only">{{ t('telemetry.choice.status.best') }}</span></span>
       <span v-if="reasonText" class="choice-row__reason">{{ reasonText }}</span>
-      <span v-if="choice.note" class="choice-row__note">{{ choice.note }}</span>
+      <span v-if="choice.otherCarModel" class="choice-row__note" :title="choice.note">{{ formatCarName(choice.otherCarModel) }}</span>
+      <span v-else-if="choice.note" class="choice-row__note">{{ choice.note }}</span>
       <span v-if="current" class="choice-row__pill">{{ t('telemetry.choice.dialog.current') }}</span>
     </span>
     <span class="choice-row__time" :class="{ 'is-best': choice.best, 'is-invalid': choice.status === 'invalid' }">{{ formatLapTime(choice.lapTimeMs) }}</span>
@@ -84,11 +90,11 @@ function onKey(event: KeyboardEvent) {
 .choice-row__lap { color: #d4d4da; white-space: nowrap; }
 .choice-row__when { color: #9a9aa0; font: 500 13px 'Inter', sans-serif; white-space: nowrap; }
 .choice-row__kind { flex: none; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent); color: var(--k);
-  font: 700 11px/18px 'Inter', sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; white-space: nowrap;
+  font: italic 700 13px/18px 'Racer Display', sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; white-space: nowrap;
   &.is-qualify { --k: var(--racing-qualify, #ffc400); } &.is-race { --k: color-mix(in srgb, var(--racing-race, #ff0024) 80%, white); } &.is-none { visibility: hidden; } }
 // 02/11: fixed columns in the lists (name or lap + date | best kind | fuel | air | track | grip | … | time).
 .choice-row.is-aligned {
-  .choice-row__main { flex: 0 0 190px; }
+  .choice-row__main { flex: 0 0 190px; flex-wrap:wrap; gap:4px; }
   .choice-row__kind { flex: 0 0 128px; box-sizing: border-box; }
   .choice-row__tags span { box-sizing: border-box; text-align: center; &:nth-child(1) { width: 50px; } &:nth-child(2) { width: 66px; } &:nth-child(3) { width: 66px; } &:nth-child(4) { width: 46px; }
     &.is-empty { visibility: hidden; } } }
@@ -99,7 +105,7 @@ function onKey(event: KeyboardEvent) {
 .choice-row__status { font-size: 15px; &.is-incomplete, &.is-unknown { color: var(--rc-ink-muted); } }
 .choice-row__best { color: #c084fc; font-size: 15px; }
 .choice-row__reason { color: #d9c08a; }
-.choice-row__note { color: #fbbf24; }
+.choice-row__note { color:var(--rc-comparison-b); overflow-wrap:anywhere; }
 .choice-row__pill { padding: 1px 8px; border: 1px solid var(--rc-divider); color: #e6e6ea; font-size: 12px; white-space: nowrap;
   &.is-swap { border-color: var(--c, #fff); color: var(--rc-ink); } }
 .choice-row__time { margin-left: auto; flex: none; font: italic 700 18px 'Racer Display', sans-serif; letter-spacing: .02em; font-variant-numeric: tabular-nums; &.is-best { color: #c084fc; } &.is-invalid { color: #ff5a6e; } }

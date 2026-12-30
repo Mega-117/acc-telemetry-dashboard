@@ -53,8 +53,16 @@ describe('Affianca stint',()=>{
     expect(page.get('.stints [data-side="A"]').text()).toContain('01')
     expect(page.get('.stints [data-side="B"]').text()).toContain('02')
     expect(page.findAll('.conditions tbody tr')).toHaveLength(4)
+    for(const table of page.findAll('aside table')){
+      expect(table.findAll('th').map(cell=>cell.text()).filter(Boolean)).toEqual(
+        table.classes().includes('conditions') ? ['A','B'] : ['A','Δ B − A','B'])
+    }
+    expect(page.find('.help').exists()).toBe(false)
+    await click('.avg-info')
+    expect(page.get('.help').text()).toContain('5 giri puliti')
     await click('.pair button',1)
     expect(page.get('.diff').text()).toBe('-0.001')
+    expect(page.find('.help').exists()).toBe(false)
     await click('.pair button')
     await click('#cancel')
     expect(page.get('.identity').text()).toContain('02')

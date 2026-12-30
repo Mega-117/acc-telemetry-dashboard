@@ -63,6 +63,7 @@ export function runConditions(trace: { fuelL: number | null, fuelUsedL?: number 
 }
 
 export interface LapChoice {
+  otherCarModel?: string
   /** Owner + session + lap number for real laps (the same lap from any source), the id otherwise. */
   key: string
   ref: LapRef

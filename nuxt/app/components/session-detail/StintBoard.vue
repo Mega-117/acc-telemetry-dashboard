@@ -123,6 +123,8 @@ const temps = (s:Reviewed,key:'airTemp'|'roadTemp')=>{
 }
 const grip = (s:Reviewed)=>[...new Set(s.rows.map(l=>l.grip).filter(Boolean))].join(' / ')||'—'
 const duration = (s:Reviewed)=>s.durationMs?Math.floor(s.durationMs/60000)+'m '+pad(Math.floor(s.durationMs/1000)%60)+'s':'—'
+const averageHelp = ref(false)
+watch(comparisonKey,()=>{ averageHelp.value=false })
 const metrics = computed(()=>{
   const x=a.value,y=b.value
   if(!x)return []
@@ -195,34 +197,34 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
             </template>
           </tr></tbody></table>
         </div>
-        <footer><span>{{b?(it?'Δ negativo = B più veloce':'Negative Δ = B faster'):a.validLapsCount+(it?' giri puliti · Litri residui a fine giro':' clean laps · Fuel after lap')}}</span>
+        <footer><span>{{b?(it?'− B più veloce · + A più veloce':'− B faster · + A faster'):a.validLapsCount+(it?' giri puliti · Litri residui a fine giro':' clean laps · Fuel after lap')}}</span>
           <button v-if="inspectable" class="plain" @click="emit('open',inspectable)">{{it?'Apri in telemetria':'Open telemetry'}} ›</button>
         </footer>
         <p v-if="different" class="notice">{{it?'Vettura o condizioni diverse. Il confronto è indicativo.':'Different car or conditions. Comparison is indicative.'}}</p>
       </section>
       <aside :key="'summary-'+comparisonKey">
         <h3>{{b?(it?'Confronto del passo':'Pace comparison'):(it?'Prestazione':'Performance')}}</h3>
-        <table><thead><tr><th></th><th :class="{blue:b}">{{b?'A':it?'Ottenuto':'Actual'}}</th><th :class="{gold:b}">{{b?'B':it?'Rif. personale':'Personal ref.'}}</th><th>{{b?'Δ B − A':'Δ'}}</th></tr></thead>
+        <table><thead><tr><th></th><th :class="{blue:b}">{{b?'A':it?'Ottenuto':'Actual'}}</th><th v-if="b">Δ B − A</th><th :class="{gold:b}">{{b?'B':it?'Rif. personale':'Personal ref.'}}</th><th v-if="!b">Δ</th></tr></thead>
         <tbody>
-          <tr v-for="r in metrics" :key="r.k"><td>{{r.k}}</td><td><strong>{{ms(r.left)}}</strong></td><td><strong v-if="b">{{ms(r.right)}}</strong><template v-else>{{ms(r.right)}}</template></td><td :class="{loss:!b&&r.delta&&r.delta>0,gain:!b&&r.delta&&r.delta<0}">{{signed(r.delta)}}</td></tr>
+          <tr v-for="r in metrics" :key="r.k"><td>{{r.k}} <button v-if="r.k!=='Best'" class="avg-info" :aria-label="it?'Come si calcola la media':'How the average works'" :aria-expanded="averageHelp" @click="averageHelp=!averageHelp" @keydown.esc="averageHelp=false">i</button></td><td :class="{blue:b}"><strong>{{ms(r.left)}}</strong></td><td v-if="b">{{signed(r.delta)}}</td><td :class="{gold:b}"><strong v-if="b">{{ms(r.right)}}</strong><template v-else>{{ms(r.right)}}</template></td><td v-if="!b" :class="{loss:!b&&r.delta&&r.delta>0,gain:!b&&r.delta&&r.delta<0}">{{signed(r.delta)}}</td></tr>
           <template v-if="b">
-            <tr><td>{{it?'Rif. personale':'Personal ref.'}}</td><td v-for="(s,i) in sides" :key="i">{{ms(s.ref)}}</td><td/></tr>
-            <tr v-if="a.target||b.target"><td>{{it?'Soglia':'Target'}}</td><td v-for="(s,i) in sides" :key="i">{{ms(s.target)}}</td><td/></tr>
-            <tr v-if="a.target||b.target"><td>{{it?'In obiettivo':'On target'}}</td><td v-for="(s,i) in sides" :key="i">{{s.target?s.onTarget+' / '+s.count:'—'}}</td><td/></tr>
-            <tr><td>{{it?'Giri puliti':'Clean laps'}}</td><td v-for="(s,i) in sides" :key="i">{{s.validLapsCount}} / {{s.count}}</td><td/></tr>
+            <tr><td>{{it?'Rif. personale':'Personal ref.'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{ms(s.ref)}}</td></template></tr>
+            <tr v-if="a.target||b.target"><td>{{it?'Soglia':'Target'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{ms(s.target)}}</td></template></tr>
+            <tr v-if="a.target||b.target"><td>{{it?'In obiettivo':'On target'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{s.target?s.onTarget+' / '+s.count:'—'}}</td></template></tr>
+            <tr><td>{{it?'Giri puliti':'Clean laps'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{s.validLapsCount}} / {{s.count}}</td></template></tr>
             </template>
+          <tr v-if="averageHelp && metrics.some(r=>r.k!=='Best')"><td colspan="4" class="help" role="status">{{it?'La media richiede almeno 5 giri puliti per stint.':'Average requires at least 5 clean laps per stint.'}}</td></tr>
         </tbody></table>
         <template v-if="b">
           <h3>{{it?'Condizioni':'Conditions'}}</h3>
-          <table class="conditions"><thead><tr><th></th><th class="blue">A</th><th class="gold">B</th></tr></thead>
+          <table class="conditions"><thead><tr><th></th><th class="blue">A</th><th></th><th class="gold">B</th></tr></thead>
           <tbody>
-            <tr><td>{{it?'Inizio':'Start'}}</td><td v-for="(s,i) in sides" :key="i">{{fuel(s.stint.fuelStart)}}</td></tr>
-            <tr><td>{{it?'Aria / pista':'Air / track'}}</td><td v-for="(s,i) in sides" :key="i">{{temps(s,'airTemp')}} / {{temps(s,'roadTemp')}}</td></tr>
-            <tr><td>Grip</td><td v-for="(s,i) in sides" :key="i">{{grip(s)}}</td></tr>
-            <tr><td>{{it?'Durata':'Duration'}}</td><td v-for="(s,i) in sides" :key="i">{{duration(s)}}</td></tr>
+            <tr><td>{{it?'Inizio':'Start'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{fuel(s.stint.fuelStart)}}</td></template></tr>
+            <tr><td>{{it?'Aria / pista':'Air / track'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{temps(s,'airTemp')}} / {{temps(s,'roadTemp')}}</td></template></tr>
+            <tr><td>Grip</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{grip(s)}}</td></template></tr>
+            <tr><td>{{it?'Durata':'Duration'}}</td><template v-for="(s,i) in sides" :key="i"><td v-if="i"></td><td>{{duration(s)}}</td></template></tr>
           </tbody></table>
         </template>
-        <p v-if="sides.some(s=>!s.q&&s.avgWarning)">{{it?'Media disponibile da 5 giri puliti':'Average requires 5 clean laps'}}</p>
         <template v-if="!b">
           <p v-if="a.correction?.historicMs">Best {{it?'storico':'history'}} <b>{{ms(a.correction.historicMs)}}</b> {{a.correction.historicTempRounded!=null?'· '+a.correction.historicTempRounded+'°C':''}}<br v-if="a.correction.adjustmentMs!=null"><span v-if="a.correction.adjustmentMs!=null">{{it?'Correzione temperatura':'Temperature adjustment'}} {{signed(a.correction.adjustmentMs)}} s</span></p>
           <p v-else-if="!a.ref">{{it?(game==='acc'&&!a.q&&a.stint.fuelStart>20&&a.stint.fuelStart<=40?'Storico gara disponibile oltre 40 L.':'Nessuno storico compatibile disponibile.'):'No matching history available.'}}</p>
@@ -237,7 +239,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
     <StintPlot :key="comparisonKey" :sides="sides" :it="it"/>
     <UiSessionPickerModal :is-open="pick" :current-track="model.track" :current-track-id="trackId" :game-id="game" :exclude-session-id="sessionId" :category="category" :show-library="remote&&!preview&&!busy" :stint-title="it?'Scegli lo stint B':'Choose stint B'" @close="dismiss" @select="browse">
       <div class="review chooser">
-        <div class="identity"><b>A</b><span>Stint {{pad(a.stint.number)}} · {{kind(a.stint.type)}} · {{fuel(a.stint.fuelStart)}} · {{a.model.car}}</span></div>
+        <div class="identity"><b>A</b><span>Stint {{pad(a.stint.number)}} · {{kind(a.stint.type)}} · {{fuel(a.stint.fuelStart)}}<template v-if="remote || a.model.id!==model.id"> · {{a.model.car}}</template></span></div>
         <div class="actions"><button :aria-pressed="!remote" @click="resetPicker()">{{it?'Questa sessione':'This session'}}</button><button :aria-pressed="remote" @click="resetPicker(true)">{{it?'Altre sessioni':'Other sessions'}} {{category}}</button></div>
         <p v-if="busy">{{it?'Caricamento…':'Loading…'}}</p>
         <p v-if="failed" role="alert">{{it?'Sessione non disponibile o incompatibile.':'Session unavailable or incompatible.'}}</p>
@@ -245,7 +247,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
           <button v-if="preview" class="sub" @click="resetPicker(true)">← {{preview.car}} · {{preview.date}} {{preview.time}}</button>
           <div class="options">
             <div class="option labels"><span>Stint</span><span>{{it?'Tipo':'Type'}}</span><span>{{it?'Inizio':'Start'}}</span><span>{{it?'Giri puliti':'Clean laps'}}</span><span>Best / {{it?'media':'average'}}</span></div>
-            <button v-for="s in candidates" :key="s.number" class="option session-row" @click="choose(s.number)"><span>{{pad(s.number)}}</span><b :class="s.type">{{kind(s.type)}}</b><span>{{fuel(s.fuelStart)}}</span><span>{{s.validLapsCount}}</span><strong>{{s.type==='Q'?'Best '+ms(s.bestMs):ms(s.avgMs)}}</strong></button>
+            <button v-for="s in candidates" :key="s.number" class="option session-row" @click="choose(s.number)"><span>{{pad(s.number)}}</span><b :class="s.type">{{kind(s.type)}}</b><span>{{fuel(s.fuelStart)}}</span><span>{{s.validLapsCount}}</span><strong>{{s.type==='Q'||!s.avgMs?'Best '+ms(s.bestMs):(it?'Media ':'Avg ')+ms(s.avgMs)}}</strong></button>
             <p v-if="!candidates.length">{{it?'Nessun altro stint disponibile.':'No other stints available.'}}</p>
           </div>
         </template>
@@ -282,14 +284,15 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .best{background:color-mix(in srgb,var(--rc-session-ideal) 8%,transparent)}.purple,.best .plain{color:var(--rc-session-ideal)}
   .link{cursor:pointer}.link:hover{background:var(--rc-surface-1)}
   .swipe{display:none}
-  @media(max-width:1550px){&.duo .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}}
+  @container laps (width < 704px){&.duo .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}}
   .bad{opacity:.68}.bad small{color:var(--rc-danger-text)}
   .plain{font-size:15px}.diff{background:var(--rc-surface-1);font-weight:650}
-  aside h3:not(:first-child){border-top:1px solid var(--rc-divider-soft);margin-top:10px}
+  aside h3:not(:first-child){background:linear-gradient(90deg,transparent,var(--rc-divider-soft) 10% 90%,transparent) top/100% 1px no-repeat;margin-top:10px}
   aside p{margin:10px 0}
   aside th:last-child{min-width:60px}
   @media(min-width:1200px){.scroll{max-height:288px}}
   aside td{padding:5px 3px}aside td:last-child{font-weight:650}
+  &.duo aside td:last-child{font-weight:inherit}
   .meter{display:grid;grid-template-columns:104px 1fr 66px;align-items:center;gap:8px;min-height:30px;font-size:13px}
   progress{height:6px;width:100%;accent-color:var(--rc-comparison-a)}progress::-webkit-progress-bar{background:var(--rc-surface-2)}progress::-webkit-progress-value{background:var(--rc-comparison-a)}
   .meter:has(+.meter) progress::-webkit-progress-value{background:var(--rc-session-gain)}
@@ -305,9 +308,9 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .pair-slide-leave-active{pointer-events:none}
   .stint-row{grid-template-columns:34px 1fr auto 34px}
   .stint-row span b{margin-left:2px}
-  .laps{container-type:inline-size}
+  .laps{container: laps / inline-size}
   @container (min-width:704px){.laps .swipe{display:none!important}}
-  .conditions :is(td,th):not(:first-child){width:34%}
+
   .actions button:focus-visible,.action:focus-visible{outline:2px solid var(--rc-ink-muted);outline-offset:-3px}
   .actions button:focus:not(:focus-visible){outline:none}
   .pair .actions button{transition:background .18s ease,color .18s ease}
@@ -315,7 +318,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .pair-clip .identity{min-width:0}
   .option:focus-visible{outline:2px solid var(--rc-ink-muted);outline-offset:-2px}
   @media(prefers-reduced-motion:no-preference){.panes{overflow:clip}.plot{animation:detail-appear .24s ease-out}}
-  .conditions th:first-child{width:32%}
+
   aside .conditions th{position:static}
   &.chooser .identity{padding-right:8px}
   .pair-clip{min-height:0;overflow:hidden}
@@ -327,9 +330,8 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .stint-row[data-side]:disabled[aria-pressed=true]{box-shadow:inset 3px 0 var(--stint-color)}
   .stint-row span b{color:var(--stint-color);padding-left:2px;font-size:12px}
   .switch-hint{display:block;padding:12px 0;color:var(--rc-ink-muted)}
-  .conditions{table-layout:fixed}
-  .conditions td:first-child{width:32%}
-  .conditions th,.conditions td{padding-inline:4px}
+
+
   .laps,aside,.pair,.options,.identity{animation:detail-appear .23s ease-out}
   .identity{overflow:hidden}
   &.chooser .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:16px 0 12px}
@@ -360,15 +362,29 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
     .stints h3,.sub,.action{flex-shrink:0;width:auto;margin:0}
     .identity{flex-basis:45%}aside{padding-left:10px}.actions{margin:0}
   }
-  @media(max-width:1550px){
-    &.duo .laps table{min-width:704px}
+  .avg-info{display:inline-grid;place-items:center;vertical-align:middle;border:1px solid currentColor;border-radius:50%;width:18px;height:18px;padding:0;font:italic 700 13px Georgia;color:var(--rc-ink-soft)}
+  aside td.help{white-space:normal;color:var(--rc-ink-soft);font-weight:400}
+  &.duo aside table{table-layout:fixed}
+  &.duo aside tr>:is(th,td){padding-inline:1px;text-align:center;width:25%;overflow-wrap:anywhere}
+  &.duo aside tr>:first-child{width:30%;text-align:left}
+  &.duo aside tr>:nth-child(3){width:20%}
+  &.duo aside tr>:nth-child(2),&.duo .laps tr>:nth-child(n+2):nth-child(-n+6){background-color:color-mix(in srgb,var(--rc-comparison-a) 6%,transparent)}
+  &.duo aside tr>:nth-child(4),&.duo .laps tr>:nth-child(n+8){background-color:color-mix(in srgb,var(--rc-comparison-b) 6%,transparent)}
+  .option b.Q{--kind-color:var(--rc-comparison-b)}
+  .option b.R{--kind-color:var(--rc-session-loss)}
+  .option b:is(.Q,.R){justify-self:start;text-transform:uppercase;font:italic 700 14px 'Racer Display',sans-serif;padding:2px 5px;border:1px solid color-mix(in srgb,var(--kind-color) 45%,transparent);background:color-mix(in srgb,var(--kind-color) 10%,transparent)}
+  tr{background-image:linear-gradient(90deg,transparent,var(--rc-divider-soft) 10% 90%,transparent);background-size:100% 1px;background-repeat:no-repeat;background-position:bottom}
+  td,th{border-bottom:0}
+  @media(min-width:861px){aside{border:0;background:linear-gradient(transparent,var(--rc-divider-soft) 10% 90%,transparent) left/1px 100% no-repeat}}
+  @media(min-width:1191px){.stints{border:0;background:linear-gradient(transparent,var(--rc-divider-soft) 10% 90%,transparent) right/1px 100% no-repeat}}
+  &.duo .laps table{min-width:704px}
     &.duo .laps tr>:is(th,td){min-width:0;padding:4px 2px;text-align:center;font-size:13px}
     &.duo .laps td strong{font-size:15px}
-    &.duo .laps tr{display:grid;grid-template-columns:36px 78px 78px 64px repeat(8,minmax(56px,1fr))}
+    &.duo .laps tr{display:grid;grid-template-columns:36px 78px 64px 78px repeat(8,minmax(56px,1fr))}
     &.duo .laps tr>:nth-child(1){order:-4}
     &.duo .laps tr>:nth-child(2){order:-3}
-    &.duo .laps tr>:nth-child(8){order:-2}
-    &.duo .laps tr>:nth-child(7){order:-1}
+    &.duo .laps tr>:nth-child(8){order:-1}
+    &.duo .laps tr>:nth-child(7){order:-2}
     &.duo .laps tr>:is(td,th){align-content:center}
     &.duo .laps tr>:is(td,th):nth-child(1){position:sticky;left:0;background:var(--rc-overlay-card)}
     &.duo .laps tr>:is(td,th):nth-child(8){color:var(--rc-comparison-b)}
@@ -376,6 +392,10 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
     &.duo .laps tr>:is(th):nth-child(n+3):nth-child(-n+6){color:var(--rc-comparison-a)}
     &.duo .laps tr>:is(th):nth-child(n+9){color:var(--rc-comparison-b)}
     &.duo .laps .bad small{display:block}
+  @container laps (min-width:704px){
+    &.duo .laps tr{grid-template-columns:36px repeat(4,1fr) 78px 64px 78px repeat(4,1fr)}
+    &.duo .laps tr>:nth-child(n+3):nth-child(-n+6){order:-4}
+    &.duo .laps tr>:nth-child(1){order:-5}
   }
   @media(max-width:860px){
     .panes,&.duo .panes{grid-template-columns:minmax(0,1fr)}
@@ -385,8 +405,9 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
     &.chooser .actions button{font-size:14px}
     .switch-hint{max-width:145px}
     .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}
-    .scroll{max-height:340px}.laps table{min-width:535px}&.duo .laps table{min-width:770px}
-    &.duo .laps tr{grid-template-columns:36px 84px 84px 70px repeat(8,62px)}
+    .scroll{max-height:340px}.laps table{min-width:535px}
+    @container laps (width < 704px){&.duo .laps table{min-width:770px}}
+    @container laps (width < 704px){&.duo .laps tr{grid-template-columns:36px 84px 70px 84px repeat(8,62px)}}
     h3{flex-wrap:wrap}.pair{gap:6px}.actions{gap:5px}.actions button,.action{padding:6px;font-size:13px}
     .sub{font-size:12px;max-width:96px}.stints h3{font-size:14px}.stints{gap:4px}
     .stint-row span:last-child{display:inline}

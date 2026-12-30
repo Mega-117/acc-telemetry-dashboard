@@ -116,11 +116,17 @@ const charts = computed(() => props.rows.map(row => {
     ])
   // Graduated axis as Garage 61: round steps (0-20-40…100 for pedals) with a guide line each.
   const digits = row.delta ? 2 : (row.digits ?? 0)
-  const tickCount = row.delta ? 4 : height >= 120 ? 5 : 3
-  const ticks = niceTicks(min, max, tickCount).map(value => ({
+  const tickCount = height < 55 ? 2 : row.delta ? 4 : height >= 120 ? 5 : 3
+  // A short plot still needs two scale labels, especially 0 and 100 for pedals.
+  const scale = height < 55 && max > min ? [min, max] : niceTicks(min, max, tickCount)
+  const ticks = scale.map(value => ({
     y: y(value),
     label: `${row.delta && value > 0 ? '+' : ''}${value.toFixed(row.delta ? 2 : stepDigits(min, max, tickCount, digits))}`,
-  }))
+  })).filter((tick,index,all) => {
+    if (!index) return true
+    const spacing = Math.abs(all[1]!.y - all[0]!.y)
+    return spacing > 0 && index % Math.ceil(13 / spacing) === 0
+  })
   return { row, height, lines, deltaLine: row.delta ? line(delta) : '', zero: row.delta ? y(0) : null, origin, y, ticks }
 }))
 
@@ -293,7 +299,7 @@ svg { display: block; width: 100%; touch-action: pan-y pinch-zoom; cursor: cross
 .chart-band { fill: #ffffff06; }
 // The stretch to look at: a warm band with edges, the same on every chart (never the only signal: the bar names it).
 .chart-focus { fill: #fbbf2414; stroke: #fbbf2466; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-.chart-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; &--ref { stroke-width: 1.75; } }
+.chart-line { fill: none; stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; &--ref { stroke-width: 2; } }
 .chart-zero { stroke: #ffffff40; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart-cursor { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .55; }
 // 06/11 (user): a fainter grid, so the lines breathe.

@@ -7208,7 +7208,11 @@ function changeAnalysisMode() {
     .chart-values{grid-column:1/-1;grid-row:2}
     .chart-note{grid-column:2;grid-row:1}
   }
-  .chart{padding-top:2px}
+  .chart{padding-top:7px;padding-bottom:4px}
+  @media(min-width:1101px) and (max-height:820px){
+    .chart{padding-top:4px;padding-bottom:2px}
+    .chart-head{height:24px;min-height:24px;padding-bottom:1px}
+  }
   .view-head{flex:none}
   .tracce-right{min-height:0;padding:0;background:none}
   .corner-row--head{display:none}

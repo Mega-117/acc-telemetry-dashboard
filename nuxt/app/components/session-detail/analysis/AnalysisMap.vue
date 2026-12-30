@@ -427,8 +427,8 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
 .map-track { fill: none; stroke: #ffffff14; stroke-width: calc(9px * var(--z, 1)); stroke-linejoin: round; stroke-linecap: round; }
 .map-sector { fill: none; stroke: #ff002459; stroke-width: calc(10px * var(--z, 1)); stroke-linejoin: round; stroke-linecap: butt; }
 .map-sector-mark { stroke: #ff0024; stroke-width: calc(2.5px * var(--z, 1)); stroke-linecap: round; }
-.map-ref { fill: none; stroke: #fbbf24; stroke-width: calc(1.8px * var(--z, 1)); }
-.map-lap-line { fill: none; stroke: #38bdf8; stroke-width: calc(2px * var(--z, 1)); stroke-linejoin: round; }
+.map-ref { fill: none; stroke: #fbbf24; stroke-width: calc(2px * var(--z, 1)); }
+.map-lap-line { fill: none; stroke: #38bdf8; stroke-width: calc(2.25px * var(--z, 1)); stroke-linejoin: round; }
 .map-lap { stroke-width: calc(3px * var(--z, 1)); stroke-linecap: round; }
 .map-finish-white { stroke: #fff; stroke-width: calc(4px * var(--z, 1)); }
 .map-finish-black { stroke: #000; stroke-width: calc(4px * var(--z, 1)); stroke-dasharray: calc(2px * var(--z, 1)) calc(2px * var(--z, 1)); }

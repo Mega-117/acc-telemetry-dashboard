@@ -339,23 +339,27 @@ watch([traceRoot, cornersBox], elements => {
   elements.forEach(el => { if (el) resizeObserver!.observe(el) })
 })
 onBeforeUnmount(() => resizeObserver?.disconnect())
+const stackedCharts = ref(false)
 function measureTrace() {
   const el = traceRoot.value
   if (!el) return
   if(!el.getClientRects().length)return
   const bottom=Math.min(window.innerHeight,el.closest('.session-detail-wrapper')?.getBoundingClientRect().bottom ?? window.innerHeight)
+  stackedCharts.value = window.innerWidth <= 1100
   traceHeight.value = Math.max(394, Math.floor(bottom - el.getBoundingClientRect().top - 14))
   nextTick(measureDelta)
 }
 onMounted(() => window.addEventListener("resize", measureTrace))
 onBeforeUnmount(() => window.removeEventListener("resize", measureTrace))
-// Same tall plots as before the window fit (user choice): the charts column scrolls on its own.
+// Stacked touch layouts scroll vertically and keep a readable minimum.
 const traceRowHeight = computed(() => {
   const available=traceHeight.value
-  return Math.min(196, Math.max(60, Math.floor((available-94)/(available<512?2.8:3.8))-49))
+  if(stackedCharts.value) return Math.max(84, Math.min(140, Math.floor(available / 5)))
+  // Toolbar and gaps, four headers and axes, three traces plus the 80% delta.
+  return Math.min(196, Math.max(38, Math.floor((available - 102 - 4 * 54) / 3.8)))
 })
 // The fixed delta on top: a little shorter than a channel row, so the charts under it keep their room.
-const deltaTopHeight = computed(() => Math.max(52, Math.round(traceRowHeight.value * 0.8)))
+const deltaTopHeight = computed(() => Math.max(32, Math.round(traceRowHeight.value * 0.8)))
 // Garage 61 keeps the lap bar on the left, always open: sectors and corners say where to look.
 watch([traceRoot, layout, reference, deltaPlace], () => nextTick(measureTrace))
 // Shown again after Sessione: measured while hidden (zero size), so measure now.

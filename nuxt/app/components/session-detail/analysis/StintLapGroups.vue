@@ -40,7 +40,7 @@ const meta = (g: { startFuelL: number | null }) => g.startFuelL !== null
 }
 /* The same pill as the rows' "Stint gara / Stint qualifica" (LapChoiceRow .choice-row__kind). */
 .stint-groups__kind { --k: #b3b3b8; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent);
-  color: var(--k); font: 700 11px/18px 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  color: var(--k); font: italic 700 13px/18px 'Racer Display', sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
   &.is-qualify { --k: var(--racing-qualify, #ffc400); }
   &.is-race { --k: color-mix(in srgb, var(--racing-race, #ff0024) 80%, white); }
 }
