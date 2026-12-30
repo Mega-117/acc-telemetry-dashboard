@@ -2,7 +2,7 @@
 import {describe,it,expect,vi} from 'vitest'
 import {flushPromises,mount} from '@vue/test-utils'
 import StintPlot from '~/components/session-detail/StintPlot.vue'
-vi.mock('vue-chartjs',()=>({Line:{name:'Line',props:['data'],template:'<div/>'}}))
+vi.mock('vue-chartjs',()=>({Line:{name:'Line',props:['data','plugins'],template:'<div/>'}}))
 import StintBoard from '~/components/session-detail/StintBoard.vue'
 import {setLocale} from '~/i18n'
 import type {SessionDisplayModel} from '~/types/sessionDisplayModel'
@@ -18,6 +18,19 @@ describe('Affianca stint',()=>{
   it('traccia due serie distinte e interrompe la linea sui giri esclusi',async()=>{
     const side={rows:[{lap:4,lap_time_ms:90000},{lap:5,lap_time_ms:91000}],clean:[true,false],count:2,model:demo,stint:demo.stints[0]}
     const plot=mount(StintPlot,{props:{it:true,sides:[side,{...side,stint:{...side.stint,fuelStart:undefined},clean:[false,true]}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]}})
+    const band=plot.getComponent({name:'Line'}).props('plugins')[0]
+    const ctx={save:vi.fn(),restore:vi.fn(),fillText:vi.fn(),measureText:()=>({width:16}),
+      beginPath:vi.fn(),rect:vi.fn(),clip:vi.fn(),stroke:vi.fn(),setLineDash:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn()}
+    const chartArea={left:0,top:0,width:300,height:100,right:300,bottom:100}
+    band.beforeDatasetsDraw({ctx,scales:{},chartArea})
+    expect(ctx.save).not.toHaveBeenCalled()
+    const draw=()=>band.beforeDatasetsDraw({ctx,scales:{x:{getPixelForValue:(n:number)=>n*80}},chartArea})
+    await plot.setProps({cuts:[1,1]})
+    draw()
+    expect(ctx.fillText).toHaveBeenLastCalledWith('B2',43,25)
+    await plot.setProps({cuts:[1,2]})
+    draw()
+    expect(ctx.fillText).toHaveBeenLastCalledWith('B2',123,12)
     const data=plot.getComponent({name:'Line'}).props('data')
     expect(plot.text()).not.toContain('NaN')
     expect(plot.get('[aria-label="Ingrandisci"]').exists()).toBe(true)

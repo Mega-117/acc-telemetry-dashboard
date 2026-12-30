@@ -51,8 +51,10 @@ describe('Sessione V6',()=>{
     expect(page.get('.total').text()).toContain('58:20.005')
     expect(page.get('.total').text()).toContain('58:20.090')
     await click('laps');expect(page.findAll('.lap-row')).toHaveLength(35)
+    page.get('.scroll').element.scrollTop=180
     await click('view-2');await page.setProps({number:2});expect(page.find('.pair').exists()).toBe(false)
     await click('resume');expect(page.findAll('.lap-row')).toHaveLength(35)
+    expect(page.get('.scroll').element.scrollTop).toBe(180)
     await click('remove-0-1');expect(page.get('.result').text()).toContain('Passo medio')
     await click('add-0-1');await click('set-1-5');await click('undo')
     expect(page.get('.result').text()).toContain('Totale in pista')

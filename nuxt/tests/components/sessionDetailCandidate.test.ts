@@ -18,6 +18,13 @@ it('loads a selected candidate only with a primary session and a signed-in owner
   const page=shallowMount(Page,{props:{sessionId:'local'},global:{stubs:{LayoutPageContainer:true,UiSessionPickerModal:true}}})
   try {
     const vm=page.vm as unknown as {fullSession:unknown,loadCandidate:(s:string)=>Promise<unknown>}
+    const board=page.vm as unknown as {advanced:boolean,boardUsesRemote:boolean}
+    expect(board.boardUsesRemote).toBe(true)
+    board.boardUsesRemote=false
+    board.advanced=true
+    await page.setProps({sessionId:'second'})
+    expect(board.boardUsesRemote).toBe(true)
+    expect(board.advanced).toBe(false)
     vm.fullSession=null
     await vm.loadCandidate('other')
     expect(fetchSessionFull).not.toHaveBeenCalledWith('other','me')
