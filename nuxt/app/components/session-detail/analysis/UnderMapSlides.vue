@@ -31,7 +31,7 @@ watch(() => props.index, (now, before) => { direction.value = now >= before ? 'n
 .under-map { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .under-map__stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 // 06/11 (user): a page taller than the frame scrolls here only, with no scrollbar taking width.
-.under-map__page { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.under-map__page { position: relative; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 .under-map .under-map__page {
   > :deep(*) { flex: none; align-content: start; padding: 0; border: 0; background: none; } }
 .under-map-next-enter-active, .under-map-next-leave-active, .under-map-prev-enter-active, .under-map-prev-leave-active { transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .28s ease; }
@@ -47,8 +47,5 @@ watch(() => props.index, (now, before) => { direction.value = now >= before ? 'n
   &.is-on { color: var(--rc-page); background: var(--trace-selected); }
   &:focus-visible { outline: 2px solid var(--rc-red); outline-offset: -2px; }
 }
-@media (max-width: 1100px) {
-  .under-map__page { position: relative; inset: auto; }
-  .under-map-next-leave-active, .under-map-prev-leave-active { position: absolute; inset: 0; }
-}
+.under-map-next-leave-active, .under-map-prev-leave-active { position: absolute; inset: 0; }
 </style>

@@ -371,6 +371,9 @@ const stretchLoss = computed(() => wholeView.value || !lap.value || !deltaRefere
 function wholeLap() { selectedCorner.value = null; selectedSector.value = null; zoomRange.value = null }
 const lossScope = ref<'lap' | 'session'>('lap')
 // The whole-session colours on the map: the map stays whole (a picked zone highlights its corner, no zoom).
+function toggleAnalysis(event: Event) {
+  if (!(event.currentTarget as HTMLDetailsElement).open) lossScope.value = 'lap'
+}
 const sessionColours = computed(() => lossScope.value === 'session' && zones.active.value)
 const refNote = computed(() => lap.value && reference.value && reference.value.car !== lap.value.car ? carMismatchNote() : '')
 const gapWord = computed(() => totalDelta.value === null ? '' : totalDelta.value < 0 ? t('telemetry.faster') : totalDelta.value > 0 ? t('telemetry.slower') : t('telemetry.even'))
@@ -543,7 +546,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
             <span v-if="g.gap !== null" class="corner-bar__value">{{ formatDelta(g.gap / 1000) }}</span>
           </button>
         </div>
-        <details open v-if="comparison.length"><summary>{{locale==='it'?'Distacchi per segmento':'Segment gaps'}}</summary><section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
+        <details name="track-insights" open v-if="comparison.length"><summary>{{locale==='it'?'Distacchi per segmento':'Segment gaps'}}</summary><section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
           <div class="corner-list" :class="{ 'has-active': selectedCorner !== null && selectedSector === null && !zoomRange }">
             <!-- 05/11 (user, as Trophi / Track Titan / Delta): a bar as long as the time lost against the worst corner,
                  the first three losses stand out, the others step back; near zero a grey number, never a word. -->
@@ -557,7 +560,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
           </div>
         </section>
 </details>
-        <details v-if="stintBlock || zones.active.value"><summary>{{locale==='it'?'Analisi del giro':'Lap analysis'}}</summary>
+        <details name="track-insights" v-if="stintBlock || zones.active.value" @toggle="toggleAnalysis"><summary>{{locale==='it'?'Analisi del giro':'Lap analysis'}}</summary>
         <UnderMapSlides v-if="stintBlock || zones.active.value" :labels="[stintBlock ? t('telemetry.underMap.stint') : '', t('telemetry.underMap.session')].filter(Boolean)"
           :index="lossScope === 'session' && stintBlock ? 1 : 0" @update:index="lossScope = $event === 1 || !stintBlock ? 'session' : 'lap'">
           <template #default="{ index }">

@@ -156,7 +156,7 @@ watch(()=>props.showLibrary, show=>{
     <!-- PIP-653: the same look as "Aggiungi gara" (Panoramica): the page dimmed and blurred behind, a see-through
          panel with the sections' light edge, square fields, one red action. -->
     <div v-if="isOpen" class="cmp-backdrop" @click.self="closeModal">
-      <div ref="modalEl" class="cmp-modal" role="dialog" aria-modal="true" :aria-label="t('sessions.picker.title')" tabindex="-1" @keydown="onModalKeydown">
+      <div ref="modalEl" class="cmp-modal" :class="{'cmp-modal--stints':stintTitle}" role="dialog" aria-modal="true" :aria-label="t('sessions.picker.title')" tabindex="-1" @keydown="onModalKeydown">
         <header>
           <div>
             <span class="eyebrow">{{ t('sessions.picker.eyebrow') }} · {{ formatTrackName(currentTrack) }}</span>
@@ -209,6 +209,22 @@ watch(()=>props.showLibrary, show=>{
   .modal-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: #ffffffc7; cursor: pointer;
     transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
     &:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; } }
+}
+.cmp-modal--stints {
+  .session-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
+  .row-left{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
+  .session-car{grid-column:1/-1;display:flex;align-items:center;font-size:14px;color:var(--rc-ink-soft);white-space:normal}
+  .session-car img{flex:none}
+  .row-right{display:grid;grid-template-columns:auto auto;gap:6px 12px;text-align:right}
+  .stat{grid-column:1/-1;font-size:13px;color:var(--rc-ink-muted)}
+  .time{min-width:0}
+  .time.is-empty{display:none}
+  @media(max-width:640px){.session-row{grid-template-columns:1fr}.row-right{display:flex;flex-wrap:wrap;text-align:left}.session-date{white-space:normal}}
+  @media(max-height:540px){overflow-y:auto;.cmp-sessions{flex:none}}
+  box-sizing:border-box; width:min(780px,100%);height:min(640px,calc(100dvh - 90px));gap:14px;
+  .cmp-sessions{flex:1;overflow:auto;animation:detail-appear .2s ease-out}
+  @media(max-width:600px){padding:14px;gap:10px;header{padding-bottom:10px}}
+  @media(prefers-reduced-motion:reduce){.cmp-sessions{animation:none}}
 }
 .cmp-sessions { display: flex; flex-direction: column; gap: 12px; min-height: 0;
   h3 { margin: 0; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; small { margin-left: 8px; color: var(--rc-ink-placeholder); font: 400 12px 'Inter', sans-serif; text-transform: none; } } }

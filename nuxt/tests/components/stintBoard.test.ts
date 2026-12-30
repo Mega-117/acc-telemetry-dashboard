@@ -27,6 +27,14 @@ describe('Affianca stint',()=>{
     await plot.setProps({sides:[{...side,ref:100000,target:100600}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]})
     const single=plot.getComponent({name:'Line'}).props('data')
     expect(single.datasets[2].data).toEqual([100600,100600])
+    await plot.setProps({sides:[{...side,rows:[side.rows[0],{...side.rows[1],valid:false}]}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]})
+    const marked=plot.getComponent({name:'Line'}).props('data').datasets[0]
+    expect(marked.data).toEqual([90000,91000])
+    expect(marked.pointBackgroundColor[1]).toBe('#ff304d')
+    const partial={...side.rows[1],valid:false,completeness:'partial',validity:'invalid'}
+    await plot.setProps({sides:[{...side,clean:[false,false],rows:[partial,{...partial,completeness:'complete',validity:'unknown'}]}] as unknown as import('~/services/session-detail/stintReview').Reviewed[]})
+    expect(plot.getComponent({name:'Line'}).props('data').datasets[0].data).toEqual([null,null])
+    expect(plot.find('.invalid-key').exists()).toBe(false)
     plot.unmount()
   })
   it('tiene A dopo inversione, annullamento e nuova scelta e ripristina lo stint iniziale',async()=>{
@@ -42,6 +50,9 @@ describe('Affianca stint',()=>{
     expect(page.get('[role=alert]').text()).toContain('non disponibile')
     await click('.option.session-row')
     expect(page.get('.diff').text()).toBe('+0.001')
+    expect(page.get('.stints [data-side="A"]').text()).toContain('01')
+    expect(page.get('.stints [data-side="B"]').text()).toContain('02')
+    expect(page.findAll('.conditions tbody tr')).toHaveLength(4)
     await click('.pair button',1)
     expect(page.get('.diff').text()).toBe('-0.001')
     await click('.pair button')

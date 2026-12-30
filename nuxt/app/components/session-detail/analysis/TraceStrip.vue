@@ -71,7 +71,8 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
   button { position: absolute; top: 0; height: 100%; padding: 0; display: grid; place-items: center; container-type: inline-size; overflow: hidden;
     background: var(--rc-surface-3); box-shadow: inset -2px 0 var(--rc-page); font: 600 13px Inter, sans-serif; font-variant-numeric: tabular-nums;
     &.active { color: var(--rc-page); background: var(--trace-selected); } }
-  &--corners button { background: var(--rc-surface-1); font: 700 13px Inter,sans-serif;
+  &--corners {margin-top:3px; height:30px}
+  &--corners button { background: var(--rc-surface-3); box-shadow:inset -2px 0 var(--rc-page); font: 700 13px Inter,sans-serif;
     &.loss:not(.active) { color: var(--trace-loss); }
     &.gain:not(.active) { color: var(--trace-gain); } } }
 .strip-long { display: none; }

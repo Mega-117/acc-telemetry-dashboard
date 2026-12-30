@@ -52,6 +52,26 @@ const sides = computed(()=>{
 })
 const a = computed(()=>sides.value[0])
 const b = computed(()=>sides.value[1])
+const comparisonKey = computed(()=>sides.value.map(s=>s.model.id+':'+s.stint.number).join('|'))
+// Animate the distance to the chart when the summary has more or fewer rows.
+const panes = ref<HTMLElement|null>(null)
+let resizing: Animation | undefined
+watch(comparisonKey, async (_, __, onCleanup) => {
+  const box=panes.value
+  if(!box?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  const from=box.getBoundingClientRect().height
+  resizing?.cancel()
+  let cancelled=false
+  onCleanup(()=>{cancelled=true})
+  await nextTick()
+  if(cancelled || !box.isConnected) return
+  const to=box.getBoundingClientRect().height
+  if(from && to && from!==to) resizing=box.animate([{height:from+'px'},{height:to+'px'}],{duration:240,easing:'ease-out'})
+})
+function localSide(n:number) {
+  const match=sides.value.findIndex(s=>s.model.id===props.model.id && s.stint.number===n)
+  return match<0?'':match===0?'A':'B'
+}
 const candidates = computed(()=> {
   const model = preview.value ?? props.model
   return model.stints.filter(s=> (model.id!==anchor.value.model.id || s.number!==anchor.value.n) && model.lapsData[s.number]?.length)
@@ -110,7 +130,7 @@ const metrics = computed(()=>{
   return (y ? [...rows] : [...rows].reverse()).filter(([k])=>k==='Best'||(!x.q&&!y?.q))
     .map(([k,left,right])=>({k,left,right,delta:y?gap(left,right):gap(right,left)}))
 })
-const different = computed(()=>a.value && b.value && (a.value.model.car!==b.value.model.car || a.value.stint.fuelStart!==b.value.stint.fuelStart || temps(a.value,'airTemp')!==temps(b.value,'airTemp') || temps(a.value,'roadTemp')!==temps(b.value,'roadTemp') || grip(a.value)!==grip(b.value)))
+const different = computed(()=>a.value && b.value && (a.value.model.car!==b.value.model.car || fuel(a.value.stint.fuelStart)!==fuel(b.value.stint.fuelStart) || temps(a.value,'airTemp')!==temps(b.value,'airTemp') || temps(a.value,'roadTemp')!==temps(b.value,'roadTemp') || grip(a.value)!==grip(b.value)))
 function rowGap(i:number) {
   const x=a.value,y=b.value
   if(!x?.clean[i]||!y?.clean[i])return null
@@ -124,8 +144,11 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
 </script>
 <template>
   <div v-if="a" class="review" :class="{duo:b}">
-    <div v-if="b" class="pair">
-      <div v-for="(s,i) in sides" :key="i" class="identity">
+    <Transition name="pair-slide">
+    <div v-if="b" class="pair-space">
+    <div class="pair-clip">
+    <div class="pair">
+      <div v-for="(s,i) in sides" :key="[i, s.model.id, s.stint.number].join(':')" class="identity">
         <b>{{ i?'B':'A' }}</b><img v-if="logo(s.model.car)" :src="logo(s.model.car)" alt="">
         <span><strong>Stint {{pad(s.stint.number)}} · {{fuel(s.stint.fuelStart)}} · {{s.model.car}}</strong><small>{{s.model.date}} · {{s.model.time}}</small></span>
       </div>
@@ -135,19 +158,24 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
         <button @click="finish">{{it?'Chiudi':'Close'}} ×</button>
       </div>
     </div>
-    <div class="panes">
-      <section v-if="!b" class="stints">
+    </div></div>
+    </Transition>
+    <div ref="panes" class="panes">
+      <section class="stints">
         <h3>Stint · {{model.stints.length}}</h3>
         <div class="stint-row labels"><span>#</span><span>{{it?'Tipo':'Type'}}</span><span>{{it?'Inizio':'Start'}}</span><span>{{it?'Giri':'Laps'}}</span></div>
         <div class="choices">
-          <button v-for="s in model.stints" :key="s.number" class="stint-row" :aria-pressed="number===s.number" @click="emit('select',s.number)">
-            <span>{{pad(s.number)}}</span><strong :class="s.type">{{kind(s.type)}}</strong><span>{{fuel(s.fuelStart)}}</span><span>{{s.laps}}</span>
+          <button v-for="s in model.stints" :key="s.number" class="stint-row" :aria-pressed="localSide(s.number)!==''" :data-side="b ? localSide(s.number) : ''"
+            :disabled="!!b && (!!localSide(s.number)||!model.lapsData[s.number]?.length)"
+            @click="b ? choose(s.number) : emit('select',s.number)">
+            <span>{{pad(s.number)}}<b v-if="b">{{localSide(s.number)}}</b></span><strong :class="s.type">{{kind(s.type)}}</strong><span>{{fuel(s.fuelStart)}}</span><span>{{s.laps}}</span>
           </button>
         </div>
-        <button ref="openButton" class="action" @click="pick=true">{{it?'Affianca stint':'Compare stints'}} ＋</button>
-        <button class="sub" @click="emit('advanced')">{{it?'Gestisci giri e strategie':'Laps and strategies'}} ›</button>
+        <small v-if="b" class="switch-hint">{{it?'Seleziona uno stint per cambiare B':'Select a stint to change B'}}</small>
+        <button v-else ref="openButton" class="action" @click="pick=true">{{it?'Affianca stint':'Compare stints'}} ＋</button>
+        <button v-if="!b" class="sub" @click="emit('advanced')">{{it?'Gestisci giri e strategie':'Laps and strategies'}} ›</button>
       </section>
-      <section class="laps">
+      <section :key="comparisonKey" class="laps">
         <h3>{{b?(a.model.id!==b.model.id?(it?'Sessioni diverse':'Different sessions'):(it?'Stessa sessione':'Same session')):'Stint '+pad(a.stint.number)+' · '+kind(a.stint.type)}}
           <small>{{b?(it?'Primi '+a.count+' giri di ogni stint':'First '+a.count+' laps per stint'):fuel(a.stint.fuelStart)+' · '+a.count+(it?' giri':' laps')}}</small>
         </h3>
@@ -172,7 +200,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
         </footer>
         <p v-if="different" class="notice">{{it?'Vettura o condizioni diverse. Il confronto è indicativo.':'Different car or conditions. Comparison is indicative.'}}</p>
       </section>
-      <aside>
+      <aside :key="'summary-'+comparisonKey">
         <h3>{{b?(it?'Confronto del passo':'Pace comparison'):(it?'Prestazione':'Performance')}}</h3>
         <table><thead><tr><th></th><th :class="{blue:b}">{{b?'A':it?'Ottenuto':'Actual'}}</th><th :class="{gold:b}">{{b?'B':it?'Rif. personale':'Personal ref.'}}</th><th>{{b?'Δ B − A':'Δ'}}</th></tr></thead>
         <tbody>
@@ -182,13 +210,18 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
             <tr v-if="a.target||b.target"><td>{{it?'Soglia':'Target'}}</td><td v-for="(s,i) in sides" :key="i">{{ms(s.target)}}</td><td/></tr>
             <tr v-if="a.target||b.target"><td>{{it?'In obiettivo':'On target'}}</td><td v-for="(s,i) in sides" :key="i">{{s.target?s.onTarget+' / '+s.count:'—'}}</td><td/></tr>
             <tr><td>{{it?'Giri puliti':'Clean laps'}}</td><td v-for="(s,i) in sides" :key="i">{{s.validLapsCount}} / {{s.count}}</td><td/></tr>
-            <tr><th colspan="4">{{it?'Condizioni':'Conditions'}}</th></tr>
-            <tr><td>{{it?'Inizio':'Start'}}</td><td v-for="(s,i) in sides" :key="i">{{fuel(s.stint.fuelStart)}}</td><td/></tr>
-            <tr><td>{{it?'Aria / pista':'Air / track'}}</td><td v-for="(s,i) in sides" :key="i">{{temps(s,'airTemp')}} / {{temps(s,'roadTemp')}}</td><td/></tr>
-            <tr><td>Grip</td><td v-for="(s,i) in sides" :key="i">{{grip(s)}}</td><td/></tr>
-            <tr><td>{{it?'Durata':'Duration'}}</td><td v-for="(s,i) in sides" :key="i">{{duration(s)}}</td><td/></tr>
-          </template>
+            </template>
         </tbody></table>
+        <template v-if="b">
+          <h3>{{it?'Condizioni':'Conditions'}}</h3>
+          <table class="conditions"><thead><tr><th></th><th class="blue">A</th><th class="gold">B</th></tr></thead>
+          <tbody>
+            <tr><td>{{it?'Inizio':'Start'}}</td><td v-for="(s,i) in sides" :key="i">{{fuel(s.stint.fuelStart)}}</td></tr>
+            <tr><td>{{it?'Aria / pista':'Air / track'}}</td><td v-for="(s,i) in sides" :key="i">{{temps(s,'airTemp')}} / {{temps(s,'roadTemp')}}</td></tr>
+            <tr><td>Grip</td><td v-for="(s,i) in sides" :key="i">{{grip(s)}}</td></tr>
+            <tr><td>{{it?'Durata':'Duration'}}</td><td v-for="(s,i) in sides" :key="i">{{duration(s)}}</td></tr>
+          </tbody></table>
+        </template>
         <p v-if="sides.some(s=>!s.q&&s.avgWarning)">{{it?'Media disponibile da 5 giri puliti':'Average requires 5 clean laps'}}</p>
         <template v-if="!b">
           <p v-if="a.correction?.historicMs">Best {{it?'storico':'history'}} <b>{{ms(a.correction.historicMs)}}</b> {{a.correction.historicTempRounded!=null?'· '+a.correction.historicTempRounded+'°C':''}}<br v-if="a.correction.adjustmentMs!=null"><span v-if="a.correction.adjustmentMs!=null">{{it?'Correzione temperatura':'Temperature adjustment'}} {{signed(a.correction.adjustmentMs)}} s</span></p>
@@ -201,7 +234,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
         </template>
       </aside>
     </div>
-    <StintPlot :sides="sides" :it="it"/>
+    <StintPlot :key="comparisonKey" :sides="sides" :it="it"/>
     <UiSessionPickerModal :is-open="pick" :current-track="model.track" :current-track-id="trackId" :game-id="game" :exclude-session-id="sessionId" :category="category" :show-library="remote&&!preview&&!busy" :stint-title="it?'Scegli lo stint B':'Choose stint B'" @close="dismiss" @select="browse">
       <div class="review chooser">
         <div class="identity"><b>A</b><span>Stint {{pad(a.stint.number)}} · {{kind(a.stint.type)}} · {{fuel(a.stint.fuelStart)}} · {{a.model.car}}</span></div>
@@ -249,7 +282,7 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .best{background:color-mix(in srgb,var(--rc-session-ideal) 8%,transparent)}.purple,.best .plain{color:var(--rc-session-ideal)}
   .link{cursor:pointer}.link:hover{background:var(--rc-surface-1)}
   .swipe{display:none}
-  @media(max-width:1300px){&.duo .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}}
+  @media(max-width:1550px){&.duo .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}}
   .bad{opacity:.68}.bad small{color:var(--rc-danger-text)}
   .plain{font-size:15px}.diff{background:var(--rc-surface-1);font-weight:650}
   aside h3:not(:first-child){border-top:1px solid var(--rc-divider-soft);margin-top:10px}
@@ -267,10 +300,53 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   .identity:nth-child(2){background:linear-gradient(90deg,color-mix(in srgb,var(--rc-comparison-b) 8%,transparent),transparent);b{background:var(--rc-comparison-b)}}
   .identity small{display:block}.identity img{width:26px;height:30px;object-fit:contain}
   .notice{border-left:2px solid var(--rc-comparison-b);padding:8px 12px;color:var(--rc-warning-text);margin:4px 0}
-  &.duo .panes{grid-template-columns:minmax(0,1fr) clamp(352px,28vw,460px)}
+    .pair-space{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s ease,opacity .2s ease}
+  .pair-slide-enter-from,.pair-slide-leave-to{grid-template-rows:0fr;opacity:0}
+  .pair-slide-leave-active{pointer-events:none}
+  .stint-row{grid-template-columns:34px 1fr auto 34px}
+  .stint-row span b{margin-left:2px}
+  .laps{container-type:inline-size}
+  @container (min-width:704px){.laps .swipe{display:none!important}}
+  .conditions :is(td,th):not(:first-child){width:34%}
+  .actions button:focus-visible,.action:focus-visible{outline:2px solid var(--rc-ink-muted);outline-offset:-3px}
+  .actions button:focus:not(:focus-visible){outline:none}
+  .pair .actions button{transition:background .18s ease,color .18s ease}
+  .pair .actions button:hover{background:var(--rc-surface-3)}
+  .pair-clip .identity{min-width:0}
+  .option:focus-visible{outline:2px solid var(--rc-ink-muted);outline-offset:-2px}
+  @media(prefers-reduced-motion:no-preference){.panes{overflow:clip}.plot{animation:detail-appear .24s ease-out}}
+  .conditions th:first-child{width:32%}
+  aside .conditions th{position:static}
+  &.chooser .identity{padding-right:8px}
+  .pair-clip{min-height:0;overflow:hidden}
+  .pair .identity span{min-width:0}
+  .pair .identity strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stint-row[data-side=A]{--stint-color:var(--rc-comparison-a)}
+  .stint-row[data-side=B]{--stint-color:var(--rc-comparison-b)}
+  .stint-row:disabled{opacity:1;cursor:default}
+  .stint-row[data-side]:disabled[aria-pressed=true]{box-shadow:inset 3px 0 var(--stint-color)}
+  .stint-row span b{color:var(--stint-color);padding-left:2px;font-size:12px}
+  .switch-hint{display:block;padding:12px 0;color:var(--rc-ink-muted)}
+  .conditions{table-layout:fixed}
+  .conditions td:first-child{width:32%}
+  .conditions th,.conditions td{padding-inline:4px}
+  .laps,aside,.pair,.options,.identity{animation:detail-appear .23s ease-out}
+  .identity{overflow:hidden}
+  &.chooser .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:16px 0 12px}
+  &.chooser .actions button{min-height:44px;background:var(--rc-surface-2);color:var(--rc-ink-soft);font-size:16px}
+  &.chooser .actions button[aria-pressed=true]{background:var(--rc-surface-3);color:var(--rc-ink);border-color:var(--rc-red)}
+  &.chooser .option{min-height:48px}
+  &.chooser .option.labels{min-height:32px}
+  @media(prefers-reduced-motion:reduce){.pair-space{transition:none}.laps,aside,.pair,.options,.identity{animation:none}}
   &.duo .laps td{height:44px}
   &.duo aside td{height:29px;font-size:13px;white-space:normal}
   &.chooser{overflow:auto;flex-shrink:0;max-height:55dvh}
+  &.chooser .actions{position:relative}
+  &.chooser .actions::after{content:'';position:absolute;inset:auto auto 0 0;width:calc(50% - 1.5px);height:3px;background:var(--rc-red);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  &.chooser .actions:has(button:last-child[aria-pressed=true])::after{transform:translateX(calc(100% + 3px))}
+  &.chooser .actions button[aria-pressed]{border-color:transparent;transition:background-color .2s ease,color .2s ease}
+  &.chooser .actions button:focus-visible{outline-offset:-3px}
+  @media(prefers-reduced-motion:reduce){&.chooser .actions::after,&.chooser .actions button[aria-pressed]{transition:none}}
   .option{grid-template-columns:1fr 1.4fr 1fr 1fr 1.5fr;min-height:46px;text-align:left;border:1px solid var(--rc-divider-soft);margin:5px 0;padding:0 12px}
   .option.labels{border:0;min-height:28px}
   .actions button[aria-pressed]{border:0;border-bottom:3px solid transparent;color:var(--rc-ink-muted)}
@@ -284,9 +360,11 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
     .stints h3,.sub,.action{flex-shrink:0;width:auto;margin:0}
     .identity{flex-basis:45%}aside{padding-left:10px}.actions{margin:0}
   }
-  @media(max-width:1050px){
-    &.duo .laps table{min-width:842px}
-    &.duo .laps tr{display:grid;grid-template-columns:37px 89px 89px 81px repeat(8,68px)}
+  @media(max-width:1550px){
+    &.duo .laps table{min-width:704px}
+    &.duo .laps tr>:is(th,td){min-width:0;padding:4px 2px;text-align:center;font-size:13px}
+    &.duo .laps td strong{font-size:15px}
+    &.duo .laps tr{display:grid;grid-template-columns:36px 78px 78px 64px repeat(8,minmax(56px,1fr))}
     &.duo .laps tr>:nth-child(1){order:-4}
     &.duo .laps tr>:nth-child(2){order:-3}
     &.duo .laps tr>:nth-child(8){order:-2}
@@ -302,9 +380,13 @@ function swap() { if(pair.value)pair.value=[pair.value[1],pair.value[0]] }
   @media(max-width:860px){
     .panes,&.duo .panes{grid-template-columns:minmax(0,1fr)}
     .stints{display:grid;grid-template-columns:1fr auto auto}.choices{grid-area:2/1/3/4}
-    aside{border:none;padding:0}.identity{flex-basis:100%}.option{min-width:420px}
+    aside{border:none;padding:0}.identity{flex-basis:100%}.option{min-width:0;grid-template-columns:30px 1fr 54px 40px 1.3fr;font-size:12px;padding:4px;gap:3px}
+    &.chooser .option strong{font-size:13px}
+    &.chooser .actions button{font-size:14px}
+    .switch-hint{max-width:145px}
     .swipe{display:block;color:var(--rc-ink-muted);padding:6px 0}
-    .scroll{max-height:340px}.laps table{min-width:535px}&.duo .laps table{min-width:830px}
+    .scroll{max-height:340px}.laps table{min-width:535px}&.duo .laps table{min-width:770px}
+    &.duo .laps tr{grid-template-columns:36px 84px 84px 70px repeat(8,62px)}
     h3{flex-wrap:wrap}.pair{gap:6px}.actions{gap:5px}.actions button,.action{padding:6px;font-size:13px}
     .sub{font-size:12px;max-width:96px}.stints h3{font-size:14px}.stints{gap:4px}
     .stint-row span:last-child{display:inline}

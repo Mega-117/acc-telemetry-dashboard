@@ -149,7 +149,7 @@ function onTabClick(tab: { id: string }) {
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 }
 
-.tabsbar__indicator {
+.tabsbar__indicator, :global(.detail-tabs .tabsbar__indicator) {
   position: absolute; bottom: 0; left: 0; height: 3px; pointer-events: none;
   background: var(--racing-accent, #{$racing-red});
   clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);

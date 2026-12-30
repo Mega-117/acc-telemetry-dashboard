@@ -513,7 +513,7 @@ function removeCompare() {
 // Keyboard on the three views (tabs pattern): ← → move, Home / End jump.
 function onTabKey(event: KeyboardEvent) {
   const order = DETAIL_TABS.map(tab => tab.id)
-  const at = order.indexOf(detailTab.value)
+  const at = order.indexOf(shownTab.value)
   const next = event.key === 'ArrowRight' ? order[(at + 1) % order.length] : event.key === 'ArrowLeft' ? order[(at - 1 + order.length) % order.length]
     : event.key === 'Home' ? order[0] : event.key === 'End' ? order[order.length - 1] : null
   if (!next) return
@@ -2640,6 +2640,7 @@ function changeAnalysisMode() {
     <header class="view-head">
       <Teleport defer :to="tabHost || 'body'" :disabled="!tabHost">
         <div v-if="!telemetryOff" class="detail-tabs view-tabs" role="tablist" tabindex="-1" :aria-label="t('sessionDetail.header.viewAria')" @keydown="onTabKey">
+          <span class="tabsbar__indicator" aria-hidden="true" :class="{ 'on-telemetry': shownTab === 'avanzata' }" />
           <button v-for="tab in DETAIL_TABS" :key="tab.id" type="button" role="tab" :aria-selected="shownTab === tab.id" :tabindex="shownTab === tab.id ? 0 : -1" :class="{active:shownTab===tab.id}" :title="t(tab.title)" @click="chooseTab(tab.id)">{{ t(tab.label) }}</button>
         </div>
       </Teleport>
@@ -7156,7 +7157,20 @@ function changeAnalysisMode() {
   --map-width:clamp(280px,25vw,400px);
   --view-gap:clamp(16px,1.8vw,30px);
   .session-detail-page.session-detail-page--wide{padding:12px var(--view-gap) 18px;margin:0 auto;width:100%;max-width:1980px}
-  .view-title{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 14px;border-bottom:1px solid var(--rc-divider-soft);margin-bottom:16px}
+  .view-title{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 14px;position:relative;margin-bottom:16px}
+  .view-title::after,.chart::before{content:'';position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,var(--rc-divider) 10% 90%,transparent);pointer-events:none}
+  .chart{position:relative}
+  .chart::before{top:0;bottom:auto;opacity:.65}
+  .tracce-delta .chart:first-child::before{display:none}
+  .lap-pill__change svg{width:23px;height:23px}
+  .tracce-center>details{flex:none;min-width:0}
+  .tracce-center>details{interpolate-size:allow-keywords}
+  @media(prefers-reduced-motion:no-preference){
+    .tracce-center>details::details-content{block-size:0;overflow:hidden;transition:block-size .22s ease,content-visibility .22s allow-discrete}
+    .tracce-center>details[open]::details-content{block-size:auto}
+  }
+  .tracce-center>details[open]>*:not(summary){animation:detail-appear .2s ease-out}
+  @media(prefers-reduced-motion:reduce){.tracce-center>details[open]>*:not(summary){animation:none}}
   .view-title span{font-size:14px;color:var(--rc-ink-check)}
   .view-title h1{margin:0 0 4px;font:italic 700 clamp(24px,2.1vw,34px)/1.15 'Racer Display',sans-serif}
   .view-title button:not(.share-lap){border:0;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer}
@@ -7176,7 +7190,7 @@ function changeAnalysisMode() {
   .lap-pill__driver{max-width:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .lap-pill__time{grid-area:1/4;min-width:0;font-size:clamp(16px,1.32vw,20px)}
   .lap-pill__actions{grid-area:1/5}
-  .lap-pill__change{border:0;background:none;padding:0;min-width:20px}
+  .lap-pill__change{border:0;background:none;padding:0;min-width:32px;min-height:40px}
   .lap-pill__tags{flex-wrap:wrap;gap:1px 5px}
   .lap-pill__tags>span{border:none;background:none;padding:0;font:400 12px/16px Inter,sans-serif}
   .lap-pill__why{border:0;color:var(--c);font-size:15px}
@@ -7185,8 +7199,15 @@ function changeAnalysisMode() {
   .panel--map{height:clamp(195px,30vh,340px);flex:none;display:grid;place-items:center;max-width:100%}
   .panel--map>*{width:100%;height:100%;min-height:0;max-height:100%}
   &.session-detail-wrapper--telemetry{overflow-y:auto;scrollbar-gutter:stable}
-  .chart-title{background:none;padding:0}
-  .chart-head{padding-bottom:3px;min-height:22px}
+  .chart-title{background:none;padding:0;text-transform:uppercase;font:italic 700 16px/20px 'Racer Display',sans-serif;color:var(--rc-ink-soft)}
+  .chart-head{box-sizing:border-box;padding-bottom:3px;height:27px;min-height:27px;flex-wrap:nowrap;gap:8px}
+  .chart-values{flex-wrap:nowrap;gap:8px}
+  .chart-values .v{gap:4px}
+  @media(max-width:600px){
+    .chart-head{display:grid;grid-template-columns:1fr auto;grid-template-rows:22px 21px;gap:1px;height:47px}
+    .chart-values{grid-column:1/-1;grid-row:2}
+    .chart-note{grid-column:2;grid-row:1}
+  }
   .chart{padding-top:2px}
   .view-head{flex:none}
   .tracce-right{min-height:0;padding:0;background:none}
@@ -7242,11 +7263,13 @@ function changeAnalysisMode() {
     .lap-pill{min-height:66px}
   }
 }
-.view-tabs.detail-tabs{display:flex;justify-content:center;gap:6px;margin:0 auto;min-height:50px}
+.view-tabs.detail-tabs{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,304px);margin:0 auto;min-height:50px}
 .view-tabs.detail-tabs button{position:relative;cursor:pointer;padding:0 20px;font:italic 700 16px 'Racer Display',sans-serif;color:var(--rc-ink-muted);text-transform:uppercase;background:none;border:0}
 .view-tabs.detail-tabs button.active{color:var(--rc-ink)}
-.view-tabs.detail-tabs button.active:after{content:'';position:absolute;bottom:0;inset-inline:0;height:3px;transform:skewX(-40deg);background:var(--rc-red)}
+.view-tabs.detail-tabs .tabsbar__indicator{width:50%;transform:translateX(0)}
+.view-tabs.detail-tabs .tabsbar__indicator.on-telemetry{transform:translateX(100%)}
 .view-head>.view-tabs.detail-tabs{margin-bottom:14px}
+@keyframes detail-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
 </style>
 <style scoped lang="scss">
