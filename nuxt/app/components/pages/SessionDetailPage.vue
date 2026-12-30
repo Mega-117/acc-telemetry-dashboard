@@ -2555,6 +2555,7 @@ const gripZones = computed(() => {
   return zones
 })
 const advanced = ref(false)
+const boardUsesRemote = ref(true)
 const boardActive = computed(() => !advanced.value && !!session.value.stints.length && !!session.value.stints.find(s=>s.number===selectedStintNumber.value))
 const tabHost = shallowRef<HTMLElement|null>(null)
 function findTabHost() { tabHost.value = document.getElementById('session-view-tabs') }
@@ -2563,7 +2564,7 @@ onMounted(findTabHost)
 watch(touchLayout,()=>nextTick(findTabHost),{flush:'post'})
 let staged: {id:string; data:FullSession; owner:string} | null = null
 let previewVersion = 0
-watch(()=>props.sessionId,()=>{previewVersion++; staged=null; advanced.value=false})
+watch(()=>props.sessionId,()=>{boardUsesRemote.value=true; previewVersion++; staged=null; advanced.value=false})
 async function loadCandidate(id:string) {
   const request = ++previewVersion
   const owner = comparisonCurrentUser.value?.uid
@@ -2653,7 +2654,7 @@ function changeAnalysisMode() {
       <div v-if="panelMounted && !telemetryOff" v-show="lapView" id="session-head-laps"/>
     </header>
 
-    <SessionAnalysisPanel v-if="panelMounted && !telemetryOff" v-show="lapView" :active="lapView" :session-token="evoLocal?.sessionToken ?? analysisToken" :lap-source="evoLapSource" :laps="analysisLaps" :stint-summaries="stintSummaries" :initial-lap="analysisLap" :pilot-uid="externalUserId || (targetUserId && !externalUserId ? targetUserId : null)" :shared-session-id="externalUserId ? props.sessionId : null" :foreign="!!externalUserId" :compare-with="compareTarget" :pending-lap-link="pendingLapLink" :session-type="session?.type ?? null" :read-session="isEvoSession ? undefined : readLinkedSession" :read-session-bests="isEvoSession ? undefined : readSessionBests" @unavailable="onTelemetryUnavailable" @lap-link-handled="pendingLapLink = null" @remove-compare="removeCompare" :reference-removed="referenceRemoved" @reference-chosen="referenceRemoved = false" head-target="#session-head-laps" share-target="#session-head-share" />
+    <SessionAnalysisPanel v-if="panelMounted && !telemetryOff" v-show="lapView" :active="lapView" :session-token="evoLocal?.sessionToken ?? analysisToken" :lap-source="evoLapSource" :laps="analysisLaps" :stint-summaries="stintSummaries" :initial-lap="analysisLap" :pilot-uid="externalUserId || (targetUserId && !externalUserId ? targetUserId : null)" :shared-session-id="externalUserId ? props.sessionId : null" :foreign="!!externalUserId" :compare-with="boardActive && !boardUsesRemote ? null : compareTarget" :pending-lap-link="pendingLapLink" :session-type="session?.type ?? null" :read-session="isEvoSession ? undefined : readLinkedSession" :read-session-bests="isEvoSession ? undefined : readSessionBests" @unavailable="onTelemetryUnavailable" @lap-link-handled="pendingLapLink = null" @remove-compare="removeCompare" :reference-removed="referenceRemoved" @reference-chosen="referenceRemoved = false" head-target="#session-head-laps" share-target="#session-head-share" />
 
     <!-- ========================================== -->
     <!-- MASTER / DETAIL LAYOUT -->
@@ -2663,7 +2664,7 @@ function changeAnalysisMode() {
       :model="session" :other="secondarySession" :number="selectedStintNumber" :history="stintTheoreticals"
       :car="fullSession.session_info.car" :track-id="sessionDetailTrackId(fullSession)" :game="recordingGame(fullSession)||''"
       :session-id="props.sessionId" :load="loadCandidate" :can-open="lapOpens" @select="selectStintForView"
-      @commit="commitCandidate" @clear="clearCrossSession" @open="openLapTelemetry" @advanced="changeAnalysisMode"/>
+      @remote-active="boardUsesRemote=$event" @commit="commitCandidate" @clear="clearCrossSession" @open="openLapTelemetry" @advanced="changeAnalysisMode"/>
     <template v-if="!boardActive && (!lapView || telemetryOff)">
     <button v-if="advanced" class="nav-btn" @click="changeAnalysisMode">← {{t('sessionDetail.header.tabPace')}}</button>
     <SessionSummaryStrip v-if="fullSession" :session="fullSession" />

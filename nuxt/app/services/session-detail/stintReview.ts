@@ -1,6 +1,6 @@
 import { ACC_CAR_OPTIONS } from '~/constants/accCatalog'
 import type { SessionDisplayModel } from '~/types/sessionDisplayModel'
-import { buildIncludedLapSummary, normalizeLapSeries } from './sessionLapSeries'
+import { buildIncludedLapSummary, normalizeLapSeries, normalizeStrategyLapSeries } from './sessionLapSeries'
 
 export function comparisonClass(car?: string) {
   const key = car?.trim().toLowerCase()
@@ -43,4 +43,23 @@ export function reviewStint(model: SessionDisplayModel, number: number, source: 
 export type Reviewed = NonNullable<ReturnType<typeof reviewStint>>
 export function gap(a?: number | null, b?: number | null) {
   return a == null || b == null ? null : b - a
+}
+
+// Preserve the raw lap order. The pace is weighted by clean laps, not by stints.
+export function combineStints(parts: Reviewed[]): Reviewed | undefined {
+  const first = parts[0]
+  if (!first || parts.length === 1) return first
+  const rows = parts.flatMap(part => part.rows)
+  const points = normalizeStrategyLapSeries({
+    stints: parts.map(part => part.stint),
+    getLaps: (_, i) => parts[i]!.rows,
+    source: first.source,
+    strategy: first.source === 'a' ? 'A' : 'B'
+  })
+  return {
+    ...first, ...buildIncludedLapSummary(points), rows, count: rows.length,
+    clean: parts.flatMap(part => part.clean),
+    sectors: [0,1,2].map(k => Math.min(...parts.map(part => part.sectors[k]!))),
+    ref: null, target: null, avgRef: null, correction: undefined, onTarget: 0
+  }
 }
