@@ -120,8 +120,8 @@ describe('SessionAnalysisPanel sharing and coach view', () => {
       readLapTrace: vi.fn(async (id: string) => rawLap({ lapNumber: id.includes('L005') ? 5 : 6, lapTime: id.includes('L005') ? 104.31 : 104.9 })),
     }
     const view = mount(SessionAnalysisPanel, { props: { sessionToken: '20261025_175240', laps, referenceRemoved: true }, global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true } } })
-    await vi.waitFor(() => expect(view.get('.lap-pill--you').text()).toContain('G5'), { timeout: 4000 })
-    expect(view.get('.lap-pill--you').text()).toContain('G5')
+    await vi.waitFor(() => expect(view.get('.lap-pill--you').text()).toContain('Giro 5'), { timeout: 4000 })
+    expect(view.get('.lap-pill--you').text()).toContain('Giro 5')
     expect(view.get('.lap-pill--ref').text()).not.toContain('G6')
     expect(view.find('.lap-pill--ref .lap-pill__remove').exists()).toBe(false)
     await view.setProps({ referenceRemoved: false })
@@ -148,8 +148,8 @@ describe('SessionAnalysisPanel sharing and coach view', () => {
       readLapTrace: vi.fn(async (id: string) => rawLap({ lapNumber: id.includes('L005') ? 5 : 6, lapTime: id.includes('L005') ? 104.31 : 104.9 })),
     }
     const view = mount(SessionAnalysisPanel, { props: { sessionToken: '20261025_175240', laps, sessionType: 'race' }, attachTo: document.body, global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true } } })
-    await vi.waitFor(() => expect(view.get('.lap-pill--you .lap-pill__lap').text()).toBe('G5'), { timeout: 4000 })
-    expect(view.get('.lap-pill--you .lap-pill__lap').text()).toBe('G5')
+    await vi.waitFor(() => expect(view.get('.lap-pill--you .lap-pill__lap').text()).toBe('Giro 5'), { timeout: 4000 })
+    expect(view.get('.lap-pill--you .lap-pill__lap').text()).toBe('Giro 5')
     expect(view.get('.lap-pill--you .lap-pill__time').text()).toBe('1:44.310')
     expect(view.get('.lap-pill--ref .lap-pill__lap').text()).toBe('G6')
     expect(view.get('.lap-pill--ref .lap-pill__time').text()).toBe('1:44.900')
@@ -205,7 +205,7 @@ describe('SessionAnalysisPanel sharing and coach view', () => {
     vi.stubGlobal('fetch', fetchImpl)
     ;(window as any).electronAPI = { listLapTraces: vi.fn(async () => []), readLapTrace: vi.fn(), shareLapTrace: vi.fn() }
     const view = mount(SessionAnalysisPanel, { props: { sessionToken: '20261025_175240', laps, pilotUid: 'pilot-1' }, global: { stubs: { AnalysisMap: true, AnalysisCharts: true, AnalysisCar: true } } })
-    await vi.waitFor(() => expect(view.text()).toContain('G5'))
+    await vi.waitFor(() => expect(view.text()).toContain('Giro 5'))
     expect(fetchImpl.mock.calls[0]![0]).toContain('/v1/laps/of/pilot-1/20261025_175240')
     expect(view.findAll('button.bar-btn').some(b => b.text() === 'Condividi giro')).toBe(false)
     await vi.waitFor(() => expect((window as any).electronAPI.listLapTraces).toHaveBeenCalledWith({ track: 'Hungaroring', car: 'ferrari_296_gt3', game: 'acc' })) // PIP-794: always with its game
