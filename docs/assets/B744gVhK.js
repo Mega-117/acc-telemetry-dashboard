@@ -1,0 +1,1 @@
+import{aJ as r,dT as d,aX as o,c5 as u}from"./CGtzzl34.js";import{w as c,g as m}from"./D8je9KfX.js";import"./B9mNIg1G.js";const p=r(async()=>{let e,t;const{isAuthenticated:i,isAdmin:s,isLoading:n}=d();[e,t]=o(()=>c(n)),await e,t();const a=m({isAuthenticated:i.value,isAdmin:s.value});if(a)return u(a)});export{p as default};
