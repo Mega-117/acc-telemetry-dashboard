@@ -38,5 +38,5 @@ async function copy() {
 .lap-link { max-width: 560px; margin: 40px auto; padding: 0 16px; color: #e6e6ea; display: grid; gap: 12px;
   h1 { margin: 0; font: italic 700 24px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
   ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-  button { justify-self: start; height: 38px; padding: 0 16px; border: 1px solid #fbbf24; background: #fbbf2422; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer; } }
+  button { justify-self: start; height: 38px; padding: 0 16px; border: 1px solid #fbbf24; background: #fbbf2422; color: var(--rc-ink); font: 700 13px var(--font-primary); cursor: pointer; } }
 </style>

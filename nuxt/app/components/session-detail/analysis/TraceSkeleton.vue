@@ -1,29 +1,76 @@
 <script setup lang="ts">
-// 06/11 (user: "a short loading is fine, can it feel shorter?"): while the laps load, the Telemetria's three columns are
-// already there as quiet grey blocks (sectors and list, map and the pages under it, the strip and the charts), so the
-// page has its shape at once and fills in place. The words stay for screen readers.
 defineProps<{ height: number, label: string }>()
 </script>
 
 <template>
-  <div class="trace-skeleton" :style="{ height: `${height}px` }" role="status" data-testid="trace-skeleton">
+  <div class="trace-skeleton layout-tracce" :style="{ height: `${height}px` }" role="status" data-testid="trace-skeleton">
     <span class="sr-only">{{ label }}</span>
-    <div class="sk-col sk-col--left"><i class="sk sk--sectors" /><i class="sk sk--list" /></div>
-    <div class="sk-col sk-col--centre"><i class="sk sk--map" /><i class="sk sk--pages" /></div>
-    <div class="sk-col sk-col--right"><i class="sk sk--strip" /><i v-for="n in 4" :key="n" class="sk sk--chart" /></div>
+    <div class="sk-col sk-track" aria-hidden="true">
+      <div class="sk-map">
+        <svg viewBox="0 0 220 200" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round">
+          <path d="M37 139 62 61Q65 51 77 48L164 23C181 18 190 35 179 48L130 99Q123 107 133 117L161 140C174 151 166 171 150 168L97 157Q87 155 79 163L62 178C44 192 25 176 37 139Z"/>
+        </svg>
+      </div>
+      <i class="sk-heading" />
+      <div class="sk-list">
+        <div v-for="n in 7" :key="n" class="sk-row"><i /><i /><i /></div>
+      </div>
+      <i class="sk-heading" />
+    </div>
+    <div class="sk-col sk-charts" aria-hidden="true">
+      <div class="sk-controls">
+        <i /><div class="sk-sectors"><i v-for="n in 3" :key="n" /></div>
+        <div class="sk-arrows"><i /><i /></div>
+        <div class="sk-segments"><i v-for="n in 7" :key="n" /></div>
+      </div>
+      <div v-for="n in 4" :key="n" class="sk--chart"><i /><div /></div>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-// The same columns as .layout-tracce (234 / 344 px, then the charts).
-.trace-skeleton { display: grid; grid-template-columns: 234px 344px minmax(0, 1fr); gap: 24px; overflow: hidden; }
-.sk-col { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-.sk { display: block; background: linear-gradient(90deg, #ffffff08 0%, #ffffff12 50%, #ffffff08 100%); background-size: 200% 100%; animation: sk-shine 1.4s ease-in-out infinite; }
-.sk--sectors { height: 210px; } .sk--list { flex: 1 1 auto; }
-.sk--map { height: 300px; } .sk--pages { flex: 1 1 auto; }
-.sk--strip { height: 54px; } .sk--chart { flex: 1 1 0; }
-@keyframes sk-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
-@media (max-width: 1100px) { .trace-skeleton { grid-template-columns: minmax(0, 1fr); } .sk-col--left, .sk-col--centre { display: none; } }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.trace-skeleton { pointer-events:none; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.sk-col {
+  min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden;
+  i { display:block; background:var(--rc-surface-3); }
+}
+.sk-track { grid-area:track; margin-top:var(--track-top,0px); gap:6px; }
+.sk-map {
+  flex:none; height:var(--map-width); max-height:50%; display:grid; place-items:center;
+  svg { width:82%; height:86%; color:var(--rc-surface-3); }
+}
+.sk-heading { flex:none; width:46%; height:14px; margin:16px 0; &:last-child {width:35%} }
+.sk-list { display:grid; gap:2px; overflow:hidden; grid-auto-rows:29px; }
+.sk-row {
+  display:grid; grid-template-columns:44px minmax(0,174px) 52px; gap:10px; align-items:center; padding-inline:6px;
+  i {height:24px}
+  i:nth-child(2) {height:6px}
+  i:last-child {height:12px}
+}
+.sk-charts { grid-area:charts; gap:6px; }
+.sk-controls {
+  display:grid; grid-template-columns:clamp(94px,8vw,112px) minmax(0,1fr);
+  grid-template-rows:28px 40px; gap:4px 8px; padding-block:2px;
+  > div { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; }
+}
+.sk--chart {
+  flex:1 1 0; display:grid; grid-template-rows:14px 1fr; gap:9px; padding:6px 0 4px;
+  &:nth-child(2) {flex-grow:.85}
+  i {width:clamp(70px,12%,120px)}
+  div {
+    margin-left:clamp(32px,5%,64px);
+    border-left:1px solid var(--rc-surface-3);
+    background:linear-gradient(to top,var(--rc-surface-2) 1px,transparent 1px) 0 0/100% 25%,var(--rc-surface-1);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .sk-col { animation:trace-pulse 1.6s ease-in-out infinite alternate; }
+  @keyframes trace-pulse { from {opacity:.65} to {opacity:1} }
+}
+@media(max-width:980px) {
+  .sk-track {display:none}
+  .sk-charts {min-height:clamp(480px,75dvh,760px)}
+  .sk-controls {grid-template-columns:68px 1fr}
+}
 </style>

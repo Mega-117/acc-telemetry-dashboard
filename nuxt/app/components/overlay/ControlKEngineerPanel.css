@@ -5,7 +5,7 @@
   display: grid; gap: var(--s3); font-size: 14px; color: #ededf0; }
 .box__popup-title { display: grid; gap: 2px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--box-line);
   font: italic 700 20px/1 'Racer Display', sans-serif; text-transform: uppercase; color: #fff; }
-.box__popup-title small { font: 500 12px/1.2 Inter, sans-serif; text-transform: none; color: var(--box-muted); }
+.box__popup-title small { font: 500 12px/1.2 var(--font-primary, sans-serif); text-transform: none; color: var(--box-muted); }
 /* PIP-786: Box at work - a veil over the content, big spinner and words in the middle; the layout under it stays put */
 .box__veil { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: var(--s2);
   padding: 0 var(--s4); background: rgba(12, 12, 15, .94); color: #fff; text-align: center;
@@ -13,7 +13,7 @@
 .box__veil--ok svg { color: var(--box-ok); }
 .box__veil--error svg { color: #ff6b6b; }
 .box__veil--warn svg { color: #ffd400; }
-.box__veil--error span, .box__veil--warn span { font: 500 14px/1.35 Inter, sans-serif; text-transform: none; }
+.box__veil--error span, .box__veil--warn span { font: 500 14px/1.35 var(--font-primary, sans-serif); text-transform: none; }
 .box__veil-back { width: 160px; margin-top: var(--s1); }
 .box__spin { animation: box-spin 1s linear infinite; }
 @keyframes box-spin { to { transform: rotate(360deg); } }
@@ -33,7 +33,7 @@
   min-height: 40px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--box-line); }
 .box__row dd { margin: 0; min-width: 0; }
 .box__row .box__label, .box__soste-head .box__label { color: #ffffffb3; font-size: 12px; }
-.box__value { font: 600 15px/1.2 Inter, sans-serif; color: #fff; }
+.box__value { font: 600 15px/1.2 var(--font-primary, sans-serif); color: #fff; }
 /* the same two halves as the switches below: compound centred on the left half, pressures (2x2) on the right */
 .box__tyres, .box__halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center; }
 /* the tyres row keeps the 2x2 height even before the pressures arrive (Astra 06/12) */
@@ -107,7 +107,7 @@
   border: 1px solid #ffffff20; border-radius: 0; background: #ffffff08; color: #8a8a92; text-align: left; }
 .box__tile b { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: italic 700 12px/1 'Racer Display', sans-serif; text-transform: uppercase; white-space: nowrap; }
 .box__tile b .box__tyre { width: 14px; height: 14px; }
-.box__tile b em { margin-left: 4px; font: normal 600 9px/1 Inter, sans-serif; letter-spacing: .04em; opacity: .75; }
+.box__tile b em { margin-left: 4px; font: normal 600 9px/1 var(--font-primary, sans-serif); letter-spacing: .04em; opacity: .75; }
 .box__tile > span { grid-column: 2; grid-row: 1; font: italic 700 15px/1 'Racer Display', sans-serif; text-transform: uppercase; }
 .box__tile > svg { grid-column: 3; grid-row: 1; justify-self: end; }
 .box__tile.on { background: #0f5c36; border-color: #21ff8366; color: #fff; }
@@ -148,6 +148,6 @@
 .box__outcome--warn { color: #ffd27a; }
 /* PIP-791: "Sosta ora" under the race's quiet line, the panel's main button */
 .box__stop-now { display: grid; gap: 6px; }
-.box__clock { margin-right: clamp(4px, 2vw, 26px); font: 600 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.box__clock { margin-right: clamp(4px, 2vw, 26px); font: 600 12px var(--font-primary, sans-serif); font-variant-numeric: tabular-nums; }
 .box__state { font-size: 13px; color: var(--box-muted); }
 .box__state--active { color: var(--box-ok); }

@@ -78,7 +78,7 @@ kbd { margin-left: 4px; padding: 2px 7px; border: 1px solid var(--rc-field-edge)
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--rc-ink); font-size: 14px; font-weight: 600; }
 .head i { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--rc-field-edge); }
 .head .info { margin-left: auto; }
-.row { display: flex; align-items: center; justify-content: space-between; height: 31px; border-bottom: 1px solid var(--rc-surface-3); }
+.row { display: flex; align-items: center; justify-content: space-between; height: 31px; border-bottom: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; }
 .row b { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 52px; height: 22px; border: 1px solid var(--rc-off-edge); background: var(--rc-off); font-size: 10px; font-weight: 800; letter-spacing: .6px; }
 .view-enter-active { transition: opacity 180ms ease, transform 180ms ease; }
 .view-leave-active { transition: opacity 90ms ease; }

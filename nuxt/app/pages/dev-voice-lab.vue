@@ -3436,7 +3436,7 @@ $lab-width: 1180px;
     align-items: end;
     label, .reference-preview {
       background:none; border:0; padding:0; display:grid; gap:7px; min-width:0;
-      color:white; font:600 14px Inter,sans-serif; text-transform:none;
+      color:white; font:600 14px var(--font-primary); text-transform:none;
     }
   }
   .reference-filters, .reference-audio {
@@ -3459,7 +3459,7 @@ $lab-width: 1180px;
     background-color: transparent;
     &:focus-visible {outline: 2px solid #ffc400; outline-offset: 3px}
   }
-  .update {min-height:34px;height:34px;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 13px Inter,sans-serif}
+  .update {min-height:34px;height:34px;border:1px solid #ffffff40;color:white;padding:0 12px;border-radius:0;font:500 13px var(--font-primary)}
   @media (max-width: 520px) {
     .reference-audio,.reference-filters {grid-template-columns:minmax(0,1fr)}
 
@@ -3488,13 +3488,13 @@ $lab-width: 1180px;
     min-height:inherit;text-align:center;color:#ccc;
     svg {color:#ef2440}
     h2 {margin:0;color:white;font:italic 700 22px/1.2 'Racer Display',sans-serif;text-transform:uppercase}
-    p {max-width:340px;margin:0;font:400 15px/1.55 Inter,sans-serif}
+    p {max-width:340px;margin:0;font:400 15px/1.55 var(--font-primary)}
   }
   .panel-out {position:absolute;inset:0 0 auto;pointer-events:none}
   .point-list {
     padding:8px 0;scroll-padding:8px;overflow-anchor:none;max-height:clamp(348px,calc(100vh - 370px),540px);overflow:auto}
   .point-list button,.point-nav button:not(.racing-switch),.point-name button {
-    display:flex;align-items:center;gap:9px;background:none;border:none;color:white;cursor:pointer;padding:0;font:500 14px Inter,sans-serif
+    display:flex;align-items:center;gap:9px;background:none;border:none;color:white;cursor:pointer;padding:0;font:500 14px var(--font-primary)
   }
   .point-list button.muted {color:#c6c6d0;b{border:2px dashed #aaaab6;color:#b4b4bf}}
   .point-list .row-arrow {grid-column:4;color:#aaaab4}
@@ -3521,9 +3521,9 @@ $lab-width: 1180px;
   .point-name b.muted {border-style:dashed}
   .point-name b {width:32px;height:32px;color:#000;background:#ffd000;border-color:#111;outline:2px solid #ffd000}
   .point-name .remove-point {color:#ff9799;height:40px}
-  .point textarea {box-sizing:border-box;field-sizing:content;resize:none;min-height:74px;max-height:122px;overflow:auto;padding:12px 14px;background:#00000018;color:white;border:1px solid #ffffff42;border-radius:0;font:400 15px/24px Inter,sans-serif;width:100%}
+  .point textarea {box-sizing:border-box;field-sizing:content;resize:none;min-height:74px;max-height:122px;overflow:auto;padding:12px 14px;background:#00000018;color:white;border:1px solid #ffffff42;border-radius:0;font:400 15px/24px var(--font-primary);width:100%}
   .point-audio {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,136px);gap:12px;align-items:end}
-  .point-audio label {display:grid;gap:7px;font:600 15px Inter,sans-serif;color:white}
+  .point-audio label {display:grid;gap:7px;font:600 15px var(--font-primary);color:white}
   .point-audio select {height:40px}
   .point-audio label {min-width:0}
   .point-audio .rc-btn {height:40px;min-height:40px;padding:0 6px;border:0;border-radius:0;gap:8px;font-size:14px}

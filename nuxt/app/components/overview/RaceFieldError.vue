@@ -18,6 +18,6 @@ watch(() => props.message, (message) => { if (message) shown.value = message })
 .field-error { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms ease, opacity 200ms ease; }
 .field-error.is-open { grid-template-rows: 1fr; opacity: 1; }
 .field-error > div { overflow: hidden; }
-small { display: block; padding-top: 6px; color: #ff7a8e; font: 500 12px/1.35 'Inter', sans-serif; }
+small { display: block; padding-top: 6px; color: #ff7a8e; font: 500 12px/1.35 var(--font-primary); }
 @media (prefers-reduced-motion: reduce) { .field-error { transition: none; } }
 </style>

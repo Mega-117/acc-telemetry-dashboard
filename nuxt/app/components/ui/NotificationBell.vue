@@ -172,7 +172,7 @@ onMounted(() => {
 
 .activity-header {
   padding: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-x-soft) 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -210,7 +210,7 @@ onMounted(() => {
   padding: 16px;
   display: flex;
   gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05); border-image: var(--rc-rule-x-soft) 1;
   cursor: pointer;
   transition: background $transition-fast;
   position: relative;

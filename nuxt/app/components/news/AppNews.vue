@@ -90,7 +90,7 @@ onBeforeUnmount(news.drop)   // the account left: the next one starts from its o
 p { margin: 0; }
 /* owner 22/12: one thing at a time. Every section opens in the same way - a line across the window, the title, one
    sentence, then what to look at - and the room between two sections is far larger than any room inside one. */
-section { padding: 44px 0 56px; border-top: 1px solid var(--rc-section-line); }
+section { padding: 44px 0 56px; border-top: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 section:first-child { padding-top: 12px; border-top: 0; }
 section:last-child { padding-bottom: 20px; }
 h3 { margin: 0 0 8px; color: var(--rc-ink); font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }

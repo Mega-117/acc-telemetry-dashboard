@@ -52,10 +52,10 @@ const rows = computed(() => {
 .zones { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--rc-surface-3); background: #ffffff06; font-variant-numeric: tabular-nums; }
 .zones__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; } }
-.zones__laps { color: var(--rc-ink-muted); font: 600 12px 'Inter', sans-serif; }
+.zones__laps { color: var(--rc-ink-muted); font: 600 12px var(--font-primary); }
 // 05/11 (user): cards of their own height, never stretched to fill the frame under the map.
 .zone-list { display: grid; grid-auto-rows: minmax(44px, auto); gap: 8px; padding: 3px; }
-.zones__few { margin: 0; color: #a1a1a8; font: 500 13px/1.4 'Inter', sans-serif; }
+.zones__few { margin: 0; color: #a1a1a8; font: 500 13px/1.4 var(--font-primary); }
 // The bar on the left has the colour of the stretch on the map.
 .zone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 10px;
   border: 0; border-left: 4px solid var(--zone); background: var(--rc-surface-1); color: #e6e6ea; text-align: left; cursor: pointer; transition: background .15s ease, opacity .15s ease;
@@ -65,8 +65,8 @@ const rows = computed(() => {
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 
 .zone-what { display: grid; gap: 4px; min-width: 0; }
-.zone-title { color: var(--rc-ink); font: 600 14px/1.3 Inter, sans-serif; }
+.zone-title { color: var(--rc-ink); font: 600 14px/1.3 var(--font-primary); }
 .zone-seg { color: var(--zone); font-weight: inherit; }
-.zone-sub { color: var(--rc-ink-soft); font: 500 13px/1.4 'Inter', sans-serif; }
-.zone-value { color: var(--rc-ink); font: 700 16px 'Inter', sans-serif; white-space: nowrap; }
+.zone-sub { color: var(--rc-ink-soft); font: 500 13px/1.4 var(--font-primary); }
+.zone-value { color: var(--rc-ink); font: 700 16px var(--font-primary); white-space: nowrap; }
 </style>

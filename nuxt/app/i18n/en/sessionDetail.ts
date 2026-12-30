@@ -36,7 +36,7 @@ export default {
     share: {
       label: 'Share',
       sharing: 'Sharing…',
-      title: 'Copy the session link: whoever opens it sees Session and Telemetry',
+      title: 'Copy the session link: whoever opens it sees Times and Telemetry',
       copied: 'Link copied: whoever opens it sees the session and its Telemetry.',
       failed: 'Sharing failed. Try again from your synced session.',
     },
@@ -58,7 +58,7 @@ export default {
       compareTitle: 'Your sessions, or a received link of a session or a lap',
       viewAria: 'Session view',
       tabSession: 'Session',
-      tabPace: 'Session',
+      tabPace: 'Times',
       tabPaceTitle: "How the session went: times, pace, consistency, stints and conditions",
       tabTelemetry: 'Telemetry',
       tabTelemetryTitle: 'The lap against a reference: delta, corners, racing lines and telemetry',

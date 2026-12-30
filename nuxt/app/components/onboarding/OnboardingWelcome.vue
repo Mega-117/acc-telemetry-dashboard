@@ -41,13 +41,13 @@ $ease: cubic-bezier(.22, .61, .36, 1);
   &::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: .4cqw; background: $red; } }
 .welcome__logo { position: absolute; left: 50%; top: 2.6cqw; width: 36.7cqw; height: auto; transform: translateX(-50%); animation: wl-logo .7s $ease .15s both; }
 .welcome__head { position: absolute; left: 0; right: 0; top: 23.2cqw; margin: 0; text-align: center; color: var(--rc-ink);
-  font: 700 3.6cqw/1 'Racer Display', 'Inter', sans-serif; text-transform: uppercase; animation: wl-rise .5s $ease .9s both;
+  font: 700 3.6cqw/1 'Racer Display', var(--font-primary); text-transform: uppercase; animation: wl-rise .5s $ease .9s both;
   em { font-style: inherit; color: $red; } }
 .welcome__pillars { position: absolute; left: 5.5cqw; right: 5.5cqw; top: 31.2cqw; display: flex; gap: 1.6cqw; margin: 0; padding: 0; list-style: none;
   li { flex: 1; padding: 1.7cqw 1.7cqw 1.9cqw; background: var(--rc-ink); color: #0b0b0f; border-top: .47cqw solid $red; box-shadow: 0 1.4cqw 3.9cqw rgba(0, 0, 0, .6);
     animation: wl-rise .45s $ease both; animation-delay: calc(1.5s + var(--i) * .4s); }
-  b { display: block; font: 700 3cqw/1 'Racer Display', 'Inter', sans-serif; text-transform: uppercase; }
-  span { display: block; margin-top: .95cqw; color: #3a3a42; font: 600 1.72cqw/1.2 'Inter', 'Segoe UI', sans-serif; } }
+  b { display: block; font: 700 3cqw/1 'Racer Display', var(--font-primary); text-transform: uppercase; }
+  span { display: block; margin-top: .95cqw; color: #3a3a42; font: 600 1.72cqw/1.2 var(--font-primary); } }
 @keyframes wl-logo { from { opacity: 0; transform: translate(-50%, 2cqw) } to { opacity: 1; transform: translate(-50%, 0) } }
 @keyframes wl-rise { from { opacity: 0; transform: translateY(2cqw) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) {

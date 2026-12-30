@@ -1,22 +1,31 @@
-/* Preserve scrollbar geometry: only its paint changes, never overflow or width.
-   Important overrides local page colours, including hover on an idle scrollbar. */
-.auto-hide-scrollbars,
-.auto-hide-scrollbars * {
-  scrollbar-color: transparent transparent !important;
+/* Keep the platform bars when forced colours are requested. */
+@media (forced-colors: none) {
+  html.auto-hide-scrollbars { --app-page-scrollbar: 0px; }
+  html.auto-hide-scrollbars, html.auto-hide-scrollbars * {
+    scrollbar-width: none !important;
+    scrollbar-gutter: auto !important;
+  }
+  html.auto-hide-scrollbars::-webkit-scrollbar,
+  html.auto-hide-scrollbars *::-webkit-scrollbar { display: none !important; }
 }
-.auto-hide-scrollbars.is-scrolling,
-.auto-hide-scrollbars .is-scrolling {
-  scrollbar-color: #ffffff60 transparent !important;
+.rc-scroll-thumb {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 2147483646;
+  width: 4px;
+  height: var(--thumb-length);
+  border-radius: 2px;
+  background: #ffffff60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
 }
-.auto-hide-scrollbars::-webkit-scrollbar-thumb,
-.auto-hide-scrollbars *::-webkit-scrollbar-thumb,
-.auto-hide-scrollbars::-webkit-scrollbar-track,
-.auto-hide-scrollbars *::-webkit-scrollbar-track,
-.auto-hide-scrollbars::-webkit-scrollbar-corner,
-.auto-hide-scrollbars *::-webkit-scrollbar-corner {
-  background: transparent !important;
+.rc-scroll-thumb[data-axis="x"] { width: var(--thumb-length); height: 4px; }
+.rc-scroll-thumb.visible { opacity: 1; }
+@media (any-pointer: fine) {
+  .rc-scroll-thumb.visible.mouse { pointer-events: auto; cursor: grab; }
+  .rc-scroll-thumb:hover, .rc-scroll-thumb:active { background: #ffffff99; }
+  .rc-scroll-thumb:active { cursor: grabbing; }
 }
-.auto-hide-scrollbars.is-scrolling::-webkit-scrollbar-thumb,
-.auto-hide-scrollbars .is-scrolling::-webkit-scrollbar-thumb {
-  background: #ffffff60 !important;
-}
+@media (prefers-reduced-motion: reduce) { .rc-scroll-thumb { transition: none; } }
+@media (forced-colors: active) { .rc-scroll-thumb { display: none; } }

@@ -324,7 +324,7 @@ function onInput(event: Event) {
   place-items: center;
   align-self: stretch;
   min-width: 26px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 1px solid rgba(255, 255, 255, 0.08); border-image: var(--rc-rule-y-soft) 1;
   color: rgba(255, 255, 255, 0.45);
   font-size: 11px;
   font-weight: 900;

@@ -244,7 +244,7 @@ $color-racing-orange: $racing-orange;
 .dropdown-divider {
   height: 1px;
   margin: 8px 0;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--rc-rule-x-soft);
 }
 
 // === TRANSITION ===

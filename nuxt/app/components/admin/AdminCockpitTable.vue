@@ -231,7 +231,7 @@ const skeletonRows = Array.from({ length: 6 }, (_, index) => index)
   justify-content: space-between;
   gap: $spacing-md;
   padding: $spacing-md;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08); border-image: var(--rc-rule-x-soft) 1;
 }
 
 h2 {
@@ -285,7 +285,7 @@ td {
   padding: $spacing-sm 10px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  border-bottom: 1px solid transparent;
   // Long ids and codes wrap inside their fixed column instead of widening the table.
   overflow-wrap: anywhere;
 }
@@ -436,7 +436,7 @@ code {
   padding: $spacing-sm $spacing-md;
   color: $text-muted;
   font-size: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-x-soft) 1;
 }
 
 @media (max-width: $breakpoint-xl) {
@@ -447,4 +447,5 @@ code {
   tbody tr { transition: none; }
   .skeleton-line { animation-duration: 2.4s; }
 }
+table tr { background: var(--rc-rule-x-soft) bottom / 100% 1px no-repeat; }
 </style>

@@ -6,5 +6,5 @@ const { t } = useI18n()
 <template><span class="rc-new">{{ t('controlKNews.fresh') }}</span></template>
 
 <style scoped>
-.rc-new { flex: none; padding: 2px 6px; background: var(--rc-red); color: var(--rc-ink); font: 700 10px/1.2 'Inter', sans-serif; letter-spacing: .04em; text-transform: none; }
+.rc-new { flex: none; padding: 2px 6px; background: var(--rc-red); color: var(--rc-ink); font: 700 10px/1.2 var(--font-primary); letter-spacing: .04em; text-transform: none; }
 </style>

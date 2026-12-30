@@ -72,9 +72,9 @@ async function check() {
 
 <style scoped lang="scss">
 .link-choice { display: grid; gap: 10px; justify-items: start; > * { justify-self: stretch; } > .choice-link { justify-self: start; } }
-.link-choice__field { display: grid; gap: 6px; label { color: var(--rc-ink-label); font: 600 12px 'Inter', sans-serif; small { margin-left: 8px; color: var(--rc-ink-placeholder); font-weight: 400; } } }
+.link-choice__field { display: grid; gap: 6px; label { color: var(--rc-ink-label); font: 600 12px var(--font-primary); small { margin-left: 8px; color: var(--rc-ink-placeholder); font-weight: 400; } } }
 .link-choice__row { display: flex; gap: 10px;
-  input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 500 14px 'Inter', sans-serif;
+  input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 500 14px var(--font-primary);
     &:focus { border-color: var(--rc-ink); outline: 2px solid var(--rc-ink); outline-offset: 1px; } } }
 @media (max-width: 640px) { .link-choice__row { flex-direction: column; } }
 </style>

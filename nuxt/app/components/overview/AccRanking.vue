@@ -207,12 +207,12 @@ watch(escapeScope,(element,_,cleanup)=>{
 
 <style scoped lang="scss">
 .ranking { position:relative; width:100%; max-width:1200px; margin:0 auto; color:var(--rc-ink); container-type:inline-size; font-variant-numeric:tabular-nums; }
-button:not(.rc-btn) { background:none; color:inherit; border:0; cursor:pointer; padding:0; }
+button:where(:not(.rc-btn)) { background:none; color:inherit; border:0; cursor:pointer; padding:0; }
 b,strong { font:italic 700 16px/1.1 'Racer Display',sans-serif; text-transform:uppercase; }
 .filters { display:grid; grid-template-columns:198px 108px 176px 142px; align-items:center; gap:8px; margin-bottom:22px; }
 .filters :deep(select) { width:100%; min-width:0; }
 .podium { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:12px; height:184px; align-items:end; margin-bottom:18px; }
-.podium > * {
+.podium > [data-rank] {
   --metal:var(--rc-podium-gold);
   --mark-width:76%;
   --mark-height:117%;
@@ -247,8 +247,8 @@ b,strong { font:italic 700 16px/1.1 'Racer Display',sans-serif; text-transform:u
   .podium > *:hover .watermark { transform:translate(-50%,-50%) scale(1.03); }
 }
 .line { width:100%; display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,1.4fr) 12% 15% 11%; align-items:center; text-align:left; gap:6px; }
-.line { padding:11px 9px; font-size:14px; border-top:1px solid var(--rc-divider-soft); }
-.line > :first-child { text-align:center; border-right:1px solid var(--rc-divider-soft); }
+.line { padding:12px 9px; font-size:14px; border-top:1px solid var(--rc-divider-soft); border-image: var(--rc-rule-x-soft) 1; }
+.line > :first-child { text-align:center; border-right:1px solid var(--rc-divider-soft); border-image: var(--rc-rule-y-soft) 1; }
 .line > :nth-last-child(-n+2) { text-align:right; }
 .car { display:flex; align-items:center; gap:9px; min-width:0; }
 .car img { width:32px; height:22px; object-fit:contain; }
@@ -261,7 +261,7 @@ p { margin:0; padding-block:8px; }
 .detail button { float:right; padding:5px; }
 .mini { display:flex; flex-direction:column; min-height:0; gap:6px; overflow:auto; }
 .mini .podium { flex:1; min-height:109px; margin:0; gap:6px; }
-.mini .podium > * { padding:6px 9px 10px; gap:3px; }
+.mini .podium > [data-rank] { padding:6px 9px 10px; gap:3px; }
 .mini .podium .position { bottom:26%; font-size:clamp(53px,16.5cqi,90px); }
 .mini .podium strong { font-size:clamp(15px,4.4cqi,24px); }
 .mini .podium .driver { font-size:clamp(12px,3cqi,16px); }
@@ -273,27 +273,27 @@ p { margin:0; padding-block:8px; }
 @container (max-width:730px) {
   .filters { grid-template-columns:1.2fr 1fr; }
   .podium { gap:5px; height:166px; }
-  .podium > * { padding:7px 5px; }
+  .podium > [data-rank] { padding:7px 5px; }
   .podium .position { font-size:clamp(52px,15cqi,84px); bottom:42%; }
   .podium .driver { font-size:clamp(11px,3.8cqi,16px); }
   .podium strong { font-size:clamp(15px,5cqi,22px); }
-  .podium small { font-size:clamp(9px,2.5cqi,12px); }
+  .podium small { font-size:clamp(10px,2.9cqi,12px); }
   .labels,.grip { display:none; }
-  .ranking:not(.mini) .line:not(.labels) { grid-template-columns:30px minmax(0,1fr) auto; padding-block:9px; gap:4px 8px; }
+  .ranking:not(.mini) .line:not(.labels) { grid-template-columns:30px minmax(0,1fr) auto; padding-block:13px; gap:5px 8px; }
   .ranking:not(.mini) button.line {
     border-top:1px solid transparent;
-    border-image:linear-gradient(to right, transparent, var(--rc-divider-soft) 10% 90%, transparent) 1;
+    border-image:var(--rc-rule-x) 1;
   }
   .line > :first-child { grid-row:1/3; }
-  .car { grid-area:2/2; font-size:12px; gap:4px; }
+  .car { grid-area:2/2; font-size:13px; gap:4px; }
   .car img { width:24px; height:16px; }
   .line strong { grid-area:1/3; }
-  .line > :last-child { grid-area:2/3; font-size:12px; }
+  .line > :last-child { grid-area:2/3; font-size:13px; }
   .mini .line > :first-child { grid-row:1; }
   .mini .line strong:last-child { grid-area:1/4; font-size:16px; }
 }
 @container (max-width:380px) {
-  .mini .podium > * { padding-inline:4px; }
+  .mini .podium > [data-rank] { padding-inline:4px; }
   .mine .driver { padding-inline:3px; }
   .mini .line .driver { font-size:12px; }
 }

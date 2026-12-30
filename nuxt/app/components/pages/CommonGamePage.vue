@@ -119,15 +119,16 @@ onBeforeUnmount(() => { revision++; overviewRevision++ })
 @use '@/assets/scss/racing-settings' as controls;
 .common-game { @include controls.tokens; padding: 28px; }
 .eyebrow { color: var(--racing-data-muted); font-size: 11px; letter-spacing: .1em; }
-h1 { margin: 6px 0 20px; } h2 { font-size: 18px; }
+h1 { @include controls.title; margin-bottom: var(--rc-space-lg); } h2 { @include controls.section-title; }
 ul { list-style: none; padding: 0; }
-li { padding: 16px 0; border-bottom: 1px solid var(--racing-data-line); display: flex; justify-content: space-between; gap: 18px; }
+li { padding: 16px 0; border-bottom: 1px solid var(--racing-data-line); border-image: var(--rc-rule-x-soft) 1; display: flex; justify-content: space-between; gap: 18px; }
 li span { color: var(--racing-data-muted); font-size: 12px; }
 a { color: inherit; } p { max-width: 70ch; line-height: 1.6; }
 .common-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 24px 0; }
 .common-totals > div { border: 1px solid var(--racing-data-line); padding: 16px; }
 dt { color: var(--racing-data-muted); font-size: 12px; } dd { margin: 8px 0 0; font-size: 26px; }
 .common-table-scroll { overflow-x: auto; } table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 12px; border-bottom: 1px solid var(--racing-data-line); } th { font-size: 12px; color: var(--racing-data-muted); }
+th, td { padding: 12px;  } th { font-size: 12px; color: var(--racing-data-muted); }
 .common-overview section { margin-bottom: 28px; }
+table tr { background-image: var(--rc-rule-x-soft); background-size: 100% 1px; background-repeat: no-repeat; background-position: bottom; }
 </style>

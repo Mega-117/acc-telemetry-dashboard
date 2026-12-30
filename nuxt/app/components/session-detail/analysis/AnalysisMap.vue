@@ -2,10 +2,12 @@
 // PIP-618: track map of the analysis, oriented as ACC and the minimap HUD.
 // Whole track: your lap coloured by gain (green) or loss (red) against the reference.
 // Corner zoom: the two racing lines, yours blue and the reference amber.
-// Two dots follow the cursor: you (blue, filled) and the reference (amber, hollow).
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// Both arrows follow their own racing line: you in blue, the reference in amber.
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { deltaTrend, glideFrame, fractions, lapDelta, type Corner } from '~/services/telemetry/lapAnalysis'
 import { finishLine, lapMapLine, worldToMap, type MapPoint } from '~/services/telemetry/mapProjection'
+import atlasBounds from '../../../assets/track-context/bounds.json'
+import { trackEdgeKey } from '~/services/telemetry/trackEdges'
 import { ownMapPositions } from '~/services/telemetry/mapPositions'
 import type { LapTraceView } from '~/services/telemetry/lapTraceChart'
 import { placeMapLabels } from '~/services/telemetry/mapLabelPlacement'
@@ -21,6 +23,7 @@ const props = withDefaults(defineProps<{
   refCursor?: number | null
   selected?: number | null
   size?: number
+  heightRatio?: number
   /** Zoom on the selected corner: the racing lines become readable. */
   zoom?: boolean
   /** 'delta': your line green/red by gain and loss. 'laps' (Garage 61): each lap in its own colour. */
@@ -38,10 +41,12 @@ const props = withDefaults(defineProps<{
 }>(), { refCursor: null, selected: null, size: 320, zoom: false, colorMode: 'delta', focus: null, zoomControls: false, edges: null, zoneColors: null, cornerDeltas: null })
 const emit = defineEmits<{ hover: [fraction: number | null], select: [corner: number] }>()
 
+const ZOOM_STEP = 1.6
 const POINTS = 600
 const at = fractions(POINTS)
 const W = computed(() => props.size)
-const H = computed(() => Math.round(props.size * 0.8))
+const aspect = computed(() => props.heightRatio ?? 0.8)
+const H = computed(() => W.value * aspect.value)
 // The reference draws the frame when present: both lines share scale and offset.
 // dev.11 (05/11): a reference without coordinates (laps saved before late October) used to hide the
 // whole map, with a message blaming your lap. It now gives way: the map follows your lap alone.
@@ -74,6 +79,55 @@ const edgePaths = computed(() => {
   const left = props.edges.left.map(([x, z]) => project(x, z))
   const right = props.edges.right.map(([x, z]) => project(x, z))
   return { left: path(left), right: path(right), surface: path([...left, ...[...right].reverse()]) }
+})
+// Local ACC preview. Match the broadcast names accepted by desktop trackMaps.js.
+const aliases: Record<string, string> = {
+  monza_circuit: 'monza',
+  autodromo_enzo_e_dino_ferrari: 'imola',
+  circuit_zolder: 'zolder',
+  circuit_de_barcelona_catalunya: 'barcelona',
+  brands_hatch_circuit: 'brands_hatch',
+  misano_world_circuit: 'misano',
+  n_rburgring: 'nurburgring',
+  circuit_paul_ricard: 'paul_ricard',
+  circuit_zandvoort: 'zandvoort',
+  donington_park: 'donington',
+  snetterton_circuit: 'snetterton',
+  mount_panorama_circuit: 'mount_panorama',
+  weathertech_raceway_laguna_seca: 'laguna_seca',
+  suzuka_circuit: 'suzuka',
+  kyalami_grand_prix_circuit: 'kyalami',
+  watkins_glen_international: 'watkins_glen',
+  indianapolis_motor_speedway: 'indianapolis',
+  circuit_ricardo_tormo_valencia: 'valencia',
+  bathurst: 'mount_panorama',
+  nordschleife: 'nurburgring_24h',
+  nuerburgring: 'nurburgring',
+  circuit_de_spa_francorchamps: 'spa',
+  spa_francorchamps: 'spa',
+  circuit_of_the_americas: 'cota',
+  red_bull_ring_spielberg: 'red_bull_ring',
+  n_rburgring_24h: 'nurburgring_24h',
+}
+const maps: Record<string, string> = import.meta.dev
+  ? import.meta.glob<string>('../../../assets/track-context/*.svg', { eager: true, query: '?url', import: 'default' })
+  : {}
+const terrain = computed(() => {
+  const lap = frame.value
+  if (!import.meta.dev || !lap || lap.gameId !== 'acc' || lap.variant) return null
+  const name = trackEdgeKey(lap.track)
+  if (!name) return null
+  const key = aliases[name] ?? name
+  const href = maps[`../../../assets/track-context/${key}.svg`]
+  if (!href) return null
+  const rect = atlasBounds[key as keyof typeof atlasBounds]
+  const project = worldToMap(lap, at, W.value, H.value, 18)
+  if (!rect || !project) return null
+  // The atlas uses screen X = Z and screen Y = -X, before fitting the lap.
+  const [left, top, width, height] = rect as [number, number, number, number]
+  const start = project(-top, left)
+  const end = project(-top - height, left + width)
+  return { href, x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y }
 })
 // PIP-760: your lap's own line (full or recovered coordinates, holes never bridged). Where it has no coordinates
 // (laps saved before late October, the stretch a MoTeC repair could not recover) gain and loss, which depend on the
@@ -135,10 +189,30 @@ const lapRuns = computed(() => {
   })
   return runs
 })
+// Preserve every measured bend. Keep the 600-point grid for timing, colours and framing.
+const lineProject = computed(() => frame.value && worldToMap(frame.value, at, W.value, H.value, 18))
+function detailedLines(trace: LapTraceView | null, fallback: MapPoint[][]) {
+  const pos = ownMapPositions(trace)
+  const project = lineProject.value
+  if (!pos || !project || pos.xs.length <= POINTS) return fallback.map(path)
+  const lines: string[] = []
+  let run: MapPoint[] = []
+  for (let i = 0; i < pos.xs.length; i++) {
+    const x = pos.xs[i], z = pos.zs[i]
+    if (x != null && z != null) run.push(project(x, z))
+    else if (run.length) {
+      if (run.length > 1) lines.push(path(run))
+      run = []
+    }
+  }
+  if (run.length > 1) lines.push(path(run))
+  return lines
+}
+const referenceLines = computed(() => detailedLines(mapRef.value, baseRuns.value))
+const driverLines = computed(() => detailedLines(props.lap, lapRuns.value))
 // PIP-760: which geometry the colours use, said whenever a stretch is drawn on the reference's line.
 const geometryNote = computed(() => !stretches.value.some(s => s?.borrowed) ? null
   : t(own.value ? 'telemetry.map.onReferencePartial' : 'telemetry.map.onReference'))
-const dot = (points: (MapPoint | null)[] | null, fraction: number | null) => fraction === null || !points ? null : points[Math.round(fraction * (POINTS - 1))] ?? null
 // Your position along the lap: on your own line, else (no coordinates there) on the reference's at the same distance.
 const lapPointAt = (i: number) => ownAt(i) ?? (mapRef.value ? base.value?.[i] ?? null : null)
 const lapDot = computed(() => props.cursor === null ? null : lapPointAt(Math.round(props.cursor * (POINTS - 1))))
@@ -151,7 +225,17 @@ const lapArrow = computed(() => {
   const { a, b } = s
   return { x: a.x, y: a.y, angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI }
 })
-const refDot = computed(() => mapRef.value ? dot(base.value, props.refCursor ?? props.cursor) : null)
+const refArrow = computed(() => {
+  const cursor = props.refCursor ?? props.cursor
+  if (!mapRef.value || cursor === null || !base.value) return null
+  const i = Math.round(cursor * (POINTS - 1))
+  const point = base.value[i]
+  if (!point) return null
+  const j = baseJoined(i) ? i : i - 1
+  if (!baseJoined(j)) return null
+  const a = base.value[j]!, b = base.value[j + 1]!
+  return { ...point, angle: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI }
+})
 // Only for the cursor moved on the charts: on the map itself the pointer is already where you look.
 // PIP-635: zoomed in, the dot stays centred and the map glides to it frame by frame (Track Titan).
 let glide = 0
@@ -199,7 +283,7 @@ const labels = computed(() => {
     // Kept inside the drawing: a bend near the edge would push the time out of the map.
     const margin = 18 * zoomScale.value
     const { cx, cy, span } = frameNow.value
-    const box = { x: cx - span / 2, y: cy - span * 0.4, w: span, h: span * 0.8 }
+    const box = { x: cx - span / 2, y: cy - span * aspect.value / 2, w: span, h: span * aspect.value }
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
     // 01/11 (Codex): the bend out of the visible frame: no time pushed onto the edge, far from its corner.
     const inView = p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h
@@ -250,15 +334,23 @@ const autoFrame = computed(() => {
   if (inside.length >= 2) {
     const xs = inside.map(p => p.x), ys = inside.map(p => p.y)
     // Generous margin: corner numbers near the edge stay inside the frame.
-    span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) / 0.8, 16) * 1.6
+    span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) / aspect.value, 16) * 1.6
+    if (zoomed.value) span = Math.max(minSpan.value, span / ZOOM_STEP)
     cx = (Math.max(...xs) + Math.min(...xs)) / 2; cy = (Math.max(...ys) + Math.min(...ys)) / 2
   }
   return { cx, cy, span }
 })
 const frameNow = computed(() => view.value ?? autoFrame.value)
-const viewBox = computed(() => {
+const terrainId = useId()
+// One viewport for the interactive map and the soft edges of its background.
+const terrainWindow = computed(() => {
   const { cx, cy, span } = frameNow.value
-  return `${cx - span / 2} ${cy - span * 0.4} ${span} ${span * 0.8}`
+  const height = span * aspect.value
+  return { x: cx - span / 2, y: cy - height / 2, width: span, height }
+})
+const viewBox = computed(() => {
+  const { x, y, width, height } = terrainWindow.value
+  return `${x} ${y} ${width} ${height}`
 })
 const zoomScale = computed(() => frameNow.value.span / W.value)
 // Closest: about 20 m of track across the map; farthest: a little more than the whole track.
@@ -358,12 +450,30 @@ function onMove(event: PointerEvent) {
 <template>
   <div v-if="base" class="map-wrap">
   <div v-if="zoomControls" class="map-zoom">
-    <button type="button" :aria-label="t('telemetry.map.zoomInAria')" :title="t('telemetry.map.zoomInTitle')" :disabled="frameNow.span <= minSpan" @click="zoomStep(1 / 1.6)">+</button>
-    <button type="button" :aria-label="t('telemetry.map.zoomOutAria')" :title="t('telemetry.map.zoomOutTitle')" :disabled="frameNow.span >= maxSpan" @click="zoomStep(1.6)">−</button>
+    <button type="button" :aria-label="t('telemetry.map.zoomInAria')" :title="t('telemetry.map.zoomInTitle')" :disabled="frameNow.span <= minSpan" @click="zoomStep(1 / ZOOM_STEP)">+</button>
+    <button type="button" :aria-label="t('telemetry.map.zoomOutAria')" :title="t('telemetry.map.zoomOutTitle')" :disabled="frameNow.span >= maxSpan" @click="zoomStep(ZOOM_STEP)">−</button>
     <!-- 06/11 (user): always in its place, off while there is nothing to reset: + and − never move. -->
     <button type="button" :aria-label="t('telemetry.map.resetAria')" :title="t('telemetry.map.resetTitle')" :disabled="!view" @click="view = null">⟲</button>
   </div>
   <svg class="map" :class="{ 'map--pan': zoomControls, 'map--dragging': dragging }" :viewBox="viewBox" :style="{ '--z': zoomScale }" role="img" :aria-label="t('telemetry.map.aria')" @pointermove="onMove" @pointerleave="onLeave" @pointerdown="onDown" @mousedown.prevent @dragstart.prevent @pointerup="onUp" @pointercancel="onUp" @wheel="onWheel" @dblclick="zoomControls && resetView()">
+    <g v-if="terrain" pointer-events="none" aria-hidden="true" opacity=".9">
+      <defs>
+        <template v-for="axis in ['x', 'y']" :key="axis">
+          <linearGradient :id="terrainId + axis" :x2="axis === 'x' ? 1 : 0" :y2="axis === 'y' ? 1 : 0">
+            <stop offset="0" stop-color="white" stop-opacity="0" />
+            <stop offset=".09" stop-color="white" />
+            <stop offset=".91" stop-color="white" />
+            <stop offset="1" stop-color="white" stop-opacity="0" />
+          </linearGradient>
+          <mask :id="terrainId + 'fade' + axis" maskUnits="userSpaceOnUse" v-bind="terrainWindow">
+            <rect v-bind="terrainWindow" :fill="`url(#${terrainId}${axis})`" />
+          </mask>
+        </template>
+      </defs>
+      <g :mask="`url(#${terrainId}fadex)`">
+        <image v-bind="terrain" :mask="`url(#${terrainId}fadey)`" preserveAspectRatio="none" class="track-terrain" />
+      </g>
+    </g>
     <template v-if="edgePaths">
       <polygon :points="edgePaths.surface" class="map-surface" fill-rule="evenodd" />
       <polyline :points="edgePaths.left" class="map-edge" />
@@ -372,8 +482,8 @@ function onMove(event: PointerEvent) {
     <template v-else><polyline v-for="(run, r) in baseRuns" :key="`track-${r}`" :points="path(run)" class="map-track" /></template>
     <template v-if="sector"><polyline v-for="(p, r) in sector.paths" :key="`sector-${r}`" :points="p" class="map-sector" /></template>
     <template v-if="zoomed || lapsMode">
-      <template v-if="mapRef"><polyline v-for="(run, r) in baseRuns" :key="`ref-${r}`" :points="path(run)" class="map-ref" /></template>
-      <polyline v-for="(run, r) in lapRuns" :key="`run-${r}`" :points="path(run)" class="map-lap-line" />
+      <template v-if="mapRef"><polyline v-for="(run, r) in referenceLines" :key="`ref-${r}`" :points="run" class="map-ref" /></template>
+      <polyline v-for="(run, r) in driverLines" :key="`run-${r}`" :points="run" class="map-lap-line" />
     </template>
     <line v-for="(s, i) in segments" :key="i" :x1="s.x1" :y1="s.y1" :x2="s.x2" :y2="s.y2" :stroke="s.color" :stroke-opacity="s.opacity" class="map-lap" />
     <!-- Finish line: white and black, across the track -->
@@ -396,9 +506,10 @@ function onMove(event: PointerEvent) {
       <text :x="l.point.x" :y="l.point.y + 4 * zoomScale" :font-size="14 * zoomScale">{{ l.number }}</text>
       <text v-if="l.gap" :x="l.gap.x" :y="l.gap.y + 4 * zoomScale" :font-size="14 * zoomScale" class="map-corner__gap" :class="l.gap.loss ? 'loss' : 'gain'">{{ l.gap.text }}</text>
     </g>
-    <circle v-if="refDot" :cx="refDot.x" :cy="refDot.y" :r="5 * zoomScale" class="map-dot-ref" />
+    <path v-if="refArrow" :transform="`translate(${refArrow.x} ${refArrow.y}) rotate(${refArrow.angle}) scale(${zoomScale})`" d="M8 0 L-6 -6 L-3 0 L-6 6 Z" class="map-arrow map-arrow-ref" />
     <path v-if="lapArrow" :transform="`translate(${lapArrow.x} ${lapArrow.y}) rotate(${lapArrow.angle}) scale(${zoomScale})`" d="M8 0 L-6 -6 L-3 0 L-6 6 Z" class="map-arrow" />
   </svg>
+  <a v-if="terrain" class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
   <!-- PIP-760: which geometry the colours use, when (part of) your lap has no coordinates. -->
   <p v-if="geometryNote" class="map-note" data-testid="map-geometry-note">{{ geometryNote }}</p>
   </div>
@@ -412,9 +523,10 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
 
 <style scoped lang="scss">
 .map-wrap { position: relative; }
+.map-credit { position:absolute; right:3px; bottom:2px; color:#bdbdc4; font:500 10px/14px var(--font-primary); text-shadow:0 1px 3px #000; }
 // 06/11 (user): bottom left of the map.
 .map-zoom { position: absolute; bottom: 4px; left: 4px; display: grid; gap: 3px; z-index: 1;
-  button { width: 24px; height: 24px; border: 1px solid #ffffff2e; background: #0d0d12e6; color: #e6e6ea; font: 700 14px/1 "Inter", sans-serif; cursor: pointer; &:disabled { opacity: .35; cursor: default; } } }
+  button { width: 24px; height: 24px; border: 1px solid #ffffff2e; background: #0d0d12e6; color: #e6e6ea; font: 700 14px/1 var(--font-primary); cursor: pointer; &:disabled { opacity: .35; cursor: default; } } }
 // 06/11 (user): + − ⟲ only while the mouse is over the map (or a button has the keyboard focus); always on touch screens.
 @media (hover: hover) {
   .map-zoom { opacity: 0; pointer-events: none; transition: opacity .15s ease; }
@@ -427,7 +539,7 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
 .map-track { fill: none; stroke: #ffffff14; stroke-width: calc(9px * var(--z, 1)); stroke-linejoin: round; stroke-linecap: round; }
 .map-sector { fill: none; stroke: #ff002459; stroke-width: calc(10px * var(--z, 1)); stroke-linejoin: round; stroke-linecap: butt; }
 .map-sector-mark { stroke: #ff0024; stroke-width: calc(2.5px * var(--z, 1)); stroke-linecap: round; }
-.map-ref { fill: none; stroke: #fbbf24; stroke-width: calc(2px * var(--z, 1)); }
+.map-ref { fill: none; stroke: #fbbf24; stroke-width: calc(2px * var(--z, 1)); stroke-linejoin: round; }
 .map-lap-line { fill: none; stroke: #38bdf8; stroke-width: calc(2.25px * var(--z, 1)); stroke-linejoin: round; }
 .map-lap { stroke-width: calc(3px * var(--z, 1)); stroke-linecap: round; }
 .map-finish-white { stroke: #fff; stroke-width: calc(4px * var(--z, 1)); }
@@ -447,11 +559,11 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
   .map-corner__gap { paint-order: stroke; stroke: #0a0a0f; stroke-width: calc(3px * var(--z, 1)); stroke-linejoin: round;
     &.loss { fill: var(--trace-loss, var(--rc-red)); } &.gain { fill: var(--rc-success); } }
   &:hover circle:not(.map-corner__hit) { stroke: #fff; }
-  text { font-variant-numeric: tabular-nums; fill: #e6e6ea; font-family: 'Inter', sans-serif; font-weight: 700; text-anchor: middle; }
+  text { font-variant-numeric: tabular-nums; fill: #e6e6ea; font-family: var(--font-primary); font-weight: 700; text-anchor: middle; }
   &.active circle { stroke: #ff0024; stroke-width: calc(2px * var(--z, 1)); } }
 .map-arrow { fill: #38bdf8; stroke: #fff; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
 .map-dot-lap { fill: #38bdf8; stroke: #fff; stroke-width: calc(1.5px * var(--z, 1)); }
-.map-dot-ref { fill: #0a0a0f; stroke: #fbbf24; stroke-width: calc(2px * var(--z, 1)); }
+.map-arrow-ref { fill: #fbbf24; }
 .map-none { color: var(--rc-ink-faint); font-size: 12px; }
 .map-note { margin: 4px 0 0; color: var(--rc-ink-faint); font-size: 11px; line-height: 1.35; }
 </style>

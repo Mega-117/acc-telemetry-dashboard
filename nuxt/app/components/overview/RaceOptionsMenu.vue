@@ -59,11 +59,11 @@ function choose(action: 'edit' | 'delete') {
   border: 1px solid #ffffff38; background: #16161c66; backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 16px 40px #000b;
   a, button {
     display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 10px 12px; border: 0; border-radius: 0;
-    color: #eee; background: transparent; text-align: left; text-decoration: none; font: 500 14px/1.3 'Inter', sans-serif; cursor: pointer;
+    color: #eee; background: transparent; text-align: left; text-decoration: none; font: 500 14px/1.3 var(--font-primary); cursor: pointer;
     transition: background-color 140ms ease;
   }
   svg { flex-shrink: 0; color: #b4b4b4; }
-  a + .race-options__edit { border-top: 1px solid #ffffff24; margin-top: 4px; }
+  a + .race-options__edit { border-top: 1px solid #ffffff24; border-image: var(--rc-rule-x-soft) 1; margin-top: 4px; }
   .race-options__delete, .race-options__delete svg { color: #ff7a8e; }
   a:hover, button:hover:not(:disabled), a:focus-visible, button:focus-visible { background: var(--rc-surface-2); outline: none; }
   button:disabled { opacity: .4; cursor: default; }

@@ -865,7 +865,7 @@ $color-card: #121218;
 
   + .summary-section {
     padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-x-soft) 1;
   }
 
   h4 {
@@ -1107,7 +1107,7 @@ $color-card: #121218;
 
 .scale-row {
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-x-soft) 1;
 }
 
 .slider-label,
@@ -1281,17 +1281,17 @@ $color-card: #121218;
 // Stato "fatto" sui bottoni rc-btn: verde temporaneo dopo salvataggio/revoca riuscita.
 .primary-action--success, .danger-action--success { color: #21ff83; background: #21ff8314; }
 .profile-card { @include controls.panel; }
-.profile-hero { margin-bottom: 20px; padding: 0 0 16px; border-bottom: 1px solid var(--rc-section-line); }
+.profile-hero { margin-bottom: 20px; padding: 0 0 16px; border-bottom: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 .hero-meta { overflow-wrap: anywhere; color: var(--rc-ink-muted); }
 .hero-copy { flex: 1; }
 @media (max-width: 800px) {
   .profile-hero { flex-wrap: wrap; gap: 12px; }
-  .profile-hero .dashboard-links { flex-basis: 100%; border-top: 1px solid var(--rc-section-line); }
+  .profile-hero .dashboard-links { flex-basis: 100%; border-top: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
   .profile-hero { padding-bottom: 0; }
 }
 .hero-copy h1 { font-size: 34px; font-weight: 650; }
 .card-title { @include controls.section-title; }
-.summary-cell, .setting-pill { border: 0; border-left: 1px solid #ffffff35; background: transparent; border-radius: 0; }
+.summary-cell, .setting-pill { border: 0; border-left: 1px solid #ffffff35; border-image: var(--rc-rule-y) 1; background: transparent; border-radius: 0; }
 .summary-cell strong { font-size: 14px; font-weight: 500; }
 .form-group input { @include controls.field; }
 .form-grid { max-width: 940px; }

@@ -19,7 +19,7 @@ $toast-tones: (info: #38bdf8, success: #22c55e, warning: #fbbf24, error: #ff2442
   border-radius: 0;
   background: #0a0a0d8c;
   color: #fff;
-  font: 500 13px/1.3 'Inter', sans-serif;
+  font: 500 13px/1.3 var(--font-primary);
   text-align: left;
   backdrop-filter: blur(12px);
   // Edge drawn inside (a clip-path would cut a border): the colour bar on the left, the light frame around.

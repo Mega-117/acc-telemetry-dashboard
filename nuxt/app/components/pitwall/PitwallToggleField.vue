@@ -90,7 +90,7 @@ const OPTIONS = computed<{ value: boolean | null, label: string, title: string }
 }
 
 .toggle-field__option + .toggle-field__option {
-  border-left: 1px solid var(--pitwall-border, #2a3242);
+  border-left: 1px solid var(--pitwall-border, #2a3242); border-image: var(--rc-rule-y-soft) 1;
 }
 
 .toggle-field__option:hover {

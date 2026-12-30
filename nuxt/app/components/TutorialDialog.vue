@@ -102,7 +102,7 @@ h2 { margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-tran
 .tu-poster img { width: 100%; height: 100%; object-fit: cover; opacity: .82; }
 .tu-poster:hover img { opacity: 1; }
 .tu-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 64px; height: 64px; transform: translate(-50%, -50%); background: var(--rc-red); color: var(--rc-ink); }
-h3 { margin: 16px 0 6px; font: 600 16px/1.3 'Inter', sans-serif; }
+h3 { margin: 16px 0 6px; font: 600 16px/1.3 var(--font-primary); }
 p { margin: 0; color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.55; }
 .tu-link { display: inline-block; margin-top: 10px; color: var(--rc-edge-hover); font-size: 12.5px; }
 .tu-link:hover { color: var(--rc-ink); }

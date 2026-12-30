@@ -280,12 +280,12 @@ button:disabled { opacity:.45; cursor:default; }
   background:linear-gradient(90deg,color-mix(in srgb,var(--rc-red) 16%,transparent),transparent);
   border-left:3px solid var(--rc-red); z-index:-1;
 }
-.timer b,.timer small { display:flex; justify-content:center; font-size:clamp(19px,10cqi,27px); }
+.timer b,.timer small { display:flex; justify-content:center; font-size:clamp(20px,11cqi,29px); }
 .timer b span { width:.67em; text-align:center; }
 .timer b .colon { width:.4em; }
 /* One unit spans two digits and the space of one separator. */
-.timer small { display:grid; grid-template-columns:repeat(4,1.74em); text-align:center; margin-top:3px; }
-.timer small span { font-size:12px; }
+.timer small { display:grid; grid-template-columns:repeat(4,1.74em); text-align:center; margin-top:1px; line-height:1.08; }
+.timer small span { font-size:11.5px; font-weight:600; }
 .timer:has(b span:nth-child(12)) small { grid-template-columns:2.41em repeat(3,1.74em); }
 .calendar:not(.has-race) { grid-template-rows:minmax(0,1fr) 0; padding-block:calc(var(--foot) / 2); }
 .dates { position:relative; grid-area:1/2; display:grid; grid-template-rows:33px minmax(0,1fr); min-width:0; padding-bottom:7px; }
@@ -343,7 +343,7 @@ i[data-type="2"] { background:var(--rc-red); }
         inset:1px 0 1px 5%;
         background:linear-gradient(90deg, color-mix(in srgb,var(--rc-red) 10%,transparent), color-mix(in srgb,var(--rc-red) 8%,transparent) 58%, transparent);
       }
-      b, small { font-size:clamp(17px,8.2cqi,20px); }
+      b, small { font-size:clamp(18px,9.2cqi,22px); }
     }
     .calendar.has-race .event-options { margin-bottom:2px; }
     .next:not(.cover) img {
@@ -437,7 +437,7 @@ i[data-type="2"] { background:var(--rc-red); }
   .dates { grid-area:3/1/4/3; padding:8px 0 0; }
   .days { min-height:0; }
   .timer { grid-area:1/2; align-self:end; height:32%; margin:0 6px 3px 10px; pointer-events:none; }
-  .timer b,.timer small { font-size:clamp(15px,11.6cqi,20px); }
+  .timer b,.timer small { font-size:clamp(16px,12.4cqi,22px); }
   .timer small span { line-height:1; }
   .month button { font-size:14px; }
   .days small { font-size:12px; }

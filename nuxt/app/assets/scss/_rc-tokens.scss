@@ -4,6 +4,16 @@
 // The older Sass variables in _variables.scss (purple accent) belong to the previous theme: do not use them for
 // new pilot UI.
 :root {
+  // Timing chart and telemetry navigation
+  --rc-plot-bg: #090a10;
+  --rc-segment-bg: #151515;
+  --rc-segment-hover: #292929;
+  --rc-segment-active: #d9d9d9;
+  --rc-segment-ink: #101010;
+  --rc-segment-loss: #c0001b;
+  --rc-segment-gain: #005f2d;
+  --rc-segment-parent: #a6a6a6;
+  --rc-segment-parent-hover: #b8b8b8;
   // Brand and actions
   --rc-red: #ff0024;            // brand red: active line, focus of fields, race colour
   --rc-red-strong: #eb0020;     // primary button fill (white text reaches 4.5:1, PIP-640)
@@ -33,6 +43,12 @@
   --rc-surface-3: #ffffff1f;
   --rc-divider-soft: #ffffff25;
   --rc-divider: #ffffff40;          // section lines (same as --rc-section-line)
+  --rc-rule-fade: 36px; // Tempi, capped below for short separators.
+  --rc-rule-end: min(var(--rc-rule-fade), 20%);
+  --rc-rule-x: linear-gradient(90deg, transparent, var(--rc-divider) var(--rc-rule-end) calc(100% - var(--rc-rule-end)), transparent);
+  --rc-rule-y: linear-gradient(180deg, transparent, var(--rc-divider) var(--rc-rule-end) calc(100% - var(--rc-rule-end)), transparent);
+  --rc-rule-x-soft: linear-gradient(90deg, transparent, var(--rc-divider-soft) var(--rc-rule-end) calc(100% - var(--rc-rule-end)), transparent);
+  --rc-rule-y-soft: linear-gradient(180deg, transparent, var(--rc-divider-soft) var(--rc-rule-end) calc(100% - var(--rc-rule-end)), transparent);
   --rc-edge: #ffffff59;          // button edge
   --rc-edge-hover: #ffffffb3;
   --rc-field-fill: #ffffff04;
@@ -83,8 +99,8 @@
   // Fonts
   --rc-font-display: 'Racer Display', 'Arial Narrow', sans-serif;          // titles and buttons: italic, uppercase
   --rc-font-display-upright: 'Racer Display Upright', 'Arial Narrow', sans-serif;
-  --rc-font-body: 'Inter', 'Segoe UI', sans-serif;                          // text and data
-  --rc-font-numbers: 'Inter', 'Segoe UI', sans-serif;                       // times and numbers of cards (tabular figures)
+  --rc-font-body: var(--font-primary);                          // text and data
+  --rc-font-numbers: var(--font-primary);                       // times and numbers of cards (tabular figures)
   --rc-font-gauge: 'Racer Gauge', 'Arial Narrow', sans-serif;               // HUD numbers
   --rc-font-gauge-label: 'Racer Gauge Label', 'Barlow Condensed', 'Arial Narrow', sans-serif;
   // Text sizes

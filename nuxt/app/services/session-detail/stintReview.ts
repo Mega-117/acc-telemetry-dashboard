@@ -41,6 +41,28 @@ export function reviewStint(model: SessionDisplayModel, number: number, source: 
 }
 
 export type Reviewed = NonNullable<ReturnType<typeof reviewStint>>
+export function completedInvalid(r:Reviewed['rows'][number]) {
+  if (r.valid !== false || r.pit || r.pitOut || !Number.isFinite(r.lap_time_ms) || r.lap_time_ms <= 0) return false
+  // ACC supplies the boolean alone. EVO also maps partial and unknown laps to false.
+  if (!r.completeness && !r.validity) return true
+  return r.completeness === 'complete' && r.validity === 'invalid'
+}
+
+// Only measured, valid laps count. Ties keep session order for initial selection.
+export function sessionFastest(model: SessionDisplayModel) {
+  let ms = Infinity
+  const numbers: number[] = []
+  for (const { number } of model.stints) {
+    const points = normalizeLapSeries({ laps: model.lapsData[number] ?? [], source: 'a', strategy: 'A', stintNumber: number })
+    const best = buildIncludedLapSummary(points).bestMs
+    if (!best || !Number.isFinite(best) || best > ms) continue
+    if (best < ms) numbers.length = 0
+    ms = best
+    numbers.push(number)
+  }
+  return { ms: numbers.length ? ms : null, numbers }
+}
+
 export function gap(a?: number | null, b?: number | null) {
   return a == null || b == null ? null : b - a
 }

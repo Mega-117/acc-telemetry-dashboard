@@ -289,11 +289,11 @@ function onDouble() {
 <style scoped lang="scss">
 .charts { display: grid; gap: 6px; min-width: 0; }
 .bands { display: block; width: calc(100% - 51px); margin-left: 43px; height: 18px;
-  .band { cursor: pointer; rect { fill: #ffffff0d; stroke: #ffffff1f; stroke-width: 1; vector-effect: non-scaling-stroke; } text { fill: #b3b3b8; font: 700 11px 'Inter', sans-serif; text-anchor: middle; } &:hover rect { fill: #ff002426; } } }
+  .band { cursor: pointer; rect { fill: #ffffff0d; stroke: #ffffff1f; stroke-width: 1; vector-effect: non-scaling-stroke; } text { fill: #b3b3b8; font: 700 11px var(--font-primary); text-anchor: middle; } &:hover rect { fill: #ff002426; } } }
 .chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto 16px; padding: 6px 0 2px 0;
 }
 .chart-yaxis { position: relative;
-  span { position: absolute; right: 6px; transform: translateY(-50%); color: var(--rc-ink-muted); font: 500 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } }
+  span { position: absolute; right: 6px; transform: translateY(-50%); color: var(--rc-ink-muted); font: 500 12px var(--font-primary); font-variant-numeric: tabular-nums; white-space: nowrap; } }
 .chart-plot { position: relative; min-width: 0; }
 svg { display: block; width: 100%; touch-action: pan-y pinch-zoom; cursor: crosshair; }
 .chart-band { fill: #ffffff06; }
@@ -314,20 +314,20 @@ svg { display: block; width: 100%; touch-action: pan-y pinch-zoom; cursor: cross
 // the chart's own name on the left, as one line - "VELOCITÀ  ● Tu 218 km/h  ● Rif. 218 km/h".
 .chart-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 28px; padding: 0 0 8px;
 }
-.chart-title { display: inline-flex; gap: 8px; align-items: baseline; background: var(--rc-surface-2); padding: 4px 8px; color: var(--rc-ink); font: 600 14px Inter, sans-serif;
-  small { color: var(--rc-ink-label); font: 500 12px 'Inter', sans-serif; text-transform: none; } }
+.chart-title { display: inline-flex; gap: 8px; align-items: baseline; background: var(--rc-surface-2); padding: 4px 8px; color: var(--rc-ink); font: 600 14px var(--font-primary);
+  small { color: var(--rc-ink-label); font: 500 12px var(--font-primary); text-transform: none; } }
 // 06/11 (user): the gap of the open stretch well visible - any gain green, any loss red, even -0.002.
-.chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px 'Inter', sans-serif; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
+.chart-note { margin-left: auto; padding: 2px 8px; border: 1px solid #ffffff2e; color: #e6e6ea; font: normal 700 13px var(--font-primary); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
   &--loss { border-color: var(--rc-red); background: #e4002b; color: var(--rc-ink); } &--gain { border-color: #16a34a; background: #16a34a; color: var(--rc-ink); } }
 // 06/11 (user, as Track Titan): no boxes and no Δ - a dot in the lap's colour, the label, the value in that colour.
 // A fixed width per number, right-aligned: changing digits never move them.
-.chart-values { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 600 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+.chart-values { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 600 12px var(--font-primary); font-variant-numeric: tabular-nums; white-space: nowrap;
   .v { --vc: #e6e6ea; display: inline-flex; align-items: center; gap: 6px; height: 20px; color: #a1a1a8;
     &::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vc); }
     b { display: inline-block; min-width: var(--w, 5ch); text-align: right; color: var(--vc); font-weight: 700; font-size: 13px; } }
   .v--lap { --vc: #38bdf8; } .v--ref { --vc: #fbbf24; } .v--loss { --vc: var(--trace-loss, var(--rc-red)); } .v--gain { --vc: var(--rc-success); } }
 .chart-grid--x { stroke-dasharray: none; stroke: #ffffff08; }
-.chart-xaxis { grid-column: 2; position: relative; overflow: hidden; height: 16px; color: var(--rc-ink-muted); font: 500 12px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+.chart-xaxis { grid-column: 2; position: relative; overflow: hidden; height: 16px; color: var(--rc-ink-muted); font: 500 12px var(--font-primary); font-variant-numeric: tabular-nums; }
 // Labels slide from left-aligned at the start to right-aligned at the end (--p), so the
 // one at the cursor never sticks out of the chart: no scrollbar flashing on the far right.
 .chart-xtick { position: absolute; top: 2px; transform: translateX(calc(-1 * var(--p, 50%))); white-space: nowrap; }

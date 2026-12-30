@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.sector-reference-setup{display:grid;gap:12px;width:100%;box-sizing:border-box;padding:18px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#1e252a,#0f1317);color:#f8fafc;font-family:Inter,system-ui,sans-serif}
+.sector-reference-setup{display:grid;gap:12px;width:100%;box-sizing:border-box;padding:18px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#1e252a,#0f1317);color:#f8fafc;font-family:var(--font-primary),system-ui,sans-serif}
 header span{color:#fb923c;font-size:11px;font-weight:900;letter-spacing:.12em}h2{font-size:24px;margin:5px 0}p{margin:0;font-size:12px;color:#aeb4bd}header p{overflow-wrap:anywhere}
 button,input{font:inherit;box-sizing:border-box}button{cursor:pointer;color:inherit;border:1px solid #ffffff24;background:#ffffff04;border-radius:9px;font-weight:800}button:disabled{opacity:.4;cursor:default}button:hover:not(:disabled),button[data-overlay-selected],button:focus-visible,input:focus{outline:2px solid #fb923c;outline-offset:1px}
 .sector-reference-modes{display:flex;gap:6px}.sector-reference-modes button{flex:1;padding:10px 5px;font-size:11px}.sector-reference-modes button[aria-pressed=true]{background:#fb923c30;border-color:#fb923c;color:#ffb46b}

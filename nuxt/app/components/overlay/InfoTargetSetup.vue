@@ -268,7 +268,7 @@ function onWheel(control: PickerControl, event: WheelEvent) {
   color: #f8fafc;
   background: linear-gradient(145deg, rgba(30,37,42,.98), rgba(15,19,23,.98));
   box-shadow: 0 18px 46px rgba(0,0,0,.34);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-primary), system-ui, sans-serif;
 }
 header span { color: #fb923c; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
 header strong { display: block; margin-top: 3px; font-size: 25px; }

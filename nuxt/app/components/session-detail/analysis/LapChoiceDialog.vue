@@ -169,30 +169,30 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
   border: 1px solid var(--rc-section-line, #ffffff2e); border-top: 3px solid var(--c); background: #0a0a0df2; color: var(--rc-ink); outline: none;
   &--ref { --c: #fbbf24; }
   &--panel { height: 100%; max-height: none; width: 100%; box-shadow: -16px 0 30px #000a; } }
-.choice-dialog__swap { margin-left: auto; padding: 4px 10px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px 'Inter', sans-serif; cursor: pointer;
+.choice-dialog__swap { margin-left: auto; padding: 4px 10px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px var(--font-primary); cursor: pointer;
   &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__head { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; } }
 .choice-dialog__swatch { width: 14px; height: 14px; background: var(--c); }
 .choice-dialog__x { width: 38px; height: 38px; border: 1px solid var(--rc-divider); background: transparent; color: var(--rc-ink); cursor: pointer; &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
-.choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--rc-surface-3); padding-bottom: 8px;
+.choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; padding-bottom: 8px;
   [role='tablist'] { display: flex; gap: 4px; }
-  [role='tab'] { height: 40px; padding: 0 18px; border: 1px solid #ffffff26; background: transparent; color: #cfcfd4; font: 700 14px 'Inter', sans-serif; cursor: pointer;
+  [role='tab'] { height: 40px; padding: 0 18px; border: 1px solid #ffffff26; background: transparent; color: #cfcfd4; font: 700 14px var(--font-primary); cursor: pointer;
     &[aria-selected='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--rc-ink); box-shadow: inset 0 -3px var(--c); }
     &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } } }
 .choice-dialog__single { margin: 0; font: italic 700 15px 'Racer Display', sans-serif; text-transform: uppercase; }
-.choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer;
+.choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px var(--font-primary); cursor: pointer;
   &[aria-pressed='true'] { border-style: solid; border-color: var(--c); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__body { min-height: 220px; overflow-y: auto; padding-right: 4px; }
-.choice-dialog__foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--rc-surface-3); }
-.choice-dialog__msg { margin: 0; padding: 8px 12px; border-left: 2px solid var(--c); background: var(--rc-surface-1); color: #e6e6ea; font: 500 14px 'Inter', sans-serif; }
+.choice-dialog__foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; }
+.choice-dialog__msg { margin: 0; padding: 8px 12px; border-left: 2px solid var(--c); background: var(--rc-surface-1); color: #e6e6ea; font: 500 14px var(--font-primary); }
 .choice-dialog :deep(.choice-list) { display: grid; gap: 6px; }
-.choice-dialog :deep(.choice-order) { margin: 0; color: #9a9aa0; font: 600 12px 'Inter', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-.choice-dialog :deep(.choice-empty) { margin: 6px 0; color: var(--rc-ink-muted); font: 500 14px 'Inter', sans-serif; }
+.choice-dialog :deep(.choice-order) { margin: 0; color: #9a9aa0; font: 600 12px var(--font-primary); letter-spacing: .04em; text-transform: uppercase; }
+.choice-dialog :deep(.choice-empty) { margin: 6px 0; color: var(--rc-ink-muted); font: 500 14px var(--font-primary); }
 .choice-dialog :deep(.choice-error) { margin: 0; padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); font-size: 13px; }
-.choice-dialog :deep(.choice-link) { padding: 0; border: 0; background: none; color: #e6e6ea; font: 600 13px 'Inter', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+.choice-dialog :deep(.choice-link) { padding: 0; border: 0; background: none; color: #e6e6ea; font: 600 13px var(--font-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; } }
-.choice-dialog :deep(.choice-btn) { min-height: 40px; padding: 0 16px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; cursor: pointer;
+.choice-dialog :deep(.choice-btn) { min-height: 40px; padding: 0 16px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--rc-ink); font: 700 13px var(--font-primary); cursor: pointer;
   &:disabled { opacity: .45; cursor: default; } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 // Sass cannot add a suffix to :deep(): the ghost variant has its own selector.
 .choice-dialog :deep(.choice-btn--ghost) { border-color: var(--rc-divider); background: transparent; }

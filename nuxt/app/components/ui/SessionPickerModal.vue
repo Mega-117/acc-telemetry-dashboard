@@ -2,6 +2,7 @@
 import { comparisonClass } from '~/services/session-detail/stintReview'
 import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
 import { usePublicPath } from '~/composables/usePublicPath'
+import RacingSessionList, { type RacingSessionRow } from '~/components/sessions/RacingSessionList.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
@@ -73,6 +74,8 @@ const filteredSessions = computed(() => {
       const filterType = sessionFilterType(s)
       return {
         id: s.sessionId,
+        day: new Date(s.meta?.date_start || '').toLocaleDateString('sv-SE'),
+        kind: filterType === null ? 'unknown' as const : getSessionTypeLabel(filterType),
         date: formatDateShort(s.meta?.date_start || ''),
         time: formatTime(s.meta?.date_start || ''),
         type: filterType === null ? 'sessione' : getSessionTypeLabel(filterType),
@@ -83,6 +86,17 @@ const filteredSessions = computed(() => {
         bestRace: timing.raceMs ? formatLapTime(timing.raceMs) : null
       }
     })
+})
+
+const groups = computed(() => {
+  const days = new Map<string,RacingSessionRow[]>()
+  for (const row of filteredSessions.value) {
+    const group = days.get(row.day) ?? []
+    group.push({...row,type:row.kind,track:props.currentTrack,
+      bestRace:row.bestRace ?? undefined,bestQualy:row.bestQualy ?? undefined})
+    days.set(row.day,group)
+  }
+  return Array.from(days,([date,sessions])=>({date,sessions}))
 })
 
 function formatDateShort(dateStr: string): string {
@@ -155,8 +169,9 @@ watch(()=>props.showLibrary, show=>{
   <Teleport to="body">
     <!-- PIP-653: the same look as "Aggiungi gara" (Panoramica): the page dimmed and blurred behind, a see-through
          panel with the sections' light edge, square fields, one red action. -->
+    <Transition name="picker-fade" :css="!!stintTitle">
     <div v-if="isOpen" class="cmp-backdrop" @click.self="closeModal">
-      <div ref="modalEl" class="cmp-modal" :class="{'cmp-modal--stints':stintTitle}" role="dialog" aria-modal="true" :aria-label="t('sessions.picker.title')" tabindex="-1" @keydown="onModalKeydown">
+      <div ref="modalEl" class="cmp-modal" :class="{'cmp-modal--stints':stintTitle}" role="dialog" aria-modal="true" :aria-label="stintTitle || t('sessions.picker.title')" tabindex="-1" @keydown="onModalKeydown">
         <header>
           <div>
             <span class="eyebrow">{{ t('sessions.picker.eyebrow') }} · {{ formatTrackName(currentTrack) }}</span>
@@ -167,8 +182,11 @@ watch(()=>props.showLibrary, show=>{
 
         <slot/>
         <section v-if="!stintTitle||showLibrary" class="cmp-sessions">
-          <h3>{{ t('sessions.picker.yours') }} <small>{{ isLoadingSessions ? t('sessions.picker.loadingLower') : t('sessions.picker.onTrack', { count: filteredSessions.length }) }}</small></h3>
+          <h3 v-if="!stintTitle">{{ t('sessions.picker.yours') }} <small>{{ isLoadingSessions ? t('sessions.picker.loadingLower') : t('sessions.picker.onTrack', { count: filteredSessions.length }) }}</small></h3>
           <div class="cmp-list">
+            <RacingSessionList v-if="stintTitle && groups.length" :groups="groups" hide-track @go-to-session="selectSession"/>
+            <p v-if="stintTitle && isLoadingSessions && !groups.length" role="status">{{ t('sessions.picker.loadingLower') }}</p>
+            <template v-if="!stintTitle">
             <button v-for="session in filteredSessions" :key="session.id" type="button" class="session-row" @click="selectSession(session.id)">
               <span class="row-left">
                 <span :class="['session-chip', `session-chip--${session.type}`]">{{ getTypeLabel(session.type) }}</span>
@@ -181,6 +199,7 @@ watch(()=>props.showLibrary, show=>{
                 <span class="time time--race" :class="{ 'is-empty': !session.bestRace }">{{ t('sessions.list.raceAbbr') }} {{ session.bestRace || '—' }}</span>
               </span>
             </button>
+            </template>
             <p v-if="filteredSessions.length === 0 && !isLoadingSessions" class="spm-empty">
               {{ hasMoreSessions ? t('sessions.picker.noneRecent') : t('sessions.picker.noneOther') }}
             </p>
@@ -192,17 +211,23 @@ watch(()=>props.showLibrary, show=>{
         </section>
       </div>
     </div>
+    </Transition>
   </Teleport>
 </template>
 
 <style lang="scss" scoped>
 // PIP-653: the look of the Panoramica's "Aggiungi gara" modal (upcoming-races-card-racing.scss).
+@media(prefers-reduced-motion:no-preference){
+  .picker-fade-enter-active,.picker-fade-leave-active{transition:opacity .18s ease-out}
+  .picker-fade-enter-from,.picker-fade-leave-to{opacity:0}
+  .picker-fade-leave-active{pointer-events:none}
+}
 .cmp-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
 :global(body:has(.electron-titlebar)) .cmp-backdrop { top: 36px; }
 .cmp-modal {
   display: flex; flex-direction: column; gap: 20px; width: min(760px, 100%); max-height: calc(100dvh - 84px); padding: 28px; overflow: hidden;
   border: 1px solid var(--rc-section-line); background: #0a0a0da6; color: var(--rc-ink);
-  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
   .eyebrow { display: block; margin-bottom: 7px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
   h2 { margin: 0; font: italic 700 28px/1.2 'Racer Display', sans-serif; text-transform: uppercase; }
   // Hover: the white gets brighter (no red: red is for actions and errors).
@@ -211,30 +236,37 @@ watch(()=>props.showLibrary, show=>{
     &:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; } }
 }
 .cmp-modal--stints {
-  .session-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
-  .row-left{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
-  .session-car{grid-column:1/-1;display:flex;align-items:center;font-size:14px;color:var(--rc-ink-soft);white-space:normal}
-  .session-car img{flex:none}
-  .row-right{display:grid;grid-template-columns:auto auto;gap:6px 12px;text-align:right}
-  .stat{grid-column:1/-1;font-size:13px;color:var(--rc-ink-muted)}
-  .time{min-width:0}
-  .time.is-empty{display:none}
-  @media(max-width:640px){.session-row{grid-template-columns:1fr}.row-right{display:flex;flex-wrap:wrap;text-align:left}.session-date{white-space:normal}}
+  .cmp-list{display:block;overflow:auto;min-width:0}
+  .cmp-list :deep(.session-day + .session-day){margin-top:22px}
+  .cmp-list :deep(.racing-day-table){min-width:0}
+  .cmp-list :deep(.session-times-note){display:none}
+  .cmp-list :deep(.session-row){cursor:pointer}
+  .cmp-list :deep(.session-row:hover){background:linear-gradient(90deg,transparent,#ffffff0d 12% 88%,transparent)}
+  .cmp-list :deep(.session-day){min-width:0}
+  .cmp-list :deep(.racing-table-scroll){overflow:visible}
+  .cmp-list :deep(.session-car){white-space:normal}
+  .cmp-list :deep(.session-stat){white-space:nowrap;padding-inline:4px}
+  @media(min-width:961px){
+    .cmp-list :deep(.col-car){width:23%}
+    .cmp-list :deep(.col-stints){width:11%}
+  }
   @media(max-height:540px){overflow-y:auto;.cmp-sessions{flex:none}}
-  box-sizing:border-box; width:min(780px,100%);height:min(640px,calc(100dvh - 90px));gap:14px;
-  .cmp-sessions{flex:1;overflow:auto;animation:detail-appear .2s ease-out}
+  box-sizing:border-box; width:min(860px,100%);min-width:0;height:min(640px,calc(100dvh - 90px));gap:14px;
+  .cmp-sessions{flex:1;overflow:auto}
+  :deep(.picker-guide){margin:0;color:var(--rc-ink-check);font:500 14px/1.35 var(--font-primary)}
+
   @media(max-width:600px){padding:14px;gap:10px;header{padding-bottom:10px}}
   @media(prefers-reduced-motion:reduce){.cmp-sessions{animation:none}}
 }
 .cmp-sessions { display: flex; flex-direction: column; gap: 12px; min-height: 0;
-  h3 { margin: 0; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; small { margin-left: 8px; color: var(--rc-ink-placeholder); font: 400 12px 'Inter', sans-serif; text-transform: none; } } }
+  h3 { margin: 0; font: italic 700 16px/1.2 'Racer Display', sans-serif; text-transform: uppercase; small { margin-left: 8px; color: var(--rc-ink-placeholder); font: 400 12px var(--font-primary); text-transform: none; } } }
 .cmp-list { display: grid; gap: 4px; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .session-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid var(--rc-surface-2); background: #ffffff05; color: #e6e6ea; text-align: left; cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
   &:hover { background: #ffffff10; border-color: var(--rc-divider); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; } }
 .row-left, .row-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .row-right { flex-shrink: 0; }
-.session-chip { padding: 3px 8px; border: 1px solid currentColor; font: 700 10px 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase;
+.session-chip { padding: 3px 8px; border: 1px solid currentColor; font: 700 10px var(--font-primary); letter-spacing: .06em; text-transform: uppercase;
   &--practice { color: var(--racing-practice); } &--qualify { color: var(--racing-qualify); } &--race { color: var(--racing-race); } &--sessione { color: var(--rc-ink-eyebrow); } }
 .session-date { color: var(--rc-ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .session-car { color: var(--rc-ink-eyebrow); font-size: 13px; overflow: hidden; white-space: nowrap; }

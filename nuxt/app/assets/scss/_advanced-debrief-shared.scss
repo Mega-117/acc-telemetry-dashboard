@@ -118,9 +118,11 @@
   border-collapse: collapse;
   font-size: 11px;
 
+  thead tr { background: var(--rc-rule-x) bottom / 100% 1px no-repeat; }
+  tbody tr { background: var(--rc-rule-x-soft) bottom / 100% 1px no-repeat; }
+
   th {
     padding: 6px 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     color: rgba(255, 255, 255, 0.4);
     font-size: 8px;
     font-weight: 800;
@@ -131,7 +133,6 @@
 
   td {
     padding: 7px 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     color: rgba(255, 255, 255, 0.72);
   }
 

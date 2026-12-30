@@ -37,6 +37,10 @@ let wrapper: VueWrapper | null = null
 afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = '' })
 
 describe('LapChoiceCard', () => {
+  it('spells out the selected lap on the driver card', () => {
+    wrapper = mount(LapChoiceCard, { props: { side: 'you', choice: { ...you, lapNumber: 8 } } })
+    expect(wrapper.get('.lap-pill__lap').text()).toBe('Giro 8')
+  })
   it('identifies the manufacturer of the selected reference', () => {
     wrapper = mount(LapChoiceCard, { props: { side:'ref', choice: ref, car:'Ferrari 296 GT3' } })
     expect(wrapper.get('.lap-pill__logo').attributes('src')).toMatch(/ferrari/i)

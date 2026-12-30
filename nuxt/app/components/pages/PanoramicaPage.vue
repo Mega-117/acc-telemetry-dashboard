@@ -378,7 +378,7 @@ function goToStats() {
   table-layout: fixed;
   border-collapse: collapse;
   background: transparent;
-  tr { border-bottom: 1px solid var(--rc-section-line); }
+  tr { background: var(--rc-rule-x) bottom / 100% 1px no-repeat; }
   th, td { padding: 10px 0; text-align: center; vertical-align: baseline; }
   th {
     font: 600 clamp(10px, 3vw, 12px)/1.3 var(--rc-font-body);
@@ -489,12 +489,12 @@ function goToStats() {
   display: flex; margin-top: 12px; font-size: clamp(12px, 3.3cqi, 16px);
   &:empty { display: none; }
   span { display: flex; align-items: center; gap: .35em; }
-  span + span { margin-left: .65em; padding-left: .65em; border-left: 1px solid #fff5; }
+  span + span { margin-left: .65em; padding-left: .65em; border-left: 1px solid #fff5; border-image: var(--rc-rule-y) 1; }
 }
 .drive-times {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding-block: clamp(13px, 4cqi, 22px); border-block: 1px solid var(--rc-section-line);
-  > div + div { border-left: 1px solid var(--rc-section-line); padding-left: 4cqi; }
+  padding-block: clamp(13px, 4cqi, 22px); border-block: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1;
+  > div + div { border-left: 1px solid var(--rc-section-line); border-image: var(--rc-rule-y) 1; padding-left: 4cqi; }
   h3 { margin: 0; display: flex; align-items: center; gap: .35em; font-size: clamp(12px, 3.4cqi, 17px); }
   svg { color: var(--rc-race); }
   div + div svg { color: var(--rc-info); }
@@ -559,7 +559,7 @@ function goToStats() {
     :deep(.legend-dot) { width: 4px; flex-shrink: 0; }
     :deep(.legend-value) { font-size: clamp(16px, 5cqi, 21px); }
     :deep(.card-title) { font-size: clamp(16px, 4.5cqi, 19px); text-wrap: balance; }
-    :deep(.stats-link) { padding-inline: 8px; gap: 5px; }
+    :deep(.stats-link:focus-visible) { padding-inline: 8px; gap: 5px; }
   }
   @container weekly (max-width: 310px) {
     :deep(.stats-link .rc-btn__arrow) { display: none; }
@@ -570,17 +570,27 @@ function goToStats() {
   .last-drive--acc .last-drive__actions button { font-size: 13px; flex: auto; }
 }
 
+.overview-activity :deep(.stats-link:not(:focus-visible)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .overview-tools {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
   margin-bottom: 12px;
-  border-block: 1px solid var(--rc-section-line);
+  border-block: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1;
   .race-guide { flex: 1 1 330px; }
   .dashboard-links { margin-left: auto; }
 }
 @media (max-width: 640px) {
   .overview-tools .dashboard-links { width: 100%; }
-  .race-guide + .dashboard-links { border-top: 1px solid var(--rc-section-line); }
+  .race-guide + .dashboard-links { border-top: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 }
 </style>

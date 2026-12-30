@@ -64,13 +64,13 @@ onBeforeUnmount(() => { if (typeof document !== 'undefined') document.removeEven
 /* the scrollbar stands in the window's right padding, not over the content */
 .rc-modal__body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; margin-right: -18px; padding-right: 12px; }
 .rc-modal__body:focus-visible { outline: 1px solid var(--rc-field-edge); outline-offset: 2px; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 h2 { margin: 0; @include modal.title; }
 .rc-modal__eyebrow { display: block; margin-bottom: 7px; color: var(--rc-ink-eyebrow); font-size: 11px; letter-spacing: 1.5px; font-weight: 500; text-transform: uppercase; }
 .rc-modal__close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--rc-section-line); background: transparent; color: var(--rc-close); cursor: pointer; transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease; }
 .rc-modal__close:hover { color: var(--rc-ink); border-color: var(--rc-close-edge-hover); background: var(--rc-close-fill-hover); }
 .rc-modal__close:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -4px; }
-footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rc-section-line); }
+footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 .rc-modal-enter-active { transition: opacity 220ms ease; }
 .rc-modal-leave-active { transition: opacity 160ms ease; }
 .rc-modal-enter-active .rc-modal { transition: transform 220ms cubic-bezier(.2,.7,.2,1); }

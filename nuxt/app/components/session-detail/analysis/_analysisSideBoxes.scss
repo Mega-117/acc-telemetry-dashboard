@@ -2,7 +2,7 @@
 // imported inside its scoped style, so the rules stay scoped to the panel.
 .side-box { display: grid; gap: 8px; padding: 0;
   h4 { margin: 0 0 2px; color: #fff; font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em;
-    small { color: #77777d; font: 500 10px 'Inter', sans-serif; text-transform: none; margin-left: 4px; } }
+    small { color: #77777d; font: 500 10px var(--font-primary); text-transform: none; margin-left: 4px; } }
   // The corner list reaches the bottom of the column, level with the delta; on a very tall
   // window it stops at a maximum height and scrolls inside.
   // A column: title, the opened corner's advice when there is one, the head, then the list that scrolls (01/11).
@@ -19,21 +19,21 @@
   border: 0; background: none;
   &:hover { background: #ffffff0a; }
   &.active { background: #ffffff1a; } }
-.sector-name { grid-area: name; color: var(--rc-ink); font: 600 14px Inter, sans-serif; }
-.sector-time { grid-area: time; align-self: center; color: #b3b3b8; font: 600 12px 'Inter', sans-serif; }
+.sector-name { grid-area: name; color: var(--rc-ink); font: 600 14px var(--font-primary); }
+.sector-time { grid-area: time; align-self: center; color: #b3b3b8; font: 600 12px var(--font-primary); }
 // PIP-751: whose time it is ("Tu" / "You"), small and quiet beside the number.
-.sector-who { margin-right: 2px; color: var(--rc-ink-muted); font: 500 12px Inter, sans-serif; }
+.sector-who { margin-right: 2px; color: var(--rc-ink-muted); font: 500 12px var(--font-primary); }
 .sector-gap { grid-area: gap; min-height: 28px; }
 // 05/11 (user): the sector delta is a band too (.corner-bar).
-.sector-gap { font: 700 14px 'Inter', sans-serif; }
-.corner-row--head { > :last-child { text-align: right; padding-right: 8px; } cursor: default; color: var(--rc-ink-muted); font: 500 12px Inter, sans-serif; }
+.sector-gap { font: 700 14px var(--font-primary); }
+.corner-row--head { > :last-child { text-align: right; padding-right: 8px; } cursor: default; color: var(--rc-ink-muted); font: 500 12px var(--font-primary); }
 // One corner per row, the section scrolls on its own when the list is longer than the column.
 .corner-list { display: grid; gap: 4px; align-content: start; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .corner-row { display: grid; grid-template-columns: 52px 1fr; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; text-align: center;
   &.active .corner-num { background: var(--trace-selected); color: var(--rc-page); }
   &.active .corner-cell { box-shadow: none; } }
-.corner-num { display: grid; place-items: center; padding: 4px 0; background: var(--rc-surface-2); color: var(--rc-ink); font: 600 14px Inter, sans-serif; font-variant-numeric: tabular-nums; }
-.corner-cell { display: grid; place-items: center; color: #fff; font: 700 13px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+.corner-num { display: grid; place-items: center; padding: 4px 0; background: var(--rc-surface-2); color: var(--rc-ink); font: 600 14px var(--font-primary); font-variant-numeric: tabular-nums; }
+.corner-cell { display: grid; place-items: center; color: #fff; font: 700 13px var(--font-primary); font-variant-numeric: tabular-nums; }
 // 05/11 (user): a bar as long as the time lost against the worst corner, on a neutral track; the top three loud.
 .corner-bar { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 28px; padding: 0 7px; background: var(--rc-surface-2); overflow: hidden; }
 // 05/11 (user: "colours too dull"): full Racer Core red and green, white numbers; the length says how much.
@@ -59,13 +59,13 @@
 // PIP-635: the comparison block: Tu, the gap between the two laps, Riferimento.
 .compare { display: flex; align-items: center; gap: 0; min-width: 0; flex: 1 1 auto; }
 .compare-gap { display: grid; justify-items: center; align-content: center; min-width: 104px; height: 38px; margin: 0; padding: 0 10px; line-height: 1.1; color: var(--rc-ink-muted);
-  strong { font: 700 16px 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: var(--rc-ink-soft); }
+  strong { font: 700 16px var(--font-primary); font-variant-numeric: tabular-nums; color: var(--rc-ink-soft); }
   em { font-style: normal; font-size: 11px; }
   &.gain strong { color: var(--rc-success); } &.loss strong { color: color-mix(in srgb, var(--rc-red) 85%, var(--rc-ink)); } }
-.compare-gap__label { color: var(--rc-ink-muted); font: 600 11px 'Inter', sans-serif; letter-spacing: .01em; }
+.compare-gap__label { color: var(--rc-ink-muted); font: 600 11px var(--font-primary); letter-spacing: .01em; }
 // Narrow screens: the two laps one under the other, the gap between them (they need about 620 px side by side).
 .compare-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.compare-swap { width: 34px; height: 26px; padding: 0; border: 1px solid var(--rc-divider); background: color-mix(in srgb, var(--rc-ink) 5%, transparent); color: var(--rc-ink); font: 700 15px/1 "Inter", sans-serif; cursor: pointer;
+.compare-swap { width: 34px; height: 26px; padding: 0; border: 1px solid var(--rc-divider); background: color-mix(in srgb, var(--rc-ink) 5%, transparent); color: var(--rc-ink); font: 700 15px/1 var(--font-primary); cursor: pointer;
   &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 @media (max-width: 860px) { .compare { flex-wrap: wrap; } .compare > .lap-pill { flex: 1 1 100%; max-width: none; } .compare-mid { flex: 1 1 100%; flex-direction: row; justify-content: center; } .compare-gap { height: 30px; display: flex; gap: 6px; justify-content: center; align-items: baseline; } }
 .analysis-empty { padding: 30px 0; color: var(--rc-ink-eyebrow); }

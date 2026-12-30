@@ -342,7 +342,7 @@ h1 {
 .table-wrap { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: $font-size-sm; }
-th, td { padding: $spacing-sm $spacing-md; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+th, td { padding: $spacing-sm $spacing-md; text-align: left;  }
 th { color: $text-secondary; font-size: 11px; font-weight: $font-weight-medium; }
 tr:last-child td { border-bottom: 0; }
 .num { text-align: right; }
@@ -363,4 +363,5 @@ tr:last-child td { border-bottom: 0; }
   .search-field { min-width: 0; }
   .result-count { margin: $spacing-sm 0 0; }
 }
+table tr { background-image: var(--rc-rule-x-soft); background-size: 100% 1px; background-repeat: no-repeat; background-position: bottom; }
 </style>

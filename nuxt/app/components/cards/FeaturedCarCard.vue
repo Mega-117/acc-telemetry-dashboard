@@ -198,7 +198,7 @@ defineProps<{
   font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   padding-left: 16px;
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-y-soft) 1;
 }
 
 // === ACCENT GLOW ===

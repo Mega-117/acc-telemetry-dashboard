@@ -181,7 +181,7 @@ function formatGripBadge(grip?: string | null) {
   width: 68%;
   min-height: 280px;
   overflow: hidden;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-y-soft) 1;
 }
 
 .track-image {
@@ -266,7 +266,7 @@ function formatGripBadge(grip?: string | null) {
   width: 100%;
   padding: 14px 0;
   background: transparent;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-x-soft) 1;
   display: grid;
   grid-template-columns: minmax(86px, 1fr) 34px;
   column-gap: 18px;

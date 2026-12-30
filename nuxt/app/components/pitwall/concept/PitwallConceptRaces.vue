@@ -152,7 +152,7 @@ function wallLabel(race: PitwallConceptRace): string {
   grid-column: 1 / -1;
   margin: 0;
   padding-top: 16px;
-  border-top: 1px solid var(--pwc-line);
+  border-top: 1px solid var(--pwc-line); border-image: var(--rc-rule-x-soft) 1;
   color: $text-muted;
   font-size: 13px;
 }

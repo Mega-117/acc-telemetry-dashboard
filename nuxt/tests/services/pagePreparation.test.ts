@@ -31,7 +31,7 @@ describe('complete page presentation', () => {
     const load = vi.fn().mockResolvedValue([])
     vi.stubGlobal('document', { fonts: { load } })
     await preparePageFonts()
-    expect(load.mock.calls).toEqual([['400 16px Inter'], ['italic 500 18px "Racer Display"'], ['italic 700 24px "Racer Display"']])
+    expect(load.mock.calls).toEqual([['500 16px "Chakra Petch"'], ['600 16px "Chakra Petch"'], ['italic 500 18px "Racer Display"'], ['italic 700 24px "Racer Display"']])
     vi.stubGlobal('document', undefined)
     await expect(preparePageFonts()).resolves.toBeUndefined()
   })

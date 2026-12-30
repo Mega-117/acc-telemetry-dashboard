@@ -45,7 +45,7 @@ ol button[aria-current] { border-color: var(--rc-wheel); color: var(--rc-ink); }
 ol button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
 .ck { display: flex; flex-direction: column; box-sizing: border-box; height: 372px; padding: 14px 14px 0; border: 1px solid var(--rc-field-edge); background: var(--rc-overlay-card); color: var(--rc-overlay-ink); overflow: hidden; }
 .ck > :first-child { margin: auto 0; }
-.line { display: flex; align-items: center; gap: 8px; flex: 0 0 46px; box-sizing: border-box; margin: 0 -14px; padding: 0 14px; border-top: 1px solid var(--rc-surface-3); background: var(--rc-surface-1); color: var(--rc-ink); font-size: 14px; }
+.line { display: flex; align-items: center; gap: 8px; flex: 0 0 46px; box-sizing: border-box; margin: 0 -14px; padding: 0 14px; border-top: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; background: var(--rc-surface-1); color: var(--rc-ink); font-size: 14px; }
 .line.none { border-color: transparent; background: none; }
 .line b { font-weight: 700; color: var(--rc-ink-muted); }
 .line.driver { background: var(--rc-driver-line); }

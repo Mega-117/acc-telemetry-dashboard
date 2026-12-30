@@ -26,7 +26,7 @@
   border-radius: 0;
   background: var(--rc-hover, linear-gradient(90deg,#ffffff16,#ffffff09));
   color: #ddd;
-  font: 500 var(--rc-control-text, 12px)/1.3 var(--rc-font, 'Inter'), 'Segoe UI', sans-serif;
+  font: 500 var(--rc-control-text, 12px)/1.3 var(--rc-font, var(--font-primary));
   cursor: pointer;
   clip-path: polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);
   &::after {
@@ -58,7 +58,7 @@
 
 // Opt-in tokens: do not alter Pitwall, detail views or Voice Lab.
 @mixin tokens {
-  --rc-font: 'Inter'; --rc-control-text: 12px; --rc-control-height: 40px;
+  --rc-font: var(--font-primary); --rc-control-text: 12px; --rc-control-height: 40px;
   --rc-space-xs: 8px; --rc-space-sm: 12px; --rc-space-md: 16px; --rc-space-lg: 24px; --rc-space-xl: 32px;
   --rc-line: #ffffff25; --rc-border: #ffffff40; --rc-muted: #b3b3b8;
   --rc-hover: linear-gradient(90deg,#ffffff16,#ffffff09);

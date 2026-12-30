@@ -27,7 +27,7 @@ const pageTitle = computed(() => typeof route.meta?.navigationTitle === 'string'
 .phone-top {
   display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: calc(52px + env(safe-area-inset-top, 0px));
   padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px));
-  border-bottom: 1px solid var(--rc-section-line);
+  border-bottom: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1;
 }
 .phone-top__back { display: flex; align-items: center; gap: 6px; min-width: 0; height: 44px; margin: 0 auto 0 -6px; padding: 0 6px 0 0; font: 500 14px/1.15 var(--rc-font-body); text-align: left; svg { flex-shrink: 0; } border: 0; background: none; color: var(--rc-ink); cursor: pointer; }
 .phone-top__back:focus-visible, .phone-top__brand:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -2px; }

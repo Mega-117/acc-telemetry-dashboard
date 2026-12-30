@@ -165,7 +165,7 @@ p { margin: 0; color: var(--rc-ink-eyebrow); font-size: 13px; line-height: 1.6; 
 .command-error,.capture-hint { padding: 12px 14px; margin-bottom: 12px; border-left: 2px solid currentColor; background: #ff002410; color: #ff7188; }
 .capture-hint { background: #0076ff15; color: #70b1ff; }
 .command-list { display: grid; margin-top: 8px; }
-.command-row { display: grid; grid-template-columns: minmax(200px,1fr) minmax(200px,280px) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--rc-divider-soft); transition: background .16s ease; }
+.command-row { display: grid; grid-template-columns: minmax(200px,1fr) minmax(200px,280px) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--rc-divider-soft); border-image: var(--rc-rule-x-soft) 1; transition: background .16s ease; }
 .command-row:hover { background: linear-gradient(110deg,#ffffff09,transparent); }
 .command-row.is-capturing { background: #0076ff12; }.command-row.is-tested { background: #21ff8314; }
 .command-row__copy { display: grid; gap: 3px; }.command-row__copy strong { font-size: 13px; font-weight: 550; }.command-row__copy span { color: #999; font-size: 12px; line-height: 1.5; }

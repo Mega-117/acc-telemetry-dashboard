@@ -83,7 +83,7 @@ p { color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.55; }
 .modal-close:hover { color: var(--rc-ink); border-color: #ffffffa6; background: #ffffff12; }
 .rp-field { display: grid; gap: 6px; margin-top: 8px; }
 .rp-field span { color: var(--rc-ink-label); font-size: 12px; }
-.rp-field textarea { padding: 10px 12px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font: 14px/1.5 'Inter', sans-serif; resize: vertical; }
+.rp-field textarea { padding: 10px 12px; border: 1px solid var(--rc-field-edge); border-radius: 0; background: var(--rc-field-fill); color: var(--rc-ink); font: 14px/1.5 var(--font-primary); resize: vertical; }
 .rp-field textarea:focus { border-color: var(--rc-red); outline: 1px solid var(--rc-red); outline-offset: 1px; }
 .rp-outcome { color: var(--rc-ink); font-size: 15px; }
 .rp-error { padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); }

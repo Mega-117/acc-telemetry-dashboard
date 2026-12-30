@@ -32,5 +32,5 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.placeholder-name { color: #adb6c0; font: 22px/1.4 Arial, sans-serif; letter-spacing: 3px; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
+.placeholder-name { color: #adb6c0; font: 600 22px/1.4 var(--rc-font-body); letter-spacing: 3px; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
 </style>

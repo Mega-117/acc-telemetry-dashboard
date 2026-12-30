@@ -75,7 +75,7 @@ function close() {
 .notification-progress { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .progress-bar { flex: 1; height: 3px; background: var(--rc-surface-3); }
 .progress-fill { height: 100%; background: var(--toast-tone); box-shadow: 0 0 6px var(--toast-tone); transition: width .25s ease; }
-.progress-label { font: 600 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #ffffffcc; }
+.progress-label { font: 600 11px var(--font-primary); font-variant-numeric: tabular-nums; color: #ffffffcc; }
 
 @include toast.toast-motion(maintenance);
 </style>

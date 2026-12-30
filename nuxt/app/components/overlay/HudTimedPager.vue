@@ -149,7 +149,7 @@ onBeforeUnmount(pager.dispose)
   border: 0;
   background: transparent;
   color: rgba(255, 255, 255, .62);
-  font: 900 max(9px, calc(10px * var(--hud-scale, 1))) / 1 Inter, "Segoe UI", sans-serif;
+  font: 900 max(9px, calc(10px * var(--hud-scale, 1))) / 1 var(--font-primary), "Segoe UI", sans-serif;
   letter-spacing: .04em;
   cursor: pointer;
 }

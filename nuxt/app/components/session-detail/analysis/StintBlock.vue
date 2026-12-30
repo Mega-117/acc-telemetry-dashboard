@@ -56,16 +56,16 @@ const lines = computed(() => stintVerdict(props.summary).map(line => ({ ...line,
 .stint-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   h4 { margin: 0; color: var(--rc-ink); font: italic 700 14px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
 }
-.stint-block__meta { color: #a1a1a8; font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.stint-block__meta { color: #a1a1a8; font: 700 11px var(--font-primary); text-transform: uppercase; letter-spacing: .04em; }
 .stint-block__rows { display: grid; grid-template-rows: auto; grid-auto-rows: 34px; gap: 3px; }
 .stint-block__row { display: grid; grid-template-columns: 104px 1fr 1fr; gap: 3px;
   &--wide { grid-template-columns: 104px 1fr; }
-  &--head { color: #a1a1a8; font: 700 11px 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
+  &--head { color: #a1a1a8; font: 700 11px var(--font-primary); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 }
 .stint-block__name { display: grid; place-items: center; padding: 6px 0; background: #ffffff0d; color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; }
-.stint-block__cell { display: grid; place-items: center; background: var(--rc-surface-1); color: #e6e6ea; font: 600 14px 'Inter', sans-serif;
+.stint-block__cell { display: grid; place-items: center; background: var(--rc-surface-1); color: #e6e6ea; font: 600 14px var(--font-primary);
   &--purple { color: #c084fc; font-size: 15px; font-weight: 700; }
 }
-.stint-block__gap { display: grid; place-items: center; color: var(--rc-ink); font: 700 14px 'Inter', sans-serif; }
-.stint-block__note { flex: none; margin: 0; color: var(--rc-ink-muted); font: 500 13px/1.45 'Inter', sans-serif; }
+.stint-block__gap { display: grid; place-items: center; color: var(--rc-ink); font: 700 14px var(--font-primary); }
+.stint-block__note { flex: none; margin: 0; color: var(--rc-ink-muted); font: 500 13px/1.45 var(--font-primary); }
 </style>

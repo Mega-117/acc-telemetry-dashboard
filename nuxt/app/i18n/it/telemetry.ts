@@ -27,6 +27,8 @@ export default {
     focusTitle: 'Il segmento dove perdi di più, evidenziato su tutti i grafici: clicca per aprirlo',
     sectors: 'Settori',
     sectorsTitle: 'Settori della pista',
+    segments: 'Segmenti',
+    backSector: 'Torna al settore {n}',
     sectorN: 'Settore {n}',
     gapLabel: 'Distacco giro',
     // PIP-751: the box shows your time; the tooltip names both.
@@ -181,6 +183,7 @@ export default {
     },
     // PIP-695: the two lap cards and the "Cambia" chooser. Plain words: no "delta", "stint", "teorico".
     choice: {
+      lapFull: 'Giro {n}',
       lapShort: 'G{n}',
       idealShort: 'Ideale',
       infoAria: 'Dettagli del giro',

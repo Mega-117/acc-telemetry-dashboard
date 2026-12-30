@@ -48,6 +48,6 @@ function selectAction() {
 .pwc-action-menu__popup button { width: 100%; min-height: 34px; padding: 8px 12px; text-align: left; font: inherit; font-size: 12px; color: inherit; border: 0; background: transparent; cursor: pointer; }
 .pwc-action-menu__popup button:hover { background: rgb(255 0 36 / 10%); color: #ff6176; }
 .pwc-action-menu__popup button:focus-visible { outline: 1px solid white; outline-offset: -1px; }
-.pwc-action-menu__popup hr { border: 0; border-top: 1px solid #ffffff20; margin: 4px 8px; }
+.pwc-action-menu__popup hr { border: 0; border-top: 1px solid #ffffff20; border-image: var(--rc-rule-x-soft) 1; margin: 4px 8px; }
 .pwc-action-menu__popup .is-primary-action:hover { background: #ffffff10; color: white; }
 </style>

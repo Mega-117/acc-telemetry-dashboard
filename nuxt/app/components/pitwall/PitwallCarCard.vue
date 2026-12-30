@@ -217,13 +217,13 @@ const sourceLabel: Record<MfdSource, string> = {
   gap: 10px;
   min-height: 36px;
   padding: 6px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075); border-image: var(--rc-rule-x-soft) 1;
 }
 
 .mfd__row:last-child { border-bottom: 0; }
 .mfd__row:nth-child(6),
 .mfd__row:nth-child(10),
-.mfd__row:nth-child(11) { border-top: 1px solid rgba(91, 133, 177, 0.18); }
+.mfd__row:nth-child(11) { border-top: 1px solid rgba(91, 133, 177, 0.18); border-image: var(--rc-rule-x-soft) 1; }
 
 .mfd__label {
   color: #d7dee6;

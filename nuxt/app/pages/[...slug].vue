@@ -21,6 +21,6 @@ onMounted(() => {
   min-height: 100vh;
   background: transparent;
   color: rgba(255, 255, 255, 0.5);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-primary);
 }
 </style>

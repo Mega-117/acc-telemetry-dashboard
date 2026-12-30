@@ -12,7 +12,7 @@ onMounted(async () => {
 const offset = computed(() => {
   const ctx = ready.value && document.createElement('canvas').getContext('2d')
   if (!ctx) return { x: 0, y: 5 }
-  ctx.font = '700 15px Inter, sans-serif'
+  ctx.font = '700 15px var(--font-primary)'
   ctx.textAlign = 'center'
   const m = ctx.measureText(String(props.number))
   return { x: (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2,
@@ -21,5 +21,5 @@ const offset = computed(() => {
 </script>
 <template>
   <text :x="offset.x" :y="offset.y" text-anchor="middle" fill="currentColor"
-    style="font:700 15px Inter,sans-serif;pointer-events:none">{{ number }}</text>
+    style="font:700 15px var(--font-primary);pointer-events:none">{{ number }}</text>
 </template>

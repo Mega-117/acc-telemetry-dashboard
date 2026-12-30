@@ -126,7 +126,7 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
   background: transparent;
 }
 
-.coach-header { border-bottom: 1px solid var(--rc-section-line); }
+.coach-header { border-bottom: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 .coach-header__inner {
   display: flex;
   align-items: center;
@@ -152,7 +152,7 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
   cursor: pointer;
   padding: 0;
 }
-.area-badge { border-left: 1px solid var(--rc-section-line); min-height: 20px; padding-left: 16px; }
+.area-badge { border-left: 1px solid var(--rc-section-line); border-image: var(--rc-rule-y) 1; min-height: 20px; padding-left: 16px; }
 .coach-header__inner :deep(.user-dropdown) { margin-left: auto; min-width: 0; max-width: 42%; }
 .coach-header__inner :deep(.dropdown-trigger) { max-width: 100%; }
 .coach-header__inner :deep(.user-name) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

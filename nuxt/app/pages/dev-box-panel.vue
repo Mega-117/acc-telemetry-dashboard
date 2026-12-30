@@ -39,7 +39,7 @@ onMounted(async () => {
 
 <style scoped>
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, 460px); gap: 24px; padding: 24px; background: #0b0b0d; min-height: 100vh; align-items: start; }
-.gallery__cell h2 { margin: 0 0 8px; color: #b3b3b8; font: 600 13px/1.2 Inter, sans-serif; }
+.gallery__cell h2 { margin: 0 0 8px; color: #b3b3b8; font: 600 13px/1.2 var(--font-primary); }
 /* the real Ctrl+K card: dark, square, the overlay's width */
 /* night 07/12: the content as wide as the real Ctrl+K panel (377 px measured live) */
 .gallery__panel { width: 409px; padding: 16px; background: #141417; border: 1px solid #ffffff22; color: #eee; }

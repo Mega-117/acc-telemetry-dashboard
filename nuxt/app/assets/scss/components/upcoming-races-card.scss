@@ -109,7 +109,7 @@
   align-items: flex-start;
   justify-content: center;
   padding-right: 24px;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-y-soft) 1;
 }
 
 .race-countdown__label,
@@ -188,7 +188,7 @@
   grid-area: actions;
   justify-content: flex-end;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08); border-image: var(--rc-rule-x-soft) 1;
 }
 
 .race-row-actions a,
@@ -451,7 +451,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
     align-items: end;
     padding: 0 0 18px;
     border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1); border-image: var(--rc-rule-x-soft) 1;
   }
 
   .race-countdown__label {

@@ -173,7 +173,7 @@ const initials = (id: string) => pitwallConceptInitialsById(id, props.people);
   gap: 12px;
   min-height: 48px;
   padding: 0 18px;
-  border-top: 1px solid var(--pwc-line);
+  border-top: 1px solid var(--pwc-line); border-image: var(--rc-rule-x-soft) 1;
 }
 .pwc-dot {
   width: 8px;
@@ -190,7 +190,7 @@ const initials = (id: string) => pitwallConceptInitialsById(id, props.people);
   justify-content: flex-end;
   gap: 18px;
   padding: 12px 18px;
-  border-top: 1px solid var(--pwc-line);
+  border-top: 1px solid var(--pwc-line); border-image: var(--rc-rule-x-soft) 1;
 }
 
 @media (max-width: 760px) {

@@ -65,7 +65,7 @@ async function confirm() {
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
-.danger { border-top: 1px solid #ffffff20; margin-top: 24px; padding-top: 16px; }
+.danger { border-top: 1px solid #ffffff20; border-image: var(--rc-rule-x-soft) 1; margin-top: 24px; padding-top: 16px; }
 .danger h3 { @include controls.section-title; margin-bottom: 8px; }
 .danger p { color: var(--rc-ink-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
 .del-backdrop { position: fixed; inset: 0; z-index: 3100; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }

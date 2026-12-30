@@ -418,7 +418,7 @@ $color-race: var(--racing-race);
   gap: 0;
   min-width: 130px;
   padding-left: 24px;
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-y-soft) 1;
 }
 
 .legend-item {
@@ -509,7 +509,7 @@ $color-race: var(--racing-race);
     flex-direction: row;
     flex-wrap: wrap;
     border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-x-soft) 1;
     padding-left: 0;
     padding-top: 16px;
     min-width: unset;
@@ -540,9 +540,9 @@ $color-race: var(--racing-race);
   .bar--qualify { background: var(--racing-qualify); }
   .bar--race { background: var(--racing-race); }
   .day-label { bottom: -31px; color: var(--rc-ink-soft); font-size: 11px; small { color: #bbb; font-size: 10px; } }
-  .legend { flex-direction: row; justify-content: space-between; min-width: 0; padding: 16px 0 0; border: 0; border-top: 1px solid #ffffff18; gap: 10px; }
+  .legend { flex-direction: row; justify-content: space-between; min-width: 0; padding: 16px 0 0; border: 0; border-top: 1px solid #ffffff18; border-image: var(--rc-rule-x-soft) 1; gap: 10px; }
   .legend-item { flex: 1; min-width: 0; padding: 0; gap: 10px; }
-  .legend-item + .legend-item { border-left: 1px solid #ffffff60; padding-left: 18px; }
+  .legend-item + .legend-item { border-left: 1px solid #ffffff60; border-image: var(--rc-rule-y) 1; padding-left: 18px; }
   .legend-dot { height: 62px; width: 8px; border-radius: 0; margin: 0; box-shadow: none; clip-path: polygon(0 0,40% 0,100% 6px,100% 100%,60% 100%,0 calc(100% - 6px)); }
   .legend-item--practice .legend-dot { background: var(--racing-practice); }
   .legend-item--qualify .legend-dot { background: var(--racing-qualify); }

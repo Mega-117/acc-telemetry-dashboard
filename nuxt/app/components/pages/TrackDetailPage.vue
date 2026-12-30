@@ -452,7 +452,7 @@ function goToSession(id: string) {
 // Aspetto dal bottone comune .rc-btn: qui solo la spaziatura sotto.
 .back-button { margin-bottom: 24px; }
 .back-button svg { width: 16px; height: 16px; }
-.track-header { display: flex; align-items: center; gap: 24px; margin-bottom: 28px; }
+.track-header { display: flex; align-items: center; gap: 24px; margin-bottom: var(--rc-space-lg); }
 .track-header-image { width: 104px; flex: 0 0 104px; aspect-ratio: 1; }
 .track-header-image img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .track-header-info { flex: 1; min-width: 0; }
@@ -463,8 +463,8 @@ function goToSession(id: string) {
 .track-meta { display: flex; gap: 20px; flex-wrap: wrap; }
 .meta-item { display: inline-flex; align-items: center; gap: 8px; color: var(--rc-muted); font-size: 12px; }
 .meta-item svg { width: 14px; height: 14px; }
-.track-header-activity { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 0 0 24px; margin-bottom: 28px; border-bottom: 1px solid var(--rc-line); }
-.activity-summary-item + .activity-summary-item { border-left: 1px solid var(--rc-line); padding-left: 32px; }
+.track-header-activity { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 0 0 24px; margin-bottom: var(--rc-space-lg); border-bottom: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; }
+.activity-summary-item + .activity-summary-item { border-left: 1px solid var(--rc-line); border-image: var(--rc-rule-y-soft) 1; padding-left: 32px; }
 .activity-summary-item { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
 .activity-summary-label { color: var(--rc-muted); font-size: 11px; }
 .activity-summary-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -501,7 +501,7 @@ function goToSession(id: string) {
 .section-title { @include controls.section-title; margin: 0 0 20px; }
 .sidebar .section-title { margin-bottom: 16px; }
 .best-reference-stack { display: flex; flex-direction: column; gap: 16px; }
-.race-reference-card { border-top: 1px solid var(--rc-line); padding-top: 20px; margin-top: 4px; }
+.race-reference-card { border-top: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; padding-top: 20px; margin-top: 4px; }
 .best-reference-card, .race-reference-metric { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--reference-color) 36%, transparent); background: color-mix(in srgb, var(--reference-color) 10%, var(--rc-reference-base)); color: inherit; font: inherit; text-align: center; }
 .best-reference-card--qualy { --reference-color: var(--racing-qualify); }
 .race-reference-metric--best { --reference-color: var(--racing-race); }
@@ -521,7 +521,7 @@ function goToSession(id: string) {
 .sessions-status--late { animation: rc-status-late 200ms 400ms both; }
 @keyframes rc-status-late { from { opacity: 0; } }
 .track-sessions { grid-area: sessions; min-width: 0; margin-top: 12px; scroll-margin-top: 24px; }
-.track-sessions > .section-title { margin-bottom: 28px; }
+.track-sessions > .section-title { margin-bottom: var(--rc-space-lg); }
 .track-sessions :deep(.pagination) { margin-top: 28px; }
 @media (max-width: 1200px) {
   .track-header { flex-wrap: wrap; }

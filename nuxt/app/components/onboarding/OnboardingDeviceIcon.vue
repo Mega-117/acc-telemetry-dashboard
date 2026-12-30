@@ -90,7 +90,7 @@ $ease: cubic-bezier(.45, 0, .55, 1);
 .dev__led { fill: #ffffff26; stroke: #c9c9ce; stroke-width: 1.4; }
 .dev__key { fill: #ffffff0d; stroke: #8a8a90; stroke-width: 1.1; transform-box: fill-box; }
 .dev__key--ctrl, .dev__key--k { stroke: $red; stroke-width: 1.6; }
-.dev__label { fill: #fff; font: 800 5.5px/1 'Inter', sans-serif; pointer-events: none; }
+.dev__label { fill: #fff; font: 800 5.5px/1 var(--font-primary); pointer-events: none; }
 .dev__click { fill: transparent; }
 .dev__wheel { transform-box: view-box; transform-origin: 50px 45px; }
 // F1 wheel details: carbon body, rubber grips, coloured rev lights and rotaries, display.

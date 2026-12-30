@@ -476,7 +476,7 @@ select { @include controls.select; }
 .tele-lap { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 5px 12px; border: 0; background: none; clip-path: none; color: #e6e6ea; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer;
   &::after { display: none; }
   span { width: 18px; color: var(--rc-ink-faint); font-size: 12px; text-align: right; }
-  strong { font: 600 14px/1.3 'Inter', sans-serif; }
+  strong { font: 600 14px/1.3 var(--font-primary); }
   &:hover { background: #ffffff0d; }
   &.invalid strong { color: #ff5a6e; }
   // The best lap of the session in fuchsia, as everywhere in sim racing; valid laps stay white.
@@ -496,7 +496,7 @@ select { @include controls.select; }
 // Small group label with a thin line: what to look at, without boxing the panel again.
 .tele-section { display: flex; align-items: center; gap: 10px; margin: 4px 0 -2px; color: var(--rc-ink-muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   small { color: #77777d; font-weight: 500; letter-spacing: 0; text-transform: none; }
-  &::after { content: ''; flex: 1; height: 1px; background: var(--rc-surface-3); }
+  &::after { content: ''; flex: 1; height: 1px; background: var(--rc-rule-x-soft); }
   &:first-child { margin-top: 0; } }
 .tele-legend { display: inline-flex; align-items: center; gap: 5px; order: 2; color: var(--rc-ink-faint); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none;
   i { width: 8px; height: 8px; margin-left: 6px; } }
@@ -508,7 +508,7 @@ select { @include controls.select; }
   // The cells sit inside .tele-tr (rows for screen readers): a direct child selector missed them, 16 px and no padding.
   // :where keeps it weaker than the header and lap-time rules below.
   :where(.tele-tr) > span { padding: 3px 12px; font-size: 13px; }
-  .tele-th { color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid $line; margin-bottom: 3px; }
+  .tele-th { color: var(--rc-ink); font: italic 700 13px 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid $line; border-image: var(--rc-rule-x-soft) 1; margin-bottom: 3px; }
   .tele-rh { color: var(--rc-ink-muted); font-weight: 700; text-align: right; }
   .tele-td { color: #e6e6ea; font-weight: 600; text-align: center; }
   .tele-td--time { font-size: 14px; }
@@ -520,11 +520,11 @@ select { @include controls.select; }
 .tele-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 // Same rows in every column (title + three cells), so all cell edges line up.
 .tele-col { display: grid; grid-template-rows: auto repeat(3, 1fr); gap: 6px;
-  h3 { font-size: 13px; text-align: center; small { color: var(--rc-ink-faint); font: 500 11px 'Inter', sans-serif; text-transform: none; } } }
+  h3 { font-size: 13px; text-align: center; small { color: var(--rc-ink-faint); font: 500 11px var(--font-primary); text-transform: none; } } }
 .tele-cell { display: grid; justify-items: center; gap: 4px; min-height: 56px; padding: 5px 6px; border: 1px solid $line; background: $cell; align-content: center; }
 .tele-label { color: var(--rc-ink-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.tele-wheels { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 14px; font: 600 14px/1.25 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: #e6e6ea; b { font-weight: 600; } }
-.tele-value { font: 600 14px/1.25 'Inter', sans-serif; color: #e6e6ea; &.muted { color: var(--rc-ink-faint); font-size: 11px; font-weight: 500; text-align: center; } }
+.tele-wheels { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 14px; font: 600 14px/1.25 var(--font-primary); font-variant-numeric: tabular-nums; color: #e6e6ea; b { font-weight: 600; } }
+.tele-value { font: 600 14px/1.25 var(--font-primary); color: #e6e6ea; &.muted { color: var(--rc-ink-faint); font-size: 11px; font-weight: 500; text-align: center; } }
 
 .tele-row { display: grid; gap: 10px; }
 .tele-row--lap { grid-template-columns: repeat(5, minmax(0, 1fr)); }

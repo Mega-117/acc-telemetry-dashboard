@@ -28,7 +28,8 @@ export function rememberedPage<T>(key: string): T | undefined { return remembere
 export async function preparePageFonts(): Promise<void> {
   if (typeof document === 'undefined') return
   await Promise.all([
-    document.fonts.load('400 16px Inter'),
+    document.fonts.load('500 16px "Chakra Petch"'),
+    document.fonts.load('600 16px "Chakra Petch"'),
     document.fonts.load('italic 500 18px "Racer Display"'),
     document.fonts.load('italic 700 24px "Racer Display"'),
   ])

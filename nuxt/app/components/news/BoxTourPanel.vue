@@ -66,7 +66,7 @@ const pct = (minute: number) => `${minute / RACE_MIN * 100}%`
 .home { display: flex; align-items: center; gap: 8px; }
 .home img { width: 44px; }
 .home > div { flex: 1; min-width: 0; }
-.top { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rc-surface-3); color: var(--rc-ink); font-weight: 600; }
+.top { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; color: var(--rc-ink); font-weight: 600; }
 .top i { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--rc-field-edge); }
 .top .box__set { margin-left: auto; }
 .plan { margin: 18px 0 30px; }

@@ -151,13 +151,13 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: `${baseURL}favicon.ico?v=${iconRevision}` },
-        // Google Fonts: Inter + Outfit
+        // Google Fonts: Outfit
         ...(desktopBundle ? [] : [{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
           { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' as const },
         // PIP-640: loaded without blocking the first paint (text shows in the fallback font, then swaps).
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap',
           media: 'print',
           onload: "this.media='all'"
         }])

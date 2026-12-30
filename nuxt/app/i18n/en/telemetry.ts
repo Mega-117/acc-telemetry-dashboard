@@ -28,6 +28,8 @@ export default {
     focusTitle: 'The segment where you lose most, highlighted on every chart: click to open it',
     sectors: 'Sectors',
     sectorsTitle: 'Track sectors',
+    segments: 'Segments',
+    backSector: 'Back to sector {n}',
     sectorN: 'Sector {n}',
     gapLabel: 'Lap gap',
     // PIP-751: the box shows your time; the tooltip names both.
@@ -181,6 +183,7 @@ export default {
       bar: 'bar = suspension (load)',
     },
     choice: {
+      lapFull: 'Lap {n}',
       lapShort: 'L{n}',
       idealShort: 'Ideal',
       infoAria: 'Lap details',

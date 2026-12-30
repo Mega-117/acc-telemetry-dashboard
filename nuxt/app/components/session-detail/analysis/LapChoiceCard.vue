@@ -37,7 +37,7 @@ const color = computed(() => props.side === 'you' ? '#38bdf8' : '#fbbf24')
 const status = computed(() => props.choice ? text.status(props.choice.status) : null)
 const when = computed(() => props.choice ? text.when(props.choice) : '')
 const tags = computed(() => text.conditionsShort(props.choice?.conditions))
-const lapLabel = computed(() => props.choice?.ideal ? t('telemetry.choice.idealShort') : props.choice?.lapNumber ? t('telemetry.choice.lapShort', { n: props.choice.lapNumber }) : '')
+const lapLabel = computed(() => props.choice?.ideal ? t('telemetry.choice.idealShort') : props.choice?.lapNumber ? t(props.side === 'you' ? 'telemetry.choice.lapFull' : 'telemetry.choice.lapShort', { n: props.choice.lapNumber }) : '')
 const reasonText = computed(() => props.side === 'ref' && props.reason ? text.reason(props.reason, { pilotName: props.pilotName }) : '')
 const infoLines = computed(() => [props.note,reasonText.value, props.choice?.ideal ? text.idealNote(props.idealScope) : when.value, text.conditions(props.choice?.conditions)].filter(Boolean))
 const tooltip = computed(() => infoLines.value.join('\n'))
@@ -123,15 +123,15 @@ onBeforeUnmount(() => listen(false))
 // 05/11 (user): fixed size whatever the lap - one line for the name (cut with …), one for the tags (empty or not).
 .lap-pill { height: 46px; box-sizing: border-box; }
 .lap-pill__body { display: grid; grid-template-rows: 18px 17px; gap: 1px; flex: none; width: clamp(170px, 15vw, 240px); min-width: 0; padding: 3px 0; p { margin: 0; } }
-.lap-pill__main { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--rc-ink); font: 700 13px 'Inter', sans-serif; }
+.lap-pill__main { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--rc-ink); font: 700 13px var(--font-primary); }
 .lap-pill__driver { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lap-pill__lap { color: #d4d4da; font: 600 12px 'Inter', sans-serif; }
-.lap-pill__status { font: 700 13px 'Inter', sans-serif; &.is-valid { color: #3ddc5a; } &.is-invalid { color: #ff8a98; } &.is-incomplete, &.is-unknown { color: var(--rc-ink-muted); } }
-.lap-pill__why { padding: 0 2px; border: 0; background: none; color: #fde68a; font: 700 13px 'Inter', sans-serif; cursor: help; &:focus-visible { outline: 2px solid var(--rc-ink); } }
-.lap-pill__tags { display: flex; flex-wrap: nowrap; overflow: hidden; align-items: center; gap: 3px; > span { flex: none; padding: 0 4px; border: 1px solid #ffffff24; color: #c8c8cc; font: 600 11px/15px 'Inter', sans-serif; font-variant-numeric: tabular-nums; } }
+.lap-pill__lap { color: #d4d4da; font: 600 12px var(--font-primary); }
+.lap-pill__status { font: 700 13px var(--font-primary); &.is-valid { color: #3ddc5a; } &.is-invalid { color: #ff8a98; } &.is-incomplete, &.is-unknown { color: var(--rc-ink-muted); } }
+.lap-pill__why { padding: 0 2px; border: 0; background: none; color: #fde68a; font: 700 13px var(--font-primary); cursor: help; &:focus-visible { outline: 2px solid var(--rc-ink); } }
+.lap-pill__tags { display: flex; flex-wrap: nowrap; overflow: hidden; align-items: center; gap: 3px; > span { flex: none; padding: 0 4px; border: 1px solid #ffffff24; color: #c8c8cc; font: 600 11px/15px var(--font-primary); font-variant-numeric: tabular-nums; } }
 .lap-pill__time { margin-left: auto; color: var(--rc-ink); font: italic 700 18px 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 82px; text-align: right; &.is-best { color: #c084fc; } &.is-invalid { color: #ff5a6e; } }
 .lap-pill__actions { display: flex; align-items: center; gap: 3px; }
-.lap-pill__change, .lap-pill__actions :slotted(button) { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0 7px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px 'Inter', sans-serif; cursor: pointer;
+.lap-pill__change, .lap-pill__actions :slotted(button) { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0 7px; border: 1px solid var(--rc-divider); background: #ffffff0d; color: var(--rc-ink); font: 700 12px var(--font-primary); cursor: pointer;
   &:hover:not(:disabled) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; }
   &:disabled { opacity: .5; cursor: default; } }
@@ -140,7 +140,7 @@ onBeforeUnmount(() => listen(false))
   &:hover .lap-pill__change:not(:disabled) { color: var(--c); border-color: transparent; background: transparent; } }
 // Over the page, under the pill: opening it never moves the charts.
 .lap-pill__info { position: absolute; top: calc(100% + 4px); left: -1px; right: -1px; z-index: 30; display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--c); background: #121218; box-shadow: 0 10px 24px #000a; }
-.lap-pill__reason { margin: 0; color: #e6e6ea; font: 500 12px/1.4 'Inter', sans-serif; &:first-child { color: #fde68a; } }
+.lap-pill__reason { margin: 0; color: #e6e6ea; font: 500 12px/1.4 var(--font-primary); &:first-child { color: #fde68a; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 700px) { .lap-pill { flex-basis: 100%; } .lap-pill__body { flex: 1 1 auto; width: auto; } }
 // PIP-823: on a phone the tags take two lines instead of being cut; the size stays fixed, whatever the lap.

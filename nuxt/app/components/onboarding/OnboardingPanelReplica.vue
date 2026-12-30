@@ -82,7 +82,7 @@ $sel: #ffd400;
 @keyframes replica-open { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: none } }
 .replica__logo { align-self: center; width: 56px; height: 28px; object-fit: contain; }
 .replica__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 72px)); gap: 5px; }
-.replica__tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 62px; padding: 4px; border: 1px solid var(--rc-surface-3); border-radius: 0; background: #ffffff0f; color: #d9d9de; font: 600 10px/1.15 'Inter', sans-serif; text-align: center; cursor: pointer; transition: background .35s ease, color .35s ease, outline-color .35s ease;
+.replica__tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 62px; padding: 4px; border: 1px solid var(--rc-surface-3); border-radius: 0; background: #ffffff0f; color: #d9d9de; font: 600 10px/1.15 var(--font-primary); text-align: center; cursor: pointer; transition: background .35s ease, color .35s ease, outline-color .35s ease;
   &:focus-visible { outline: none; }
   &.is-selected { outline: 2px solid $sel; outline-offset: -2px; color: var(--rc-ink); }
   &.is-confirmed { background: $sel; color: #241c00; } }
@@ -91,14 +91,14 @@ $sel: #ffd400;
 // Voice view: same height as the 2×5 grid, so the panel does not jump.
 .replica__voice { display: grid; grid-template-columns: 40px auto; grid-template-rows: auto 64px; align-content: center; justify-content: start; gap: 8px; min-height: 129px; animation: replica-open .45s cubic-bezier(.22, .61, .36, 1); }
 .replica__back { grid-row: 2; grid-column: 1; height: 64px; }
-.replica__voice-title { grid-row: 1; grid-column: 2; margin: 0; font: 700 10px/1.2 'Inter', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #d9d9de; }
+.replica__voice-title { grid-row: 1; grid-column: 2; margin: 0; font: 700 10px/1.2 var(--font-primary); text-transform: uppercase; letter-spacing: .06em; color: #d9d9de; }
 .replica__voice-grid { grid-row: 2; grid-column: 2; }
 .replica__status.is-voice { color: $sel; font-weight: 600; }
 .replica__voice-grid { display: grid; grid-template-columns: repeat(4, 64px); gap: 5px; align-content: start; }
-.replica__switch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 64px; padding: 5px 2px; border: 1px solid #626262; border-radius: 0; background: #292929; color: #d0d0d0; font: 600 10px/12px 'Inter', sans-serif; cursor: pointer; transition: background .35s ease, color .35s ease;
+.replica__switch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 64px; padding: 5px 2px; border: 1px solid #626262; border-radius: 0; background: #292929; color: #d0d0d0; font: 600 10px/12px var(--font-primary); cursor: pointer; transition: background .35s ease, color .35s ease;
   small { font-size: 9px; font-weight: 800; line-height: 10px; letter-spacing: .6px; }
   &.is-on { background: #00e676; border-color: #00ff88; color: #052517; }
   &:focus-visible { outline: 2px solid $sel; outline-offset: -2px; } }
-.replica__status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 11px/1.3 'Inter', sans-serif; color: var(--rc-ink-muted); }
+.replica__status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 11px/1.3 var(--font-primary); color: var(--rc-ink-muted); }
 @media (prefers-reduced-motion: reduce) { .replica, .replica__voice { animation: none; } }
 </style>

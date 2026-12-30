@@ -23,7 +23,24 @@ html {
     scrollbar-gutter: stable;
 }
 
+// Shared by the site and the offline desktop bundle. Map legacy weights
+// onto the two approved upright cuts without synthetic bold.
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('../fonts/ChakraPetch-Medium.woff2') format('woff2');
+    font-weight: 100 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('../fonts/ChakraPetch-SemiBold.woff2') format('woff2');
+    font-weight: 501 900;
+    font-display: swap;
+}
+
 body {
+    font-weight: 500;
     font-family: var(--font-primary);
     font-size: $font-size-base;
     line-height: 1.5;
@@ -48,6 +65,7 @@ a {
 
 // === BUTTONS RESET ===
 button {
+    font-weight: 600;
     font-family: inherit;
     font-size: inherit;
     cursor: pointer;
@@ -147,4 +165,7 @@ body {
 
 .text-accent {
     color: var(--theme-accent);
+}
+:where(table, [role='table'], [role='grid']) {
+    font-weight: 600;
 }

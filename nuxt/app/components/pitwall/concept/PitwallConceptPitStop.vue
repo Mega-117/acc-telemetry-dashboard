@@ -461,7 +461,7 @@ function stepAll(direction: 1 | -1) {
   gap: 16px;
   min-height: 42px;
   padding: 0 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.07); border-image: var(--rc-rule-x-soft) 1;
   font-size: 14px;
 }
 .pwc-pit-head {
@@ -523,7 +523,7 @@ function stepAll(direction: 1 | -1) {
 .pwc-step b {
   display: grid;
   place-items: center;
-  border-inline: 1px solid rgba(255, 255, 255, 0.07);
+  border-inline: 1px solid rgba(255, 255, 255, 0.07); border-image: var(--rc-rule-y-soft) 1;
   font-variant-numeric: tabular-nums;
 }
 

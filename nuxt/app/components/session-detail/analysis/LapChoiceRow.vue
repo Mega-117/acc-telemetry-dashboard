@@ -85,10 +85,10 @@ function onKey(event: KeyboardEvent) {
   &.is-off { color: var(--rc-ink-faint); }
   &[aria-disabled='true'] { cursor: default; &:hover { background: #ffffff05; border-color: var(--rc-surface-2); } } }
 .choice-row__rank { min-width: 24px; color: var(--rc-ink-muted); font: italic 700 16px 'Racer Display', sans-serif; text-align: right; }
-.choice-row__main { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 0 1 auto; font: 700 15px 'Inter', sans-serif; }
+.choice-row__main { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 0 1 auto; font: 700 15px var(--font-primary); }
 .choice-row__driver { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .choice-row__lap { color: #d4d4da; white-space: nowrap; }
-.choice-row__when { color: #9a9aa0; font: 500 13px 'Inter', sans-serif; white-space: nowrap; }
+.choice-row__when { color: #9a9aa0; font: 500 13px var(--font-primary); white-space: nowrap; }
 .choice-row__kind { flex: none; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent); color: var(--k);
   font: italic 700 13px/18px 'Racer Display', sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; white-space: nowrap;
   &.is-qualify { --k: var(--racing-qualify, #ffc400); } &.is-race { --k: color-mix(in srgb, var(--racing-race, #ff0024) 80%, white); } &.is-none { visibility: hidden; } }
@@ -99,9 +99,9 @@ function onKey(event: KeyboardEvent) {
   .choice-row__tags span { box-sizing: border-box; text-align: center; &:nth-child(1) { width: 50px; } &:nth-child(2) { width: 66px; } &:nth-child(3) { width: 66px; } &:nth-child(4) { width: 46px; }
     &.is-empty { visibility: hidden; } } }
 // dev.10: the coach's laps carry a teal COACH pill (the Pitwall coach colour), never mistaken for a driver.
-.choice-row__coach { flex: none; padding: 1px 6px; border: 1px solid #2dd4bf; color: #2dd4bf; font: 800 11px/16px 'Inter', sans-serif; letter-spacing: .06em; }
-.choice-row__tags { display: flex; gap: 4px; flex: none; span { padding: 1px 6px; border: 1px solid #ffffff24; color: #c8c8cc; font: 600 12px/18px 'Inter', sans-serif; font-variant-numeric: tabular-nums; } }
-.choice-row__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; flex: 1; font: 600 13px 'Inter', sans-serif; color: #9a9aa0; }
+.choice-row__coach { flex: none; padding: 1px 6px; border: 1px solid #2dd4bf; color: #2dd4bf; font: 800 11px/16px var(--font-primary); letter-spacing: .06em; }
+.choice-row__tags { display: flex; gap: 4px; flex: none; span { padding: 1px 6px; border: 1px solid #ffffff24; color: #c8c8cc; font: 600 12px/18px var(--font-primary); font-variant-numeric: tabular-nums; } }
+.choice-row__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; flex: 1; font: 600 13px var(--font-primary); color: #9a9aa0; }
 .choice-row__status { font-size: 15px; &.is-incomplete, &.is-unknown { color: var(--rc-ink-muted); } }
 .choice-row__best { color: #c084fc; font-size: 15px; }
 .choice-row__reason { color: #d9c08a; }

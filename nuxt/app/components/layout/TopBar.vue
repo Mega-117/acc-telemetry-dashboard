@@ -265,7 +265,7 @@ onMounted(() => {
 
 .topbar {
   background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06); border-image: var(--rc-rule-x-soft) 1;
 }
 
 .topbar__inner {

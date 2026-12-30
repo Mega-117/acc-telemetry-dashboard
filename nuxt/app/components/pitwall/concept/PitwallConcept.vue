@@ -398,7 +398,7 @@ function add(personId: string) {
   gap: 12px 16px;
   margin-top: 4px;
   padding-top: 14px;
-  border-top: 1px solid var(--pwc-line);
+  border-top: 1px solid var(--pwc-line); border-image: var(--rc-rule-x-soft) 1;
   color: $text-secondary;
   font-size: 13px;
 }
@@ -506,7 +506,7 @@ function add(personId: string) {
 
   .pwc-home { width: 100%; height: clamp(440px, calc(100dvh - 250px), 680px); grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) 56px; gap: 16px 24px; align-items: stretch; padding: 24px 24px 0; border: 1px solid var(--rc-line); @include racing.veil; }
   .pwc-home__main { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); gap: 24px; }
-  .pwc-home__social { min-width: 0; min-height: 0; padding-left: 24px; border-left: 1px solid var(--rc-line); display: flex; flex-direction: column; }
+  .pwc-home__social { min-width: 0; min-height: 0; padding-left: 24px; border-left: 1px solid var(--rc-line); border-image: var(--rc-rule-y-soft) 1; display: flex; flex-direction: column; }
   .pwc-home__mine, .pwc-home__races { grid-column: auto; min-height: 0; }
   .pwc-home__mine { max-height: 180px; overflow-y: auto; }
   .pwc-home__races { display: flex; flex-direction: column; }
@@ -514,7 +514,7 @@ function add(personId: string) {
   .pwc-home__races > .pwc-start { margin: 0 0 12px; }
   .pwc-room-scroll, .pwc-social-scroll, .pwc-find__results { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-right: 8px; }
   .pwc-side, .pwc-find { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .pwc-home__feedback { grid-column: 1 / -1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--rc-line); padding: 8px 0; }
+  .pwc-home__feedback { grid-column: 1 / -1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; padding: 8px 0; }
   .pwc-home__feedback .pwc-flash { width: 100%; margin: 0; padding: 4px 0; border: 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
   .pwc-search input:focus-visible { outline: none; }
 
@@ -533,7 +533,7 @@ function add(personId: string) {
   .pwc-mine { padding: 16px; gap: 16px; border-color: var(--rc-line); }
   .pwc-mine .pwc-avatar { display: none; }
   .pwc-mine__actions { flex-wrap: wrap; gap: 12px; }
-  .pwc-race { grid-template-columns: minmax(0,1fr) minmax(110px,.6fr) auto; gap: 24px; margin: 0; padding: 20px 0; border: 0; border-bottom: 1px solid var(--rc-line); background: transparent; }
+  .pwc-race { grid-template-columns: minmax(0,1fr) minmax(110px,.6fr) auto; gap: 24px; margin: 0; padding: 20px 0; border: 0; border-bottom: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; background: transparent; }
   .pwc-race:hover { background: #ffffff06; }
   .pwc-race > .pwc-avatar, .pwc-race__who > .pwc-avatar { display: none; }
   .pwc-race__wall { grid-column: auto; min-width: 0; }
@@ -545,7 +545,7 @@ function add(personId: string) {
   .pwc-people { gap: 0; margin-top: 12px; }
   .pwc-person, .pwc-person.is-deciding, .pwc-person.is-add {
     grid-template-columns: 28px minmax(0,1fr); gap: 8px 12px; padding: 14px 0;
-    border: 0; border-bottom: 1px solid var(--rc-line); background: transparent;
+    border: 0; border-bottom: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; background: transparent;
   }
   .pwc-person__name { font-size: 13px; font-weight: 600; }
   .pwc-person > .pwc-chip, .pwc-person__actions, .pwc-person.is-deciding .pwc-person__actions { grid-column: 2; justify-self: start; }
@@ -557,7 +557,7 @@ function add(personId: string) {
   .pwc-search svg { width: 16px; }
   .pwc-empty { font-size: 12px; line-height: 1.6; padding-top: 12px; }
   .pwc-start { border: 0; border-radius: 0; padding: 0; font-size: 12px; }
-  .pwc-social-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--rc-line); }
+  .pwc-social-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; }
   .pwc-social-tabs button { min-height: 34px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--rc-muted); cursor: pointer; font-size: 12px; }
   .pwc-social-tabs button[aria-pressed="true"] { color: var(--rc-ink); border-bottom-color: var(--racing-race, #ff0024); }
   .pwc-social-tabs span { margin-left: 5px; font-variant-numeric: tabular-nums; }
@@ -573,7 +573,7 @@ function add(personId: string) {
   @media(max-width: 720px) {
     padding-right: 16px; padding-left: 16px;
     .pwc-home { height: 760px; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(0,1fr) 56px; gap: 16px; padding: 16px 16px 0; }
-    .pwc-home__social { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--rc-line); }
+    .pwc-home__social { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; }
     .pwc-mine, .pwc-mine.is-off { grid-template-columns: 1fr; }
     .pwc-mine > .rc-btn { justify-self: start; }
   }

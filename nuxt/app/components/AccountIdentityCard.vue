@@ -126,7 +126,7 @@ async function sendPasswordReset() {
 .card-title { @include controls.section-title; }
 /* Three side-by-side blocks on wide screens, one column below: each block reads top to bottom with its own action. */
 .identity-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; }
-.identity-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 4px 24px; border-left: 1px solid #ffffff1a; }
+.identity-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 4px 24px; border-left: 1px solid #ffffff1a; border-image: var(--rc-rule-y-soft) 1; }
 .identity-block:first-child { padding-left: 0; border-left: 0; }
 .identity-block:last-child { padding-right: 0; }
 .identity-block h4 { margin: 0; color: var(--rc-ink); font: italic 700 13px/1.2 'Racer Display', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
@@ -145,7 +145,7 @@ async function sendPasswordReset() {
 .is-error { color: var(--rc-error-text); }
 @media (max-width: 1100px) {
   .identity-grid { grid-template-columns: 1fr; }
-  .identity-block, .identity-block:first-child, .identity-block:last-child { padding: 16px 0; border-left: 0; border-top: 1px solid #ffffff1a; }
+  .identity-block, .identity-block:first-child, .identity-block:last-child { padding: 16px 0; border-left: 0; border-top: 1px solid #ffffff1a; border-image: var(--rc-rule-x-soft) 1; }
   .identity-block:first-child { padding-top: 0; border-top: 0; }
 }
 @media (max-width: 640px) { .identity-row { grid-template-columns: 1fr; } }

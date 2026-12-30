@@ -1,14 +1,14 @@
 // Reusable racing data surfaces: filters, ruled tables and compact pagination.
 .racing-data {
   --racing-space-control: 16px;
-  --racing-space-section: 26px;
+  --racing-space-section: var(--rc-space-lg);
   --racing-data-text-size: 13px;
-  --racing-filter-text-size: 11px;
+  --racing-filter-text-size: 12px;
   --racing-data-line: #ffffff16;
   --racing-data-edge: #ffffff32;
   --racing-data-muted: #b3b3b8;
   --racing-data-hover: #ffffff06;
-  --racing-data-font: 'Inter', 'Segoe UI', sans-serif;
+  --racing-data-font: var(--font-primary);
   --racing-data-accent: #ff0024;
   color: #ededf0;
   font-family: var(--racing-data-font);
@@ -22,7 +22,8 @@
 .racing-day-table {
   width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse;
   caption { text-align: left; padding: 0 0 10px; font-size: 14px; line-height: 1.5; letter-spacing: .12em; font-weight: 600; }
-  tbody { border-top: 1px solid var(--racing-data-line); border-bottom: 1px solid var(--racing-data-edge); }
-  td { height: 38px; padding: 7px 8px; border-bottom: 1px solid var(--racing-data-line); vertical-align: middle; }
+  tbody { border-block: 1px solid var(--racing-data-edge); border-image: var(--rc-rule-x) 1; }
+  tr:not(:last-child) { background-image: var(--rc-rule-x-soft); background-repeat: no-repeat; background-size: 100% 1px; background-position: bottom; }
+  td { height: 38px; padding: 7px 8px; border-bottom: 1px solid transparent; vertical-align: middle; }
 }
 .racing-text-action { border: 1px solid var(--racing-data-edge); background: transparent; color: inherit; font: inherit; padding: 6px 12px; cursor: pointer; }

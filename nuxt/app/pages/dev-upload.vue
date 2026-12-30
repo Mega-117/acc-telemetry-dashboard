@@ -180,7 +180,7 @@ function getStatusColor(status: string): string {
   background: transparent;
   color: #fff;
   padding: 40px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-primary);
 }
 
 .dev-header {

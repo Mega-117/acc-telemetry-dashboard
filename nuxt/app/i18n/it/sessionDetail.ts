@@ -36,7 +36,7 @@ export default {
     share: {
       label: 'Condividi',
       sharing: 'Condivisione…',
-      title: 'Copia il link della sessione: chi lo apre vede Sessione e Telemetria',
+      title: 'Copia il link della sessione: chi lo apre vede Tempi e Telemetria',
       copied: 'Link copiato: chi lo apre vede la sessione e la sua Telemetria.',
       failed: 'Condivisione non riuscita. Riprova dalla tua sessione sincronizzata.',
     },
@@ -58,7 +58,7 @@ export default {
       compareTitle: 'Le tue sessioni, oppure il link di una sessione o di un giro ricevuto',
       viewAria: 'Vista della sessione',
       tabSession: 'Sessione',
-      tabPace: 'Sessione',
+      tabPace: 'Tempi',
       tabPaceTitle: "Com'è andata la sessione: tempi, passo, costanza, stint e condizioni",
       tabTelemetry: 'Telemetria',
       tabTelemetryTitle: 'Il giro contro un riferimento: delta, curve, traiettorie e telemetria',

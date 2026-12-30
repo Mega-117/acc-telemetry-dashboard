@@ -206,6 +206,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 
         <template v-else-if="detailView === 'session' && selectedSessionId">
           <PagesSessionDetailPage 
+            :key="selectedSessionId"
             :session-id="selectedSessionId" 
             @back="goBackToList"
             @go-to-track="handleGoToTrack" 
@@ -255,7 +256,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 // PIP-637: meno margine sopra della pagina intera: qui la prima cosa e' la navbar del pilota.
 .pilot-view { margin-top: calc(12px - var(--app-content-top-space, 40px)); }
 // Navbar del pilota centrata, freccia indietro a sinistra alla stessa altezza (come la barra principale).
-.pilot-topbar { position: relative; display: flex; justify-content: center; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.pilot-topbar { position: relative; display: flex; justify-content: center; align-items: center; border-bottom: 1px solid transparent; border-image: var(--rc-rule-x-soft) 1; }
 .pilot-back {
   position: absolute; left: 0; top: 50%; transform: translateY(-50%);
   display: grid; place-items: center; width: 40px; height: 40px;
@@ -283,7 +284,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-  font: 500 14px/1.3 'Inter', sans-serif;
+  font: 500 14px/1.3 var(--font-primary);
   color: rgba(255, 255, 255, 0.6);
   &__sep { color: rgba(255, 255, 255, 0.35); }
   &__link {

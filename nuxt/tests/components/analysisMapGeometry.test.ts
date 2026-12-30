@@ -44,6 +44,51 @@ function refPoints(view: VueWrapper) {
 }
 const colours = (view: VueWrapper) => new Set(view.findAll('.map-lap').map(s => s.attributes('stroke')))
 
+describe('AnalysisMap: detailed racing lines', () => {
+  it('orients the amber arrow on its own cursor and hides it in missing stretches', async () => {
+    const view = mount(AnalysisMap, { props: { lap: trace(), reference: trace({ hole: i => i >= 58 && i <= 62 }),
+      corners, cursor: 0.1, refCursor: 0.25 } })
+    const arrow = () => view.get('path.map-arrow-ref').attributes('transform')
+    const first = arrow()
+    expect(first).toContain('rotate(')
+    const blue = view.get('path.map-arrow:not(.map-arrow-ref)')
+    expect(first.split('scale(')[1]).toBe(blue.attributes('transform')!.split('scale(')[1])
+    expect(view.get('path.map-arrow-ref').attributes('d')).toBe(blue.attributes('d'))
+    await view.setProps({ cursor: 0.3 })
+    expect(arrow()).toBe(first)
+    await view.setProps({ refCursor: 1 })
+    expect(arrow()).not.toBe(first)
+    await view.setProps({ refCursor: 0.5 })
+    expect(view.find('.map-arrow-ref').exists()).toBe(false)
+    view.unmount()
+  })
+  it('retains the native points of both traces and splits a missing coordinate', () => {
+    const dense = () => {
+      const t = trace()
+      return { ...t, channels: Object.fromEntries(Object.entries(t.channels).map(([k, v]) =>
+        [k, Array.from({ length: 1200 }, (_, i) => v![i % n])])) } as LapTraceView
+    }
+    const lap = dense()
+    const xs: (number | null)[] = [...lap.channels.pos_x!]
+    delete lap.channels.pos_x
+    xs[701] = null
+    const view = mount(AnalysisMap, { props: { lap: { ...lap, partialChannels: { pos_x: xs } },
+      reference: dense(), corners, cursor: null, colorMode: 'laps' } })
+    expect(pairs(view.get('.map-ref').attributes('points')!)).toHaveLength(1200)
+    expect(view.findAll('.map-lap-line').map(r => pairs(r.attributes('points')!).length)).toEqual([701, 498])
+    view.unmount()
+  })
+  it('opens the same area one zoom step closer for a corner only', async () => {
+    const view = mount(AnalysisMap, { props: { lap: trace(), reference: null, corners, cursor: null,
+      zoom: true, selected: 1, zoomControls: true } })
+    const span = () => Number(view.get('svg.map').attributes('viewBox')!.split(' ')[2])
+    const close = span()
+    await view.setProps({ selected: null, focus: [0.23, 0.27] as [number, number] })
+    expect(close).toBeCloseTo(span() / 1.6)
+    view.unmount()
+  })
+})
+
 describe('AnalysisMap: your lap without coordinates (PIP-760)', () => {
   it('draws gain and loss on the reference line, says so, and never draws a line of its own', () => {
     const view = mount(AnalysisMap, { props: { lap: trace({ time: lapTime, coords: 'none' }), reference: trace(), corners, cursor: 0.3 } })

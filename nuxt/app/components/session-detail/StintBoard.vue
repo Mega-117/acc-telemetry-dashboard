@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import './stintBoard.scss'
+import { useStintLayout } from './useStintLayout'
 import { usePublicPath } from '~/composables/usePublicPath'
-import { computed, onBeforeUnmount, onMounted, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { formatLapTime } from '~/utils/telemetryFormat'
 import { standingsManufacturerFromModel, standingsManufacturerLogo } from '~/services/overlay/standingsManufacturer'
-import { reviewStint, combineStints, comparisonClass, type StintHistory, type Reviewed } from '~/services/session-detail/stintReview'
+import { completedInvalid, sessionFastest, reviewStint, combineStints, comparisonClass, type StintHistory, type Reviewed } from '~/services/session-detail/stintReview'
 import type { SessionDisplayModel, SessionDisplayLap } from '~/types/sessionDisplayModel'
 import StintPlot from './StintPlot.vue'
 import { useI18n } from '~/i18n'
@@ -12,6 +13,7 @@ const props = defineProps<{
   model: SessionDisplayModel
   other: SessionDisplayModel
   number: number
+  enableStrategy?: boolean
   history: StintHistory
   car: string
   trackId: string
@@ -28,26 +30,53 @@ function logo(car: string) {
   const key = standingsManufacturerFromModel(car)
   return key ? standingsManufacturerLogo(key,getPublicPath)?.src : undefined
 }
-const changeButton = ref<HTMLButtonElement|null>(null)
-const openButton = ref<HTMLButtonElement|null>(null)
 const pick = ref(false)
-const remote = ref(false)
+const railArrival = ref<'open'|'split'|'replace'>('open')
+
 const busy = ref(false)
 const failed = ref(false)
-const preview = ref<SessionDisplayModel | null>(null)
+
 // Keep the names of the two visible sides independent of the session that opened the page.
 type Slot = { n:number; second?:number; model:SessionDisplayModel; history:StintHistory }
 const pair = shallowRef<[Slot,Slot]|null>(null)
+const fastest = computed(() => sessionFastest(props.model))
+const bestLabel = computed(() => it.value ? 'Miglior giro sessione' : 'Session best lap')
 const root = computed<Slot>(()=>({n:props.number,model:props.model,history:props.history}))
-const anchor = computed(()=>pair.value?.[0] ?? root.value)
+const remoteSlot = computed(()=>pair.value?.find(side=>side.model.id!==props.model.id))
+const remoteIndex = computed(()=>pair.value?.[0].model.id!==props.model.id ? 0 : 1)
+const anchor = computed(()=>pair.value?.find(side=>side.model.id===props.model.id) ?? root.value)
 type Pair = [Slot,Slot]
-const choosing=ref(false)
+const activeSide=(n:number)=>pair.value?localSide(n):props.number===n?0:-1
+function railSide(n:number,external:boolean){
+  return external ? (remoteSlot.value?.n===n ? remoteIndex.value : -1) : activeSide(n)
+}
+function slotLabel(i:0|1,n:number,external=false){
+  const close=i===1&&railSide(n,external)===1
+  const action=close?(it.value?'Chiudi confronto':'Close comparison'):(it.value?'Imposta ':'Set ')+labels[i]
+  return action+' · Stint '+n
+}
+function selectSide(i:0|1,n:number){
+  if(!eligible(n))return
+  if(i===1&&activeSide(n)===1){closeComparison();return}
+  if(activeSide(n)!==-1)return
+  if(pair.value)assign(i,n,'set')
+  else if(i===0)view(n)
+  else if(eligible(props.number))choose(n)
+}
+function closeComparison(){
+  const local=pair.value?.find(side=>side.model.id===props.model.id)
+  finish()
+  if(local){emit('select',local.n);focusRow(local.n)}
+}
 const showLaps=ref(false)
-const scroll=ref<HTMLElement|null>(null)
-const board=ref<HTMLElement|null>(null)
+const { scroll, board, choices, remoteSelection, aside, refs, boardHeight, revealDetails, measure, settlePair } = useStintLayout()
 const saved=shallowRef<{value:Pair;scroll:number;laps:boolean}|null>(null)
-const choices=ref<HTMLElement|null>(null)
-const changes=shallowRef<{value:Pair;laps:boolean}[]>([])
+const remoteBest=computed(()=>remoteSlot.value ? sessionFastest(remoteSlot.value.model) : null)
+const rails=computed(()=>{
+  const current={session:props.model,best:fastest.value,external:false}
+  if(!remoteSlot.value || !remoteBest.value)return [current]
+  return [current,{session:remoteSlot.value.model,best:remoteBest.value,external:true}]
+})
 const slots=computed(()=>pair.value??[root.value])
 const numbers=(s:Slot)=>s.second==null?[s.n]:[s.n,s.second]
 const blocks=computed(()=>slots.value.map(s=>{
@@ -60,10 +89,11 @@ const a=computed(()=>sides.value[0])
 const b=computed(()=>sides.value[1])
 const multi=computed(()=>!!b.value&&blocks.value.some(v=>v.length>1))
 const strategy=computed(()=>multi.value&&!showLaps.value)
+// Keep the single-stint workspace mounted. Comparison has a different schema.
+const viewKey=computed(()=>b.value?comparisonKey.value:'single')
 const comparisonKey=computed(()=>JSON.stringify(slots.value.map(s=>[s.model.id,...numbers(s)])))
 const longest=computed(()=>Math.max(...sides.value.map(s=>s.count),0))
 const common=computed(()=>Math.min(...sides.value.map(s=>s.count)))
-const comparable=computed(()=>a.value?.clean.filter((ok,i)=>ok&&b.value?.clean[i]).length)
 const complete=(s:Reviewed)=>s.rows.every(r=>r.lap_time_ms>0&&Number.isFinite(r.lap_time_ms)&&(!r.completeness||r.completeness==='complete'))
 const equal=computed(()=>a.value?.count===b.value?.count&&sides.value.every(s=>s.count>0&&complete(s)))
 const hasPit=computed(()=>sides.value.some(s=>s.rows.some(r=>r.pit||r.pitOut)))
@@ -71,7 +101,6 @@ const total=computed(()=>multi.value&&equal.value&&!hasPit.value&&sides.value.ev
 const includesInvalid=computed(()=>total.value&&sides.value.some(s=>s.validLapsCount<s.count))
 const pace=computed(()=>multi.value&&!total.value&&!sides.value.some(s=>s.q))
 const result=computed(()=>sides.value.map(s=>total.value?s.durationMs:pace.value?s.avgMs:s.bestMs))
-const bestLap=computed(()=>a.value?.rows.find((r,i)=>a.value?.clean[i]&&r.lap_time_ms===a.value?.bestMs)?.lap)
 function duration(n?:number|null){
   if(!n)return '—'
   return Math.floor(n/60000)+':'+String(Math.floor(n/1000)%60).padStart(2,'0')+'.'+String(n%1000).padStart(3,'0')
@@ -93,16 +122,6 @@ function canJoin(i:number,n:number){
 function focusRow(n:number){
   void nextTick(()=>choices.value?.querySelector<HTMLButtonElement>('[data-op="view-'+n+'"]')?.focus({preventScroll:true}))
 }
-function remember(){
-  if(pair.value)changes.value=[...changes.value.slice(-19),{value:pair.value,laps:showLaps.value}]
-}
-function undo(){
-  const last=changes.value.at(-1)
-  if(!last)return
-  changes.value=changes.value.slice(0,-1)
-  pair.value=last.value
-  showLaps.value=last.laps
-}
 function assign(i:0|1,n:number,op:'set'|'add'|'remove'){
   if(!pair.value||!eligible(n))return
   const side=pair.value[i]
@@ -114,7 +133,6 @@ function assign(i:0|1,n:number,op:'set'|'add'|'remove'){
     if(!canJoin(i,n))return
     next={...localSlot(Math.min(n,side.n)),second:Math.max(n,side.n)}
   }else if(localSide(n)!==-1)return
-  remember()
   pair.value=i===0?[next,pair.value[1]]:[pair.value[0],next]
   showLaps.value=false
   focusRow(n)
@@ -122,7 +140,6 @@ function assign(i:0|1,n:number,op:'set'|'add'|'remove'){
 function view(n:number){
   if(pair.value)saved.value={value:pair.value,scroll:scroll.value?.scrollTop??0,laps:showLaps.value}
   pair.value=null
-  choosing.value=false
   emit('select',n)
 }
 function resume(){
@@ -133,48 +150,64 @@ function resume(){
   showLaps.value=last.laps
   void nextTick(()=>{if(scroll.value)scroll.value.scrollTop=last.scroll})
 }
-function swap(){if(pair.value){remember();pair.value=[pair.value[1],pair.value[0]]}}
-const candidates = computed(()=> {
-  const model = preview.value ?? props.model
-  return model.stints.filter(s=> (model.id!==anchor.value.model.id || !numbers(anchor.value).includes(s.number)) && model.lapsData[s.number]?.length)
-})
+function swap(){if(pair.value){pair.value=[pair.value[1],pair.value[0]]}}
+function changeRemote(n:number,index:0|1=remoteIndex.value) {
+  const slot = remoteSlot.value
+  if(!slot || !pair.value || !slot.model.lapsData[n]?.length)return
+  const next={...slot,n}
+  pair.value=index===0?[next,anchor.value]:[anchor.value,next]
+}
+function selectRail(i:0|1,n:number,external:boolean){
+  if(!external)return selectSide(i,n)
+  if(i===1 && railSide(n,true)===1)return closeComparison()
+  changeRemote(n,i)
+}
 const category = computed(()=>props.game==='acc' ? comparisonClass(props.car) : undefined)
 let version = 0
-function resetPicker(history=false) {
+function resetPicker() {
   version++
   busy.value = failed.value = false
-  preview.value = null
-  remote.value = history
+
 }
 function dismiss() { pick.value=false; resetPicker() }
 function finish() {
   dismiss()
-  saved.value=null;changes.value=[];choosing.value=false;showLaps.value=false
+  saved.value=null;showLaps.value=false
   pair.value=null
   emit('clear')
-  void nextTick(()=>openButton.value?.focus({preventScroll:true}))
 }
 watch(()=>props.model.id,finish)
 async function browse(id:string) {
+  if(busy.value)return
   const requestId=++version
   busy.value=true
   failed.value=false
   const next=await props.load(id).catch(()=>null)
   if (version!==requestId) return
   busy.value=false
-  if (!next) failed.value=true
-  else preview.value=next
+  const n=next && (sessionFastest(next).numbers[0] ??
+    next.stints.find(s=>next.lapsData[s.number]?.length)?.number)
+  if(!next || n==null){failed.value=true;return}
+  railArrival.value=remoteSlot.value?'replace':pair.value?'split':'open'
+  const index=remoteSlot.value ? remoteIndex.value : 1
+  const local=anchor.value
+  const selected={n,model:next,history:props.history}
+  emit('commit',next.id)
+  pair.value=index===0?[selected,local]:[local,selected]
+  showLaps.value=false
+  saved.value=null
+  dismiss()
+  await nextTick()
+  const row=remoteSelection()
+  row?.focus({preventScroll:true})
+  if(window.matchMedia?.('(max-width:1190px)').matches)row?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'})
+  settlePair()
 }
 function choose(n:number) {
-  const left=anchor.value
-  const next=preview.value??props.model
-  if(preview.value){emit('commit',next.id);changes.value=[]}
-  else if(pair.value)remember()
-  else {changes.value=[];emit('clear')}
-  choosing.value=false;showLaps.value=false;saved.value=null
-  pair.value=[{...left,history:left.model.id===props.other.id?props.history:left.history},{n,model:next,history:props.history}]
-  dismiss()
-  void nextTick(()=>changeButton.value?.focus({preventScroll:true}))
+  emit('clear')
+  showLaps.value=false
+  saved.value=null
+  pair.value=[root.value,localSlot(n)]
 }
 
 const ms = (n?:number|null)=>n&&n>0 ? (n>600000?duration(n):formatLapTime(n)) : '—'
@@ -187,23 +220,64 @@ const temps = (s:Reviewed,key:'airTemp'|'roadTemp')=>{
   return values.length ? Math.round(values.reduce((sum,n)=>sum+n,0)/values.length)+'°' : '—'
 }
 const grip = (s:Reviewed)=>[...new Set(s.rows.map(l=>l.grip).filter(Boolean))].join(' / ')||'—'
+const hasConditions = computed(() => sides.value.some(s =>
+  temps(s,'airTemp') !== '—' || temps(s,'roadTemp') !== '—' || grip(s) !== '—'))
+const hoveredLap = ref<number | null>(null)
+const selectedLap = ref<number | null>(null)
+const activeLap = computed(() => hoveredLap.value ?? selectedLap.value)
+function previewLap(n: number | null) {
+  selectedLap.value = null
+  hoveredLap.value = n
+}
+async function selectPlotLap(n: number, deferScroll = false) {
+  selectedLap.value = n
+  if (deferScroll) return
+  if (strategy.value) showLaps.value = true
+  await nextTick()
+  const pane = scroll.value
+  const row = pane?.querySelector<HTMLElement>('[data-lap="' + n + '"]')
+  if (!pane || !row) return
+  const rect = row.getBoundingClientRect()
+  const box = pane.getBoundingClientRect()
+  const header = pane.querySelector('thead')?.getBoundingClientRect().height ?? 0
+  if (rect.top < box.top + header || rect.bottom > box.bottom) {
+    pane.scrollTop += rect.top - box.top - (pane.clientHeight + header - rect.height) / 2
+  }
+}
 const averageHelp=ref(false)
 const expanded=ref<number|null>(null)
-const first=ref(0),last=ref(0)
-const historyOpen=ref<boolean|null>(null),fits=ref(false)
-const aside=ref<HTMLElement|null>(null),refs=ref<HTMLElement|null>(null)
 const hasHistory=computed(()=>!b.value&&!!(a.value?.ref||a.value?.correction?.historicMs||a.value?.avgRef))
-const open=computed(()=>historyOpen.value??fits.value)
-const boardHeight=ref(0)
 const labels=['A','B'] as const
+// Timed invalid and pit laps can be read against the clean best, but never set it.
+function gapToBest(s:Reviewed,i:number){
+  const lap=s.rows[i]
+  if(!lap||!s.bestMs||!Number.isFinite(lap.lap_time_ms)||lap.lap_time_ms<=0)return '—'
+  if(lap.completeness&&lap.completeness!=='complete')return '—'
+  if(!s.clean[i]&&!lap.pit&&!lap.pitOut&&lap.validity&&lap.validity!=='invalid')return '—'
+  if(s.clean[i]&&lap.lap_time_ms===s.bestMs)return '—'
+  return signed(lap.lap_time_ms-s.bestMs)
+}
+// A recorded invalid lap is useful for raw deltas, never for best or pace.
+function timedLap(s:Reviewed,i:number){
+  const r=s.rows[i]
+  return r&&!r.pit&&!r.pitOut&&(!r.completeness||r.completeness==='complete')
+    &&Number.isFinite(r.lap_time_ms)&&r.lap_time_ms>0&&(s.clean[i]||completedInvalid(r))
+}
 function rowGap(i:number,k?:number){
   const x=a.value,y=b.value
-  if(!x?.clean[i]||!y?.clean[i])return null
+  if(!x||!y||!timedLap(x,i)||!timedLap(y,i))return null
   return k==null?difference(x.rows[i]?.lap_time_ms,y.rows[i]?.lap_time_ms):difference(sector(x,i,k),sector(y,i,k))
+}
+function toggleLap(n:number){
+  expanded.value=expanded.value===n?null:n
+}
+function fasterSector(n:number,k:number,side:number){
+  const gap=rowGap(n-1,k)
+  return gap!=null&&(side===0?gap<0:gap>0)
 }
 function sector(s:Reviewed,i:number,k:number){
   const r=s.rows[i],v=r?.sector_times_ms?.[k]
-  return r?.sectorsReliable!==false&&v&&v>0?v:null
+  return r?.sectorsReliable!==false&&v&&Number.isFinite(v)&&v>0?v:null
 }
 function segment(s:Reviewed,i:number,k:number){
   const v=sector(s,i,k)
@@ -215,46 +289,38 @@ function fuelAt(s:Reviewed,i:number){
 }
 function names(i:number){return blocks.value[i]?.map(v=>pad(v.stint.number)).join(' + ')}
 function fuels(i:number){return blocks.value[i]?.map(v=>fuel(v.stint.fuelStart)).join(' / ')}
-function updateRange(){
-  const el=scroll.value
-  if(!el||strategy.value){first.value=last.value=0;return}
-  const top=el.getBoundingClientRect().top+(el.querySelector('thead')?.offsetHeight??0)
-  const bottom=el.getBoundingClientRect().bottom
-  let start=0,end=0
-  for(const row of Array.from(el.querySelectorAll<HTMLElement>('.lap-row'))){
-    const box=row.getBoundingClientRect()
-    if(box.top>=bottom)break
-    if(box.top+box.height/2>=top&&box.top+box.height/2<=bottom){start ||= Number(row.dataset.lap);end=Number(row.dataset.lap)}
-  }
-  first.value=start;last.value=end
-}
-function measure(){
-  const el=board.value
-  if(!el?.offsetWidth)return
-  let offset=window.scrollY
-  for(let parent=el.parentElement;parent&&parent!==document.body;parent=parent.parentElement)offset+=parent.scrollTop
-  boardHeight.value=Math.max(510,window.innerHeight-el.getBoundingClientRect().top-offset-18)
-  if(aside.value&&refs.value)fits.value=window.innerWidth>=1191&&refs.value.offsetTop+refs.value.scrollHeight<=aside.value.clientHeight
-  updateRange()
-}
-let observer:ResizeObserver|undefined
-onMounted(()=>{
-  measure()
-  if(typeof ResizeObserver!=='undefined'){
-    observer=new ResizeObserver(measure)
-    if(board.value)observer.observe(board.value)
-  }
-  window.addEventListener('resize',measure)
+watch(comparisonKey,()=>{
+  averageHelp.value=false
+  expanded.value=null
+  selectedLap.value=hoveredLap.value=null
+  if(scroll.value)scroll.value.scrollTop=0
+  if(refs.value)refs.value.scrollTop=0
+  void nextTick(measure)
 })
-watch([scroll,aside,refs],(next,old)=>{
-  for(const el of old)if(el)observer?.unobserve(el)
-  for(const el of next)if(el)observer?.observe(el)
-  measure()
-},{flush:'post'})
-onBeforeUnmount(()=>{observer?.disconnect();window.removeEventListener('resize',measure)})
-watch(comparisonKey,()=>{averageHelp.value=false;expanded.value=null;historyOpen.value=null})
-watch([expanded,showLaps,averageHelp,hasHistory,longest],()=>nextTick(measure))
-const different = computed(()=>a.value && b.value && (a.value.model.car!==b.value.model.car || temps(a.value,'airTemp')!==temps(b.value,'airTemp') || temps(a.value,'roadTemp')!==temps(b.value,'roadTemp') || grip(a.value)!==grip(b.value)))
+// Animate only changed values. Never interpolate timing numbers.
+watch(()=>props.number,async()=>{
+  if(pair.value||!board.value||!board.value.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const cells=Array.from(board.value.querySelectorAll<HTMLElement>('.summary td:last-child'))
+  const old=cells.map(cell=>cell.textContent)
+  await nextTick()
+  if(!board.value||pair.value)return
+  const fade=(el:HTMLElement)=>el.animate([{opacity:.32},{opacity:1}],{duration:270,easing:'cubic-bezier(.3,0,.25,1)'})
+  const rows=scroll.value?.querySelector<HTMLElement>('tbody')
+  if(rows)fade(rows)
+  cells.forEach((cell,i)=>{if(cell.isConnected&&old[i]!==cell.textContent)fade(cell)})
+})
+watch([expanded,showLaps,hasHistory,longest],()=>nextTick(measure))
+const comparisonNote = computed(() => {
+  const left = a.value, right = b.value
+  if (!left || !right) return ''
+  const cars = left.model.car !== right.model.car
+  const conditions = temps(left,'airTemp') !== temps(right,'airTemp')
+    || temps(left,'roadTemp') !== temps(right,'roadTemp') || grip(left) !== grip(right)
+  if (cars && conditions) return it.value ? 'Vetture e condizioni diverse' : 'Different cars and conditions'
+  if (cars) return it.value ? 'Vetture diverse' : 'Different cars'
+  if (conditions) return it.value ? 'Condizioni diverse' : 'Different conditions'
+  return ''
+})
 const inspectable = computed(()=>{
   const local=sides.value.find(s=>s.model.id===props.model.id)
   return local?.rows.find((l,i)=>local.clean[i]&&props.canOpen(l)&&l.lap_time_ms===local.bestMs)
@@ -263,63 +329,74 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
 </script>
 <template>
   <div v-if="a" ref="board" class="rc-stint-board review board" :class="{duo:b}" :style="{'--available':boardHeight+'px'}">
-    <Transition name="pair-slide" @after-enter="measure" @after-leave="measure">
+    <Transition name="pair-slide" @after-enter="settlePair" @after-leave="measure">
       <div v-if="b" class="pair-space"><div class="pair-clip"><div class="pair">
-        <div v-for="(s,i) in sides" :key="i + comparisonKey" class="identity">
-          <b>{{ labels[i] }}</b><img v-if="logo(s.model.car)" :src="logo(s.model.car)" alt="">
-          <span><strong>Stint {{ names(i) }} · {{ fuels(i) }}</strong>
-          <small :title="s.model.car">{{ s.count }} {{ it?'giri':'laps' }} · {{ s.model.car }} <template v-if="s.model.id!==model.id">· {{ s.model.date }} {{ s.model.time }}</template></small></span>
-        </div>
+        <template v-for="(s,i) in sides" :key="i">
+          <div class="identity">
+            <b>{{ labels[i] }}</b><img v-if="logo(s.model.car)" :src="logo(s.model.car)" alt="">
+            <span :key="i + comparisonKey"><strong>Stint {{ names(i) }} · {{ fuels(i) }}</strong>
+            <small :title="s.model.car">{{ s.count }} {{ it?'giri':'laps' }} · {{ s.model.car }}</small></span>
+            <div v-if="i===0" class="swap-space">
+              <button class="swap-stints" data-op="swap" :aria-label="it?'Inverti A e B':'Swap A and B'" :title="it?'Inverti A e B':'Swap A and B'" @click="swap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7h18l-4-4"/><path d="M21 17H3l4 4"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </template>
         <div class="actions">
-          <button ref="changeButton" @click="pick=true">{{ it?'Cambia B':'Change B' }}</button>
-          <button data-op="swap" @click="swap">⇄ {{ it?'Inverti':'Swap' }}</button>
-          <button data-op="close" @click="finish">{{ it?'Chiudi confronto':'Close comparison' }} ×</button>
+          <button data-op="close" @click="closeComparison">
+            <span>{{ it?'Chiudi confronto':'Close comparison' }}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
       </div></div></div>
     </Transition>
     <div class="panes">
-      <section class="stints">
-        <h3>Stint <small>{{ model.stints.length }}</small><button v-if="b&&changes.length" data-op="undo" @click="undo">↶ {{ it?'Annulla':'Undo' }}</button></h3>
-        <div ref="choices" class="choices">
+      <section class="stints" :class="{split:remoteSlot}" data-scroll-host>
+        <div v-for="rail in rails" :key="rail.session.id" class="stint-group" :data-arrival="rail.external ? railArrival : undefined" :class="{'remote-rail':rail.external,reversed:rail.external && remoteIndex===0}">
+          <h3>
+            <span v-if="remoteSlot" :title="rail.session.car" :role="rail.external?'status':undefined">{{ rail.session.date }} · {{ rail.session.time }}</span>
+            <template v-else>Stint <small>{{ model.stints.length }}</small></template>
+            <button v-if="!rail.external" class="external" @click="resetPicker();pick=true">{{ remoteSlot?(it?'Cambia sessione':'Change session'):(it?'Altre sessioni':'Other sessions') }} ›</button>
+          </h3>
+          <div class="choices" data-scroll-port :class="{single:!b,'remote-list':rail.external}">
           <div class="entry labels"><div class="stint-row"><span>#</span><span>{{ it?'Tipo':'Type' }}</span><span>{{ it?'Litri':'Fuel' }}</span><span>{{ it?'Giri':'Laps' }}</span></div>
-            <template v-if="b"><b class="blue">A</b><b class="gold">B</b></template>
+            <b class="blue">A</b><b class="gold">B</b>
           </div>
-          <div v-for="s in model.stints" :key="s.number" class="entry" :data-side="labels[localSide(s.number)]">
-            <button class="stint-row" :data-op="'view-'+s.number" :aria-pressed="!b&&number===s.number" :title="(it?'Apri stint ':'View stint ')+s.number" @click="choosing&&number!==s.number&&eligible(s.number)?choose(s.number):view(s.number)">
-              <span>{{ pad(s.number) }}</span><strong :class="s.type">{{ kind(s.type) }}</strong><span>{{ fuel(s.fuelStart) }}</span><span>{{ s.laps }}</span>
+          <div v-for="s in rail.session.stints" :key="s.number" class="entry" :data-side="labels[railSide(s.number,rail.external)]">
+            <button class="stint-row" :data-op="(rail.external?'remote-':'view-')+s.number"
+              :aria-pressed="rail.external?remoteSlot?.n===s.number:!b&&number===s.number"
+              :disabled="rail.external&&!rail.session.lapsData[s.number]?.length"
+              :title="(rail.external?(it?'Confronta stint ':'Compare stint '):(it?'Apri stint ':'View stint '))+s.number"
+              @click="rail.external?changeRemote(s.number):view(s.number)">
+              <span class="stint-number">{{ pad(s.number) }}<svg v-if="rail.best.numbers.includes(s.number)" class="session-star" role="img" :aria-label="bestLabel" viewBox="0 0 24 24" fill="currentColor"><title>{{ bestLabel }} · {{ ms(rail.best.ms) }}</title><path d="m12 1 3.2 7 7.8 1-5.7 5.4 1.5 7.6-6.8-3.8L5.2 22l1.5-7.6L1 9l7.8-1Z"/></svg></span><strong :class="s.type">{{ kind(s.type) }}</strong><span>{{ fuel(s.fuelStart) }}</span><span>{{ s.laps }}</span>
             </button>
-            <template v-if="pair">
-              <div v-for="i in ([0,1] as const)" :key="i" class="slot" :class="i?'right':'left'">
-                <template v-if="localSide(s.number)===i">
-                  <button v-if="pair[i].second!=null" class="filled" :data-op="'remove-'+i+'-'+s.number" :aria-label="(it?'Rimuovi stint ':'Remove stint ')+s.number+' · '+labels[i]" @click="assign(i,s.number,'remove')">{{ labels[i] }}{{ pair[i].n===s.number?1:2 }} ×</button>
-                  <span v-else class="filled">{{ labels[i] }}</span>
-                </template>
-                <template v-else-if="localSide(s.number)<0&&eligible(s.number)">
-                  <button :data-op="'set-'+i+'-'+s.number" :aria-label="(it?'Sostituisci ':'Replace ')+labels[i]+' · Stint '+s.number" :title="(it?'Sostituisci ':'Replace ')+labels[i]+' · Stint '+s.number" @click="assign(i,s.number,'set')">{{ labels[i] }}</button>
-                  <button v-if="canJoin(i,s.number)" class="add" :data-op="'add-'+i+'-'+s.number" :aria-label="(it?'Aggiungi stint ':'Add stint ')+s.number+' · '+labels[i]" :title="(it?'Aggiungi stint ':'Add stint ')+s.number+' · '+labels[i]" @click="assign(i,s.number,'add')">+{{ labels[i] }}</button>
-                </template>
-              </div>
-            </template>
-            <template v-else-if="choosing">
-              <b v-if="s.number===number" class="blue">A</b>
-              <button v-else-if="eligible(s.number)" class="gold" :data-op="'pick-'+s.number" @click="choose(s.number)">{{ it?'Scegli B':'Select B' }}</button>
-            </template>
+            <div v-for="i in ([0,1] as const)" :key="i" class="slot" :class="i?'right':'left'">
+              <button v-if="!rail.external&&enableStrategy&&pair&&pair[i].second!=null&&localSide(s.number)===i" class="filled" :data-op="'remove-'+i+'-'+s.number" :aria-label="(it?'Rimuovi stint ':'Remove stint ')+s.number" @click="assign(i,s.number,'remove')">{{ labels[i] }}{{ pair[i].n===s.number?1:2 }} ×</button>
+              <button v-else :data-op="(rail.external?'remote-set-':'set-')+i+'-'+s.number" :class="{filled:railSide(s.number,rail.external)===i}"
+                :aria-pressed="railSide(s.number,rail.external)===i" :aria-label="slotLabel(i,s.number,rail.external)" :title="slotLabel(i,s.number,rail.external)"
+                :disabled="!rail.session.lapsData[s.number]?.length||(i===0?railSide(s.number,rail.external)!==-1:railSide(s.number,rail.external)===0||(!pair&&!eligible(number)))"
+                @click="selectRail(i,s.number,rail.external)">{{ labels[i] }}</button>
+              <button v-if="!rail.external&&enableStrategy&&canJoin(i,s.number)" class="add" :data-op="'add-'+i+'-'+s.number" @click="assign(i,s.number,'add')">+{{ labels[i] }}</button>
+            </div>
           </div>
         </div>
-        <small v-if="b" class="switch-hint">{{ it?'A / B sostituisci · +A / +B aggiungi · × rimuovi':'A / B replace · +A / +B add · × remove' }}</small>
-        <div v-else class="rail-tools">
-          <button v-if="model.stints.length>1" ref="openButton" data-op="start" class="action" @click="choosing=!choosing">{{ choosing?(it?'Annulla':'Cancel'):(it?'Confronta stint':'Compare stints') }}</button>
+        </div>
+        <div v-if="!b" class="rail-tools">
           <button v-if="saved" class="action" data-op="resume" @click="resume">{{ it?'Riprendi confronto':'Resume comparison' }}</button>
-          <button class="sub external" @click="resetPicker(true);pick=true">{{ it?'Altre sessioni':'Other sessions' }} ›</button>
           <button v-if="!saved" class="sub" @click="emit('advanced')">{{ it?'Gestisci giri':'Manage laps' }} ›</button>
         </div>
       </section>
-      <section :key="comparisonKey" class="laps">
+      <section :key="viewKey" class="laps" data-scroll-host>
         <h3>{{ strategy?(it?'Confronto strategie':'Strategy comparison'):b?(it?'Giri a confronto':'Lap comparison'):'Stint '+pad(a.stint.number)+' · '+kind(a.stint.type) }}
           <button v-if="multi" data-op="laps" @click="showLaps=!showLaps">{{ strategy?(it?'Vedi tutti i giri':'All laps'):(it?'Vedi strategie':'Strategies') }} ›</button>
-          <small v-else>{{ b?common+(it?' in comune · ':' shared · ')+comparable+(it?' confrontabili':' comparable'):fuel(a.stint.fuelStart)+' · '+a.count+(it?' giri':' laps') }}</small>
+          <small v-else-if="!b">{{ fuel(a.stint.fuelStart)+' · '+a.count+(it?' giri':' laps') }}</small>
         </h3>
-        <div :key="String(strategy)" ref="scroll" class="scroll" tabindex="0" :aria-label="it?'Tempi':'Times'" @scroll.passive="updateRange">
+        <div :key="String(strategy)" ref="scroll" class="scroll" data-scroll-port tabindex="0" :aria-label="it?'Tempi':'Times'">
           <table v-if="strategy" class="strategy">
             <thead><tr><th></th><th class="blue">A</th><th>A − B</th><th class="gold">B</th></tr></thead>
             <tbody>
@@ -338,45 +415,87 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
               <tr class="total"><td>{{ total?(it?'Totale in pista':'Track time'):pace?(it?'Passo medio':'Average pace'):'Best' }}</td><td class="blue">{{ resultTime(result[0]) }}</td><td>{{ signed(delta) }}</td><td class="gold">{{ resultTime(result[1]) }}</td></tr>
             </tbody>
           </table>
-          <table v-else><thead><tr><th>{{ it?'Giro':'Lap' }}</th>
+          <table v-else :class="{comparison: b}"><thead><tr><th>{{ it?'Giro':'Lap' }}</th>
             <th :class="{blue:b}">{{ it?'Tempo':'Time' }} {{ b?'A':'' }}</th>
-            <template v-if="b"><th>A − B</th><th class="gold">{{ it?'Tempo':'Time' }} B</th></template><th v-else>{{ it?'Dal best':'To best' }}</th>
-            <th v-for="k in 3" :key="k">{{ b?'Δ ':'' }}S{{ k }}</th>
+            <template v-if="b"><th>A − B</th><th class="gold">{{ it?'Tempo':'Time' }} B</th></template><th v-else>{{ it?'Dal best stint':'To stint best' }}</th>
+            <th v-for="k in 3" :key="k" :aria-label="b ? 'Delta S' + k : undefined">
+              <svg v-if="b" aria-hidden="true" width="12" height="11" viewBox="0 0 12 11" style="display:inline-block;vertical-align:-1px;margin-right:4px">
+                <path d="M6 1.34 11 10H1Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+              </svg>S{{ k }}
+            </th>
             <th v-if="!b">{{ it?'Litri':'Fuel' }}</th><th v-else></th>
           </tr></thead>
           <tbody><template v-for="n in longest" :key="n">
-            <tr class="lap-row" :data-lap="n" :class="{best:!b&&a.clean[n-1]&&a.rows[n-1]?.lap_time_ms===a.bestMs}">
+            <tr class="lap-row" :data-lap="n" @click="b && toggleLap(n)" @mousemove="previewLap(n)" @mouseleave="previewLap(null)"
+                :class="{'active-lap': activeLap===n, best:!b&&a.clean[n-1]&&a.rows[n-1]?.lap_time_ms===a.bestMs}">
               <td>{{ b?pad(n):a.rows[n-1]?.lap }}</td>
               <template v-for="(s,i) in sides" :key="i">
                 <td v-if="i" class="diff" :class="tone(rowGap(n-1))">{{ n<=common?signed(rowGap(n-1)):'' }}</td>
                 <td :class="{purple:s.clean[n-1]&&s.rows[n-1]?.lap_time_ms===s.bestMs,loss:!s.clean[n-1]}">
                   <template v-if="s.rows[n-1]">
-                    <button v-if="s.model.id===model.id&&canOpen(s.rows[n-1]!)" class="plain" :title="it?'Apri in telemetria':'Open telemetry'" @click="emit('open',s.rows[n-1]!)">{{ ms(s.rows[n-1]!.lap_time_ms) }}</button>
+                    <span class="lap-clock">
+                    <button v-if="s.model.id===model.id&&canOpen(s.rows[n-1]!)" class="plain" :title="it?'Apri in telemetria':'Open telemetry'" @click.stop="emit('open',s.rows[n-1]!)">{{ ms(s.rows[n-1]!.lap_time_ms) }}</button>
                     <strong v-else>{{ ms(s.rows[n-1]!.lap_time_ms) }}</strong>
-                    <small v-if="!s.clean[n-1]">{{ s.rows[n-1]?.pit?' PIT':s.rows[n-1]?.pitOut?' OUT':' ×' }}</small><small v-else-if="s.rows[n-1]?.lap_time_ms===s.bestMs"> ★</small>
+                    <small v-if="!s.clean[n-1] && (s.rows[n-1]?.pit || s.rows[n-1]?.pitOut)">{{ s.rows[n-1]?.pit?'PIT':'OUT' }}</small>
+                    <small v-else-if="!s.clean[n-1]" class="lap-mark">
+                      <svg viewBox="0 0 16 16" role="img" :aria-label="it?'Giro non valido':'Invalid lap'">
+                        <title>×</title>
+                        <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+                      </svg>
+                    </small>
+                    <small v-else-if="s.rows[n-1]?.lap_time_ms===s.bestMs" class="lap-mark lap-star">
+                      <svg viewBox="0 0 16 16" role="img" :aria-label="it?'Miglior giro stint':'Stint best lap'">
+                        <title>★</title>
+                        <path fill="currentColor" d="M8 1 10 5.6 15 6.2 11.3 9.6 12.3 14.5 8 12 3.7 14.5 4.7 9.6 1 6.2 6 5.6Z"/>
+                      </svg>
+                    </small>
+                    </span>
                   </template>
-                  <small v-else-if="n===common+1" class="end">{{ it?'Fine':'End' }} {{ labels[i] }}</small>
                 </td>
               </template>
-              <td v-if="!b">{{ !a.clean[n-1]?'—':a.rows[n-1]?.lap_time_ms===a.bestMs?'Best':signed(difference(a.rows[n-1]?.lap_time_ms,a.bestMs)) }}</td>
+              <td v-if="!b">{{ gapToBest(a,n-1) }}</td>
               <td v-for="k in [0,1,2]" :key="k" :class="b?tone(rowGap(n-1,k)):{purple:a.clean[n-1]&&a.sectors[k]===a.rows[n-1]?.sector_times_ms?.[k]&&a.rows[n-1]?.sectorsReliable!==false}">
                 {{ b?(n<=common?signed(rowGap(n-1,k)):''):segment(a,n-1,k) }}
               </td>
               <td v-if="!b">{{ fuelAt(a,n-1) }}</td>
-              <td v-else><button :aria-expanded="expanded===n" :aria-label="(it?'Dettagli giro ':'Lap details ')+n" @click="expanded=expanded===n?null:n">{{ expanded===n?'⌃':'⌄' }}</button></td>
+              <td v-else>
+                <button class="lap-toggle" :aria-expanded="expanded===n" :aria-label="(it?'Dettagli giro ':'Lap details ')+n" @click.stop="toggleLap(n)">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                </button>
+              </td>
             </tr>
-            <template v-if="b&&expanded===n"><tr v-for="(s,i) in sides" :key="i" class="detail">
-              <template v-if="s.rows[n-1]"><td :class="i?'gold':'blue'">{{ labels[i] }}</td><td colspan="3">{{ fuelAt(s,n-1) }}{{ fuelAt(s,n-1)==='—'?'':' L' }}</td><td v-for="k in [0,1,2]" :key="k">{{ segment(s,n-1,k) }}</td><td></td></template>
-            </tr></template>
+            <Transition name="lap-expand" @after-enter="revealDetails">
+              <tr v-if="b&&expanded===n" class="detail">
+                <td colspan="8">
+                  <div class="detail-slide"><div>
+                    <table :aria-label="(it?'Dettagli giro ':'Lap details ')+n">
+                      <thead><tr><th scope="col">Stint</th><th aria-hidden="true"></th><th aria-hidden="true"></th><th scope="col">{{ it?'Carburante':'Fuel' }}</th>
+                        <th v-for="k in 3" :key="k" scope="col">S{{ k }}</th><th aria-hidden="true"></th>
+                      </tr></thead>
+                      <tbody>
+                        <template v-for="(s,i) in sides" :key="i">
+                          <tr v-if="s.rows[n-1]">
+                            <th scope="row"><span :class="i?'side-b':'side-a'">{{ labels[i] }}</span></th>
+                            <td colspan="2" aria-hidden="true"></td>
+                            <td>{{ fuelAt(s,n-1) }}{{ fuelAt(s,n-1)==='—'?'':' L' }}</td>
+                            <td v-for="k in [0,1,2]" :key="k" :class="{gain:fasterSector(n,k,i)}">{{ segment(s,n-1,k) }}</td>
+                            <td aria-hidden="true"></td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div></div>
+                </td>
+              </tr>
+            </Transition>
           </template></tbody></table>
         </div>
-        <footer><span v-if="!strategy&&last&&(first>1||last<longest)">{{ it?'Righe':'Rows' }} {{ first }}–{{ last }} / {{ longest }}</span>
+        <footer>
           <span v-if="strategy">{{ total?(it?'Giri cronometrati, soste escluse':'Timed laps, stops excluded'):pace?(hasPit?(it?'Passo senza giri box':'Pace excluding pit laps'):(it?'Passo sui giri validi':'Pace across clean laps')):(it?'Qualifica · confronto sul miglior giro':'Qualifying · best lap comparison') }}</span>
           <button v-if="inspectable" class="plain" @click="emit('open',inspectable)">{{ it?'Apri in telemetria':'Open telemetry' }}{{ b?(a.model.id===model.id?' · A':' · B'):'' }} ›</button>
         </footer>
-        <small v-if="different" class="notice">{{ it?'Vettura o condizioni diverse':'Different cars or conditions' }}</small>
       </section>
-      <aside ref="aside" :key="'summary-'+comparisonKey">
+      <aside ref="aside" data-scroll-host class="summary" :key="'summary-'+viewKey">
         <h3>{{ multi?(it?'Strategie':'Strategies'):(it?'Prestazioni':'Performance') }}</h3>
         <div v-if="b&&delta!=null" class="result" :class="{winner:delta>0}" role="status">
           <small>{{ total?(it?'Totale in pista · soste escluse':'Track time · stops excluded'):pace?(it?'Passo medio':'Average pace'):(it?'Miglior giro valido':'Best clean lap') }}</small>
@@ -384,25 +503,41 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
           <strong>{{ delta===0?(it?'Parità':'Tie'):(delta>0?'B':'A')+(it?' più veloce di ':' faster by ')+(Math.abs(delta)/1000).toFixed(3)+' s' }}</strong>
         </div>
         <small v-if="b&&delta==null">{{ pace?(it?'Per il passo servono 5 giri puliti per lato.':'Pace requires 5 clean laps per side.'):(it?'Mancano giri validi per il confronto.':'Not enough valid laps to compare.') }}</small>
-        <div v-if="!b&&a.bestMs" class="result"><small>{{ it?'Miglior giro':'Best lap' }} · G{{ bestLap }}</small><strong class="purple">{{ ms(a.bestMs) }}</strong></div>
+        <small v-if="comparisonNote" class="notice">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 4.5v.5" stroke-linecap="round"/>
+          </svg>
+          {{ comparisonNote }}
+        </small>
+        <div v-if="!b && fastest.ms" class="result session-best">
+          <small>{{ bestLabel }} · Stint {{ pad(fastest.numbers[0]!) }}</small>
+          <strong class="purple">{{ ms(fastest.ms) }}</strong>
+        </div>
+        <div class="summary-details" ref="refs" data-scroll-port
+          role="region" tabindex="0" :aria-label="it?'Dati dello stint':'Stint data'">
         <table>
           <thead v-if="b"><tr><th></th><th class="blue">A</th><th class="gold">B</th></tr></thead>
           <tbody>
+            <tr v-if="!b && model.stints.length>1" class="stint-best">
+              <td>{{ it?'Miglior giro stint':'Stint best lap' }}</td>
+              <td :class="{purple:fastest.ms!=null && a.bestMs===fastest.ms}">{{ ms(a.bestMs) }}</td>
+            </tr>
             <tr v-if="b"><td>Best</td><td v-for="(s,i) in sides" :key="i">{{ ms(s.bestMs) }}</td></tr>
-            <tr v-if="!a.q&&!b?.q"><td>{{ it?'Passo medio':'Average pace' }} <button class="avg-info" :aria-label="it?'Come si calcola la media':'How the average works'" :aria-expanded="averageHelp" @click="averageHelp=!averageHelp" @keydown.esc="averageHelp=false">i</button></td><td v-for="(s,i) in sides" :key="i">{{ ms(s.avgMs) }}</td></tr>
-            <tr v-if="averageHelp"><td :colspan="sides.length+1" class="help" role="status">{{ it?'La media richiede almeno 5 giri puliti.':'Average requires at least 5 clean laps.' }}</td></tr>
+            <tr v-if="b ? !a.q&&!b.q : model.stints.some(s=>s.type==='R')"><td class="pace-label">{{ it?'Passo medio':'Average pace' }} <button class="avg-info" :aria-label="it?'Come si calcola la media':'How the average works'" :aria-expanded="averageHelp" @click="averageHelp=!averageHelp" @blur="averageHelp=false" @keydown.esc="averageHelp=false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg></button>
+              <span v-if="averageHelp" class="help" role="status">{{ a.q ? (it?'Il passo medio si calcola solo negli stint di gara.':'Average pace is calculated for race stints only.') : (it?'Servono almeno 5 giri puliti.':'At least 5 clean laps required.') }}</span>
+            </td><td v-for="(s,i) in sides" :key="i">{{ s.q?'—':ms(s.avgMs) }}</td></tr>
             <tr><td>{{ it?'Giri validi':'Clean laps' }}</td><td v-for="(s,i) in sides" :key="i">{{ s.validLapsCount }} / {{ s.count }}</td></tr>
           </tbody>
         </table>
-        <h3>{{ it?'Condizioni':'Conditions' }}</h3>
-        <table class="conditions"><tbody>
+        <h3 v-if="b || hasConditions">{{ it?'Condizioni':'Conditions' }}</h3>
+        <table v-if="b || hasConditions" class="conditions"><tbody>
           <tr v-if="b"><td>{{ it?'Litri iniziali':'Start fuel' }}</td><td v-for="(_,i) in sides" :key="i">{{ fuels(i) }}</td></tr>
           <tr v-if="sides.some(s=>temps(s,'airTemp')!=='—'||temps(s,'roadTemp')!=='—')"><td>{{ it?'Aria / pista':'Air / track' }}</td><td v-for="(s,i) in sides" :key="i">{{ temps(s,'airTemp') }} / {{ temps(s,'roadTemp') }}</td></tr>
           <tr v-if="sides.some(s=>grip(s)!=='—')"><td>Grip</td><td v-for="(s,i) in sides" :key="i">{{ grip(s) }}</td></tr>
         </tbody></table>
         <template v-if="hasHistory">
-          <button class="history" :aria-expanded="open" @click="historyOpen=!open">{{ it?'Storico e potenziale':'History and potential' }} <span>{{ open?'−':'+' }}</span></button>
-          <div ref="refs" :class="{collapse:!open}" :aria-hidden="!open"><table><tbody>
+          <h3 class="history">{{ it?'Storico e potenziale':'History and potential' }}</h3>
+          <div class="history-rows"><table><tbody>
             <tr v-if="a.correction?.historicMs"><td>Best {{ it?'storico':'history' }} {{ a.correction.historicTempRounded!=null?'· '+a.correction.historicTempRounded+'°C':'' }}</td><td>{{ ms(a.correction.historicMs) }}</td></tr>
             <tr v-if="a.ref"><td>{{ it?'Best stimato':'Estimated best' }}</td><td>{{ ms(a.ref) }}</td></tr>
             <tr v-if="a.ref&&a.bestMs"><td>{{ it?'Dal best stimato':'To estimate' }}</td><td :class="tone(a.bestMs-a.ref)">{{ signed(a.bestMs-a.ref) }}</td></tr>
@@ -410,24 +545,14 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
             <tr v-if="a.avgRef&&a.avgMs"><td>{{ it?'Dal passo stimato':'To pace estimate' }}</td><td :class="tone(a.avgMs-a.avgRef)">{{ signed(a.avgMs-a.avgRef) }}</td></tr>
           </tbody></table></div>
         </template>
+        </div>
       </aside>
     </div>
-    <StintPlot :key="comparisonKey" :sides="sides" :it="it" :range="strategy?undefined:[first,last]" :cuts="blocks.map(g=>g.length>1?g[0]!.count:0)"/>
-    <UiSessionPickerModal :is-open="pick" :current-track="model.track" :current-track-id="trackId" :game-id="game" :exclude-session-id="sessionId" :category="category" :show-library="remote&&!preview&&!busy" :stint-title="it?'Scegli lo stint B':'Choose stint B'" @close="dismiss" @select="browse">
-      <div class="rc-stint-board review chooser">
-        <div class="identity"><b>A</b><span>Stint {{ pad(a.stint.number) }} · {{ kind(a.stint.type) }} · {{ fuel(a.stint.fuelStart) }}<template v-if="remote || a.model.id!==model.id"> · {{ a.model.car }}</template></span></div>
-        <div class="actions"><button :aria-pressed="!remote" @click="resetPicker()">{{ it?'Questa sessione':'This session' }}</button><button :aria-pressed="remote" @click="resetPicker(true)">{{ it?'Altre sessioni':'Other sessions' }} {{ category }}</button></div>
-        <p v-if="busy">{{ it?'Caricamento…':'Loading…' }}</p>
-        <p v-if="failed" role="alert">{{ it?'Sessione non disponibile o incompatibile.':'Session unavailable or incompatible.' }}</p>
-        <template v-if="!remote||preview">
-          <button v-if="preview" class="sub" @click="resetPicker(true)">← {{ preview.car }} · {{ preview.date }} {{ preview.time }}</button>
-          <div class="options">
-            <div class="option labels"><span>Stint</span><span>{{ it?'Tipo':'Type' }}</span><span>{{ it?'Inizio':'Start' }}</span><span>{{ it?'Giri puliti':'Clean laps' }}</span><span>Best / {{ it?'media':'average' }}</span></div>
-            <button v-for="s in candidates" :key="s.number" class="option session-row" @click="choose(s.number)"><span>{{ pad(s.number) }}</span><b :class="s.type">{{ kind(s.type) }}</b><span>{{ fuel(s.fuelStart) }}</span><span>{{ s.validLapsCount }}</span><strong>{{ s.type==='Q'||!s.avgMs?'Best '+ms(s.bestMs):(it?'Media ':'Avg ')+ms(s.avgMs) }}</strong></button>
-            <p v-if="!candidates.length">{{ it?'Nessun altro stint disponibile.':'No other stints available.' }}</p>
-          </div>
-        </template>
-      </div>
+    <StintPlot :key="viewKey" :active-lap="activeLap" @hover="hoveredLap=$event" @select="selectPlotLap" :sides="sides" :it="it" :cuts="blocks.map(g=>g.length>1?g[0]!.count:0)"/>
+    <UiSessionPickerModal :is-open="pick" :current-track="model.track" :current-track-id="trackId" :game-id="game" :exclude-session-id="sessionId" :category="category" :show-library="true" :stint-title="it?'Scegli una sessione':'Choose a session'" @close="dismiss" @select="browse">
+      <p v-if="busy" role="status">{{ it?'Caricamento…':'Loading…' }}</p>
+      <p v-else-if="failed" role="alert">{{ it?'Sessione non disponibile o senza stint.':'Session unavailable or without stints.' }}</p>
+      <p v-else class="picker-guide">{{ it?'Confronto automatico con lo stint del miglior giro valido.':'Automatically compares the stint with the fastest valid lap.' }}</p>
     </UiSessionPickerModal>
   </div>
 </template>

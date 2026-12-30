@@ -38,7 +38,7 @@ const facts = computed(() => {
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
-.session-summary { @include controls.tokens; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0 0 16px; border-block: 1px solid var(--rc-section-line); }
+.session-summary { @include controls.tokens; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0 0 16px; border-block: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
 .session-summary > div { padding: 12px 4px; }
 dt { font: 500 13px/1.3 var(--rc-font-body); color: var(--rc-ink-muted); }
 dd { margin: 4px 0 0; font: italic 700 20px/1.2 var(--rc-font-display); font-variant-numeric: tabular-nums; color: var(--rc-ink); white-space: nowrap; }

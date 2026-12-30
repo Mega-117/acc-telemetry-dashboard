@@ -823,7 +823,7 @@ provide('goToSettings', handleGoToSettings)
 </template>
 
 <style lang="scss">
-$font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-family: var(--font-primary);
 $color-racing-red: #e10600;
 $color-racing-orange: #ff6b00;
 $color-bg: #0d0d12;

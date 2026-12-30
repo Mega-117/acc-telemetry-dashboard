@@ -25,6 +25,7 @@ const localGameId = computed(() => localSimulatorForSession(sessionId.value)?.id
   <component :is="localDetail" v-if="localDetail" :session-id="sessionId" :game-id="localGameId" @back="navigateTo('/sessioni')" />
   <PagesSessionDetailPage
     v-else
+    :key="sessionId"
     :session-id="sessionId"
     :external-user-id="externalUserId"
     @back="navigateTo('/sessioni')"

@@ -71,9 +71,9 @@ summary { padding: 4px 8px; cursor: pointer; color: #93c5fd; font-size: .82rem; 
 summary:focus-visible, ul:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
 ul { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0 0; padding: 0 12px; list-style: none; }
 li { padding: 5px 0; color: #cbd5e1; font-size: .82rem; overflow-wrap: anywhere; }
-.diagnostic-recap { margin-top: 16px; border-top: 1px solid rgba(255,255,255,.1); padding-top: 14px; }
+.diagnostic-recap { margin-top: 16px; border-top: 1px solid rgba(255,255,255,.1); border-image: var(--rc-rule-x-soft) 1; padding-top: 14px; }
 .diagnostic-recap__list { list-style: none; padding: 0; margin: 10px 0 0; max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
-.diagnostic-recap__item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.diagnostic-recap__item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); border-image: var(--rc-rule-x-soft) 1; }
 .diagnostic-recap__open { display: grid; gap: 4px; text-align: left; width: 100%; background: none; border: 0; color: #e2e8f0; cursor: pointer; padding: 0; font: inherit; overflow-wrap: anywhere; }
 .diagnostic-recap__open > strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .diagnostic-recap__code { font-size: .75rem; color: #94a3b8; }

@@ -115,17 +115,17 @@ const chartOptions = {
 .ir-overview { display: flex; flex-direction: column; gap: 16px; }
 .ir-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .ir-stat { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--rc-surface-3); background: #0d0d12cc; }
-.ir-stat span { font: 600 11px 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--rc-ink-faint); }
+.ir-stat span { font: 600 11px var(--font-primary); letter-spacing: .08em; text-transform: uppercase; color: var(--rc-ink-faint); }
 .ir-stat strong { font: italic 700 22px 'Racer Display', sans-serif; font-variant-numeric: tabular-nums; color: var(--rc-ink); }
 .is-best { color: #c084fc !important; }
-.ir-conditions { margin: 0; display: flex; gap: 24px; flex-wrap: wrap; font: 500 13px 'Inter', sans-serif; color: var(--rc-ink-faint); }
+.ir-conditions { margin: 0; display: flex; gap: 24px; flex-wrap: wrap; font: 500 13px var(--font-primary); color: var(--rc-ink-faint); }
 .ir-conditions strong { color: #e6e6ea; font-weight: 600; margin-left: 4px; }
 .ir-pace { border: 1px solid var(--rc-surface-3); background: #0d0d12cc; padding: 12px 16px; }
 .ir-pace h2 { margin: 0 0 8px; font: italic 800 13px 'Racer Display', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .ir-pace__chart { height: 240px; }
-.ir-laps { width: 100%; border-collapse: collapse; font: 500 13px 'Inter', sans-serif; }
-.ir-laps th { text-align: left; padding: 8px 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--rc-ink-faint); border-bottom: 1px solid var(--rc-surface-3); }
-.ir-laps td { padding: 9px 10px; border-bottom: 1px solid #ffffff12; }
+.ir-laps { width: 100%; border-collapse: collapse; font: 500 13px var(--font-primary); }
+.ir-laps th { text-align: left; padding: 8px 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--rc-ink-faint);  }
+.ir-laps td { padding: 9px 10px;  }
 .ir-laps tbody tr { cursor: pointer; }
 .ir-laps tbody tr:hover, .ir-laps tbody tr:focus-visible { background: #ffffff0d; outline: none; }
 .ir-laps tbody tr.is-static { cursor: default; }
@@ -136,4 +136,5 @@ const chartOptions = {
 .ir-pit { margin-left: 8px; font-size: 10px; letter-spacing: .08em; color: var(--rc-ink-faint); }
 .ir-foot { margin: 0; font-size: 12px; color: var(--rc-ink-faint); }
 @media (max-width: 900px) { .ir-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ir-laps tr { background-image: var(--rc-rule-x-soft); background-size: 100% 1px; background-repeat: no-repeat; background-position: bottom; }
 </style>

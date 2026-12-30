@@ -42,7 +42,7 @@ onBeforeUnmount(() => {
   </section>
 </template>
 <style scoped>
-.usage-preference { border-top: 1px solid #ffffff20; margin-top: 24px; padding-top: 16px; }
+.usage-preference { border-top: 1px solid #ffffff20; border-image: var(--rc-rule-x-soft) 1; margin-top: 24px; padding-top: 16px; }
 /* The look of RcCheckbox; the native box stays because the tick waits for the server (consent). */
 label { display: flex; align-items: flex-start; gap: 10px; color: var(--rc-ink-check); font-size: 13px; line-height: 1.4; cursor: pointer; }
 input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--rc-red); }

@@ -283,7 +283,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
 .stats { @include controls.tokens; display: flex; flex-direction: column; gap: 16px; }
-.stats__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
+.stats__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: var(--rc-space-sm); }
 .stats__head h1 { @include controls.title; margin: 0; }
 .stats__filters { display: flex; flex-wrap: wrap; gap: 12px; }
 .stats__filters label { display: grid; gap: 6px; color: var(--rc-ink-muted); font-size: 11px; line-height: 1.2; }
@@ -332,9 +332,11 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .heat--4 { background: #ef444433; color: #f87171; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
 .stats-table:last-child { margin-bottom: 0; }
-.stats-table th { text-align: left; font: 500 11px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); padding: 8px; border-bottom: 1px solid var(--rc-divider); white-space: nowrap; }
-.stats-table td { padding: 8px; border-bottom: 1px solid var(--rc-surface-2); white-space: nowrap; }
-.stats-table tr:last-child td { border-bottom: 0; }
+.stats-table th { text-align: left; font: 600 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); padding: 8px; white-space: nowrap; }
+.stats-table td { padding: 8px; white-space: nowrap; }
+
+.stats-table thead tr { background: var(--rc-rule-x) bottom / 100% 1px no-repeat; }
+.stats-table tbody tr:not(:last-child) { background: var(--rc-rule-x-soft) bottom / 100% 1px no-repeat; }
 .stats-table td:first-child { white-space: normal; }
 .stats-table :is(th, td):first-child { padding-left: 0; }
 .stats-table :is(th, td):last-child { padding-right: 0; }

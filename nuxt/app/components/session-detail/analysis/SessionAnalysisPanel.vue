@@ -330,23 +330,62 @@ function measureDelta() {
 // The left column settles after the laps load (sectors, corner list): measure again when
 // it or the frame changes size, not only on window resize.
 let resizeObserver: ResizeObserver | null = null
+let traceFrame: number | undefined
+function scheduleTraceMeasure() {
+  if (traceFrame !== undefined) return
+  traceFrame = requestAnimationFrame(() => {
+    traceFrame = undefined
+    measureTrace()
+  })
+}
 watch([traceRoot, cornersBox], elements => {
   resizeObserver?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
-  resizeObserver = new ResizeObserver(() => measureTrace())
+  resizeObserver = new ResizeObserver(scheduleTraceMeasure)
   const wrapper=traceRoot.value?.closest('.session-detail-wrapper')
-  if(wrapper)resizeObserver.observe(wrapper)
+  if(wrapper) {
+    resizeObserver.observe(wrapper)
+    const header = wrapper.querySelector('.view-head')
+    if (header) resizeObserver.observe(header)
+    const mapBox = traceRoot.value?.querySelector('.panel--map')
+    if (mapBox) resizeObserver.observe(mapBox)
+  }
+  const top = traceRoot.value?.querySelector('.tracce-top')
+  if (top) resizeObserver.observe(top)
   elements.forEach(el => { if (el) resizeObserver!.observe(el) })
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  if (traceFrame !== undefined) cancelAnimationFrame(traceFrame)
+})
 const stackedCharts = ref(false)
+const traceOverhead = ref(280)
+const mapRatio = ref(0.8)
 function measureTrace() {
   const el = traceRoot.value
   if (!el) return
   if(!el.getClientRects().length)return
   const bottom=Math.min(window.innerHeight,el.closest('.session-detail-wrapper')?.getBoundingClientRect().bottom ?? window.innerHeight)
-  stackedCharts.value = window.innerWidth <= 1100
-  traceHeight.value = Math.max(394, Math.floor(bottom - el.getBoundingClientRect().top - 14))
+  stackedCharts.value = window.innerWidth <= 980
+  const page = el.closest('.session-detail-page')
+  const inset = page ? parseFloat(getComputedStyle(page).paddingBottom) : 14
+  traceHeight.value = Math.max(320, Math.floor(bottom - el.getBoundingClientRect().top - inset))
+  const mapBox = el.querySelector('.panel--map')
+  if (!stackedCharts.value && mapBox?.clientWidth && mapBox.clientHeight) {
+    mapRatio.value = Math.min(1, mapBox.clientHeight / mapBox.clientWidth)
+  }
+  if (!stackedCharts.value) {
+    // Measure the strip, labels and axes independently of the variable plot heights.
+    const top = el.querySelector('.tracce-top')
+    const channels = Array.from(el.querySelectorAll('.tracce-scroll .chart')).slice(0, 3)
+    const last = channels[2]
+    if (top && last) {
+      const strip = top.getBoundingClientRect().height - (top.querySelector('.chart-plot')?.clientHeight ?? 0)
+      const rows = last.getBoundingClientRect().bottom - channels[0]!.getBoundingClientRect().top
+      const plots = channels.reduce((sum, row) => sum + (row.querySelector('.chart-plot')?.clientHeight ?? 0), 0)
+      traceOverhead.value = Math.ceil(strip + rows - plots)
+    }
+  }
   nextTick(measureDelta)
 }
 onMounted(() => window.addEventListener("resize", measureTrace))
@@ -355,11 +394,11 @@ onBeforeUnmount(() => window.removeEventListener("resize", measureTrace))
 const traceRowHeight = computed(() => {
   const available=traceHeight.value
   if(stackedCharts.value) return Math.max(84, Math.min(140, Math.floor(available / 5)))
-  // Toolbar and gaps, four headers and axes, three traces plus the 80% delta.
-  return Math.min(196, Math.max(38, Math.floor((available - 102 - 4 * 54) / 3.8)))
+  const weight = deltaReference.value && deltaPlace.value === 'top' ? 3.8 : 3
+  return Math.min(196, Math.max(32, Math.floor((available - traceOverhead.value) / weight)))
 })
 // The fixed delta on top: a little shorter than a channel row, so the charts under it keep their room.
-const deltaTopHeight = computed(() => Math.max(32, Math.round(traceRowHeight.value * 0.8)))
+const deltaTopHeight = computed(() => Math.max(26, Math.round(traceRowHeight.value * 0.8)))
 // Garage 61 keeps the lap bar on the left, always open: sectors and corners say where to look.
 watch([traceRoot, layout, reference, deltaPlace], () => nextTick(measureTrace))
 // Shown again after Sessione: measured while hidden (zero size), so measure now.
@@ -418,7 +457,7 @@ const range = computed<[number, number]>(() => {
 const { focus, focusZone } = useFocusZone({ lap, reference: deltaReference, comparison, worst, range, wholeView, selectedSector, selectedCorner, zoomRange })
 // In stacked layouts the map and loss list can be several screens away from the graphs.
 function revealCharts() {
-  if (window.matchMedia('(max-width: 1100px)').matches) {
+  if (window.matchMedia('(max-width: 980px)').matches) {
     nextTick(() => traceRoot.value?.querySelector('.tracce-right')?.scrollIntoView({ block: 'start' }))
   }
 }
@@ -437,7 +476,8 @@ function selectCorner(number: number) {
 watch(selectedCorner, () => { zoomRange.value = null })
 // The strip follows the charts' distance axis: only what is inside the shown range, in %.
 function onAxis(start: number, end: number) {
-  const [r0, r1] = range.value
+  // Desktop uses the entire lap as a stable navigation index, even while the plots zoom.
+  const [r0, r1] = stackedCharts.value ? range.value : [0, 1] as const
   const span = Math.max(r1 - r0, 1e-9)
   const a = Math.max(start, r0), b = Math.min(end, r1)
   return b <= a ? null : { left: (a - r0) / span * 100, width: (b - a) / span * 100 }
@@ -445,7 +485,7 @@ function onAxis(start: number, end: number) {
 const visibleSectors = computed(() => sectorList.value.flatMap(s => { const p = onAxis(s.start, s.end); return p ? [{ ...s, ...p }] : [] }))
 const visibleCorners = computed(() => corners.value.flatMap(c => {
   const p = onAxis(c.start, c.end)
-  return p ? [{ number: c.number, lost: comparison.value[c.number - 1]?.timeLostS ?? 0, ...p }] : []
+  return p ? [{ number: c.number, apex: c.apex, lost: comparison.value[c.number - 1]?.timeLostS ?? null, ...p }] : []
 }))
 // VRS: corners from the costliest; heat from green (gaining) through yellow to red (losing).
 const cornersByLoss = computed(() => [...comparison.value].sort((a, b) => b.timeLostS - a.timeLostS))
@@ -505,7 +545,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
     <!-- 01/11: Condividi giro among the page's buttons (where Sessione has Condividi), not inside the Tu pill. -->
     <Teleport v-if="shareAvailable" defer :to="shareTarget || 'body'" :disabled="!shareTarget">
       <RcButton type="button" compact class="share-lap" :disabled="!canShare || shareState === 'busy'" :title="shareHint" :aria-busy="shareState === 'busy'" @click="shareLap">
-        <UiRacingIcon name="share" :size="16" />{{ shareState === 'busy' ? t('telemetry.share.busy') : t('telemetry.choice.share') }}
+        <UiRacingIcon name="share" :size="16" /><span class="share-label">{{ shareState === 'busy' ? t('telemetry.share.busy') : t('telemetry.choice.share') }}</span>
       </RcButton>
     </Teleport>
     <p v-if="linkError" class="analysis-note analysis-note--warn" role="alert">{{ linkError }}</p>
@@ -519,12 +559,12 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
 
     <!-- TRACCE, as the Garage 61 analyzer: laps and gaps on the left, the map with the
          lap lines and the delta in the middle, the channels on the right, sectors and corners on top of the charts. -->
-    <div v-else-if="lap" ref="traceRoot" class="layout-tracce" :style="{ height: `${traceHeight}px` }">
+    <div v-else-if="lap" ref="traceRoot" class="layout-tracce" :style="{ height: `${traceHeight}px`, '--trace-height': `${traceHeight}px` }">
       <div class="tracce-right">
         <!-- Sectors and corners on top of the charts, aligned to their distance axis and
              sticky under the lap bar (Track Titan's segment strip, MoTeC's section bar). -->
         <div class="tracce-top" @wheel="scrollCharts">
-        <TraceStrip :tips="sectorGaps.map(sectorTip)" :gaps="coverageNote ? [] : sectorGaps" :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep" :zoomed="!!zoomRange" @whole="wholeLap"
+        <TraceStrip :worst-corner="worst[0]?.corner.number" :fixed-keys="!stackedCharts" :tips="sectorGaps.map(sectorTip)" :gaps="coverageNote ? [] : sectorGaps" :sectors="visibleSectors" :corners="visibleCorners" :selected-sector="selectedSector" :selected-corner="selectedCorner" :can-step="canStep" :zoomed="!!zoomRange" @whole="wholeLap"
           @sector="selectSector" @corner="selectCorner" @step="goStep" />
         <!-- 01/11: the delta first, fixed with the bar while the other charts scroll under it. -->
         <AnalysisCharts v-if="deltaReference && deltaPlace === 'top'" class="tracce-delta" :lap="lap" :reference="reference" :rows="deltaRow" :range="range" :cursor="cursor" :ref-cursor="refCursor" :row-height="deltaTopHeight" :focus="focusZone" zoomable @hover="cursor = $event" @zoom="onZoom" />
@@ -536,7 +576,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
       </div>
       <div class="tracce-center">
         <div class="panel panel--map">
-          <AnalysisMap :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" @hover="cursor = $event" @focusin="cursor = null" @select="selectCorner($event)" />
+          <AnalysisMap :height-ratio="stackedCharts ? undefined : mapRatio" :lap="lap" :reference="reference" :edges="edges" :corners="corners" :cursor="cursor" :ref-cursor="refCursor" :selected="selectedCorner" :zoom="selectedCorner !== null && !sessionColours" :focus="selectedSector !== null ? range : null" :color-mode="sessionColours ? 'delta' : 'laps'" :zone-colors="sessionColours ? zones.colors.value : null" zoom-controls :size="deltaPlace === 'top' ? 420 : 320" @hover="cursor = $event" @focusin="cursor = null" @select="selectCorner($event)" />
         </div>
         <!-- 05/11 (user): under the map, labelled pages: the stint of Tu, then the session's advice (always there, with
              few laps it says how many it needs). On the session page the map takes the session's colours, as the old
@@ -550,7 +590,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
             <span v-if="g.gap !== null" class="corner-bar__value">{{ formatDelta(g.gap / 1000) }}</span>
           </button>
         </div>
-        <details name="track-insights" open v-if="comparison.length"><summary>{{locale==='it'?'Distacchi per segmento':'Segment gaps'}}</summary><section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
+        <details name="track-insights" open v-if="comparison.length"><summary>{{locale==='it'?'Distacchi per segmento':'Segment gaps'}}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></summary><section v-if="comparison.length" ref="cornersBox" class="side-box side-box--corners">
           <div class="corner-list" :class="{ 'has-active': selectedCorner !== null && selectedSector === null && !zoomRange }">
             <!-- 05/11 (user, as Trophi / Track Titan / Delta): a bar as long as the time lost against the worst corner,
                  the first three losses stand out, the others step back; near zero a grey number, never a word. -->
@@ -564,7 +604,7 @@ const zones = useSessionZones(computed(() => sessionEntries.value.filter(e => co
           </div>
         </section>
 </details>
-        <details name="track-insights" v-if="stintBlock || zones.active.value" @toggle="toggleAnalysis"><summary>{{locale==='it'?'Analisi del giro':'Lap analysis'}}</summary>
+        <details name="track-insights" v-if="stintBlock || zones.active.value" @toggle="toggleAnalysis"><summary>{{locale==='it'?'Analisi del giro':'Lap analysis'}}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></summary>
         <UnderMapSlides v-if="stintBlock || zones.active.value" :labels="[stintBlock ? t('telemetry.underMap.stint') : '', t('telemetry.underMap.session')].filter(Boolean)"
           :index="lossScope === 'session' && stintBlock ? 1 : 0" @update:index="lossScope = $event === 1 || !stintBlock ? 'session' : 'lap'">
           <template #default="{ index }">
