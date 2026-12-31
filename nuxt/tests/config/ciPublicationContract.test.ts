@@ -13,7 +13,8 @@ describe('CI publication contract', () => {
   it('routes only verified develop and main pushes to Cloudflare without running generate', () => {
     expect(ci.on.push.branches).toContain('develop')
     expect(ci.on.pull_request.branches).toContain('develop')
-    expect(ci.jobs.cloudflare.needs).toEqual(['fe-test', 'python-test'])
+    expect(ci.jobs.cloudflare.needs).toEqual(['fe-test', 'fe-static', 'python-test'])
+    expect(ci.jobs.release.needs).toEqual(['fe-test', 'fe-static'])
     // PIP-678: main goes to the production project (app.racercore.app), develop to the Develop project.
     expect(ci.jobs.cloudflare.if).toBe("github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')")
     expect(ci.jobs.cloudflare.uses).toBe('./.github/workflows/cloudflare.yml')
@@ -42,17 +43,25 @@ describe('CI publication contract', () => {
     expect(lock.packages[''].devDependencies['firebase-tools']).toBe(version)
     expect(pkg.scripts['test:coverage']).toContain('--project demo-pitwall-audit')
     expect(pkg.scripts['test:coverage']).toContain('--only database')
+    expect(pkg.scripts['test:coverage:ci']).toBe(pkg.scripts['test:coverage'].replace('--coverage"', '--coverage --project unit --project emulator"'))
     const steps = ci.jobs['fe-test'].steps
     expect(steps.find((s: { uses?: string }) => s.uses?.startsWith('actions/setup-node@')).with['node-version-file']).toBe('.node-version')
     expect(read('../../../.node-version').trim()).toMatch(/^24\.\d+\.\d+$/)
     expect(steps.find((s: { uses?: string }) => s.uses?.startsWith('actions/setup-java@')).with).toMatchObject({ distribution: 'temurin', 'java-version': '21' })
     const commands = steps.map((s: { run?: string }) => s.run)
-    for (const command of ['npm ci', 'python scripts/ci_checks.py --group frontend']) {
+    for (const command of ['npm ci', 'python scripts/ci_checks.py --group frontend --phase coverage']) {
       const step = steps.find((s: { run?: string }) => s.run === command)
       expect(step, command).toBeDefined()
       expect(step['continue-on-error']).toBeUndefined()
     }
-    expect(commands.indexOf('npm ci')).toBeLessThan(commands.indexOf('python scripts/ci_checks.py --group frontend'))
+    expect(commands.indexOf('npm ci')).toBeLessThan(commands.indexOf('python scripts/ci_checks.py --group frontend --phase coverage'))
+    const statics = ci.jobs['fe-static'].steps
+    const planned = statics.map((step: { run?: string }) => step.run)
+    expect(planned.indexOf('npm ci')).toBeGreaterThan(-1)
+    expect(planned.indexOf('python scripts/ci_checks.py --group frontend --phase static')).toBeGreaterThan(planned.indexOf('npm ci'))
+    expect(statics.filter((step: Record<string, unknown>) => step['continue-on-error'])
+      .map((step: { run: string }) => step.run)).toEqual(['npm audit --audit-level=high'])
+    expect(read('../../../.github/workflows/ci.yml')).not.toContain('logger_core/')
   })
 
   it('runs every shared blocking check with declared runtimes and unchanged thresholds', () => {
@@ -78,7 +87,7 @@ describe('CI publication contract', () => {
     const shared = pythonSteps.find((s: { run?: string }) => s.run === 'python scripts/ci_checks.py --group python')
     expect(shared).toBeDefined()
     expect(shared['continue-on-error']).toBeUndefined()
-    for (const job of ['fe-test', 'python-test']) {
+    for (const job of ['fe-test', 'fe-static', 'python-test']) {
       expect(ci.jobs[job].steps.find((s: { uses?: string }) => s.uses?.startsWith('actions/setup-python@')).with['python-version-file']).toBe('.python-version')
     }
     expect(read('../../../.python-version').trim()).toBe('3.11')
@@ -100,7 +109,7 @@ describe('CI publication contract', () => {
   })
 
   it('requires both successful jobs and only permits a main push (no always/cancel bypass)', () => {
-    expect(ci.jobs.pages.needs).toEqual(['fe-test', 'python-test'])
+    expect(ci.jobs.pages.needs).toEqual(['fe-test', 'fe-static', 'python-test'])
     // Without a status function GitHub applies success() to the needs graph.
     expect(ci.jobs.pages.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'")
     for (const name of ci.jobs.pages.needs) {

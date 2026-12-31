@@ -153,6 +153,19 @@ def run_group(checks: list[dict], root: Path = ROOT, run_all: bool = False) -> i
     return 0 if complete and all(passed for _, passed, _ in results) else 1
 
 
+def frontend_phase(checks: list[dict], phase: str) -> list[dict]:
+    coverage, = [c for c in checks if c["id"] == "coverage"]
+    if phase == "coverage":
+        return [{**coverage, "argv": ["npm", "run", "test:coverage:ci"]}]
+    if phase != "static":
+        raise ValueError(f"Unknown frontend phase: {phase}")
+    return [c for c in checks if c is not coverage] + [{
+        "id": "eslint-guards", "cwd": "nuxt", "timeoutSeconds": 300,
+        "argv": ["node", "node_modules/vitest/vitest.mjs", "run",
+                 "--config", "vitest.coverage.config.ts", "--project", "guards"],
+    }]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group", choices=("frontend", "python", "all"), default="all")
@@ -160,12 +173,17 @@ def main(argv: list[str] | None = None) -> int:
         "--list", action="store_true", help="Print the shared plan without running it"
     )
     parser.add_argument("--all", action="store_true", help="Run every check even after a red one")
+    parser.add_argument("--phase", choices=("static", "coverage"), help="GitHub parallel jobs only")
     args = parser.parse_args(argv)
+    if args.phase and args.group != "frontend":
+        parser.error("--phase requires --group frontend")
     groups = load_checks()
     checks = (
         [check for group in groups.values() for check in group]
         if args.group == "all" else groups[args.group]
     )
+    if args.phase:
+        checks = frontend_phase(checks, args.phase)
     if args.list:
         print(json.dumps(checks, indent=2))
         return 0

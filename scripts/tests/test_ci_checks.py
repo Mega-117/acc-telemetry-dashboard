@@ -16,6 +16,19 @@ SPEC.loader.exec_module(runner)
 
 
 class SharedChecksTests(unittest.TestCase):
+    def test_frontend_partition_preserves_all_checks(self):
+        plan = runner.load_checks()["frontend"]
+        static = runner.frontend_phase(plan, "static")
+        cov = runner.frontend_phase(plan, "coverage")
+        self.assertEqual(static[:-1], [c for c in plan if c["id"] != "coverage"])
+        self.assertEqual(static[-1]["argv"][-2:], ["--project", "guards"])
+        self.assertEqual([c["argv"] for c in cov], [["npm", "run", "test:coverage:ci"]])
+        self.assertEqual(plan[-1]["argv"], ["npm", "run", "test:coverage"])
+        with self.assertRaises(ValueError):
+            runner.frontend_phase(static, "coverage")
+        with self.assertRaises(SystemExit):
+            runner.main(["--group", "python", "--phase", "static"])
+
     def check(self, code, **extra):
         return {
             "id": "fixture", "cwd": ".", "argv": ["python", "-c", code],
