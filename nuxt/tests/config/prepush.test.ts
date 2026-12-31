@@ -10,7 +10,7 @@ function git(command: string, ...args: string[]) {
   if (command === 'status') return ''
   expect(args).toContain('--no-renames')
   if (args.includes('c'.repeat(40))) return 'nuxt/tests/config/coverageRun.test.ts\0'
-  return 'docs/index.html\0nuxt/app/components/session-detail/analysis/LapChoiceCard.vue\0'
+  return '.node-version\0nuxt/app/components/session-detail/analysis/LapChoiceCard.vue\0'
 }
 
 describe('pre-push on the actual Git range', () => {
@@ -19,6 +19,18 @@ describe('pre-push on the actual Git range', () => {
     expect(plan).toContain('app/components/session-detail/analysis/LapChoiceCard.vue')
     expect(plan).toContain('tests/config/coverageRun.test.ts')
     expect(plan[0]).toBe('related')
+  })
+  it('tests root version files and falls back on unknown external inputs, including mixed pushes', () => {
+    const plan = (diff: string) => planPush(push(), (cmd: string, ...args: string[]) =>
+      cmd === 'diff' ? diff : git(cmd, ...args))
+    for (const path of ['.node-version', '.python-version']) {
+      const selected = plan(path + '\0')
+      expect(selected[0]).toBe('related')
+      expect(selected).toContain('tests/config/ciPublicationContract.test.ts')
+    }
+    for (const path of ['firebase.json', 'docs/favicon.ico', 'other/input.json'])
+      expect(plan(path + '\0')[0]).toBe('run')
+    expect(plan('docs/index.html\0nuxt/app/components/session-detail/analysis/LapChoiceCard.vue\0')[0]).toBe('run')
   })
   it('checks all unit files on new branches, deletions and renames', () => {
     expect(planPush(push(zero), git)[0]).toBe('run')

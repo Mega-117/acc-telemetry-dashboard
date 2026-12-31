@@ -31,9 +31,12 @@ export function planPush(input, git, folder = nuxt) {
     if (zero.test(base)) return full
     const names = git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD', '--')
     for (const path of names.split('\0').filter(Boolean)) {
-      if (/^(?:\.github\/workflows\/|ci-checks\.json$|scripts\/ci_checks\.py$)/.test(path))
+      if (/^(?:\.github\/workflows\/|\.(?:node|python)-version$|ci-checks\.json$|scripts\/ci_checks\.py$)/.test(path)) {
         paths.add('tests/config/ciPublicationContract.test.ts')
-      if (!path.startsWith('nuxt/')) continue
+        continue
+      }
+      // The import graph inside nuxt cannot account for external files read from disk.
+      if (!path.startsWith('nuxt/')) return full
       const rel = path.slice(5)
       if (!/^(app|tests|public|scripts)\//.test(rel) || !existsSync(join(folder, rel))) return full
       paths.add(rel)
