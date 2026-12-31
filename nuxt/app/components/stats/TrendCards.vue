@@ -49,4 +49,8 @@ strong { font: italic 700 clamp(26px, 2.4vw, 38px)/1 var(--rc-font-display); fon
 .trend--down { color: var(--rc-warning-text); }
 .trend--flat { color: var(--rc-ink-muted); }
 @media (max-width: 1100px) { .trend-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  dt { font-size: 14px; line-height: 1.3; }
+  .trend { font-size: 13px; line-height: 1.4; }
+}
 </style>

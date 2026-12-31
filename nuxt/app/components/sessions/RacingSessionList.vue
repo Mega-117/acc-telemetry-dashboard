@@ -156,6 +156,7 @@ function openSession(event: MouseEvent, id: string) {
 @use '@/assets/scss/racing-settings' as controls;
 .racing-session-list { @include controls.tokens; }
 .session-open { text-decoration: none; }
+@include phone.phone { .session-times-note { display: none; } }
 .session-times-note { margin: 0 0 16px; font-size: 12px; line-height: 1.4; color: var(--rc-ink-muted); }
 // La tinta identifica la sessione, la scritta rimane bianca.
 .session-kind { display: inline-flex; justify-content: center; align-items: center; min-width: 74px; min-height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 0; background: transparent; font: 600 10px/1 var(--font-primary); letter-spacing: .5px; text-transform: uppercase; }

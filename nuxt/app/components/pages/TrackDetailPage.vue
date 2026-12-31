@@ -10,6 +10,8 @@ import { useGameContext } from '~/composables/useGameContext'
 import { historyOptions, vehicleTrackDetail, HISTORY_GRIPS, type HistoryFilter } from '~/services/projections/vehicleHistory'
 import type { SessionDocument } from '~/types/telemetry'
 import { formatCarName, getCarCategory } from '~/utils/telemetryFormat'
+import { usePhoneLayout } from '~/composables/usePhoneLayout'
+import SessionFuelKey from '../sessions/SessionFuelKey.vue'
 import RacingSessionList from '~/components/sessions/RacingSessionList.vue'
 import PaginationControls from '~/components/ui/PaginationControls.vue'
 import TrackTimesChart from '~/components/charts/TrackTimesChart.vue'
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   'go-to-session': [sessionId: string, routePath: string]
 }>()
 
+const phoneList = usePhoneLayout()
 const { consultedGame } = useGameContext()
 const { t, intlLocale } = useI18n()
 const headerBack = useHeaderBack(() => emit('back'), () => props.fromSession ? t('tracks.backSession') : t('tracks.back'))
@@ -426,10 +429,13 @@ function goToSession(id: string) {
 
       </aside>
     <section ref="sessionsRef" class="track-sessions" :aria-label="t('tracks.recent')">
-      <h2 class="section-title">{{ t('tracks.recent') }}</h2>
+      <div class="track-sessions__head">
+        <h2 class="section-title">{{ t('tracks.recent') }}</h2>
+        <SessionFuelKey v-if="phoneList && recentSessions.length && ['acc','evo'].includes(consultedGame)" />
+      </div>
       <p v-if="isProjectionLoading" class="sessions-status sessions-status--late" role="status">{{ t('sessions.loading') }}</p>
       <p v-else-if="!recentSessions.length" class="sessions-status" role="status">{{ t('tracks.noSessions') }}</p>
-      <RacingSessionList v-else class="sessions-list" hide-track :groups="sessionGroups" :session-href="sessionRoute" @go-to-session="goToSession" />
+      <RacingSessionList v-else class="sessions-list" :hide-track="!phoneList" :groups="sessionGroups" :session-href="sessionRoute" @go-to-session="goToSession" />
       <PaginationControls
         v-model:current-page="currentPage"
         variant="racing"
@@ -521,7 +527,8 @@ function goToSession(id: string) {
 .sessions-status--late { animation: rc-status-late 200ms 400ms both; }
 @keyframes rc-status-late { from { opacity: 0; } }
 .track-sessions { grid-area: sessions; min-width: 0; margin-top: 12px; scroll-margin-top: 24px; }
-.track-sessions > .section-title { margin-bottom: var(--rc-space-lg); }
+.track-sessions__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--rc-space-lg); }
+.track-sessions__head .section-title { margin: 0; }
 .track-sessions :deep(.pagination) { margin-top: 28px; }
 @media (max-width: 1200px) {
   .track-header { flex-wrap: wrap; }

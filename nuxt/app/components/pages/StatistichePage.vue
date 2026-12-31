@@ -52,6 +52,8 @@ const filter = computed<StatsFilter>(() => ({
 
 // PIP-829: three short views instead of one long page. The records are of all time: the filters step aside there.
 type StatsView = 'activity' | 'records' | 'analysis'
+const extraFiltersOpen = ref(false)
+const extraCount = computed(() => Number(!!trackKey.value) + Number(!!carKey.value) + Number(sessionType.value !== -1))
 const view = ref<StatsView>('activity')
 const VIEWS = computed(() => (['activity', 'records', 'analysis'] as const).map(value => ({ value, label: t(`stats.views.${value}`), panel: 'stats-view' })))
 
@@ -163,9 +165,14 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
         <h1>{{ t('overview.activity.stats') }}</h1>
         <div class="stats__filters" :class="{ 'stats__filters--off': view === 'records' }" :inert="view === 'records'" role="group" :aria-label="t('stats.filters')">
           <label>{{ t('stats.period') }}<RcSelect compact v-model="periodDays"><option v-for="p in PERIODS" :key="p.days" :value="p.days">{{ p.label }}</option></RcSelect></label>
+          <RcButton compact class="stats__toggle" :aria-expanded="extraFiltersOpen" aria-controls="stats-extra" @click="extraFiltersOpen = !extraFiltersOpen">
+            {{ t('sessions.filters.toggle') }}{{ extraCount ? ' · ' + extraCount : '' }}
+          </RcButton>
+          <div id="stats-extra" :class="{ 'is-open': extraFiltersOpen }">
           <label>{{ t('sessions.list.track') }}<RcSelect compact v-model="trackKey"><option value="">{{ t('stats.all') }}</option><option v-for="tk in trackOptions" :key="tk.key" :value="tk.key">{{ tk.name }}</option></RcSelect></label>
           <label>{{ t('sessions.list.car') }}<RcSelect compact width="car" v-model="carKey"><option value="">{{ t('stats.all') }}</option><option v-for="c in carOptions" :key="c.key" :value="c.key">{{ c.name }}</option></RcSelect></label>
           <label>{{ t('sessions.list.type') }}<RcSelect compact v-model="sessionType"><option v-for="ty in TYPES" :key="ty.value" :value="ty.value">{{ ty.label }}</option></RcSelect></label>
+          </div>
         </div>
       </header>
 
@@ -177,7 +184,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
       <div v-else id="stats-view" class="stats__view" role="tabpanel" :aria-label="t(`stats.views.${view}`)">
       <template v-if="view === 'activity'">
       <StatsTrendCards :current="current" :previous="previous" :period-label="periodLabel" />
-      <StatsDrivingCalendar :sessions="sessions" :now-ms="nowMs" />
+
         <section class="stats-panel stats-panel--time" aria-labelledby="stats-time">
           <div>
           <h2 id="stats-time">{{ t('stats.time.title') }}</h2>
@@ -204,15 +211,18 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
           </div>
           </div>
         </section>
+      <StatsDrivingCalendar :sessions="sessions" :now-ms="nowMs" />
       </template>
       <template v-else-if="view === 'records'">
         <StatsPersonalRecords :sessions="sessions" :now-ms="nowMs" />
         <StatsProgressChart :sessions="sessions" :now-ms="nowMs" />
       </template>
       <div v-else class="stats__grid">
-        <section class="stats-panel stats-panel--list" aria-labelledby="stats-compare">
-          <h2 id="stats-compare">{{ t('stats.compare.title') }}</h2>
-          <p v-if="cars.length > 1" class="insight">{{ insights.compare }}</p>
+        <details class="stats-panel stats-panel--list" open>
+          <summary id="stats-compare">{{ t('stats.compare.title') }}</summary>
+          <p v-if="cars.length < 2" class="stats__sub">{{ t('stats.compare.empty') }}</p>
+          <template v-else>
+          <p class="insight">{{ insights.compare }}</p>
           <div class="stats__pair">
             <RcSelect compact v-model="carA" :aria-label="t('stats.compare.first')"><option v-for="c in cars" :key="c.carKey" :value="c.carKey">{{ formatCarName(c.car) }}</option></RcSelect>
             <span>{{ t('telemetry.versus') }}</span>
@@ -231,10 +241,11 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               <tr v-if="!comparison.length"><td colspan="5" class="empty">{{ t('stats.compare.empty') }}</td></tr>
             </tbody>
           </table></div>
-        </section>
+          </template>
+        </details>
 
-        <section class="stats-panel stats-panel--list" aria-labelledby="stats-sectors">
-          <h2 id="stats-sectors">{{ t('stats.ideal.title') }}</h2>
+        <details class="stats-panel stats-panel--list">
+          <summary id="stats-sectors">{{ t('stats.ideal.title') }}</summary>
           <p v-if="insights.ideal" class="insight">{{ insights.ideal }}</p>
           <p class="stats__sub">{{ t('stats.ideal.sub') }}</p>
           <div class="stats-list" role="group" aria-labelledby="stats-sectors"><table class="stats-table">
@@ -248,10 +259,10 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               <tr v-if="!combos.length"><td colspan="7" class="empty">{{ summary ? t('stats.noData') : t('stats.fromApp') }}</td></tr>
             </tbody>
           </table></div>
-        </section>
+        </details>
 
-        <section class="stats-panel stats-panel--wide" aria-labelledby="stats-conditions">
-          <h2 id="stats-conditions">{{ t('stats.conditions.title') }}</h2>
+        <details class="stats-panel stats-panel--wide">
+          <summary id="stats-conditions">{{ t('stats.conditions.title') }}</summary>
           <p v-if="insights.air" class="insight">{{ insights.air }}</p>
           <p class="stats__sub">{{ t('stats.conditions.sub') }}</p>
           <p class="heat-legend" aria-hidden="true"><span class="heat--0">{{ t('stats.conditions.best') }}</span><span class="heat--1">{{ t('stats.conditions.le03') }}</span><span class="heat--2">≤ 1 s</span><span class="heat--3">≤ 2 s</span><span class="heat--4">{{ t('stats.conditions.beyond') }}</span></p>
@@ -268,7 +279,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
               <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="g in gripColumns" :key="g" :class="heatClass(c.byGrip[g], gripBest(c))">{{ lapTime(c.byGrip[g]) }}</td></tr>
             </tbody>
           </table></div>
-        </section>
+        </details>
       </div>
       </div>
 
@@ -289,7 +300,15 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .stats__filters label { display: grid; gap: 6px; color: var(--rc-ink-muted); font-size: 11px; line-height: 1.2; }
 .stats__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .stats-panel { border: 1px solid var(--rc-section-line); padding: 16px; min-width: 0; overflow-x: auto; }
-.stats-panel h2 { @include controls.section-title; }
+.stats-panel h2, .stats-panel summary { @include controls.section-title; }
+.stats-panel summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; margin: 0; gap: 12px; }
+.stats-panel summary::-webkit-details-marker { display: none; }
+.stats-panel summary::after { content: ''; width: 9px; height: 9px; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 6px; }
+.stats-panel[open] summary { margin-bottom: 12px; }
+.stats-panel[open] summary::after { transform: rotate(225deg); }
+.stats__grid { align-items: start; }
+.stats__toggle { display: none; }
+#stats-extra { display: contents; }
 .stats__sub { margin: 0 0 12px; font-size: 12px; color: var(--rc-ink-muted); }
 // La frase-sintesi: si legge prima di tutto il resto, senza riquadro ne' colore (il blu e' delle prove libere).
 .insight { margin: 8px 0 12px; font-size: 14px; line-height: 1.4; color: var(--rc-ink); }
@@ -369,4 +388,18 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
   .stats__head h1 { order: 0; } .stats > .stats__views { order: 1; } .stats__filters { order: 2; } .stats__filters--off { display: none; }
 }
 @media (max-width: 700px) { .stats__filters { width: 100%; } .stats__filters label { flex: 1 1 130px; } .stats__filters .racing-select, .stats__pair .racing-select { width: 100%; } }
+.stats__sub, .stats__note, .stats__filters label { font-size: 14px; line-height: 1.45; }
+@media (max-width: 700px) {
+  .stats__views { width: 100%; }
+  .stats__views :deep(button) { flex: 1; }
+  .stats__filters { align-items: end; gap: 10px; }
+  .stats__filters label { min-width: 0; }
+  .stats__filters .stats__toggle { display: inline-flex; min-height: 44px; }
+  #stats-extra:not(.is-open) { display: none; }
+  #stats-extra.is-open { display: grid; flex-basis: 100%; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .stats__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stats-panel { padding: 12px; }
+  .stats__pair { flex-direction: column; align-items: stretch; }
+  .stats__pair .racing-select { flex: auto; }
+}
 </style>
