@@ -56,6 +56,15 @@ describe('CI publication contract', () => {
     }
     expect(commands.indexOf('npm ci')).toBeLessThan(commands.indexOf('python scripts/ci_checks.py --group frontend --phase coverage'))
     const statics = ci.jobs['fe-static'].steps
+    expect(ci.jobs['fe-static'].permissions).toEqual({ contents: 'read' })
+    for (const step of statics) {
+      if (step.uses) expect(step.uses).toMatch(/^actions\/[\w-]+@[0-9a-f]{40}$/)
+    }
+    const setup = (action: string) => statics.find((step: { uses?: string }) => step.uses?.startsWith(`actions/${action}@`)).with
+    expect(setup('checkout')['persist-credentials']).toBe(false)
+    expect(setup('setup-node')['node-version-file']).toBe('.node-version')
+    expect(setup('setup-node').cache).toBeUndefined()
+    expect(setup('setup-node')['package-manager-cache']).toBe(false)
     const planned = statics.map((step: { run?: string }) => step.run)
     expect(planned.indexOf('npm ci')).toBeGreaterThan(-1)
     expect(planned.indexOf('python scripts/ci_checks.py --group frontend --phase static')).toBeGreaterThan(planned.indexOf('npm ci'))
