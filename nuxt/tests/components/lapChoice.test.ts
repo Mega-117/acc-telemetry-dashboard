@@ -37,6 +37,10 @@ let wrapper: VueWrapper | null = null
 afterEach(() => { wrapper?.unmount(); wrapper = null; document.body.innerHTML = '' })
 
 describe('LapChoiceCard', () => {
+  it('keeps the reference label compact while loading without a car', () => {
+    wrapper = mount(LapChoiceCard, { props: { side: 'ref', choice: null, pending: true } })
+    expect(wrapper.get('.lap-pill__side').text()).toBe('Rif.')
+  })
   it('spells out the selected lap on the driver card', () => {
     wrapper = mount(LapChoiceCard, { props: { side: 'you', choice: { ...you, lapNumber: 8 } } })
     expect(wrapper.get('.lap-pill__lap').text()).toBe('Giro 8')
@@ -49,7 +53,7 @@ describe('LapChoiceCard', () => {
   it('shows driver with TU, lap and time, status in words; when in the tooltip, the reason behind ⓘ', async () => {
     wrapper = mount(LapChoiceCard, { props: { side: 'ref', choice: { ...ref, sessionType: 'race' }, reason: { kind: 'myBest' } } })
     const text = wrapper.text()
-    expect(text).toContain('Riferimento')
+    expect(wrapper.get('.lap-pill__side').text()).toBe('Rif.')
     expect(text).toContain('Bob117')
     expect(wrapper.find('.lap-pill__you').exists()).toBe(false) // 01/11: no TU tag beside the name
     expect(wrapper.get('.lap-pill__lap').text()).toBe('G5')
