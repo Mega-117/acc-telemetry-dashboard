@@ -110,7 +110,7 @@ const modalTitle = computed(() => {
 })
 const modalSubmitLabel = computed(() => {
   if (isSaving.value) return t('overview.races.saving')
-  if (modalMode.value === 'delete') return t('overview.races.confirmDelete')
+  if (modalMode.value === 'delete') return t('overview.races.deleteShort')
   return t('overview.races.save')
 })
 
@@ -509,7 +509,7 @@ watch(escapeScope,(element,_,cleanup)=>{
             <template v-if="confirmingDelete">
               <strong role="alert">{{ t('overview.races.deletePrompt') }}</strong>
               <RcButton ref="cancelDelete" type="button" class="cancel-delete" :disabled="isSaving" @click="showDeleteConfirmation(false)">{{ t('common.cancel') }}</RcButton>
-              <RcButton type="button" variant="danger" class="confirm-delete" :disabled="isSaving || !cloudWriteGate.allowed" @click="submitModal(true)">{{ t('overview.races.confirmDelete') }}</RcButton>
+              <RcButton type="button" variant="danger" class="confirm-delete" :disabled="isSaving || !cloudWriteGate.allowed" @click="submitModal(true)">{{ t('overview.races.deleteShort') }}</RcButton>
             </template>
             <template v-else>
               <RcButton v-if="racing && modalMode === 'edit'" ref="deleteAction" type="button" class="edit-delete" :disabled="isSaving || !cloudWriteGate.allowed" @click="showDeleteConfirmation(true)">{{ t('overview.races.deleteShort') }}</RcButton>

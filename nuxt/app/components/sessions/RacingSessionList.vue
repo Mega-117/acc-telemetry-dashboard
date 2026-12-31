@@ -237,7 +237,10 @@ function openSession(event: MouseEvent, id: string) {
 // what - so the track and the time are large, one at each end; type, hour, laps and stints are one quiet line below.
 // A time that does not exist takes no room (a session with none keeps a single dash). The edge has the session's colour.
 @include phone.touch {
-  .session-day + .session-day { margin-top: 28px; }
+  .session-day + .session-day { margin-top: 18px; }
+  .session-car__line > :last-child {white-space:normal;overflow-wrap:anywhere}
+  .racing-session-list--track .session-car__line > :last-child {font-size:16px}
+  .racing-session-list--track .session-best > span {font-size:18px}
   .session-row, .racing-session-list--track .session-row {
     position: relative; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 5px; padding: 12px 4px 12px 16px; align-items: baseline;
     grid-template-areas: 'track track track track first' 'car car car car second' 'type time laps stints second';

@@ -73,7 +73,7 @@ onBeforeUnmount(() => listen(false))
 
 <template>
   <div ref="root" class="lap-pill" :class="[`lap-pill--${side}`, { 'is-ideal': choice?.ideal, 'is-clickable': !disabled }]" :style="{ '--c': color }" data-testid="lap-pill" @click="onPillClick">
-    <span class="lap-pill__side" :title="t(side === 'you' ? 'telemetry.youHint' : 'telemetry.referenceHint')">{{ side==='ref' && car ? (locale==='it'?'Rif.':'Ref.') : text.side(side) }}</span>
+    <span class="lap-pill__side" :title="t(side === 'you' ? 'telemetry.youHint' : 'telemetry.referenceHint')">{{ side==='ref' ? (locale==='it'?'Rif.':'Ref.') : text.side(side) }}</span>
     <img v-if="badge && !pending && choice" class="lap-pill__logo" :src="badge" alt="">
     <div class="lap-pill__body" :title="tooltip">
       <template v-if="pending">

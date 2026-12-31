@@ -109,12 +109,11 @@ const aliases: Record<string, string> = {
   red_bull_ring_spielberg: 'red_bull_ring',
   n_rburgring_24h: 'nurburgring_24h',
 }
-const maps: Record<string, string> = import.meta.dev
-  ? import.meta.glob<string>('../../../assets/track-context/*.svg', { eager: true, query: '?url', import: 'default' })
-  : {}
+// Bundle the URLs, so the browser requests only the background of the selected circuit.
+const maps = import.meta.glob<string>('../../../assets/track-context/*.svg', { eager: true, query: '?url', import: 'default' })
 const terrain = computed(() => {
   const lap = frame.value
-  if (!import.meta.dev || !lap || lap.gameId !== 'acc' || lap.variant) return null
+  if (!lap || lap.gameId !== 'acc' || lap.variant) return null
   const name = trackEdgeKey(lap.track)
   if (!name) return null
   const key = aliases[name] ?? name
@@ -358,7 +357,7 @@ const minSpan = computed(() => W.value / 40)
 const maxSpan = computed(() => W.value * 1.2)
 
 /** Map coordinates under the pointer. */
-function mapPoint(event: PointerEvent | WheelEvent | MouseEvent, svg: SVGSVGElement) {
+function mapPoint(event: Pick<MouseEvent, 'clientX' | 'clientY'>, svg: SVGSVGElement) {
   const rect = svg.getBoundingClientRect()
   const [vx, vy, vw, vh] = viewBox.value.split(' ').map(Number) as [number, number, number, number]
   return { x: vx + (event.clientX - rect.left) * (vw / rect.width), y: vy + (event.clientY - rect.top) * (vh / rect.height), perPixel: vw / rect.width }
@@ -398,8 +397,26 @@ const dragging = ref(false)
 // Set while a drag ends, so the click that follows it does not pick a corner.
 const dragged = ref(false)
 onBeforeUnmount(() => document.documentElement.classList.remove('map-grabbing'))
+const fingers = new Map<number, PointerEvent>()
+function pinchPoints() {
+  const [a,b] = fingers.values()
+  if (!a || !b) return
+  return { clientX:(a.clientX+b.clientX)/2, clientY:(a.clientY+b.clientY)/2,
+    distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY) }
+}
 function onDown(event: PointerEvent) {
   if (!props.zoomControls || event.button !== 0) return
+  if (event.pointerType === 'touch') {
+    fingers.set(event.pointerId,event)
+    if (fingers.size >= 2) {
+      for (const id of fingers.keys()) (event.currentTarget as SVGSVGElement).setPointerCapture?.(id)
+      drag = null
+      dragged.value = true
+      follow.value = false
+      glideTarget = null
+      return
+    }
+  }
   const { cx, cy } = frameNow.value
   drag = { x: event.clientX, y: event.clientY, cx, cy, moved: false }
   // Closed hand from the press to the release, as in any map, set on the page so it holds
@@ -409,6 +426,9 @@ function onDown(event: PointerEvent) {
   document.documentElement.classList.add('map-grabbing')
 }
 function onUp(event: PointerEvent) {
+  fingers.delete(event.pointerId)
+  if (fingers.size) return
+  if (dragged.value) setTimeout(() => { dragged.value = false }, 0)
   if (drag?.moved) {
     (event.currentTarget as SVGSVGElement).releasePointerCapture?.(event.pointerId)
     dragged.value = true
@@ -427,6 +447,22 @@ function onLeave() {
 }
 function onMove(event: PointerEvent) {
   const svg = event.currentTarget as SVGSVGElement
+  if (fingers.has(event.pointerId)) {
+    const prev = pinchPoints()
+    fingers.set(event.pointerId,event)
+    const next = pinchPoints()
+    if (prev && next) {
+      if (prev.distance > 0 && next.distance > 0) {
+        const anchor = mapPoint(prev,svg)
+        zoomAround(prev.distance / next.distance,anchor.x,anchor.y)
+        const moved = mapPoint(next,svg)
+        const { cx,cy,span } = frameNow.value
+        setView({ cx:cx+anchor.x-moved.x, cy:cy+anchor.y-moved.y, span })
+      }
+      return
+    }
+    if (!drag) return
+  }
   if (drag) {
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y
     if (!drag.moved && dx * dx + dy * dy > 16) { drag.moved = true; svg.setPointerCapture?.(event.pointerId) }
@@ -566,4 +602,5 @@ html.map-grabbing, html.map-grabbing * { user-select: none !important; }
 .map-arrow-ref { fill: #fbbf24; }
 .map-none { color: var(--rc-ink-faint); font-size: 12px; }
 .map-note { margin: 4px 0 0; color: var(--rc-ink-faint); font-size: 11px; line-height: 1.35; }
+@media(pointer:coarse) { .map-wrap .map-zoom button {width:40px;height:40px} }
 </style>

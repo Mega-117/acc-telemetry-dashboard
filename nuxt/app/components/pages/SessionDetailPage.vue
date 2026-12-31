@@ -7339,7 +7339,8 @@ function changeAnalysisMode() {
   @media(max-width:980px){
     .layout-tracce{height:auto!important;grid-template-columns:minmax(0,1fr);grid-template-areas:'charts' 'track'}
     .tracce-center{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
-    .panel--map{grid-row:span 2}
+    .panel--map{grid-row:span 2;height:auto;align-self:start;overflow:clip}
+    .panel--map>.map-wrap{height:auto;max-height:none}
     .tracce-right,.tracce-scroll{display:block;overflow:visible}
     .lap-pill__logo{width:21px}
     .lap-pill{gap:4px}

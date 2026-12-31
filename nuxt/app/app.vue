@@ -1142,6 +1142,8 @@ body:has(#rc-boot.is-gliding) #app .racer-auth.shell-motion-enter-from { transfo
 body:has(#rc-boot.is-gliding) #app .racer-auth.shell-motion-enter-active { transition-duration: 700ms; transition-delay: 300ms; }
 // The shared dashboard owns scrolling below its header on every route.
 html:has(.dashboard-layout), body:has(.dashboard-layout) { overflow: hidden; scrollbar-gutter: auto; }
+// The body defaults to 100vh, which includes Safari's collapsed toolbars.
+body:has(.dashboard-layout--phone), #app:has(.dashboard-layout--phone) { min-height: 0; }
 #app:has(.electron-titlebar) > .dashboard-wrapper:has(.dashboard-layout) {
   overflow: hidden; scrollbar-gutter: auto;
 }

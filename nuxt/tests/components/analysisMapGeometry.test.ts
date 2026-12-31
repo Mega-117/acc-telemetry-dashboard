@@ -45,6 +45,18 @@ function refPoints(view: VueWrapper) {
 const colours = (view: VueWrapper) => new Set(view.findAll('.map-lap').map(s => s.attributes('stroke')))
 
 describe('AnalysisMap: detailed racing lines', () => {
+  it('shows the credited ACC map and drops it when the track or layout is unknown', async () => {
+    const lap = trace()
+    const view = mount(AnalysisMap, { props: { lap, reference: null, corners, cursor: null } })
+    expect(view.get('.track-terrain').attributes('href')).toContain('silverstone')
+    expect(view.get('.map-credit').attributes('href')).toBe('https://www.openstreetmap.org/copyright')
+    for (const change of [{ variant: 'other' }, { track: 'unmapped' }, { gameId: 'other' }]) {
+      await view.setProps({ lap: { ...lap, ...change } })
+      expect(view.find('.track-terrain').exists()).toBe(false)
+      expect(view.find('.map-credit').exists()).toBe(false)
+      expect(view.find('svg').exists()).toBe(true)
+    }
+  })
   it('orients the amber arrow on its own cursor and hides it in missing stretches', async () => {
     const view = mount(AnalysisMap, { props: { lap: trace(), reference: trace({ hole: i => i >= 58 && i <= 62 }),
       corners, cursor: 0.1, refCursor: 0.25 } })

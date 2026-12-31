@@ -111,7 +111,7 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
       <span class="segment-label" :style="{width: 'calc(42px + ' + (corners[0]?.left ?? 0) + '%)'}">
         <span>{{ t('telemetry.segments') }}</span><abbr :title="t('telemetry.segments')">Seg.</abbr>
       </span>
-      <div class="strip-row strip-row--corners">
+      <div class="strip-row strip-row--corners" :style="{ '--count': corners.length, '--half': Math.ceil(corners.length/2) }">
       <button v-for="c in corners" :key="c.number" type="button" :class="[{ active: selectedCorner === c.number }, tone(c.lost)]" :style="{ left: `${c.left}%`, width: `${c.width}%` }"
         :aria-label="t('telemetry.corner', { n: c.number })" :title="cornerLabel(c)" data-testid="strip-corner" @click="emit('corner', c.number)">
         <template v-if="selectedCorner === c.number">
@@ -211,5 +211,18 @@ const tone = (s: number | null | undefined) => s === null || s === undefined ? '
   @container(max-width:68px){.key-unit{display:none}}
   @container(max-width:103px){.sector-time{font-size:12px}}
   @media(pointer:coarse){grid-template-rows:36px 40px}
+}
+@media(max-width:980px) {
+  .trace-strip {grid-template-columns:minmax(0,1fr);min-width:0}
+  .segment-label {width:42px!important}
+  .segment-track {container-type:inline-size}
+  .strip-row--corners {display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));height:auto;gap:3px 0}
+  @container (width < 490px) {
+    .strip-row--corners:has(button:nth-child(8)){grid-template-columns:repeat(var(--half),minmax(0,1fr))}
+  }
+  @container (width < 294px) {
+    .strip-row--corners:has(button:nth-child(6)){grid-template-columns:repeat(var(--half),minmax(0,1fr))}
+  }
+  .strip-row--corners button {height:42px;position:static;width:100%!important;font-size:15px}
 }
 </style>

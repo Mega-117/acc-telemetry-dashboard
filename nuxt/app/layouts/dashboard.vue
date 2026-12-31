@@ -9,12 +9,13 @@ import { hasReferencesPage, referencesDemoLink } from '~/services/voice/referenc
 import { useFirebaseAuth } from '~/composables/useFirebaseAuth'
 import { useConfirmedLogout } from '~/composables/useConfirmedLogout'
 import { provideHeaderBack } from '~/composables/useHeaderBack'
-import { useTouchLayout } from '~/composables/usePhoneLayout'
+import { useTouchLayout, useTouchViewport } from '~/composables/usePhoneLayout'
 import { useI18n } from '~/i18n'
 
 const { t } = useI18n()
 // PIP-823: phones and tablets have their own header (one row) and its navigation at the bottom.
 const isTouch = useTouchLayout()
+const touchBox = useTouchViewport(isTouch)
 // The bar and the header leave room for the notch and the home line of an iPhone: only the pages that do may go under them.
 useHead({ meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }] })
 
@@ -87,7 +88,7 @@ const handleGoToSettings = () => {
 </script>
 
 <template>
-  <div class="dashboard-layout" :class="{ 'dashboard-layout--phone': isTouch }">
+  <div class="dashboard-layout" :style="touchBox" :class="{ 'dashboard-layout--phone': isTouch }">
     <!-- Sticky Header: TopBar + TabsBar -->
     <div class="dashboard-sticky-header">
       <LayoutPhoneTopBar v-if="isTouch" :back-label="headerBack?.label()" @back="headerBack?.run()" />
@@ -207,8 +208,16 @@ const handleGoToSettings = () => {
     :deep(.pitwall-dev-views) { flex: 0 0 auto; width: 100%; padding-bottom: 8px; }
   }
 }
-// PIP-823: room for the bar at the bottom (or on the left with the screen on its side), which is fixed.
-.dashboard-layout--phone { box-sizing: border-box; padding-bottom: calc(var(--phone-nav-size) + env(safe-area-inset-bottom, 0px)); }
+// Keep both bars on the same visible surface after Safari restores a tab.
+.dashboard-layout--phone {
+  position: relative;
+  top: var(--phone-visible-top, 0px);
+  height: var(--phone-visible-height, 100dvh);
+  box-sizing: border-box;
+  padding-bottom: calc(var(--phone-nav-size) + env(safe-area-inset-bottom, 0px));
+  .dashboard-sticky-header { position: static; }
+  :deep(.phone-nav) { position: absolute; }
+}
 @include phone.rail {
   .dashboard-layout--phone { padding: 0 env(safe-area-inset-right, 0px) 0 calc(var(--phone-nav-size) + env(safe-area-inset-left, 0px)); }
 }

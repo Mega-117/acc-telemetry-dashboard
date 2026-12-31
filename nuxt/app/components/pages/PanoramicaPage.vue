@@ -468,7 +468,10 @@ function goToStats() {
   .last-drive__actions { padding-top: var(--drive-divider-gap); }
   @media (max-width: 1050px) {
     .last-drive__actions { flex-direction: row; gap: 2cqi; padding-top: 12px; }
-    .last-drive__actions button { flex: 1; min-width: 0; min-height: 42px; padding-inline: 1cqi; font-size: clamp(12px, 3.2cqi, 15px); }
+    @container (max-width: 400px) {
+      .last-drive__actions :deep(.rc-btn__arrow) { display:none; }
+    }
+    .last-drive__actions button { flex: 1; min-width: 0; min-height: 44px; padding-inline: 1cqi; font-size: clamp(12px, 3.2cqi, 15px); }
   }
   svg { width: 1.15em; height: 1.15em; stroke: currentColor; fill: none; stroke-width: 1.8; }
 }

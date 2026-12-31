@@ -176,7 +176,8 @@ watch(escapeScope,(element,_,cleanup)=>{
         <option v-for="g in grips" :key="g">{{ g }}</option>
       </RcSelect>
     </div>
-    <p v-if="!uid || pending || failed || !ranking.length && !partial" role="status">{{ !uid ? t('overview.races.offline') : pending ? t('overview.hub.loading') : overLimit ? t('overview.hub.capacity') : failed ? t('overview.hub.error') : t('overview.hub.empty') }}</p>
+    <div v-if="preview && uid && pending" class="loading-podium" role="status" :aria-label="t('overview.hub.loading')"><span/><span/><span/></div>
+    <p v-else-if="!uid || pending || failed || !ranking.length && !partial" role="status">{{ !uid ? t('overview.races.offline') : pending ? t('overview.hub.loading') : overLimit ? t('overview.hub.capacity') : failed ? t('overview.hub.error') : t('overview.hub.empty') }}</p>
     <template v-else-if="ranking.length">
       <div class="podium" :data-count="podium.length">
         <component :is="preview ? 'div' : 'button'" v-for="row in podium" :key="row.uid" :data-rank="row.rank" :class="{ mine: row.uid === uid }"
@@ -297,4 +298,7 @@ p { margin:0; padding-block:8px; }
   .mine .driver { padding-inline:3px; }
   .mini .line .driver { font-size:12px; }
 }
+.loading-podium { display:grid;grid-template-columns:repeat(3,1fr);gap:6px;height:clamp(160px,48vw,212px);align-items:end }
+.loading-podium span { height:85%;background:linear-gradient(180deg,var(--rc-surface-1),var(--rc-surface-3));border-bottom:3px solid var(--rc-divider-soft) }
+.loading-podium span:nth-child(2) { height:100% }
 </style>

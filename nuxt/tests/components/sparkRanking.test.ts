@@ -27,6 +27,8 @@ it.each([true,false])('streams one board while visible, preview=%s',async previe
     hidden.mockReturnValue(false)
     document.dispatchEvent(new Event('visibilitychange'))
     await vi.waitFor(()=>expect(mocks.listen).toHaveBeenCalledTimes(2))
+    mocks.listen.mock.calls[1]![5](new Error('offline'))
+    await flushPromises()
     expect(mocks.read).not.toHaveBeenCalled()
   } finally {w.unmount();hidden.mockRestore();vi.unstubAllEnvs()}
   expect(mocks.listen.mock.calls[1]![3].aborted).toBe(true)

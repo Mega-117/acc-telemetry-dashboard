@@ -106,7 +106,7 @@
     mask-composite: intersect;
   }
 }
-.tracce-top { display: grid; gap: 8px; flex: none; }
+.tracce-top { display: grid; grid-template-columns:minmax(0,1fr); gap: 8px; flex: none; }
 .tracce-scroll { min-height: 0; flex: 1 1 auto; overflow: hidden auto; scrollbar-width: none; }
 .tracce-center { grid-area: track; gap: 16px; overflow: hidden auto; scrollbar-width: thin;
   > * { flex: none; }

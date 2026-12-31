@@ -368,7 +368,7 @@ function goToSession(id: string) {
                 <template v-if="track.bestQualyFuel != null"> • {{ Math.round(track.bestQualyFuel) }}L</template>
                 <template v-if="track.bestQualyConditions && Number.isFinite(track.bestQualyConditions.airTemp)"> • {{ track.bestQualyConditions.airTemp }}°C</template>
               </span>
-              <span v-if="track.bestQualySessionId" class="fuel-cell-action" aria-hidden="true">↗</span>
+              <span v-if="track.bestQualySessionId" class="fuel-cell-action" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 2 6 6-6 6"/></svg></span>
             </button>
 
             <div :class="['race-reference-card', { 'race-reference-card--empty': !selectedRaceReference.hasData }]">
@@ -398,7 +398,7 @@ function goToSession(id: string) {
                     <template v-if="selectedRaceReference.bestRaceFuel != null"> • {{ Math.round(selectedRaceReference.bestRaceFuel) }}L</template>
                     <template v-if="selectedRaceReference.bestRaceAirTemp != null"> • {{ selectedRaceReference.bestRaceAirTemp }}°C</template>
                   </span>
-                  <span v-if="selectedRaceReference.bestRaceSessionId" class="fuel-cell-action" aria-hidden="true">↗</span>
+                  <span v-if="selectedRaceReference.bestRaceSessionId" class="fuel-cell-action" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 2 6 6-6 6"/></svg></span>
                 </button>
                 <button
                   type="button"
@@ -414,12 +414,12 @@ function goToSession(id: string) {
                     <template v-if="selectedRaceReference.avgRaceFuel != null"> • {{ Math.round(selectedRaceReference.avgRaceFuel) }}L</template>
                     <template v-if="selectedRaceReference.avgRaceAirTemp != null"> • {{ selectedRaceReference.avgRaceAirTemp }}°C</template>
                   </span>
-                  <span v-if="selectedRaceReference.avgRaceSessionId" class="fuel-cell-action" aria-hidden="true">↗</span>
+                  <span v-if="selectedRaceReference.avgRaceSessionId" class="fuel-cell-action" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 2 6 6-6 6"/></svg></span>
                 </button>
               </div>
             </div>
           </div>
-          <p v-if="!hasRaceFuelBucketData" class="no-data-hint no-data-hint--block">
+          <p v-if="!hasRaceFuelBucketData && !selectedRaceReference.hasData" class="no-data-hint no-data-hint--block">
             {{ t('tracks.noRaceRef', { what: selectedCar || selectedCategory || t('tracks.thisSelection'), grip: selectedGrip }) }}
           </p>
         </div>
@@ -541,6 +541,26 @@ function goToSession(id: string) {
 // PIP-823: the two filters side by side on a phone.
 @media (max-width: 700px) {
   .track-history-filters .track-filter { flex: 1 1 0; min-width: 0; margin-left: 0; select { width: 100%; } }
+}
+@media(max-width:700px) {
+  .sidebar-section:has(.best-reference-stack) {
+    .section-header-row {margin-bottom:10px}
+    .track-filter--grip,.race-reference-card__head {margin:0}
+    label,.reference-card-kicker,.reference-card-meta {font-size:13px}
+    .best-reference-stack,.race-reference-card__metrics {gap:0}
+    .race-reference-card {margin:0;padding-top:12px}
+    .best-reference-card,.race-reference-metric {
+      display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:16px 21px 16px 0;
+      border:0;background:transparent;text-align:left;
+      &:active {background:var(--rc-surface-2)}
+    }
+    .race-reference-metric + .race-reference-metric {border-top:1px solid;border-image:var(--rc-rule-x-soft) 1}
+    .reference-card-title,.reference-card-time {font:italic 700 16px/1.2 var(--rc-font-display);text-transform:uppercase}
+    .reference-card-title {color:var(--rc-ink)}
+    .reference-card-time {font-size:21px}
+    .reference-card-meta {grid-column:1/-1}
+    .fuel-cell-action {right:0;top:50%;transform:translateY(-50%);display:flex}
+  }
 }
 </style>
 

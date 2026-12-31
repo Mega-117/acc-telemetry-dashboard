@@ -74,17 +74,15 @@ const picture = computed(() => {
 })
 const clock = computed(() => first.value ? countdown(Date.parse(first.value.startsAt)-props.now).replace(/^(?:(\d+)d )?/, (_,days) => String(days || 0).padStart(2,'0')+':') : '')
 const loaded = ref(false)
-const retryActivity = ref(0)
-const unavailable = ref(false)
-watch([() => props.uid,retryActivity], async ([uid],_,cleanup) => {
+watch(() => props.uid, async (uid,_,cleanup) => {
   let active = true
   cleanup(() => { active = false })
   activity.value = {}
-  unavailable.value = loaded.value = false
+  loaded.value = false
   if (!uid) return
   const list = await loadStatsSessions(uid).catch(() => null)
   if (!active) return
-  if (!list) { unavailable.value = true; return }
+  if (!list) return
   const grouped: typeof activity.value = {}
   for (const {meta} of list) {
     if ((meta.gameId || 'acc') !== 'acc') continue
@@ -129,7 +127,7 @@ function dateLabel(date: Date) {
 </script>
 
 <template>
-  <div class="hub">
+  <div class="hub" :class="{ 'hub--ranking': view === 'ranking' }">
     <div class="switches">
       <RcSegmented v-model="view" compact :options="[
         { value: 'calendar', label: t('overview.hub.calendar') },
@@ -186,13 +184,12 @@ function dateLabel(date: Date) {
             <button :title="t('overview.hub.today')" @click="move(0)">{{ first || status ? month.toLocaleDateString(intlLocale,{ month:'long',year:'numeric' }) : t('overview.hub.today') }}</button>
             <button :aria-label="t('overview.hub.following')" @click="move(1)"><ChevronRight :size="18" /></button>
 
-            <button v-if="unavailable" @click="retryActivity++">{{ t('overview.hub.activity') }} · {{ t('common.retry') }}</button>
           </div>
           <div ref="dayGrid" class="days" :style="{ gridTemplateRows: '20px repeat('+days.length/7+',minmax(0,1fr))' }">
             <small v-for="name in weekdays" :key="name">{{ name }}</small>
             <template v-for="(day,index) in days" :key="index">
               <button v-if="day" :data-day="key(day)" :aria-pressed="first?.startsAt.slice(0,10) === key(day)" :disabled="key(day) < today || !!status || (blocked && !eventsOn(key(day)).length)" :aria-current="today === key(day) ? 'date' : undefined"
-                :aria-label="dateLabel(day)+' · '+(activity[key(day)]?.length || 0)+' '+t('overview.hub.activity')+(eventsOn(key(day)).length ? ' · '+t('overview.columns.race') : '')"
+                :aria-label="dateLabel(day)+(loaded ? ' · '+(activity[key(day)]?.length || 0)+' '+t('overview.hub.activity') : '')+(eventsOn(key(day)).length ? ' · '+t('overview.columns.race') : '')"
                 :class="{ scheduled: eventsOn(key(day)).length }" @click="pickDay(key(day))">
                 {{ day.getDate() }}
                 <span><i v-for="n in new Set(activity[key(day)]?.map(item => item.type))" :key="n" :data-type="n" /></span>
@@ -453,7 +450,8 @@ i[data-type="2"] { background:var(--rc-red); }
 @container race-hub (max-width:338px) {
   .switches { gap:4px; }
   .switches :deep(.rc-switch button) { padding-inline:4px; font-size:12px; }
-  .calendar .add .rc-btn { padding-inline:3px 6px; font-size:12px; gap:2px; }
+  .calendar .add .rc-btn { padding-inline:10px 12px; font-size:12px; justify-content:center; }
+  .calendar .add svg:first-child { display:none; }
 }
 @container race-hub (min-width:301px) and (max-width:338px) {
   .switches:has(+ .calendar) :deep(.rc-switch button) { padding-inline:5px; font-size:12px; }
@@ -463,13 +461,28 @@ i[data-type="2"] { background:var(--rc-red); }
 }
 @container race-hub (max-width:300px) {
   .switches :deep(.rc-switch button) { padding-inline:2px; }
-  .calendar .add .rc-btn { padding-inline:3px; gap:0; }
-  .calendar .add svg:first-child { display:none; }
+  .calendar .add .rc-btn { width:44px; min-width:44px; padding:0; gap:0; justify-content:center; }
+  .calendar .add .rc-btn > span { display:none; }
+  .calendar .add svg:first-child { display:block; position:absolute; inset:0; margin:auto; }
+  .calendar { --photo:clamp(108px,41cqi,124px); }
+  .timer::before { left:0; }
 }
 @media (max-width:1050px),(pointer:coarse) {
   .hub { --panel-min:436px; --controls:46px; }
   .switches .rc-switch { padding-block:0; }
   .switches :deep(.rc-switch button),.calendar .add { min-height:44px; }
+}
+// In the single-column layout the ranking can size itself independently of the calendar.
+@media (max-width:900px) {
+  .hub--ranking {
+    flex:none;
+    height:auto;
+    min-height:0;
+    grid-template-rows:var(--header-size) auto;
+  }
+  .hub--ranking :deep(.mini .podium) { flex:none; height:clamp(160px,48cqi,212px); }
+  .hub--ranking :deep(.mini .podium .position) { bottom:36%; }
+  .hub--ranking :deep(.mini .line) { min-height:44px; }
 }
 // Stacked photo, six weeks and the optional second event.
 @container calendar-panel (max-width:440px) {

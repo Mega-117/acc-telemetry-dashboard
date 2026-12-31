@@ -23,6 +23,25 @@ const corners = [
 ]
 
 describe('AnalysisMap corner numbers', () => {
+  it('zooms with two touches and releases both after cancellation', async () => {
+    const view=mount(AnalysisMap,{props:{lap:trace(),reference:trace(),corners,cursor:null,zoomControls:true}})
+    const svg=view.get('svg.map')
+    svg.element.getBoundingClientRect=()=>new DOMRect(0,0,320,240)
+    const span=()=>Number(svg.attributes('viewBox').split(' ')[2])
+    const touch=(type:string,pointerId:number,clientX:number)=>{
+      svg.element.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId,clientX,clientY:120,button:0}))
+      return view.vm.$nextTick()
+    }
+    const initial=span()
+    await touch('pointerdown',1,110)
+    await touch('pointerdown',2,210)
+    await touch('pointermove',2,290)
+    expect(span()).toBeLessThan(initial)
+    await touch('pointercancel',2,290)
+    await touch('pointerup',1,110)
+    expect(document.documentElement.classList.contains('map-grabbing')).toBe(false)
+    view.unmount()
+  })
   it('writes the time beside every corner in thousandths, as the list (loss red, gain green) and keeps a large click area', async () => {
     const view = mount(AnalysisMap, { props: { lap: trace(), reference: trace(), corners, cursor: null, cornerDeltas: { 1: 0.069, 2: -0.031, 3: 0.004 } } })
     const gaps = view.findAll('.map-corner__gap')

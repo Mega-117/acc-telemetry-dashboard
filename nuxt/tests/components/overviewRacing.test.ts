@@ -17,7 +17,7 @@ vi.mock('~/composables/useFirebaseAuth', () => ({ useFirebaseAuth: () => ({ curr
 vi.mock('~/composables/useRuntimeCapabilityGate', () => ({ useRuntimeCapabilityGate: () => ({ gate: () => ref({ allowed: true }) }) }))
 vi.mock('~/repositories/raceCalendarRepository', () => ({ loadRaceCalendarEvents: mocks.load, loadUpcomingRaceCalendarEvents: mocks.load, createRaceCalendarEvent: mocks.create, updateRaceCalendarEvent: mocks.update, deleteRaceCalendarEvent: mocks.remove }))
 vi.mock('~/repositories/accRankingRepository', () => ({ readRanking: mocks.rank, clearRanking: vi.fn(), RankingCapacityError: Error }))
-vi.mock('~/repositories/statsRepository', () => ({ loadStatsSessions: async () => [] }))
+vi.mock('~/repositories/statsRepository', () => ({ loadStatsSessions: vi.fn(async () => []) }))
 const event = { id: 'event', title: 'Gara QA', startsAt: '2099-10-01T19:00', trackName: 'Monza', carName: 'Ferrari' }
 beforeEach(() => { vi.clearAllMocks(); mocks.load.mockResolvedValue([event]) })
 
@@ -198,6 +198,7 @@ describe('racing overview components', () => {
     expect(mocks.update).toHaveBeenCalledWith('qa', 'event', expect.objectContaining({ title: 'Gara aggiornata' }))
     await wrapper.get('[aria-label="Opzioni prossima gara"]').trigger('click')
     await wrapper.findAll('.race-options__menu button')[1]!.trigger('click')
+    expect(wrapper.get('.race-modal footer button[type=submit]').text()).toBe('Elimina')
     expect(mocks.remove).not.toHaveBeenCalled()
     await wrapper.get('[aria-label="Chiudi"]').trigger('click')
     expect(mocks.remove).not.toHaveBeenCalled()
@@ -448,6 +449,16 @@ it('refreshes only the current driver and defers hidden sync until the next visi
     await flushPromises()
     expect(mocks.rank).toHaveBeenCalledTimes(3)
   } finally { hidden.mockRestore(); w.unmount() }
+})
+
+it('keeps the month between the arrows when activity is unavailable', async () => {
+  const {loadStatsSessions} = await import('~/repositories/statsRepository')
+  vi.mocked(loadStatsSessions).mockRejectedValueOnce(new Error('offline'))
+  const w = mount(RaceHub, {props:{track:'spa',uid:'qa',now:Date.now(),events:[],blocked:false,status:'',retry:false}})
+  await flushPromises()
+  expect(w.findAll('.month button')).toHaveLength(3)
+  expect(w.get('.month').text()).not.toContain('Riprova')
+  w.unmount()
 })
 
 it('keeps the monthly cover in sync and jumps to the following race and updates the countdown', async () => {

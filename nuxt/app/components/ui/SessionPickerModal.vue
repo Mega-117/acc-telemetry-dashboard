@@ -44,6 +44,7 @@ const telemetryGateway = useTelemetryGateway()
 const pages = useSessionPickerPages(
   (page, pageSize, reset) => telemetryGateway.getSessionsPage(undefined, {}, page, pageSize, reset),
   () => props.isOpen,
+  rows => !!props.stintTitle && !rows.some(isComparable),
 )
 const { sessions: modalSessions, loading: isLoadingSessions, hasMore: hasMoreSessions, loadError: sessionsLoadError } = pages
 

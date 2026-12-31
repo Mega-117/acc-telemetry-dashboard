@@ -173,6 +173,11 @@ export default defineNuxtConfig({
   ],
 
   vite: {
+    // All clients must read and maintain the same boards, even on a clean build machine.
+    define: {
+      'import.meta.env.VITE_ACC_RANKING_SPARK': JSON.stringify('1'),
+      'import.meta.env.VITE_ACC_RANKING_PROJECTION': JSON.stringify('0')
+    },
     ...(storybook ? { cacheDir: 'node_modules/.cache/vite-storybook' } : {}),
     optimizeDeps: {
       // chartjs-plugin-zoom imports the CommonJS-only hammerjs package. Keep

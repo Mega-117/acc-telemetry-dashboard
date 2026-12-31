@@ -335,7 +335,7 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
           <div class="identity">
             <b>{{ labels[i] }}</b><img v-if="logo(s.model.car)" :src="logo(s.model.car)" alt="">
             <span :key="i + comparisonKey"><strong>Stint {{ names(i) }} · {{ fuels(i) }}</strong>
-            <small :title="s.model.car">{{ s.count }} {{ it?'giri':'laps' }} · {{ s.model.car }}</small></span>
+            <small :title="s.model.car">{{ s.count }} {{ it?'giri':'laps' }}<span :class="{ 'same-car': sides[0]?.model.car===sides[1]?.model.car }"> · {{ s.model.car }}</span></small></span>
             <div v-if="i===0" class="swap-space">
               <button class="swap-stints" data-op="swap" :aria-label="it?'Inverti A e B':'Swap A and B'" :title="it?'Inverti A e B':'Swap A and B'" @click="swap">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -398,8 +398,7 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
         </h3>
         <div :key="String(strategy)" ref="scroll" class="scroll" data-scroll-port tabindex="0" :aria-label="it?'Tempi':'Times'">
           <table v-if="strategy" class="strategy">
-            <thead><tr><th></th><th class="blue">A</th><th>A − B</th><th class="gold">B</th></tr></thead>
-            <tbody>
+            <thead><tr><th></th><th class="blue">A</th><th>A − B</th><th class="gold">B</th></tr></thead><tbody>
               <template v-for="n in [0,1]" :key="n">
                 <tr v-for="(label,k) in [n?(it?'Secondo stint':'Second stint'):(it?'Primo stint':'First stint'),it?'Carburante':'Fuel',it?'Durata':'Duration']" :key="k">
                   <td>{{ label }}</td>
@@ -424,8 +423,7 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
               </svg>S{{ k }}
             </th>
             <th v-if="!b">{{ it?'Litri':'Fuel' }}</th><th v-else></th>
-          </tr></thead>
-          <tbody><template v-for="n in longest" :key="n">
+          </tr></thead><tbody><template v-for="n in longest" :key="n">
             <tr class="lap-row" :data-lap="n" @click="b && toggleLap(n)" @mousemove="previewLap(n)" @mouseleave="previewLap(null)"
                 :class="{'active-lap': activeLap===n, best:!b&&a.clean[n-1]&&a.rows[n-1]?.lap_time_ms===a.bestMs}">
               <td>{{ b?pad(n):a.rows[n-1]?.lap }}</td>
@@ -466,26 +464,26 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
             </tr>
             <Transition name="lap-expand" @after-enter="revealDetails">
               <tr v-if="b&&expanded===n" class="detail">
-                <td colspan="8">
-                  <div class="detail-slide"><div>
+                <td colspan="8"><div class="detail-slide"><div>
                     <table :aria-label="(it?'Dettagli giro ':'Lap details ')+n">
                       <thead><tr><th scope="col">Stint</th><th aria-hidden="true"></th><th aria-hidden="true"></th><th scope="col">{{ it?'Carburante':'Fuel' }}</th>
                         <th v-for="k in 3" :key="k" scope="col">S{{ k }}</th><th aria-hidden="true"></th>
-                      </tr></thead>
-                      <tbody>
+                      </tr></thead><tbody>
                         <template v-for="(s,i) in sides" :key="i">
                           <tr v-if="s.rows[n-1]">
                             <th scope="row"><span :class="i?'side-b':'side-a'">{{ labels[i] }}</span></th>
-                            <td colspan="2" aria-hidden="true"></td>
-                            <td>{{ fuelAt(s,n-1) }}{{ fuelAt(s,n-1)==='—'?'':' L' }}</td>
+                            <td colspan="2" aria-hidden="true"></td><td>{{ fuelAt(s,n-1) }}{{ fuelAt(s,n-1)==='—'?'':' L' }}</td>
                             <td v-for="k in [0,1,2]" :key="k" :class="{gain:fasterSector(n,k,i)}">{{ segment(s,n-1,k) }}</td>
                             <td aria-hidden="true"></td>
                           </tr>
                         </template>
+                        <tr v-if="n<=common && [0,1,2].some(k=>rowGap(n-1,k)!=null)" class="sector-difference">
+                          <th scope="row">A − B</th><td></td>
+                          <td v-for="k in [0,1,2]" :key="k" :class="tone(rowGap(n-1,k))">{{ signed(rowGap(n-1,k)) }}</td>
+                        </tr>
                       </tbody>
                     </table>
-                  </div></div>
-                </td>
+                  </div></div></td>
               </tr>
             </Transition>
           </template></tbody></table>
@@ -516,8 +514,7 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
         <div class="summary-details" ref="refs" data-scroll-port
           role="region" tabindex="0" :aria-label="it?'Dati dello stint':'Stint data'">
         <table>
-          <thead v-if="b"><tr><th></th><th class="blue">A</th><th class="gold">B</th></tr></thead>
-          <tbody>
+          <thead v-if="b"><tr><th></th><th class="blue">A</th><th class="gold">B</th></tr></thead><tbody>
             <tr v-if="!b && model.stints.length>1" class="stint-best">
               <td>{{ it?'Miglior giro stint':'Stint best lap' }}</td>
               <td :class="{purple:fastest.ms!=null && a.bestMs===fastest.ms}">{{ ms(a.bestMs) }}</td>

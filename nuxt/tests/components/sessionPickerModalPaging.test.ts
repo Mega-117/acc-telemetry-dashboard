@@ -26,6 +26,16 @@ beforeEach(() => vi.clearAllMocks())
 setLocale('it')
 
 describe('session picker paging (PIP-591)', () => {
+  it.each([['spa',2],['monza',1]] as const)('limits automatic stint lookup after %s', async (track,count) => {
+    mocks.page.mockImplementation(async (_uid,_filters,page) => ({
+      sessions:[session(String(page),page===1?track:'monza')],state:{hasNext:true,currentPage:page}
+    }))
+    const view=mount(SessionPickerModal,{props:{isOpen:true,currentTrack:'monza',gameId:'acc',stintTitle:'Stint B',showLibrary:true},global:{stubs:{Teleport:true}}})
+    await flushPromises()
+    expect(mocks.page).toHaveBeenCalledTimes(count)
+    expect(view.findAll('.session-row')).toHaveLength(1)
+    view.unmount()
+  })
   it('shows other cars of the same category only and waits for history', async () => {
     const other = session('lamborghini', 'monza')
     other.meta.car = 'lamborghini_huracan_gt3_evo2'

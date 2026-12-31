@@ -7,7 +7,44 @@ import * as vue from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '~/i18n'
-import { PHONE_QUERY, TOUCH_QUERY } from '~/composables/usePhoneLayout'
+import { PHONE_QUERY, TOUCH_QUERY, useTouchViewport } from '~/composables/usePhoneLayout'
+
+it('resyncs mobile bars after a late Safari resume without reflowing pinch zoom or desktop', async () => {
+  vi.useFakeTimers()
+  const viewport = Object.assign(new EventTarget(), { height: 730, offsetTop: 0, scale: 1 })
+  vi.stubGlobal('visualViewport', viewport)
+  const touch = vue.ref(true)
+  const wrapper = mount(vue.defineComponent({
+    setup() {
+      const box = useTouchViewport(touch)
+      return () => vue.h('div', { style: box.value })
+    },
+  }))
+  const read = () => (wrapper.element as HTMLElement).style
+  try {
+    await vi.advanceTimersByTimeAsync(50)
+    expect(read().getPropertyValue('--phone-visible-height')).toBe('730px')
+    window.dispatchEvent(new Event('pageshow'))
+    await vi.advanceTimersByTimeAsync(100)
+    viewport.height = 640
+    viewport.offsetTop = 42
+    await vi.advanceTimersByTimeAsync(350)
+    expect(read().getPropertyValue('--phone-visible-height')).toBe('640px')
+    expect(read().getPropertyValue('--phone-visible-top')).toBe('42px')
+    viewport.scale = 2
+    viewport.height = 320
+    viewport.dispatchEvent(new Event('resize'))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(read().getPropertyValue('--phone-visible-height')).toBe('640px')
+    touch.value = false
+    await vue.nextTick()
+    expect(read().getPropertyValue('--phone-visible-height')).toBe('')
+  } finally {
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  }
+})
 
 setLocale('it')
 const user = vi.hoisted(() => ({ isCoach: null as any, isAdmin: null as any, logout: vi.fn(), news: vi.fn() }))

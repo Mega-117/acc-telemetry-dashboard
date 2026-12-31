@@ -4,6 +4,7 @@
 // Uses server-side pagination + local offline fallback
 // ============================================
 
+import SessionFuelKey from '../sessions/SessionFuelKey.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import RcSelect from '~/components/ui/RcSelect.vue'
 import { useGameContext } from '~/composables/useGameContext'
@@ -290,6 +291,7 @@ const filterCarCategory = ref((restored?.filters.category ?? 'all') as 'all' | C
 const filterCar = ref(restored?.filters.car ?? 'all')
 const filterTimeRange = ref((restored?.filters.range ?? 'all') as 'today' | '7d' | '30d' | 'all')
 // 01/11: on a phone the four selects fold behind a "Filtri" button (with how many are set), as usual on mobile.
+
 const filtersOpen = ref(false)
 const typeOptions = computed(() => (['all', 'practice', 'qualify', 'race'] as const).map(value => ({
   value, label: value === 'all' ? t('sessions.filters.all') : getTypeLabel(value),
@@ -461,6 +463,7 @@ function goToSession(id: string) {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         {{ t('sessions.filters.toggle') }}<span v-if="activeFilters" class="filters-toggle__count">{{ activeFilters }}</span>
       </RcButton>
+      <SessionFuelKey v-if="['acc','evo'].includes(filterGame)" />
       <div id="session-filter-selects" class="racing-filter-selects" :class="{ 'is-open': filtersOpen }">
         <RcSelect
           v-model="filterTrack" compact
@@ -636,4 +639,5 @@ function goToSession(id: string) {
   .racing-filter-selects.is-open { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .sessions-page { @include controls.tokens; }
+@include phone.phone { .sessions-page :deep(.session-times-note) {display:none} }
 </style>

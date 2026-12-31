@@ -4,14 +4,12 @@ import type { SessionsPageSnapshot } from '~/composables/useTelemetryGateway'
 
 // PIP-591 (X-A05-23): pagine del selettore di confronto. Pista e gioco si filtrano dopo la
 // lettura, quindi una sola pagina poteva nascondere le sessioni confrontabili piu' vecchie.
-// La prima pagina resta quella di sempre (stesso costo); `loadMore` legge la successiva solo
-// su richiesta, senza limite. Il gioco non va nella query: il pager lo filtra nel client e
-// leggerebbe l'archivio intero.
+// Nel confronto stint si cerca al massimo una pagina extra se manca una corrispondenza.
 export const SESSION_PICKER_PAGE_SIZE = 50
 
 type LoadPage = (page: number, pageSize: number, reset: boolean) => Promise<SessionsPageSnapshot>
 
-export function useSessionPickerPages(loadPage: LoadPage, isOpen: () => boolean) {
+export function useSessionPickerPages(loadPage: LoadPage, isOpen: () => boolean, needsNext?: (rows: SessionDocument[]) => boolean) {
   const sessions = ref<SessionDocument[]>([])
   const loading = ref(false)
   const hasMore = ref(false)
@@ -33,6 +31,7 @@ export function useSessionPickerPages(loadPage: LoadPage, isOpen: () => boolean)
       sessions.value = page === 1 ? result.sessions : [...sessions.value, ...result.sessions]
       loadedPage.value = page
       hasMore.value = result.state.hasNext === true
+      if (page === 1 && hasMore.value && needsNext?.(result.sessions)) await load(2)
     } catch (e) {
       if (current !== generation) return
       console.error('[SESSION_PICKER] Failed to load sessions page:', e)
@@ -50,6 +49,7 @@ export function useSessionPickerPages(loadPage: LoadPage, isOpen: () => boolean)
 
   function reset() {
     generation += 1
+    loading.value = false
     sessions.value = []
     hasMore.value = false
     loadError.value = false
