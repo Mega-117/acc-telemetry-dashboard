@@ -1,1 +1,0 @@
-import{s,a as n}from"./DvK1PiDZ.js";import{u as e}from"./Deal1gik.js";function l(){const{getPublicPath:r}=e();return u=>{const a=s(u);return a?n(a,t=>r(t.replace("/manufacturers/","/manufacturers/small/"))):null}}export{l as u};
