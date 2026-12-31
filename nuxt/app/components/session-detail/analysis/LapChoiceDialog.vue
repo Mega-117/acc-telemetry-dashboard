@@ -5,6 +5,7 @@
 // the two laps. 02/11 (user, as Track Titan): three tabs (Suggeriti, I miei giri, Altri piloti; the link is a button
 // inside Altri piloti) and no "Nessun riferimento": a reference is always there. Dev builds can try a side panel.
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import RcSegmented from '~/components/ui/RcSegmented.vue'
 import LapChoiceRow from './LapChoiceRow.vue'
 import LapChoiceMyLaps from './LapChoiceMyLaps.vue'
 import LapChoiceDrivers from './LapChoiceDrivers.vue'
@@ -82,14 +83,6 @@ function onKeydown(event: KeyboardEvent) {
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
 }
-function onTabKey(event: KeyboardEvent) {
-  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-  const focused = (event.target as HTMLElement | null)?.dataset?.tab as Tab | undefined
-  const i = tabs.value.indexOf(focused ?? tab.value)
-  const next = tabs.value[(i + (event.key === 'ArrowRight' ? 1 : tabs.value.length - 1)) % tabs.value.length]!
-  tab.value = next
-  void nextTick(() => root.value?.querySelector<HTMLElement>(`#${uid}-tab-${next}`)?.focus())
-}
 let confirmRun = 0
 watch(() => props.open, open => {
   confirmRun++
@@ -125,13 +118,15 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
         </header>
         <p v-if="variant === 'panel'" class="choice-empty">{{ t('telemetry.choice.dialog.panelNote') }}</p>
         <div class="choice-dialog__tabs">
-          <div v-if="tabs.length > 1" role="tablist" :aria-label="t('telemetry.choice.dialog.tabsAria')" @keydown="onTabKey">
-            <button v-for="id in tabs" :id="`${uid}-tab-${id}`" :key="id" type="button" role="tab" :data-tab="id" :aria-selected="tab === id" :aria-controls="`${uid}-panel`" :tabindex="tab === id ? 0 : -1" @click="tab = id">{{ tabLabel(id) }}</button>
-          </div>
+          <RcSegmented
+            v-if="tabs.length > 1" v-model="tab" mode="tabs"
+            :options="tabs.map(value => ({ value, label: tabLabel(value), panel: `${uid}-panel` }))"
+            :aria-label="t('telemetry.choice.dialog.tabsAria')"
+          />
           <h3 v-else class="choice-dialog__single">{{ t('telemetry.choice.dialog.thisSession') }}</h3>
         </div>
         <p v-if="busy || message" class="choice-dialog__msg" role="status">{{ busy ? t('telemetry.choice.dialog.loadingLap') : message }}</p>
-        <div :id="`${uid}-panel`" class="choice-dialog__body" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${uid}-tab-${tab}` : undefined">
+        <div :id="`${uid}-panel`" class="choice-dialog__body" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-label="tabs.length > 1 ? tabLabel(tab) : undefined">
           <template v-if="tab === 'suggested'">
             <div class="choice-list">
               <p v-if="!suggested.length" class="choice-empty">{{ t('telemetry.choice.suggested.empty') }}</p>
@@ -176,11 +171,10 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
   h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; } }
 
 .choice-dialog__x { width: 38px; height: 38px; border: 1px solid var(--rc-divider); background: transparent; color: var(--rc-ink); cursor: pointer; &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
-.choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; padding-bottom: 8px;
-  [role='tablist'] { display: flex; gap: 4px; }
-  [role='tab'] { height: 40px; padding: 0 18px; border: 1px solid #ffffff26; background: transparent; color: #cfcfd4; font: 700 14px var(--font-primary); cursor: pointer;
-    &[aria-selected='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--rc-ink); box-shadow: inset 0 -3px var(--c); }
-    &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } } }
+.choice-dialog__tabs {
+  display: flex; align-items: center; flex: none; flex-wrap: wrap; gap: 10px;
+  :deep([role=tab]) { min-height: 44px; height: auto; padding: 6px 16px; white-space: normal; }
+}
 .choice-dialog__single { margin: 0; font: italic 700 15px 'Racer Display', sans-serif; text-transform: uppercase; }
 .choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px var(--font-primary); cursor: pointer;
   &[aria-pressed='true'] { border-style: solid; border-color: var(--c); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
@@ -206,15 +200,6 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 .choice-dialog__head { flex: none; border-bottom: 1px solid; border-image: var(--rc-rule-x) 1; padding-bottom: 12px; }
 .choice-dialog__head h2 { @include modal.title; }
 .choice-dialog__x { flex: none; width: 44px; height: 44px; }
-.choice-dialog__tabs {
-  border: 0; padding: 0; flex: none;
-  [role=tablist] { gap: 0; border: 1px solid var(--rc-section-line); }
-  [role=tab] {
-    min-height: 44px; height: auto; border: 0; padding: 6px 16px;
-    font: italic 700 15px/1.2 var(--rc-font-display); text-transform: uppercase;
-    &[aria-selected=true] { color: white; background: var(--rc-surface-2); box-shadow: inset 0 -3px var(--c); }
-  }
-}
 .choice-dialog :deep(.choice-list) { gap: 0; min-width: 0; }
 @media (max-width: 700px), (max-height: 500px) {
   .choice-backdrop { padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); }
@@ -222,7 +207,7 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
   .choice-dialog__head { gap: 8px; padding-bottom: 8px; }
   .choice-dialog__head h2 { font-size: clamp(18px,5vw,22px); }
   .choice-dialog__tabs [role=tablist] { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .choice-dialog__tabs [role=tab] { padding-inline: 3px; font-size: clamp(12px,3.55vw,15px); overflow-wrap: anywhere; }
+  .choice-dialog__tabs :deep([role=tab]) { padding-inline: 3px; font-size: clamp(12px,3.55vw,15px); overflow-wrap: anywhere; }
   .choice-dialog__body { padding-right: 0; }
 }
 </style>

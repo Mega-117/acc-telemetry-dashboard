@@ -346,11 +346,22 @@ function goToSession(id: string) {
               <h2 class="section-title">{{ t('tracks.bestTimes') }}</h2>
             </div>
           </div>
-          <div class="track-filter track-filter--grip">
-            <label for="track-grip">Grip</label>
-            <RcSelect compact id="track-grip" v-model="selectedGrip">
-              <option v-for="grip in gripConditions" :key="grip" :value="grip">{{ grip === 'Unknown' ? t('common.notAvailable') : grip }}</option>
-            </RcSelect>
+          <div class="reference-filters">
+            <div class="track-filter track-filter--grip">
+              <label for="track-grip">Grip</label>
+              <RcSelect compact id="track-grip" v-model="selectedGrip">
+                <option v-for="grip in gripConditions" :key="grip" :value="grip">{{ grip === 'Unknown' ? t('common.notAvailable') : grip }}</option>
+              </RcSelect>
+            </div>
+            <div class="track-filter">
+              <label for="track-fuel">{{ t('sessionDetail.conditions.startFuel') }}</label>
+              <RcSelect compact id="track-fuel" v-model="selectedRaceReferenceBucket" class="race-reference-card__select">
+                <option :value="ALL_FUELS">{{ t('tracks.allFuels') }}</option>
+                <option v-for="bucket in raceFuelBuckets" :key="bucket.bucket" :value="bucket.bucket" :disabled="!bucket.hasData">
+                  {{ bucket.bucket }}L
+                </option>
+              </RcSelect>
+            </div>
           </div>
 
           <p v-if="consultedGame === 'evo' && selectedGrip === 'Unknown'" class="reference-empty-note">
@@ -376,17 +387,6 @@ function goToSession(id: string) {
             </button>
 
             <div :class="['race-reference-card', { 'race-reference-card--empty': !selectedRaceReference.hasData }]">
-              <div class="race-reference-card__head">
-                <div>
-                  <span class="reference-card-kicker">{{ t('sessionDetail.conditions.startFuel') }}</span>
-                </div>
-                <RcSelect compact v-model="selectedRaceReferenceBucket" class="race-reference-card__select" :aria-label="t('tracks.fuelAria')">
-                  <option :value="ALL_FUELS">{{ t('tracks.allFuels') }}</option>
-                  <option v-for="bucket in raceFuelBuckets" :key="bucket.bucket" :value="bucket.bucket" :disabled="!bucket.hasData">
-                    {{ bucket.bucket }}L
-                  </option>
-                </RcSelect>
-              </div>
               <div class="race-reference-card__metrics">
                 <button
                   type="button"
@@ -493,11 +493,16 @@ function goToSession(id: string) {
 }
 .track-filter { display: flex; flex-direction: column; gap: 6px; }
 .track-filter label { font-size: 11px; color: var(--rc-muted); }
-.track-filter select, .race-reference-card__select { background-color: var(--rc-data-field); width: 148px; }
+.track-filter select { background-color: var(--rc-data-field); width: 148px; }
 .track-history-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .track-filter--car select { width: min(260px, 65vw); }
 .track-filter--category select { width: 144px; }
-.track-filter--grip { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.reference-filters {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end; gap: 12px; margin-bottom: 12px;
+  .track-filter, select { min-width: 0; }
+  .track-filter select { width: 100%; }
+}
 .page-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; align-items: start; grid-template-areas: "summary summary" "chart references" "sessions references"; }
 .track-summary { grid-area: summary; min-width: 0; }
 .track-summary .track-header-activity { margin-bottom: 0; }
@@ -510,20 +515,18 @@ function goToSession(id: string) {
 .section-title { @include controls.section-title; margin: 0 0 20px; }
 .sidebar .section-title { margin-bottom: 16px; }
 .best-reference-stack { display: flex; flex-direction: column; gap: 16px; }
-.race-reference-card { border-top: 1px solid var(--rc-line); border-image: var(--rc-rule-x-soft) 1; padding-top: 20px; margin-top: 4px; }
 .best-reference-card, .race-reference-metric { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--reference-color) 36%, transparent); background: color-mix(in srgb, var(--reference-color) 10%, var(--rc-reference-base)); color: inherit; font: inherit; text-align: center; }
 .best-reference-card--qualy { --reference-color: var(--racing-qualify); }
 .race-reference-metric--best { --reference-color: var(--racing-race); }
 .race-reference-metric--avg { --reference-color: var(--racing-practice); }
 .best-reference-card:not(:disabled), .race-reference-metric:not(:disabled) { cursor: pointer; }
-.best-reference-card:hover:not(:disabled), .race-reference-metric:hover:not(:disabled) { background: color-mix(in srgb, var(--reference-color) 16%, var(--rc-reference-base)); border-color: color-mix(in srgb, var(--reference-color) 60%, transparent); }
+@media (hover: hover) {
+  .best-reference-card:hover:not(:disabled), .race-reference-metric:hover:not(:disabled) { background: color-mix(in srgb, var(--reference-color) 16%, var(--rc-reference-base)); border-color: color-mix(in srgb, var(--reference-color) 60%, transparent); }
+}
 .best-reference-card:focus-visible, .race-reference-metric:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .reference-card-title { font-size: 11px; color: var(--rc-muted); }
 .reference-card-time { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--reference-color); }
 .reference-card-meta { min-height: 15px; font-size: 11px; line-height: 1.4; color: var(--rc-muted); }
-.race-reference-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.reference-card-kicker { font-size: 11px; color: var(--rc-muted); }
-.race-reference-card__select { width: 112px; }
 .race-reference-card__metrics { display: grid; gap: 12px; }
 .fuel-cell-action { position: absolute; right: 12px; top: 12px; color: var(--rc-muted); font-size: 13px; }
 .no-data-hint, .sessions-status { color: var(--rc-muted); font-size: 12px; line-height: 1.6; }
@@ -535,9 +538,22 @@ function goToSession(id: string) {
 .track-sessions :deep(.pagination) { margin-top: 28px; }
 @media (max-width: 1200px) {
   .track-header { flex-wrap: wrap; }
-  .page-layout { grid-template-columns: 1fr; grid-template-areas: "references" "summary" "chart" "sessions"; }
-  .best-reference-stack { display: grid; grid-template-columns: 1fr 2fr; align-items: start; }
-  .race-reference-card__metrics { grid-template-columns: 1fr 1fr; }
+  .last-visit__title, .reference-card-meta { font-size: 13px; line-height: 1.35; }
+  .track-history-filters .track-filter { flex: 1 1 0; min-width: 0; margin-left: 0; select { width: 100%; } }
+  .page-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; grid-template-areas: "references" "summary" "chart" "sessions"; }
+  .track-filter label { font-size: 13px; }
+  .reference-card-title, .reference-card-time {
+    font: italic 700 16px/1.2 var(--rc-font-display);
+    text-transform: uppercase;
+  }
+  .reference-card-title { color: var(--rc-ink); }
+  .reference-card-time { font-size: 24px; font-variant-numeric: tabular-nums; }
+}
+@media (min-width: 701px) and (max-width: 1200px) {
+  .best-reference-stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .race-reference-card, .race-reference-card__metrics { display: contents; }
+  .best-reference-card, .race-reference-metric { padding: 18px 8px; }
+  .fuel-cell-action { right: 6px; top: 50%; transform: translateY(-50%); display: flex; }
 }
 @media (max-width: 600px) {
   .track-header-image { width: 88px; flex-basis: 88px; }
@@ -545,36 +561,23 @@ function goToSession(id: string) {
   .track-header-activity { display: grid; grid-template-columns: repeat(2, max-content); gap: 16px 24px; }
   .activity-summary-item { justify-content: flex-end; }
   .activity-summary-item + .activity-summary-item { border: 0; padding: 0; }
-  .track-filter--category { flex-basis: 100%; margin-left: 0; }
-  .best-reference-stack, .race-reference-card__metrics { grid-template-columns: 1fr; }
 }
-// PIP-823: the two filters side by side on a phone.
 @media (max-width: 700px) {
-  .track-history-filters .track-filter { flex: 1 1 0; min-width: 0; margin-left: 0; select { width: 100%; } }
-}
-@media(max-width:700px) {
-  .sidebar-section:has(.best-reference-stack) {
-    .section-header-row {margin-bottom:10px}
-    .track-filter--grip,.race-reference-card__head {margin:0}
-    label,.reference-card-kicker,.reference-card-meta {font-size:13px}
-    .best-reference-stack,.race-reference-card__metrics {gap:0}
-    .race-reference-card {margin:0;padding-top:12px}
-    .best-reference-card,.race-reference-metric {
-      display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:16px 21px 16px 0;
-      border:0;background:transparent;text-align:left;
-      &:active {background:var(--rc-surface-2)}
-    }
-    .race-reference-metric + .race-reference-metric {border-top:1px solid;border-image:var(--rc-rule-x-soft) 1}
-    .reference-card-title,.reference-card-time {font:italic 700 16px/1.2 var(--rc-font-display);text-transform:uppercase}
-    .reference-card-title {color:var(--rc-ink)}
-    .reference-card-time {font-size:21px}
-    .reference-card-meta {grid-column:1/-1}
-    .fuel-cell-action {right:0;top:50%;transform:translateY(-50%);display:flex}
+  .best-reference-stack, .race-reference-card__metrics { gap: 0; }
+  .best-reference-card, .race-reference-metric {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center; gap: 4px 8px;
+    padding: 14px 22px 14px 0;
+    border: 0;
+    border-bottom: 1px solid;
+    border-image: var(--rc-rule-x-soft) 1;
+    background: transparent;
+    text-align: left;
+    &:active { background: var(--rc-surface-2); }
   }
-}
-@media (max-width: 1200px) {
-  .page-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
-  .last-visit__title, .reference-card-meta { font-size: 13px; line-height: 1.35; }
+  .reference-card-time { font-size: clamp(20px, 6vw, 25px); }
+  .reference-card-meta { grid-column: 1 / -1; }
+  .fuel-cell-action { right: 0; top: 50%; transform: translateY(-50%); display: flex; }
 }
 </style>
 

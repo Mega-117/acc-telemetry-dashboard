@@ -159,6 +159,7 @@ describe('LapChoiceDialog', () => {
     expect(dialog()?.getAttribute('aria-modal')).toBe('true')
     expect(dialog()?.textContent).toContain('Cambia il riferimento')
     expect(document.body.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Suggeriti')
+    expect(dialog()?.querySelectorAll('[role="tablist"].rc-switch .rc-switch__indicator')).toHaveLength(1)
     // 02/11 (user, as Track Titan): three tabs, the link inside Altri piloti, no "Nessun riferimento".
     expect([...document.body.querySelectorAll('[role="tab"]')].map(e => e.textContent)).toEqual(['Suggeriti', 'I miei giri', 'Altri piloti'])
     expect(document.body.querySelector('.choice-none')).toBeNull()
@@ -344,8 +345,18 @@ describe('LapChoiceDialog: session link and keyboard', () => {
     dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
     expect(document.activeElement).toBe(focusables[0])
     const tabs = [...document.body.querySelectorAll<HTMLElement>('[role="tab"]')]
+    // Tab reaches the selected driver tab. Right wraps to the first tab before moving to mine.
+    expect(tabs[2]?.tabIndex).toBe(0)
+    tabs[2]!.focus()
+    tabs[2]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await flushPromises()
+    expect(document.activeElement).toBe(tabs[0])
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
     tabs[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await flushPromises()
     expect(document.body.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('I miei giri')
+    expect(document.activeElement).toBe(tabs[1])
+    const panel = dialog()?.querySelector('[role="tabpanel"]')
+    expect(tabs[1]?.getAttribute('aria-controls')).toBe(panel?.id)
+    expect(panel?.getAttribute('aria-label')).toBe('I miei giri')
   })
 })
 describe('LapChoiceCard while the page loads', () => {

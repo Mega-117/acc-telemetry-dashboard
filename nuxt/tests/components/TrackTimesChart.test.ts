@@ -48,6 +48,10 @@ describe('TrackTimesChart controls and consumer data', () => {
     const w = mount(TrackDetailPage, { props: { trackId: 'imola' }, global: { stubs: { LayoutPageContainer: { template: '<main><slot /></main>' } } } })
     await flushPromises()
     const select = w.get('.race-reference-card__select').element as HTMLSelectElement
+    const filters = w.get('.reference-filters')
+    expect(filters.findAll('select').map(el => el.attributes('id'))).toEqual(['track-grip', 'track-fuel'])
+    expect(filters.get('label[for="track-fuel"]').text()).toContain('Carburante')
+    const qualy = w.get('.best-reference-card--qualy').text()
     expect(select.value).toBe('all')
     expect([...select.options].map(o => o.text)).toEqual(['Tutti', '40-60L', '60-80L', '80-100L', '100+L'])
     expect(w.find('.race-reference-card--empty').exists()).toBe(false)
@@ -56,6 +60,7 @@ describe('TrackTimesChart controls and consumer data', () => {
     await w.get('.race-reference-metric--best').trigger('click')
     expect(w.emitted('go-to-session')?.at(-1)).toEqual(['light', '/sessioni/light'])
     await w.get('.race-reference-card__select').setValue('100+')
+    expect(w.get('.best-reference-card--qualy').text()).toBe(qualy)
     expect(w.get('.race-reference-metric--best').text()).toContain('1:43.000')
     // The Fast records do not have that load: back to all instead of an empty box.
     await w.get('#track-grip').setValue('Fast')
