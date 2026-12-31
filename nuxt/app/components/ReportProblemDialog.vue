@@ -52,20 +52,21 @@ async function send() {
           <div><span class="eyebrow">{{ t('privacy.report.eyebrow') }}</span><h2 id="rp-title">{{ t('privacy.report.title') }}</h2></div>
           <button type="button" class="modal-close" :aria-label="t('privacy.report.close')" @click="emit('close')"><X :size="20" aria-hidden="true" /></button>
         </header>
-
-        <template v-if="!inDesktopApp">
-          <p>{{ t('privacy.report.browserOnly') }}</p>
-        </template>
-        <template v-else-if="outcome">
-          <p class="rp-outcome" role="status">{{ outcome }}</p>
-          <footer><RcButton type="button" @click="emit('close')">{{ t('privacy.report.close') }}</RcButton></footer>
-        </template>
-        <template v-else>
-          <p>{{ t('privacy.report.intro') }}</p>
-          <label class="rp-field"><span>{{ t('privacy.report.question') }}</span><textarea v-model="note" rows="4" maxlength="240" :placeholder="t('privacy.report.placeholder')" :disabled="busy" /></label>
-          <p v-if="error" class="rp-error" role="alert">{{ error }}</p>
-          <footer><RcButton type="button" variant="primary" :disabled="!canSend" @click="send">{{ busy ? t('privacy.report.sending') : t('privacy.report.send') }}</RcButton></footer>
-        </template>
+        <div class="rp-body">
+          <template v-if="!inDesktopApp">
+            <p>{{ t('privacy.report.browserOnly') }}</p>
+          </template>
+          <template v-else-if="outcome">
+            <p class="rp-outcome" role="status">{{ outcome }}</p>
+            <footer><RcButton type="button" @click="emit('close')">{{ t('privacy.report.close') }}</RcButton></footer>
+          </template>
+          <template v-else>
+            <p>{{ t('privacy.report.intro') }}</p>
+            <label class="rp-field"><span>{{ t('privacy.report.question') }}</span><textarea v-model="note" rows="4" maxlength="240" :placeholder="t('privacy.report.placeholder')" :disabled="busy" /></label>
+            <p v-if="error" class="rp-error" role="alert">{{ error }}</p>
+            <footer><RcButton type="button" variant="primary" :disabled="!canSend" @click="send">{{ busy ? t('privacy.report.sending') : t('privacy.report.send') }}</RcButton></footer>
+          </template>
+        </div>
       </div>
     </div>
   </Teleport>
@@ -88,4 +89,13 @@ p { color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.55; }
 .rp-outcome { color: var(--rc-ink); font-size: 15px; }
 .rp-error { padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); }
 footer { display: flex; justify-content: flex-end; margin-top: 16px; }
+.rp-modal { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; max-height: calc(100dvh - 84px); }
+.rp-modal header, .modal-close { flex: none; }
+.rp-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px), (max-height: 500px) {
+  .rp-backdrop { padding: 12px; }
+  .rp-modal { max-height: calc(100dvh - 60px); padding: 14px; }
+  .rp-modal :is(input,textarea) { font-size: 16px; }
+  .modal-close { width: 44px; height: 44px; }
+}
 </style>

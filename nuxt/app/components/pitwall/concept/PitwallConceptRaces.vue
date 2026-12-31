@@ -135,7 +135,7 @@ function wallLabel(race: PitwallConceptRace): string {
   margin-top: var(--pwc-gap);
   padding: 20px 24px;
   border: 1px solid rgba(74, 222, 128, 0.3);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--pwc-raised);
 }
 /* Invitato e non ancora entrato: bordo d'attesa, non di gara in corso. */

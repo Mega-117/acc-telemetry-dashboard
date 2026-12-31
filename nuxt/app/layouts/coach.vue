@@ -205,4 +205,7 @@ const isAdminRouteActive = (path: string) => route.path === path || route.path.s
   .admin-nav { gap: 0; }
   .admin-nav a { padding-inline: 6px; font-size: 14px; flex: 1 0 auto; }
 }
+@media (max-width: 1100px), (pointer: coarse) {
+  .coach-main :deep(:is(input:not([type=checkbox],[type=radio]),select)) { min-width: 0; max-width: 100%; min-height: 44px; font-size: 16px; }
+}
 </style>

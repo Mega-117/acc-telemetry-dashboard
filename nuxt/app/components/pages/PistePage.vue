@@ -231,4 +231,12 @@ function goToTrack(id: string) {
   .history-filters label { flex: 1 1 0; min-width: 0; .racing-select { width: 100%; } }
   .page-subtitle { flex: 1 0 100%; margin: 0; line-height: 1.3; }
 }
+@include phone.touch {
+  .card-image-section { aspect-ratio: auto; height: 128px; }
+  .track-result__time { font-size: clamp(15px,11cqi,18px); }
+  .track-name { font-size: clamp(16px,10cqi,20px); overflow-wrap: anywhere; }
+  .track-stats, .history-filters label, .page-subtitle { font-size: 13px; }
+  @media (min-width: 768px) { .card-image-section { height: 176px; } }
+  @media (max-height: 500px) { .card-image-section { height: 108px; } }
+}
 </style>

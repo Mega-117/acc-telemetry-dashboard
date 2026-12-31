@@ -99,7 +99,7 @@ export default {
     },
     conditions: {
       title: "Tempi per temperatura dell'aria e grip",
-      sub: 'Il tuo miglior giro valido in ogni condizione. Verde dove vai più forte, rosso dove perdi di più. Su tutto lo storico: periodo e tipo di sessione qui non si applicano.',
+      sub: 'Migliori giri validi per condizione. In verde il tempo più veloce di ogni riga. Vale tutto lo storico, senza filtri per periodo o sessione.',
       best: 'migliore',
       le03: '≤ 0,3 s',
       beyond: 'oltre',

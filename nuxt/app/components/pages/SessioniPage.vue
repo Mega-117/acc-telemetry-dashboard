@@ -636,4 +636,6 @@ function goToSession(id: string) {
   .session-filters :deep(.fuel-key) { margin-left: auto; order: 1; }
   .session-filters :deep(.fuel-key-note) { order: 1; }
 }
+/* Keep offline status when the global local-profile banner is absent. */
+:global(body:has(.local-profile-status [role=status]) .sessions-notice:not(.sessions-notice--error)) { display: none; }
 </style>

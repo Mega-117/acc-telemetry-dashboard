@@ -181,35 +181,37 @@ watch(()=>props.showLibrary, show=>{
           <button type="button" class="modal-close" :aria-label="t('common.close')" @click="closeModal"><X :size="20" aria-hidden="true" /></button>
         </header>
 
-        <slot/>
-        <section v-if="!stintTitle||showLibrary" class="cmp-sessions">
-          <h3 v-if="!stintTitle">{{ t('sessions.picker.yours') }} <small>{{ isLoadingSessions ? t('sessions.picker.loadingLower') : t('sessions.picker.onTrack', { count: filteredSessions.length }) }}</small></h3>
-          <div class="cmp-list">
-            <RacingSessionList v-if="stintTitle && groups.length" :groups="groups" hide-track @go-to-session="selectSession"/>
-            <p v-if="stintTitle && isLoadingSessions && !groups.length" role="status">{{ t('sessions.picker.loadingLower') }}</p>
-            <template v-if="!stintTitle">
-            <button v-for="session in filteredSessions" :key="session.id" type="button" class="session-row" @click="selectSession(session.id)">
-              <span class="row-left">
-                <span :class="['session-chip', `session-chip--${session.type}`]">{{ getTypeLabel(session.type) }}</span>
-                <span class="session-date">{{ session.date }} · {{ session.time }}</span>
-                <span class="session-car"><img v-if="badge(session.car)" :src="badge(session.car)" width="22" height="22" style="object-fit:contain;vertical-align:middle;margin-right:6px" alt="">{{ session.car }}</span>
-              </span>
-              <span class="row-right">
-                <span class="stat">{{ t('sessions.picker.stat', { laps: lapCountLabel(session.laps), stints: session.stints }) }}</span>
-                <span class="time time--qualy" :class="{ 'is-empty': !session.bestQualy }">{{ t('sessions.list.qualifyAbbr') }} {{ session.bestQualy || '—' }}</span>
-                <span class="time time--race" :class="{ 'is-empty': !session.bestRace }">{{ t('sessions.list.raceAbbr') }} {{ session.bestRace || '—' }}</span>
-              </span>
-            </button>
-            </template>
-            <p v-if="filteredSessions.length === 0 && !isLoadingSessions" class="spm-empty">
-              {{ hasMoreSessions ? t('sessions.picker.noneRecent') : t('sessions.picker.noneOther') }}
-            </p>
-            <p v-if="sessionsLoadError" class="spm-empty">{{ t('sessions.picker.listError') }}</p>
-            <RcButton v-if="hasMoreSessions" type="button" compact class="spm-load-more" :disabled="isLoadingSessions" @click="pages.loadMore">
-              {{ isLoadingSessions ? t('sessions.picker.loading') : t('sessions.picker.loadMore') }}
-            </RcButton>
-          </div>
-        </section>
+        <div class="cmp-body">
+          <slot/>
+          <section v-if="!stintTitle||showLibrary" class="cmp-sessions">
+            <h3 v-if="!stintTitle">{{ t('sessions.picker.yours') }} <small>{{ isLoadingSessions ? t('sessions.picker.loadingLower') : t('sessions.picker.onTrack', { count: filteredSessions.length }) }}</small></h3>
+            <div class="cmp-list">
+              <RacingSessionList v-if="stintTitle && groups.length" :groups="groups" hide-track @go-to-session="selectSession"/>
+              <p v-if="stintTitle && isLoadingSessions && !groups.length" role="status">{{ t('sessions.picker.loadingLower') }}</p>
+              <template v-if="!stintTitle">
+              <button v-for="session in filteredSessions" :key="session.id" type="button" class="session-row" @click="selectSession(session.id)">
+                <span class="row-left">
+                  <span :class="['session-chip', `session-chip--${session.type}`]">{{ getTypeLabel(session.type) }}</span>
+                  <span class="session-date">{{ session.date }} · {{ session.time }}</span>
+                  <span class="session-car"><img v-if="badge(session.car)" :src="badge(session.car)" width="22" height="22" style="object-fit:contain;vertical-align:middle;margin-right:6px" alt="">{{ session.car }}</span>
+                </span>
+                <span class="row-right">
+                  <span class="stat">{{ t('sessions.picker.stat', { laps: lapCountLabel(session.laps), stints: session.stints }) }}</span>
+                  <span class="time time--qualy" :class="{ 'is-empty': !session.bestQualy }">{{ t('sessions.list.qualifyAbbr') }} {{ session.bestQualy || '—' }}</span>
+                  <span class="time time--race" :class="{ 'is-empty': !session.bestRace }">{{ t('sessions.list.raceAbbr') }} {{ session.bestRace || '—' }}</span>
+                </span>
+              </button>
+              </template>
+              <p v-if="filteredSessions.length === 0 && !isLoadingSessions" class="spm-empty">
+                {{ hasMoreSessions ? t('sessions.picker.noneRecent') : t('sessions.picker.noneOther') }}
+              </p>
+              <p v-if="sessionsLoadError" class="spm-empty">{{ t('sessions.picker.listError') }}</p>
+              <RcButton v-if="hasMoreSessions" type="button" compact class="spm-load-more" :disabled="isLoadingSessions" @click="pages.loadMore">
+                {{ isLoadingSessions ? t('sessions.picker.loading') : t('sessions.picker.loadMore') }}
+              </RcButton>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
     </Transition>
@@ -251,7 +253,7 @@ watch(()=>props.showLibrary, show=>{
     .cmp-list :deep(.col-car){width:23%}
     .cmp-list :deep(.col-stints){width:11%}
   }
-  @media(max-height:540px){overflow-y:auto;.cmp-sessions{flex:none}}
+
   box-sizing:border-box; width:min(860px,100%);min-width:0;height:min(640px,calc(100dvh - 90px));gap:14px;
   .cmp-sessions{flex:1;overflow:auto}
   :deep(.picker-guide){margin:0;color:var(--rc-ink-check);font:500 14px/1.35 var(--font-primary)}
@@ -283,5 +285,19 @@ watch(()=>props.showLibrary, show=>{
   .session-row { flex-direction: column; align-items: flex-start; gap: 8px; }
   .row-left { flex-wrap: wrap; }
   .time { min-width: 0; text-align: left; }
+}
+.cmp-modal {
+  box-sizing: border-box; min-width: 0;
+  header { flex: none; }
+  .modal-close { width: 44px; height: 44px; }
+}
+.cmp-body { display: flex; flex-direction: column; min-height: 0; gap: inherit; overflow-y: auto; overscroll-behavior: contain; }
+.cmp-modal--stints .cmp-body { flex: 1; }
+@media (max-height: 540px), (max-width: 640px) {
+  .cmp-modal { padding: 14px; gap: 10px; max-height: calc(100dvh - 56px); }
+  .cmp-modal header { gap: 10px; padding-bottom: 8px; }
+  .cmp-modal h2 { font-size: 20px; }
+  .cmp-modal .cmp-sessions { flex: none; overflow: visible; }
+  .cmp-modal .cmp-list { overflow: visible; }
 }
 </style>

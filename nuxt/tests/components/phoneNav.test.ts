@@ -86,7 +86,8 @@ describe('phone navigation', () => {
   })
   it('keeps the four main sections on the bar, with the requests of the Pit Wall, and the rest in the Menu', async () => {
     const w = await render()
-    expect(w.findAll('.phone-nav__item').map(i => i.find('span').text())).toEqual(['PANORAMICA', 'SESSIONI', 'PISTE', 'PITWALL', 'Menu'])
+    expect(w.findAll('.phone-nav__item').map(i => i.find('span').text())).toEqual(['Home', 'SESSIONI', 'PISTE', 'PITWALL', 'Menu'])
+    expect(w.get('a.phone-nav__item').attributes('href')).toBe('/panoramica')
     expect(w.get('.phone-nav [aria-current="page"]').text()).toBe('SESSIONI')
     expect(w.get('.phone-nav__badge').text()).toBe('9+')
     await w.get('button.phone-nav__item').trigger('click')

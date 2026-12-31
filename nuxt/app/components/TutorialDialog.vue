@@ -114,4 +114,9 @@ p { margin: 0; color: var(--rc-ink-check); font-size: 13.5px; line-height: 1.55;
   .tu-list button { min-height: 44px; }
   header { margin-bottom: 12px; }
 }
+.tu-modal { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+header { flex: none; }
+.tu-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.modal-close { flex: none; width: 44px; height: 44px; }
+.tu-list button { min-height: 44px; }
 </style>

@@ -364,4 +364,15 @@ tr:last-child td { border-bottom: 0; }
   .result-count { margin: $spacing-sm 0 0; }
 }
 table tr { background-image: var(--rc-rule-x-soft); background-size: 100% 1px; background-repeat: no-repeat; background-position: bottom; }
+@media (max-width: 1100px), (pointer: coarse) {
+  .filter-bar {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(204px,100%),1fr)); align-items: end; gap: 12px;
+    > * { min-width: 0; }
+    label { font-size: 13px; }
+    :is(input:not([type=checkbox]),select,button) { max-width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
+    :is(input:not([type=checkbox]),select) { font-size: 16px; }
+  }
+}
+.filter-bar .check-field { display: flex; min-height: 44px; }
+.filter-bar .check-field input { width: 22px; min-height: 22px; height: 22px; }
 </style>

@@ -5,19 +5,20 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import RcSelect from '~/components/ui/RcSelect.vue'
 import RcSegmented from '~/components/ui/RcSegmented.vue'
+import { useTouchLayout } from '~/composables/usePhoneLayout'
 import { useTargetUserId, usePilotContext } from '~/composables/usePilotContext'
 import { useHeaderBack } from '~/composables/useHeaderBack'
 import { loadStatsSummary, refreshOwnStats } from '~/repositories/statsRepository'
 import { noteFeatureUse } from '~/services/usage/featureUseNote'
 import { useTelemetryGateway } from '~/composables/useTelemetryGateway'
 import {
-  AIR_BANDS, GRIP_ORDER, compareCars, filterCombos, filterSessions, timeByCar, timeByWeek,
+  AIR_BANDS, GRIP_ORDER, compareCars, filterCombos, filterSessions, timeByCar,
   type StatsFilter, type StatsSummary,
 } from '~/services/telemetry/activityStats'
 import { normalizeSessionListKey } from '~/services/sync/sessionListProjectionService'
 import { formatCarName, formatDriveTime, formatLapTime, formatTrackName } from '~/utils/telemetryFormat'
 import {
-  airInsight, byIdealMargin, carInsight, compareInsight, gapBarPct, heatLevel, idealInsight, marginLevel, rowBest,
+  airInsight, byIdealMargin, carInsight, compareInsight, gapBarPct, idealInsight, marginLevel, rowBest,
 } from '~/utils/statsPresentation'
 import { periodTotals, previousPeriodSessions } from '~/utils/statsJourney'
 import type { SessionDocument } from '~/types/telemetry'
@@ -25,6 +26,7 @@ import { useI18n } from '~/i18n'
 
 const emit = defineEmits<{ back: [] }>()
 const targetUserId = useTargetUserId()
+const touchLayout = useTouchLayout()
 const pilotContext = usePilotContext()
 const gateway = useTelemetryGateway('acc')
 const { t } = useI18n()
@@ -79,17 +81,6 @@ const previous = computed(() => {
 })
 const periodLabel = computed(() => PERIODS.value.find(p => p.days === periodDays.value)?.label ?? '')
 const carMax = computed(() => Math.max(1, ...cars.value.map(c => c.timeMs)))
-const weeks = computed(() => timeByWeek(filtered.value, Math.min(26, Math.max(4, Math.ceil((periodDays.value || 182) / 7))), nowMs.value))
-const weekMax = computed(() => Math.max(1, ...weeks.value.map(w => w.timeMs)))
-const weekLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-// "1h50", "2h", "15m": corto, come sopra le colonne del grafico Attivita'.
-const compactHours = (ms: number) => {
-  const minutes = Math.round(ms / 60_000)
-  if (minutes < 60) return `${minutes}m`
-  const h = Math.floor(minutes / 60), m = minutes % 60
-  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
-}
-
 const carA = ref('')
 const carB = ref('')
 watch(cars, (list) => {
@@ -111,10 +102,6 @@ const insights = computed(() => ({
   ideal: idealInsight(idealRows.value, formatTrackName, formatCarName),
   air: airInsight(combos.value, AIR_BANDS),
 }))
-const heatClass =(value: number | null | undefined, best: number | null) => {
-  const level = heatLevel(value, best)
-  return level === null ? null : `heat--${level}`
-}
 const airBest =(c: { byAir: Record<string, number | undefined> }) => rowBest(AIR_BANDS.map(b => c.byAir[b.id]))
 const gripBest = (c: { byGrip: Record<string, number> }) => rowBest(gripColumns.value.map(g => c.byGrip[g]))
 const gripColumns = computed(() => {
@@ -185,7 +172,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
       <template v-if="view === 'activity'">
       <StatsTrendCards :current="current" :previous="previous" :period-label="periodLabel" />
 
-        <section class="stats-panel stats-panel--time" aria-labelledby="stats-time">
+        <section class="stats-panel" aria-labelledby="stats-time">
           <div>
           <h2 id="stats-time">{{ t('stats.time.title') }}</h2>
           <p v-if="insights.cars" class="insight">{{ insights.cars }}</p>
@@ -198,24 +185,12 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
             <li v-if="!cars.length" class="empty">{{ t('stats.time.empty') }}</li>
           </ul>
           </div>
-          <div>
-          <h3 class="stats__h3">{{ t('stats.time.weekly') }}</h3>
-          <!-- Come il grafico Attivita' della Panoramica: valore sopra la colonna, settimane vuote come slot leggeri. -->
-          <div class="weeks" role="img" :aria-label="t('stats.time.weeklyAria', { max: hours(weekMax) })">
-            <div v-for="(w, i) in weeks" :key="w.weekStart" class="weeks__col" :class="{ 'weeks__col--empty': !w.timeMs }" :title="t('stats.time.weekTitle', { week: weekLabel(w.weekStart), time: hours(w.timeMs) })">
-              <div class="weeks__slot">
-                <span v-if="w.timeMs" class="weeks__bar" :style="{ height: `${Math.max(8, (w.timeMs / weekMax) * 100)}%` }"><em>{{ compactHours(w.timeMs) }}</em></span>
-              </div>
-              <small :class="{ 'weeks__date--hidden': weeks.length > 9 && i % 2 === 1 && i !== weeks.length - 1 }">{{ weekLabel(w.weekStart) }}</small>
-            </div>
-          </div>
-          </div>
         </section>
-      <StatsDrivingCalendar :sessions="sessions" :now-ms="nowMs" />
+      <StatsDrivingCalendar v-if="!touchLayout" :sessions="sessions" :now-ms="nowMs" />
       </template>
       <template v-else-if="view === 'records'">
         <StatsPersonalRecords :sessions="sessions" :now-ms="nowMs" />
-        <StatsProgressChart :sessions="sessions" :now-ms="nowMs" />
+        <StatsProgressChart v-if="!touchLayout" :sessions="sessions" :now-ms="nowMs" />
       </template>
       <div v-else class="stats__grid">
         <details class="stats-panel stats-panel--list" open>
@@ -265,18 +240,17 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
           <summary id="stats-conditions">{{ t('stats.conditions.title') }}</summary>
           <p v-if="insights.air" class="insight">{{ insights.air }}</p>
           <p class="stats__sub">{{ t('stats.conditions.sub') }}</p>
-          <p class="heat-legend" aria-hidden="true"><span class="heat--0">{{ t('stats.conditions.best') }}</span><span class="heat--1">{{ t('stats.conditions.le03') }}</span><span class="heat--2">≤ 1 s</span><span class="heat--3">≤ 2 s</span><span class="heat--4">{{ t('stats.conditions.beyond') }}</span></p>
           <div class="stats-list stats-list--capped"><table class="stats-table">
             <thead><tr><th>{{ t('stats.trackCar') }}</th><th v-for="b in AIR_BANDS" :key="b.id">{{ b.label }}</th></tr></thead>
             <tbody>
-              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="b in AIR_BANDS" :key="b.id" :class="heatClass(c.byAir[b.id], airBest(c))">{{ lapTime(c.byAir[b.id]) }}</td></tr>
+              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="b in AIR_BANDS" :key="b.id" :class="{ 'condition-best': c.byAir[b.id] && c.byAir[b.id] === airBest(c) }">{{ lapTime(c.byAir[b.id]) }}</td></tr>
               <tr v-if="!combos.length"><td :colspan="AIR_BANDS.length + 1" class="empty">{{ summary ? t('stats.noData') : t('stats.fromApp') }}</td></tr>
             </tbody>
           </table></div>
           <div v-if="gripColumns.length" class="stats-list stats-list--capped"><table class="stats-table">
             <thead><tr><th>{{ t('stats.trackCar') }}</th><th v-for="g in gripColumns" :key="g">{{ g }}</th></tr></thead>
             <tbody>
-              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="g in gripColumns" :key="g" :class="heatClass(c.byGrip[g], gripBest(c))">{{ lapTime(c.byGrip[g]) }}</td></tr>
+              <tr v-for="c in combos" :key="c.key"><td>{{ label(c) }}</td><td v-for="g in gripColumns" :key="g" :class="{ 'condition-best': c.byGrip[g] && c.byGrip[g] === gripBest(c) }">{{ lapTime(c.byGrip[g]) }}</td></tr>
             </tbody>
           </table></div>
         </details>
@@ -324,15 +298,6 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .car-bars__track span { display: block; height: 100%; background: var(--rc-ink-soft); }
 .car-bars small { font-size: 12px; color: var(--rc-ink-muted); }
 .car-bars .empty { color: var(--rc-ink-quiet); font-size: 13px; }
-.stats__h3 { margin: 4px 0 8px; font: 500 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); }
-.weeks { display: flex; gap: 6px; height: 150px; }
-.weeks__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-// Lo slot e' la colonna intera, leggera: anche le settimane vuote restano al loro posto, senza trattini.
-.weeks__slot { position: relative; flex: 1; display: flex; align-items: flex-end; padding-top: 18px; border-bottom: 1px solid var(--rc-divider); }
-.weeks__bar { position: relative; display: block; width: 100%; background: var(--rc-ink-soft); }
-.weeks__bar em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--rc-font-body); font-variant-numeric: tabular-nums; color: var(--rc-ink); white-space: nowrap; }
-.weeks__col small { text-align: center; font-size: 11px; color: var(--rc-ink-muted); white-space: nowrap; }
-.weeks__date--hidden { visibility: hidden; }
 // Barra del distacco nel confronto tra auto.
 .gap-cell { position: relative; min-width: 110px; }
 .gap-cell__bar { display: inline-block; vertical-align: middle; height: 4px; max-width: 60px; margin-right: 8px; background: currentColor; opacity: .7; }
@@ -341,14 +306,7 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .margin--big { color: var(--rc-danger-text); font-weight: 600; }
 .margin--mid { color: var(--rc-warning-text); }
 .margin--small { color: var(--rc-ink-muted); }
-// Distacco dal migliore della riga, dal verde al rosso.
-.heat-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; font-size: 11px; }
-.heat-legend span { padding: 3px 8px; }
-.heat--0 { background: #22c55e38; color: #4ade80; font-weight: 600; }
-.heat--1 { background: #84cc1626; color: #a3e635; }
-.heat--2 { background: #facc1526; color: #fde047; }
-.heat--3 { background: #f9731630; color: #fb923c; }
-.heat--4 { background: #ef444433; color: #f87171; }
+.condition-best { color: var(--rc-success-text); font-weight: 700; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
 .stats-table:last-child { margin-bottom: 0; }
 .stats-table th { text-align: left; font: 600 12px/1.2 var(--rc-font-body); color: var(--rc-ink-muted); padding: 8px; white-space: nowrap; }
@@ -374,9 +332,6 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
 .stats__filters--off { visibility: hidden; }
 .stats__views { align-self: flex-start; }
 .stats__view { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.stats-panel--time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
-.stats-panel--time > div { min-width: 0; }
-@media (max-width: 1100px) { .stats-panel--time { grid-template-columns: minmax(0, 1fr); } }
 .stats-panel--wide { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .stats__grid { grid-template-columns: 1fr; } }
 // PIP-823: a table wider than the phone scrolls inside its own panel, never the page.
@@ -401,5 +356,16 @@ watch(targetUserId, (uid, previous) => { if (uid && uid !== previous) void load(
   .stats-panel { padding: 12px; }
   .stats__pair { flex-direction: column; align-items: stretch; }
   .stats__pair .racing-select { flex: auto; }
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  .stats-list { overflow: auto; }
+  .stats-table :is(th,td) { height: 42px; }
+  .stats-table tr > :first-child:not([colspan]) {
+    position: sticky; left: 0; background: #151519;
+    width: 32%; min-width: 96px; max-width: 160px; overflow-wrap: anywhere;
+    white-space: normal; padding-left: 6px; z-index: 1;
+  }
+  .stats-table thead tr > th:first-child { z-index: 2; }
+  .stats-table td { font-size: 14px; }
 }
 </style>

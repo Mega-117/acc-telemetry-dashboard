@@ -302,35 +302,36 @@ function goToSession(id: string) {
         </RcSelect>
       </div>
     </div>
-    <button v-if="lastVisit && !isProjectionLoading && !loadError" type="button" class="last-visit" @click="goToSession(lastVisit.id)">
-      <span class="last-visit__title">{{ t('overview.lastVisit') }}</span>
-      <span>{{ formatShortDate(lastVisit.date) }} · {{ lastVisit.time }}</span>
-      <span>{{ lastVisit.car }}</span>
-      <strong v-if="lastVisit.bestQualy">Q {{ lastVisit.bestQualy }}</strong>
-      <strong v-if="lastVisit.bestRace">G {{ lastVisit.bestRace }}</strong>
-      <UiRacingIcon name="chevron" :size="16" aria-hidden="true" />
-    </button>
-    <div class="track-header-activity" :aria-label="t('tracks.activityAria')">
-        <div class="activity-summary-item">
-          <span class="activity-summary-label">{{ t('stats.trend.sessions') }}</span>
-          <span class="activity-summary-value">{{ activityStats.sessionCount }}</span>
-        </div>
-        <div class="activity-summary-item">
-          <span class="activity-summary-label">{{ t('stats.trend.laps') }}</span>
-          <span class="activity-summary-value">{{ activityStats.totalLaps }}</span>
-        </div>
-        <div class="activity-summary-item">
-          <span class="activity-summary-label">{{ t('tracks.validPct', { pct: activityStats.validPercent }) }}</span>
-          <span class="activity-summary-value">{{ activityStats.validLaps }}</span>
-        </div>
-        <div class="activity-summary-item">
-          <span class="activity-summary-label">{{ t('stats.trend.time') }}</span>
-          <span class="activity-summary-value">{{ activityStats.totalTimeFormatted }}</span>
-        </div>
-      </div>
-
     <!-- 2-Column Layout -->
     <div class="page-layout">
+      <div class="track-summary">
+        <button v-if="lastVisit && !isProjectionLoading && !loadError" type="button" class="last-visit" @click="goToSession(lastVisit.id)">
+          <span class="last-visit__title">{{ t('overview.lastVisit') }}</span>
+          <span>{{ formatShortDate(lastVisit.date) }} · {{ lastVisit.time }}</span>
+          <span>{{ lastVisit.car }}</span>
+          <strong v-if="lastVisit.bestQualy">Q {{ lastVisit.bestQualy }}</strong>
+          <strong v-if="lastVisit.bestRace">G {{ lastVisit.bestRace }}</strong>
+          <UiRacingIcon name="chevron" :size="16" aria-hidden="true" />
+        </button>
+        <div class="track-header-activity" :aria-label="t('tracks.activityAria')">
+            <div class="activity-summary-item">
+              <span class="activity-summary-label">{{ t('stats.trend.sessions') }}</span>
+              <span class="activity-summary-value">{{ activityStats.sessionCount }}</span>
+            </div>
+            <div class="activity-summary-item">
+              <span class="activity-summary-label">{{ t('stats.trend.laps') }}</span>
+              <span class="activity-summary-value">{{ activityStats.totalLaps }}</span>
+            </div>
+            <div class="activity-summary-item">
+              <span class="activity-summary-label">{{ t('tracks.validPct', { pct: activityStats.validPercent }) }}</span>
+              <span class="activity-summary-value">{{ activityStats.validLaps }}</span>
+            </div>
+            <div class="activity-summary-item">
+              <span class="activity-summary-label">{{ t('stats.trend.time') }}</span>
+              <span class="activity-summary-value">{{ activityStats.totalTimeFormatted }}</span>
+            </div>
+          </div>
+      </div>
       <div class="main-content">
         <TrackTimesChart :key="`${trackId}-${targetUserId}-${selectedCategory}-${selectedCar}`" :history="historicalTimes" :loading="isProjectionLoading" />
       </div>
@@ -497,7 +498,9 @@ function goToSession(id: string) {
 .track-filter--car select { width: min(260px, 65vw); }
 .track-filter--category select { width: 144px; }
 .track-filter--grip { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; align-items: start; grid-template-areas: "chart references" "sessions references"; }
+.page-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; align-items: start; grid-template-areas: "summary summary" "chart references" "sessions references"; }
+.track-summary { grid-area: summary; min-width: 0; }
+.track-summary .track-header-activity { margin-bottom: 0; }
 .main-content, .sidebar { min-width: 0; }
 .main-content { grid-area: chart; }
 .sidebar { grid-area: references; }
@@ -532,7 +535,7 @@ function goToSession(id: string) {
 .track-sessions :deep(.pagination) { margin-top: 28px; }
 @media (max-width: 1200px) {
   .track-header { flex-wrap: wrap; }
-  .page-layout { grid-template-columns: 1fr; grid-template-areas: "references" "chart" "sessions"; }
+  .page-layout { grid-template-columns: 1fr; grid-template-areas: "references" "summary" "chart" "sessions"; }
   .best-reference-stack { display: grid; grid-template-columns: 1fr 2fr; align-items: start; }
   .race-reference-card__metrics { grid-template-columns: 1fr 1fr; }
 }
@@ -568,6 +571,10 @@ function goToSession(id: string) {
     .reference-card-meta {grid-column:1/-1}
     .fuel-cell-action {right:0;top:50%;transform:translateY(-50%);display:flex}
   }
+}
+@media (max-width: 1200px) {
+  .page-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .last-visit__title, .reference-card-meta { font-size: 13px; line-height: 1.35; }
 }
 </style>
 

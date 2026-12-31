@@ -185,7 +185,7 @@ onMounted(showFirstTime)
                 class="onboarding__rail-item"
                 :class="{ 'is-done': i < current, 'is-now': i === current }"
               >
-                <button type="button" data-rail-step :title="label" :disabled="railLocked" :aria-current="i === current ? 'step' : undefined" @click="goTo(i)">
+                <button type="button" data-rail-step :title="label" :aria-label="label" :disabled="railLocked" :aria-current="i === current ? 'step' : undefined" @click="goTo(i)">
                   <span class="onboarding__rail-n">{{ i < current ? '✓' : i + 1 }}</span>
                   <span class="onboarding__rail-label">{{ label }}</span>
                 </button>
@@ -294,7 +294,7 @@ $ease: cubic-bezier(.22, .61, .36, 1);
   place-items: center;
   padding: 24px;
   background: rgba(4, 4, 8, .88);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   outline: none;
   animation: onb-fade .6s ease-out;
 }
@@ -411,10 +411,41 @@ $ease: cubic-bezier(.22, .61, .36, 1);
   .onb-next-enter-from, .onb-next-leave-to, .onb-prev-enter-from, .onb-prev-leave-to { transform: none; }
 }
 @media (max-width: 760px) {
-  .onboarding { padding: 12px; }
-  .onboarding__modal { width: calc(100vw - 24px); height: auto; max-height: calc(100vh - 24px); overflow: auto; }
   .onboarding__body { grid-template-columns: 1fr; padding: 18px; }
   .onboarding__nav { justify-content: space-between; }
   .onboarding__title { font-size: 26px; }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .onboarding { padding: 12px; }
+  .onboarding__modal {
+    width: min(940px, 100vw - 24px);
+    height: auto;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: hidden;
+  }
+  .onboarding__stage { overflow-y: auto; overscroll-behavior: contain; }
+  .onboarding__title { white-space: normal; overflow-wrap: anywhere; }
+  .onboarding__finish { padding: 18px; justify-content: safe center; }
+  .onboarding__finish > * { flex-shrink: 0; }
+  .onboarding__finish-keys { flex-wrap: wrap; }
+  .onboarding__nav { gap: 12px; }
+  .onboarding__rail-wrap { background: var(--rc-page); padding-inline: 12px; }
+  .onboarding__rail-label { display: none; }
+  .onboarding__rail { display: flex; justify-content: space-between; }
+  .onboarding__rail-item { flex: 1; }
+  .onboarding__rail-item button { justify-content: center; padding-inline: 0; }
+  .onboarding__skip-slot { flex: 0 1 auto; margin-left: 8px; }
+  .onboarding__skip { white-space: normal; max-width: 76px; }
+  .onboarding__confirm { max-width: calc(100vw - 52px); }
+  .onboarding__body { padding: 12px; flex: none; gap: 12px; }
+  .onboarding__copy { font-size: 14px; line-height: 1.45; }
+  .onboarding__next, .onboarding__skip { min-height: 44px; }
+}
+@media (min-width: 640px) and (max-height: 500px) {
+  .onboarding__stage[data-onboarding-stage] { display: grid; grid-template-columns: 48% minmax(0, 1fr); align-items: center; }
+  .onboarding__body { grid-template-columns: 1fr; }
+  .onboarding__nav { justify-content: space-between; }
+  .onboarding__title { font-size: 23px; }
 }
 </style>

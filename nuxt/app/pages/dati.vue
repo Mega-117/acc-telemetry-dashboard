@@ -566,4 +566,15 @@ select { @include controls.select; }
   .tele-table { column-gap: 0; :where(.tele-tr) > span { padding: 3px 2px; } .tele-rh { padding-right: 6px; } }
 }
 }
+@media (max-width: 1100px), (pointer: coarse) {
+  .data-bar select, .data-bar button { min-width: 0; min-height: 44px; }
+  .data-bar select { font-size: 16px; }
+  .data-meta { font-size: 13px; line-height: 1.35; }
+}
+@media (max-width: 520px) {
+  .data-bar { display: grid; grid-template-columns: minmax(0,1fr) auto 44px; }
+  .data-session { grid-column: 1 / -1; width: 100%; }
+  .data-stint { width: 100%; }
+  .data-refresh { grid-column: -2; }
+}
 </style>

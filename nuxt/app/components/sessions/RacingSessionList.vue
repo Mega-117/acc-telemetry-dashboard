@@ -243,13 +243,13 @@ function openSession(event: MouseEvent, id: string) {
   .racing-session-list--track .session-car__line > :last-child {font-size:16px}
   .racing-session-list--track .session-best > span {font-size:18px}
   .session-row, .racing-session-list--track .session-row {
-    position: relative; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 5px; padding: 12px 4px 12px 16px; align-items: baseline;
+    position: relative; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; padding: 10px 10px 10px 12px; align-items: baseline;
     grid-template-areas: 'track track track track first' 'car car car car second' 'type time laps stints second';
   }
   .racing-session-list--track .session-row { grid-template-areas: 'car car car car first' 'type time laps stints second'; }
   .racing-session-list--track .session-car { grid-area: car; }
   .session-type { position: static; }
-  .session-kind { min-width: 0; min-height: 24px; padding: 0 7px; font-size: 11px;
+  .session-kind { min-width: 0; min-height: 21px; padding: 0 5px; font-size: 11px;
     &::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: var(--kind, currentColor); } }
   .session-track, .racing-session-list--track .session-car { font: italic 700 18px/1.15 var(--rc-font-display); text-transform: uppercase; color: var(--rc-ink); }
   .session-track { overflow: hidden; .session-open { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
@@ -257,9 +257,24 @@ function openSession(event: MouseEvent, id: string) {
   .session-car { font-size: 14px; }
   .session-car__line { gap: 6px; }
   .session-car__logo { width: 20px; height: 16px; object-position: left center; }
-  .session-time, .session-row .session-stat { font-size: 13px; color: var(--rc-ink-muted); white-space: nowrap; }
-  .session-stat span { margin-left: 2px; font-size: 13px; letter-spacing: 0; text-transform: none; }
-  .session-best { text-align: right; > span { font-size: 21px; font-weight: 700; } .best-label { width: auto; margin-right: 6px; font-size: 16px; } }
+  .session-time, .session-row .session-stat { font-size: 12px; color: var(--rc-ink-muted); white-space: nowrap; }
+  .session-stat span { margin-left: 2px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .session-best {
+    text-align: right;
+    > span:not(.is-empty) { color: #fff; font-size: 20px; font-weight: 700; }
+    .best-label { width: auto; margin-right: 5px; font-size: 14px; font-weight: 800; }
+    &--qualify .best-label { color: var(--rc-qualify); }
+    &--race .best-label { color: var(--rc-race); }
+  }
+  @media (max-width: 559px) {
+    .session-row { grid-template-areas: 'track track track track first' 'car car car car second' 'type time laps stints stints'; }
+    .session-row .session-stat--stints { grid-column-end: -1; }
+  }
+  @media (max-width: 359px) {
+    .session-row, .racing-session-list--track .session-row { column-gap: 5px; padding-right: 5px; }
+    .session-best > span:not(.is-empty) { font-size: 18px; }
+    .session-car { font-size: 12px; }
+  }
   .session-row .session-best--qualify { grid-area: first; }
   .session-best--race { grid-area: second; }
   .session-best--qualify:has(.is-empty) { display: none !important; }

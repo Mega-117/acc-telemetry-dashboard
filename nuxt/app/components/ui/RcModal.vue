@@ -88,4 +88,12 @@ footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px;
   footer :deep(.rc-btn) { flex: 1; min-height: 46px; }
   .rc-modal-enter-from .rc-modal { transform: translateY(40px); }
 }
+header { flex-shrink: 0; }
+.rc-modal__body { overscroll-behavior: contain; }
+@media (max-height: 500px) {
+  .rc-modal { padding-block: 10px; gap: 10px; }
+  header { padding-bottom: 8px; }
+  h2 { font-size: 20px; }
+  footer { padding-top: 8px; }
+}
 </style>

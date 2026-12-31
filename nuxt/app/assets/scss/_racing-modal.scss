@@ -1,5 +1,5 @@
 @mixin backdrop {
-  background: #000000a6; backdrop-filter: blur(10px);
+  background: #000000a6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 @mixin panel {
   border-radius: 0; border-color: var(--rc-section-line);
@@ -8,4 +8,28 @@
 }
 @mixin title {
   font: italic 700 28px/1.2 'Racer Display', sans-serif; text-transform: uppercase;
+}
+
+@mixin glass-blur($blur) {
+  -webkit-backdrop-filter: blur($blur);
+  backdrop-filter: blur($blur);
+  @media (prefers-reduced-transparency: reduce) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@mixin floating-panel($blur: 16px) {
+  background: var(--rc-menu-solid);
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--rc-menu-glass);
+    @include glass-blur($blur);
+    @media (prefers-reduced-transparency: reduce) { background: var(--rc-menu-solid); }
+  }
+}
+
+@mixin veil($blur: 5px) {
+  background: var(--rc-menu-veil);
+  pointer-events: none;
+  @include glass-blur($blur);
 }

@@ -712,4 +712,14 @@ onMounted(() => {
     color: #fff;
   }
 }
+@media (max-width: 1100px) {
+  .stats-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .stats-row > * { min-width: 0; min-height: 78px; overflow-wrap: anywhere; }
+  .actions-row { flex-wrap: wrap; }
+  .actions-row > * { min-height: 44px; }
+}
+@media (max-width: 520px) {
+  .actions-row { display: grid; grid-template-columns: minmax(0,1fr); }
+  .actions-row button:last-child { margin-top: 16px; }
+}
 </style>

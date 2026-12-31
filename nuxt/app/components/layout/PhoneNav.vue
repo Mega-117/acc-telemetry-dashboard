@@ -83,7 +83,7 @@ async function leave() {
       :aria-current="isActive(tab.to) ? 'page' : undefined" @click="emit('tab', tab)"
     >
       <component :is="ICONS[tab.id]" :size="22" :stroke-width="1.8" aria-hidden="true" />
-      <span>{{ t(tab.label as TranslationKey) }}</span>
+      <span>{{ tab.id === 'panoramica' ? 'Home' : t(tab.label as TranslationKey) }}</span>
       <b v-if="tab.id === 'pitwall' && pitwallPending" class="phone-nav__badge">{{ pitwallPending > 9 ? '9+' : pitwallPending }}</b>
     </NuxtLink>
     <button type="button" class="phone-nav__item" :class="{ 'is-active': open || !onMain }" aria-haspopup="dialog" :aria-expanded="open" @click="show">
@@ -121,15 +121,15 @@ async function leave() {
 }
 .phone-nav__item {
   position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0;
-  border: 0; background: none; color: var(--rc-ink-eyebrow); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  font: italic 700 11px/1 'Racer Display', 'Arial Narrow', sans-serif; text-transform: uppercase;
+  border: 0; background: none; color: var(--rc-ink-soft); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  font: 600 12px/1.15 var(--rc-font-body);
   &.is-active { color: var(--rc-ink); }
   &.is-active::before { content: ''; position: absolute; top: -1px; left: 18%; right: 18%; height: 3px; background: var(--rc-red); clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 3px 100%); }
   &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -3px; }
 }
 .phone-nav__badge { position: absolute; top: 6px; left: calc(50% + 6px); display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--rc-red); color: var(--rc-ink); font: 700 11px/1 var(--rc-font-body); }
 @include phone.rail {
-  .phone-nav__item { font-size: 10px; }
+  .phone-nav__item { font-size: 11px; }
   .phone-nav { inset: 0 auto 0 0; flex-direction: column; width: calc(var(--phone-nav-size) + env(safe-area-inset-left, 0px)); height: auto; border-top: 0; border-right: 1px solid var(--rc-section-line); border-image: var(--rc-rule-y) 1; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
   .phone-nav__item.is-active::before { inset: 22% -1px 22% auto; width: 3px; height: auto; clip-path: polygon(0 3px, 100% 0, 100% 100%, 0 calc(100% - 3px)); }
 }

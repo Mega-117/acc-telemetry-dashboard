@@ -512,3 +512,32 @@
     .options .option strong{white-space:normal;overflow-wrap:anywhere}
   }
 }
+
+.rc-stint-board {
+  .laps-hint { display: none; }
+  @media (max-width: 1190px), (pointer: coarse) {
+    @container laps (max-width: 551px) {
+      &:not(.duo) .laps-hint { display: flex; justify-content: space-between; margin: 0 0 8px; color: var(--rc-ink-muted); font: 600 12px/1.35 var(--rc-font-body); }
+    }
+    &:not(.duo) .laps .scroll {
+      overscroll-behavior-x: contain;
+      scroll-padding-left: 44px;
+      table:not(.strategy) {
+        min-width: 552px;
+        border-collapse: separate;
+        th, td { box-sizing: border-box; padding: 0 2px; text-align: center; letter-spacing: 0; }
+        th { height: 36px; font-size: 12px; background: var(--rc-table-head); }
+        th:first-child { width: 44px; }
+        th:nth-child(2), th:nth-child(3) { width: 106px; }
+        th:last-child { width: 62px; }
+        thead { z-index: 3; }
+        th:first-child, .lap-row td:first-child {
+          position: sticky; left: 0; z-index: 1; background: var(--rc-table-pinned);
+          box-shadow: inset -1px 0 var(--rc-section-line);
+        }
+        .lap-row td { height: 44px; font-size: 14px; }
+        .lap-clock .plain { min-height: 44px; font-size: 15px; }
+      }
+    }
+  }
+}

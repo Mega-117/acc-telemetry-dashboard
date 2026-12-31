@@ -505,7 +505,7 @@ function stepAll(direction: 1 | -1) {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--pwc-line);
-  border-radius: 6px;
+  border-radius: 0;
   background: #0b1119;
   color: var(--rc-ink);
 }
@@ -515,7 +515,7 @@ function stepAll(direction: 1 | -1) {
   grid-template-columns: 36px minmax(0, 1fr) 36px;
   height: 32px;
   border: 1px solid var(--pwc-line);
-  border-radius: 6px;
+  border-radius: 0;
   overflow: hidden;
 }
 .pwc-step button { border: 0; background: rgba(255, 255, 255, 0.05); color: var(--rc-ink); cursor: pointer; }
@@ -544,7 +544,7 @@ function stepAll(direction: 1 | -1) {
 .pwc-src {
   padding: 1px 6px;
   border: 1px solid var(--pwc-line);
-  border-radius: 4px;
+  border-radius: 0;
   color: $text-muted;
   font-size: 9px;
   font-style: normal;
@@ -562,7 +562,7 @@ function stepAll(direction: 1 | -1) {
 .pwc-fresh {
   padding: 2px 8px;
   border: 1px solid var(--pwc-line);
-  border-radius: 6px;
+  border-radius: 0;
   color: $text-secondary;
   font-size: 12px;
 }
@@ -579,5 +579,28 @@ function stepAll(direction: 1 | -1) {
 }
 .pwc-tyreset-note { margin: 4px 0 10px; font-size: 12px; color: #e7ba68; }
 .pwc-recipient { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.pwc-recipient select { max-width: 100%; padding: 8px 12px; color: inherit; background: #17202b; border: 1px solid #526070; border-radius: 6px; }
+.pwc-recipient select { max-width: 100%; padding: 8px 12px; color: inherit; background: #17202b; border: 1px solid #526070; border-radius: 0; }
+.pwc-strategy { container: strategy / inline-size; min-width: 0; }
+@container strategy (max-width: 610px) {
+  .pwc-pit-head, .pwc-pit-row {
+    grid-template-columns: minmax(138px,1.3fr) minmax(0,1fr);
+    gap: 6px 12px; padding: 10px;
+    > * { min-width: 0; }
+  }
+  .pwc-pit-row > :first-child, .pwc-pit-row.is-sub > span:first-child {
+    grid-column: 1 / -1; padding: 0; white-space: normal; text-align: left; font-size: 14px;
+  }
+  .pwc-pit-head > :first-child { display: none; }
+  .pwc-pit-head { font-size: 11px; }
+  .pwc-pit-row .pwc-pit-car, .pwc-pit-row .pwc-pit-car > * {
+    max-width: 100%; padding-inline: 0; overflow-wrap: anywhere; white-space: normal;
+  }
+  .pwc-src { font-size: 11px; }
+  .pwc-repair-note { font-size: 14px; padding-inline: 10px; }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .pwc-strategy .pwc-pit-row :is(.pwc-step, select, label, .pwc-toggle, .pwc-switch) { min-height: 46px; }
+  .pwc-step { grid-template-columns: 42px minmax(0,1fr) 42px; }
+  .pwc-pit-row select { font-size: 16px; }
+}
 </style>

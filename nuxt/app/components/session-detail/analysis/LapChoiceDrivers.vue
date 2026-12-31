@@ -54,4 +54,5 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === props.selec
   input { height: 40px; padding: 0 12px; border: 1px solid var(--rc-field-edge); background: var(--rc-field-fill); color: var(--rc-ink); font: 500 14px var(--font-primary);
     &:focus { border-color: var(--rc-ink); outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
   small { color: var(--rc-ink-faint); font-weight: 400; } }
+input { min-width: 0; box-sizing: border-box; height: 44px; font-size: 16px; }
 </style>

@@ -100,7 +100,7 @@ export default {
     },
     conditions: {
       title: 'Times by air temperature and grip',
-      sub: 'Your best valid lap in each condition. Green where you are fastest, red where you lose most. Over your whole history: period and session type do not apply here.',
+      sub: 'Best valid laps by condition. The fastest time in each row is green. Includes all periods and session types.',
       best: 'best',
       le03: '≤ 0.3 s',
       beyond: 'more',

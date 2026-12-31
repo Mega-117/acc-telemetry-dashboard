@@ -9,6 +9,8 @@ const KOKORO_IDLE_SHUTDOWN_MS = 10_000
 
 let idleShutdownHandle: ReturnType<typeof setTimeout> | null = null
 
+let closingNotice: number | null = null
+
 function isVoiceLabPathActive() {
   if (typeof window === 'undefined') return false
   return window.location.pathname.replace(/\/+$/, '') === VOICE_LAB_PATH
@@ -17,12 +19,16 @@ function isVoiceLabPathActive() {
 export function useKokoroVoiceLabLifecycle() {
   const isVoiceLabActive = useState('kokoro-voice-lab-active', () => false)
   const workCount = useState('kokoro-voice-lab-work-count', () => 0)
-  const { push } = useAppNotifications()
+  const { push, dismiss } = useAppNotifications()
   const { t } = useI18n()
   const voiceLabRuntime = useVoiceLabRuntime()
 
   function cancelShutdown() {
-    if (idleShutdownHandle) {
+    if (closingNotice !== null) {
+      dismiss(closingNotice)
+      closingNotice = null
+    }
+    if (idleShutdownHandle !== null) {
       clearTimeout(idleShutdownHandle)
       idleShutdownHandle = null
     }
@@ -41,10 +47,12 @@ export function useKokoroVoiceLabLifecycle() {
   function scheduleShutdown(_reason = 'idle') {
     if (isVoiceLabActive.value || isVoiceLabPathActive() || isWorking()) return
 
-    cancelShutdown()
-    push(t('refsEditor.engine.closing'), 'info')
+    // The route watcher and the outgoing page can both report the same exit.
+    if (idleShutdownHandle !== null) return
+    closingNotice = push(t('refsEditor.engine.closing'), 'info')
     idleShutdownHandle = setTimeout(async () => {
       idleShutdownHandle = null
+      closingNotice = null
       if (isVoiceLabActive.value || isVoiceLabPathActive() || isWorking()) return
       try {
         const result = await voiceLabRuntime.kokoroStop() as { status: string; message?: string }

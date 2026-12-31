@@ -101,4 +101,11 @@ $sel: #ffd400;
   &:focus-visible { outline: 2px solid $sel; outline-offset: -2px; } }
 .replica__status { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 11px/1.3 var(--font-primary); color: var(--rc-ink-muted); }
 @media (prefers-reduced-motion: reduce) { .replica, .replica__voice { animation: none; } }
+@media (max-width: 680px) {
+  .replica { display: block; width: 100%; max-width: 100%; padding: 6px; }
+  .replica__logo { display: none; }
+  .replica__grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  .replica__tile { min-width: 0; height: 56px; padding: 2px; gap: 3px; overflow-wrap: anywhere; }
+  .replica__tile svg { width: 16px; height: 16px; }
+}
 </style>

@@ -39,3 +39,23 @@ it('PIP-829 splits the page in three views, keeps the filters between them and n
   expect(w.get('#stats-sectors ~ .stats-list tbody tr').findAll('td').slice(4).map(x => x.text())).toEqual(['–', '1:47.000', '–'])
   w.unmount()
 })
+
+it('keeps totals and records on touch screens without the calendar or progress chart', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const w = mount(Page, { global: { stubs: {
+    LayoutPageContainer: { template: '<main><slot /></main>' },
+    StatsTrendCards: { template: '<i class="trend" />' }, StatsDrivingCalendar: { template: '<i class="calendar" />' },
+    StatsPersonalRecords: { template: '<i class="records" />' }, StatsProgressChart: { template: '<i class="progress" />' },
+  } } })
+  try {
+    await flushPromises()
+    expect(w.find('.trend').exists()).toBe(true)
+    expect(w.find('.weeks, .calendar').exists()).toBe(false)
+    await w.findAll('[role="tab"]')[1]!.trigger('click')
+    expect(w.find('.records').exists()).toBe(true)
+    expect(w.find('.progress').exists()).toBe(false)
+  } finally {
+    w.unmount()
+    vi.unstubAllGlobals()
+  }
+})

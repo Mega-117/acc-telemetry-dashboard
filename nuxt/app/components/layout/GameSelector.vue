@@ -111,6 +111,7 @@ function change(gameId: string) {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/racing-modal' as modal;
 .game-selector { position: relative; width: 190px; max-width: 100%; height: 46px; margin-right: 8px; }
 .connection { position: absolute; top: calc(100% + 4px); left: 0; display: flex; align-items: center; gap: 6px; padding-inline: 2px; font-size: 10px; line-height: 14px; white-space: nowrap; color: var(--rc-text-muted, #a6abb6); }
 .connection__dot { flex: 0 0 5px; height: 5px; border-radius: 50%; background: #777d87; }
@@ -122,7 +123,7 @@ summary::-webkit-details-marker { display: none; }
 summary :deep(.game-logo) { width: 120px; height: 32px; }
 .arrow-icon { margin-left: auto; flex-shrink: 0; color: var(--rc-ink-soft); transition: transform .2s ease; }
 details[open] .arrow-icon { transform: rotate(180deg); }
-.game-options { position: absolute; top: calc(100% + 6px); right: 0; width: min(320px, 85vw); z-index: 100; border: 1px solid var(--rc-divider); background: #141417; box-shadow: 0 10px 30px #000a; padding: 5px; }
+.game-options { position: absolute; top: calc(100% + 6px); right: 0; width: min(320px, 85vw); z-index: 100; border: 1px solid var(--rc-divider); @include modal.floating-panel(10px); box-shadow: 0 10px 30px #000a; padding: 5px; }
 .game-options button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; text-align: left; background: transparent; border: 0; color: #eee; cursor: pointer; font: inherit; font-size: 12px; }
 .game-options button:hover, .game-options button[aria-pressed=true] { background: #ffffff12; }
 .game-options :deep(.game-logo) { width: 90px; height: 36px; }
@@ -132,4 +133,10 @@ summary:focus-visible, button:focus-visible { outline: 2px solid var(--rc-ink); 
 // PIP-639: phone, second row of the top bar: logo and arrow both inside.
 @media (max-width: 420px) { .game-selector { width: 136px; margin-right: 0; } summary { gap: 6px; } summary :deep(.game-logo) { width: 86px; } }
 @media (prefers-reduced-motion: reduce) { .arrow-icon { transition: none; } }
+details[open]::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+  @include modal.veil(3px);
+  background: rgb(0 0 0 / 14%);
+}
+details[open] > :is(summary,button) { position: relative; }
 </style>

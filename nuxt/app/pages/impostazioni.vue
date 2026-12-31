@@ -88,4 +88,9 @@ main { min-width: 0; }
   .settings-shell { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   aside { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 }
+@include phone.touch {
+  .settings-shell aside button { min-height: 44px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .settings-shell :deep(p) { font-size: 14px; line-height: 1.45; }
+  .settings-shell, .settings-content { min-width: 0; }
+}
 </style>

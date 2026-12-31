@@ -577,4 +577,13 @@ select option { color: var(--rc-ink); background: #11111b; }
   .event-card { grid-template-columns: 70px minmax(0, 1fr); }
   .pilot-name { grid-column: 2; text-align: left; }
 }
+@media (max-width: 1100px), (pointer: coarse) {
+  .filters {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(204px,100%),1fr)); align-items: end; gap: 12px;
+    > * { min-width: 0; }
+    label { font-size: 13px; }
+    :is(input:not([type=checkbox]),select,button) { max-width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
+    :is(input:not([type=checkbox]),select) { font-size: 16px; }
+  }
+}
 </style>

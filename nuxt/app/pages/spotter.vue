@@ -423,4 +423,20 @@ h2 { @include controls.section-title; }
   .feature-row :deep(.session-mode-buttons) { --rc-control-height: 44px; }
 }
 }
+@include phone.touch {
+  .feature-row :deep(.session-mode-buttons button) {
+    padding-inline: 3px; white-space: normal; min-width: 0;
+    min-height: 44px; font-size: 13px; line-height: 1.2;
+  }
+  .feature-row :deep(.session-mode-buttons) { gap: 6px; max-width: none; }
+  .feature-row :deep(.session-mode-buttons button:not(.is-active):not(:disabled)) { color: #d7d7de; }
+  .reference-metrics dt, .reference-status { font-size: 13px; line-height: 1.35; }
+  @media (max-width: 780px) {
+    .feature-row { padding: 12px; row-gap: 6px; }
+    .feature-row h3 { font-size: 15px; line-height: 1.3; }
+  }
+  @media (max-width: 359px) {
+    .feature-row :deep(.session-mode-buttons button) { font-size: 12px; }
+  }
+}
 </style>

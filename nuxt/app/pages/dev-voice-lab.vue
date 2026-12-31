@@ -2277,7 +2277,7 @@ onBeforeUnmount(() => {
   gap: 18px;
   align-items: stretch;
   padding: 24px;
-  border-radius: $radius-lg;
+  border-radius: 0;
 
   h1 {
     margin: 8px 0 10px;
@@ -2312,7 +2312,7 @@ onBeforeUnmount(() => {
   align-content: start;
   gap: 10px;
   padding: 16px;
-  border-radius: $radius-md;
+  border-radius: 0;
 
   span {
     color: rgba(255, 255, 255, 0.58);
@@ -2372,7 +2372,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.4);
 }
 
@@ -2389,14 +2389,14 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 16px;
   padding: 20px;
-  border-radius: $radius-lg;
+  border-radius: 0;
 }
 
 .lap-time-library {
   display: grid;
   gap: 14px;
   padding: 20px;
-  border-radius: $radius-lg;
+  border-radius: 0;
 }
 
 .editor-toolbar {
@@ -2441,7 +2441,7 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 14px;
   border: 1px solid rgba($accent-success, 0.22);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: rgba($accent-success, 0.055);
 
   strong {
@@ -2503,7 +2503,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.18);
 
   header {
@@ -2546,7 +2546,7 @@ onBeforeUnmount(() => {
       min-height: 32px;
       padding: 0 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: $radius-sm;
+      border-radius: 0;
       background: #15151d;
       color: #fff;
     }
@@ -2605,7 +2605,7 @@ onBeforeUnmount(() => {
     strong {
       min-width: 28px;
       padding: 5px 7px;
-      border-radius: 999px;
+      border-radius: 0;
       background: rgba(255, 255, 255, 0.1);
       color: rgba(255, 255, 255, 0.72);
       font-size: 11px;
@@ -2638,7 +2638,7 @@ onBeforeUnmount(() => {
     min-height: 36px;
     padding: 0 10px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: $radius-sm;
+    border-radius: 0;
     background: #15151d;
     color: #fff;
   }
@@ -2653,7 +2653,7 @@ onBeforeUnmount(() => {
   place-items: center;
   min-width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.72);
   font-size: 12px;
@@ -2702,7 +2702,7 @@ onBeforeUnmount(() => {
 .toast {
   padding: 12px 16px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: #1b1b24;
   color: #fff;
   font-weight: 900;
@@ -2739,7 +2739,7 @@ onBeforeUnmount(() => {
   align-content: start;
   gap: 18px;
   padding: 20px;
-  border-radius: $radius-lg;
+  border-radius: 0;
 }
 
 .panel-head,
@@ -2765,7 +2765,7 @@ onBeforeUnmount(() => {
 .empty-state,
 .status-message {
   padding: 14px;
-  border-radius: $radius-sm;
+  border-radius: 0;
   background: rgba($accent-warning, 0.1);
   color: #fde68a;
   line-height: 1.45;
@@ -2780,7 +2780,7 @@ textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.28);
   color: #fff;
   font: inherit;
@@ -2793,7 +2793,7 @@ textarea {
   gap: 12px;
   padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.18);
 
   label {
@@ -2840,7 +2840,7 @@ textarea {
     min-width: 0;
     padding: 0 8px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: $radius-sm;
+    border-radius: 0;
     background: #15151d;
     color: #fff;
   }
@@ -2867,7 +2867,7 @@ textarea {
     min-height: 28px;
     padding: 0 10px;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: $radius-sm;
+    border-radius: 0;
     align-items: center;
     color: rgba(255, 255, 255, 0.72);
     font-size: 12px;
@@ -2888,7 +2888,7 @@ textarea {
   align-items: center;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: $radius-md;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.18);
 
   strong {
@@ -2934,7 +2934,7 @@ button:not(:where(.rc-switch button)) {
   min-height: 36px;
   padding: 0 13px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: $radius-sm;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.84);
   align-items: center;
@@ -3059,7 +3059,7 @@ $lab-width: 1180px;
   gap: 28px;
   min-height: 190px;
   padding: 32px;
-  border-radius: 20px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.045);
 
   h1 {
@@ -3077,7 +3077,7 @@ $lab-width: 1180px;
 .server-card {
   align-content: center;
   padding: 22px;
-  border-radius: 16px;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.2);
 }
 
@@ -3085,7 +3085,7 @@ $lab-width: 1180px;
   display: grid;
   gap: 18px;
   padding: 24px;
-  border-radius: 20px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -3110,7 +3110,7 @@ $lab-width: 1180px;
   .voice-toggle {
     padding: 10px 12px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: 0;
     background: rgba(0, 0, 0, 0.18);
   }
 }
@@ -3155,14 +3155,14 @@ $lab-width: 1180px;
   gap: 12px;
   padding: 16px;
   border-color: rgba(255, 255, 255, 0.055);
-  border-radius: 14px;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.24);
 
   textarea {
     min-height: 50px;
     padding: 12px 14px;
     border-color: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.055);
     font-size: 14px;
     line-height: 1.45;
@@ -3275,7 +3275,7 @@ $lab-width: 1180px;
   width: 38px;
   height: 22px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.11);
   transition: background 0.18s ease, border-color 0.18s ease;
 
@@ -3335,7 +3335,7 @@ $lab-width: 1180px;
   .voice-hero,
   .reference-editor {
     padding: 18px;
-    border-radius: 16px;
+    border-radius: 0;
   }
 
   .voice-hero h1 {
@@ -3585,5 +3585,19 @@ $lab-width: 1180px;
   dialog .danger {background:#ef0024}
   dialog .danger:focus {outline-offset:-5px}
 
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  .voice-lab {
+    min-width: 0; overflow-wrap: anywhere;
+    :is(section,article,header,footer,div,label,span,strong,button,select,input) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    :is(div,header,footer,section,.lab-section-tabs) { flex-wrap: wrap; }
+    button { min-height: 44px; white-space: normal; }
+    strong { white-space: normal; }
+  }
+}
+@media (max-width: 670px) {
+  .voice-lab .lap-time-controls { grid-template-columns: minmax(0,1fr); }
+  .voice-lab label:has(input[type=range]) { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+  .voice-lab label input[type=range] { grid-column: 1 / -1; grid-row: 2; }
 }
 </style>

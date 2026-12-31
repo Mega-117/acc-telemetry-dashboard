@@ -138,6 +138,7 @@ const handleLogout = () => {
 </template>
 
 <style lang="scss" scoped>
+@use '@/assets/scss/racing-modal' as modal;
 @use '@/assets/scss/variables' as *;
 
 $font-family: $font-primary;
@@ -258,4 +259,10 @@ $color-racing-orange: $racing-orange;
   opacity: 0;
   transform: translateY(-8px);
 }
+.user-dropdown:has(.dropdown-menu)::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+  @include modal.veil(3px);
+  background: rgb(0 0 0 / 14%);
+}
+.user-dropdown:has(.dropdown-menu) > :is(summary,button) { position: relative; }
 </style>

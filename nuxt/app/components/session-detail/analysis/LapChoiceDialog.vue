@@ -120,7 +120,7 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
       <div ref="root" class="choice-dialog" :class="[`choice-dialog--${side}`, { 'choice-dialog--panel': variant === 'panel' }]" role="dialog" :aria-modal="variant === 'panel' ? 'false' : 'true'"
         :aria-labelledby="`${uid}-title`" tabindex="-1" @keydown="onKeydown">
         <header class="choice-dialog__head">
-          <h2 :id="`${uid}-title`"><span class="choice-dialog__swatch" aria-hidden="true" />{{ t(side === 'you' ? 'telemetry.choice.dialog.titleYou' : 'telemetry.choice.dialog.titleRef') }}</h2>
+          <h2 :id="`${uid}-title`">{{ t(side === 'you' ? 'telemetry.choice.dialog.titleYou' : 'telemetry.choice.dialog.titleRef') }}</h2>
           <button type="button" class="choice-dialog__x" :aria-label="t('telemetry.choice.dialog.close')" @click="close">✕</button>
         </header>
         <p v-if="variant === 'panel'" class="choice-empty">{{ t('telemetry.choice.dialog.panelNote') }}</p>
@@ -162,7 +162,8 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 </template>
 
 <style scoped lang="scss">
-.choice-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: #000000a6; backdrop-filter: blur(10px); }
+@use '@/assets/scss/racing-modal' as modal;
+.choice-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; @include modal.backdrop; }
 .choice-panel-wrap { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000; width: min(520px, 100vw); pointer-events: none; > * { pointer-events: auto; } }
 :global(body:has(.electron-titlebar)) .choice-backdrop, :global(body:has(.electron-titlebar)) .choice-panel-wrap { top: 36px; }
 .choice-dialog { --c: #38bdf8; display: flex; flex-direction: column; gap: 18px; width: min(960px, 100%); max-height: calc(100dvh - 84px); padding: 28px 32px; overflow: hidden;
@@ -173,7 +174,7 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
   &:hover { border-color: var(--rc-ink); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__head { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: italic 700 24px/1.2 'Racer Display', sans-serif; text-transform: uppercase; } }
-.choice-dialog__swatch { width: 14px; height: 14px; background: var(--c); }
+
 .choice-dialog__x { width: 38px; height: 38px; border: 1px solid var(--rc-divider); background: transparent; color: var(--rc-ink); cursor: pointer; &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
 .choice-dialog__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; padding-bottom: 8px;
   [role='tablist'] { display: flex; gap: 4px; }
@@ -183,7 +184,7 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 .choice-dialog__single { margin: 0; font: italic 700 15px 'Racer Display', sans-serif; text-transform: uppercase; }
 .choice-dialog__link { margin-left: auto; height: 36px; padding: 0 14px; border: 1px dashed #ffffff66; background: #ffffff0a; color: var(--rc-ink); font: 700 13px var(--font-primary); cursor: pointer;
   &[aria-pressed='true'] { border-style: solid; border-color: var(--c); } &:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 1px; } }
-.choice-dialog__body { min-height: 220px; overflow-y: auto; padding-right: 4px; }
+.choice-dialog__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .choice-dialog__foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--rc-surface-3); border-image: var(--rc-rule-x-soft) 1; }
 .choice-dialog__msg { margin: 0; padding: 8px 12px; border-left: 2px solid var(--c); background: var(--rc-surface-1); color: #e6e6ea; font: 500 14px var(--font-primary); }
 .choice-dialog :deep(.choice-list) { display: grid; gap: 6px; }
@@ -197,4 +198,31 @@ const rowProps = (c: LapChoice) => ({ choice: c, selected: c.key === selected.va
 // Sass cannot add a suffix to :deep(): the ghost variant has its own selector.
 .choice-dialog :deep(.choice-btn--ghost) { border-color: var(--rc-divider); background: transparent; }
 @media (max-width: 640px) { .choice-backdrop { padding: 10px; } .choice-dialog { padding: 16px; } .choice-dialog__foot { flex-wrap: wrap; } .choice-dialog__msg { flex-basis: 100%; } }
+.choice-backdrop { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+.choice-dialog {
+  box-sizing: border-box; min-width: 0; gap: 14px; border-top: 1px solid var(--rc-section-line);
+  @include modal.floating-panel(12px);
+}
+.choice-dialog__head { flex: none; border-bottom: 1px solid; border-image: var(--rc-rule-x) 1; padding-bottom: 12px; }
+.choice-dialog__head h2 { @include modal.title; }
+.choice-dialog__x { flex: none; width: 44px; height: 44px; }
+.choice-dialog__tabs {
+  border: 0; padding: 0; flex: none;
+  [role=tablist] { gap: 0; border: 1px solid var(--rc-section-line); }
+  [role=tab] {
+    min-height: 44px; height: auto; border: 0; padding: 6px 16px;
+    font: italic 700 15px/1.2 var(--rc-font-display); text-transform: uppercase;
+    &[aria-selected=true] { color: white; background: var(--rc-surface-2); box-shadow: inset 0 -3px var(--c); }
+  }
+}
+.choice-dialog :deep(.choice-list) { gap: 0; min-width: 0; }
+@media (max-width: 700px), (max-height: 500px) {
+  .choice-backdrop { padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); }
+  .choice-dialog { padding: 14px; gap: 10px; max-height: 100%; }
+  .choice-dialog__head { gap: 8px; padding-bottom: 8px; }
+  .choice-dialog__head h2 { font-size: clamp(18px,5vw,22px); }
+  .choice-dialog__tabs [role=tablist] { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .choice-dialog__tabs [role=tab] { padding-inline: 3px; font-size: clamp(12px,3.55vw,15px); overflow-wrap: anywhere; }
+  .choice-dialog__body { padding-right: 0; }
+}
 </style>

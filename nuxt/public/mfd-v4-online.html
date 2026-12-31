@@ -1,4 +1,4 @@
-<!-- Generated V4 online; SHA256 3416f083a4cbfb4d6c520d348212987aee346b830f866beff4de68aa73e39937 -->
+<!-- Generated V4 online; SHA256 b03a0a8ced53800c6706f6257677dbbcdd97bc679b309a21c923b8b951bcae18 -->
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -244,9 +244,33 @@ tr.v4-bad input[data-numeric] { border-color: #ff6178; border-left: 1px solid #f
 #strategy-result { border: 1px solid #16bd9166; border-left-width: 1px; }
 #strategy-result[data-problem=true] { border-color: #ff617866; }
 #conn { color: #c9c9cf; }
-@media(max-width:520px) {
- #form { grid-template-columns: 112px 140px 1fr; column-gap: 12px; }
- #form::after { left: 270px; width: auto; right: 0; }
+/* The frame can be narrower than the phone. Keep the two values aligned
+   beneath each label, including when a validation message wraps. */
+@media (max-width: 520px) {
+  body { padding-inline: 10px; }
+  #form { width: 100%; grid-template-columns: minmax(140px, 1.4fr) minmax(0, 1fr); gap: 6px 12px; }
+  #form::after, #form tr.v4-colhead > th:first-child { display: none; }
+  #form tr.v4-colhead > th:nth-child(2) { grid-column: 1; }
+  #form tr.v4-colhead > th:nth-child(3), #form tr[data-f] > td.v4-now {
+    grid-column: 2; justify-content: flex-end; text-align: right; padding-left: 0;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  #form tr[data-f] > td.lb {
+    grid-column: 1 / -1; width: auto; min-height: 0; flex-direction: row;
+    justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 4px 8px;
+    padding-top: 6px; white-space: normal;
+  }
+  #form tr[data-f] > td:nth-child(2) { grid-column: 1; min-height: 44px; }
+  #form input[data-numeric], #form select, #form button.v4-step { height: 44px; font-size: 16px; }
+  #form button.v4-step { width: 40px; }
+  #form input[data-numeric] { width: calc(100% - 80px); padding: 0 2px; }
+  #form select { width: 100%; max-width: 100%; }
+  #form input[type=checkbox] { width: 24px; height: 24px; }
+  #form .v4-issue { overflow-wrap: anywhere; font-size: 12px; }
+  #form .rc-switch { width: 100%; }
+  #form .rc-switch button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-inline: 6px; font-size: 13px; }
+  .ctl { flex-wrap: wrap; }
+  .ctl button { min-height: 44px; max-width: 100%; white-space: normal; }
 }
 </style></head>
 <body>

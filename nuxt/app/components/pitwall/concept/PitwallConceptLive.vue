@@ -118,25 +118,27 @@ function leave() {
         <h2 id="pwc-guest-title">
           {{ t('pitwallConcept.live.guestTitle') }}
         </h2>
-        <p>{{ t('pitwallConcept.live.guestBody') }}</p>
+        <div class="pwc-dialog__body">
+          <p>{{ t('pitwallConcept.live.guestBody') }}</p>
 
-        <PitwallConceptSearch
-          v-model="guestQuery"
-          :found="guestFound"
-          :placeholder="t('pitwallConcept.live.guestSearch')"
-          :linked-label="t('pitwallConcept.live.guestLinked')"
-          :empty-label="t('pitwallConcept.search.empty')"
-        >
-          <template #actions="{ person }">
-            <button
-              type="button"
-              class="rc-btn rc-btn--compact rc-btn--primary"
-              @click="invite(person.id)"
-            >
-              {{ t('pitwallConcept.live.invite') }}
-            </button>
-          </template>
-        </PitwallConceptSearch>
+          <PitwallConceptSearch
+            v-model="guestQuery"
+            :found="guestFound"
+            :placeholder="t('pitwallConcept.live.guestSearch')"
+            :linked-label="t('pitwallConcept.live.guestLinked')"
+            :empty-label="t('pitwallConcept.search.empty')"
+          >
+            <template #actions="{ person }">
+              <button
+                type="button"
+                class="rc-btn rc-btn--compact rc-btn--primary"
+                @click="invite(person.id)"
+              >
+                {{ t('pitwallConcept.live.invite') }}
+              </button>
+            </template>
+          </PitwallConceptSearch>
+        </div>
       </section>
     </div>
   </div>
@@ -163,7 +165,7 @@ function leave() {
   gap: 32px;
   padding: 16px 20px;
   border: 1px solid var(--pwc-line);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--pwc-raised);
 }
 /* I due ruoli partono dall'alto: le etichette restano sulla stessa riga anche
@@ -180,17 +182,17 @@ function leave() {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .pwc-dialog {
   position: relative;
   width: min(480px, 100%);
   padding: 28px;
   border: 1px solid var(--pwc-line);
-  border-radius: 14px;
+  border-radius: 0;
   background: #121820;
 }
-.pwc-dialog > p { margin: 8px 0 0; color: $text-secondary; font-size: 14px; }
+.pwc-dialog__body > p { margin: 8px 0 0; color: $text-secondary; font-size: 14px; }
 .pwc-dialog .pwc-person { grid-template-columns: 36px minmax(0, 1fr) auto; }
 .pwc-close {
   position: absolute;
@@ -208,4 +210,8 @@ function leave() {
   .pwc-wall { gap: 20px; }
   .pwc-wall .rc-btn { margin-left: 0; }
 }
+.pwc-dialog { display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 60px); padding: 18px; }
+.pwc-dialog h2 { padding-right: 44px; min-height: 44px; }
+.pwc-dialog__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pwc-close { width: 44px; height: 44px; top: 10px; right: 10px; }
 </style>

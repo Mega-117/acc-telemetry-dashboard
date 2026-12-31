@@ -23,6 +23,6 @@ const observation = computed(() => {
 .tyre-condition { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .tyre-condition b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tyre-condition__sources { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-.tyre-condition em { font-size: 8px; font-style: normal; color: #40dfc5; border: 1px solid #287d79; border-radius: 3px; padding: 1px 4px; }
+.tyre-condition em { font-size: 8px; font-style: normal; color: #40dfc5; border: 1px solid #287d79; border-radius: 0; padding: 1px 4px; }
 .tyre-condition small { color: #9ca9b8; font-size: 10px; }
 </style>

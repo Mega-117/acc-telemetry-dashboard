@@ -396,6 +396,7 @@ const tone=(v:number|null)=>v==null||v===0?'':v>0?'loss':'gain'
           <button v-if="multi" data-op="laps" @click="showLaps=!showLaps">{{ strategy?(it?'Vedi tutti i giri':'All laps'):(it?'Vedi strategie':'Strategies') }} ›</button>
           <small v-else-if="!b">{{ fuel(a.stint.fuelStart)+' · '+a.count+(it?' giri':' laps') }}</small>
         </h3>
+        <p v-if="!b && !strategy" class="laps-hint">{{ it ? 'Scorri per settori e litri' : 'Scroll for sectors and fuel' }} <span aria-hidden="true">↔</span></p>
         <div :key="String(strategy)" ref="scroll" class="scroll" data-scroll-port tabindex="0" :aria-label="it?'Tempi':'Times'">
           <table v-if="strategy" class="strategy">
             <thead><tr><th></th><th class="blue">A</th><th>A − B</th><th class="gold">B</th></tr></thead><tbody>

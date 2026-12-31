@@ -451,60 +451,62 @@ watch(escapeScope,(element,_,cleanup)=>{
             <button type="button" class="modal-close" :aria-label="t('common.close')" @click="closeModal"><X :size="20" aria-hidden="true" /></button>
           </header>
 
-          <div v-if="modalMode === 'delete'" class="delete-confirm">
-            <strong>{{ selectedEvent?.title }}</strong>
-            <span>{{ selectedEvent ? formatEventDate(selectedEvent.startsAt) : '' }}</span>
-            <p>{{ t('overview.races.deleteText') }}</p>
-          </div>
+          <div class="race-modal__body">
+            <div v-if="modalMode === 'delete'" class="delete-confirm">
+              <strong>{{ selectedEvent?.title }}</strong>
+              <span>{{ selectedEvent ? formatEventDate(selectedEvent.startsAt) : '' }}</span>
+              <p>{{ t('overview.races.deleteText') }}</p>
+            </div>
 
-          <template v-else>
-            <RaceDateTimePicker v-model="form.startsAt" :invalid="!!fieldErrors.startsAt" describedby="race-startsAt-error" />
-            <RaceFieldError id="race-startsAt-error" :message="fieldErrors.startsAt" />
-            <label>
-                <span>{{ t('overview.races.track') }}</span>
-                <RcSelect v-if="accCatalog" v-model="form.trackName" v-bind="fieldProps('trackName')">
-                  <option value="" disabled>{{ t('overview.races.chooseTrack') }}</option>
-                  <option v-if="typedTrack" :value="typedTrack">{{ typedTrack }}</option>
-                  <option v-for="name in RACE_TRACK_NAMES" :key="name" :value="name">{{ name }}</option>
+            <template v-else>
+              <RaceDateTimePicker v-model="form.startsAt" :invalid="!!fieldErrors.startsAt" describedby="race-startsAt-error" />
+              <RaceFieldError id="race-startsAt-error" :message="fieldErrors.startsAt" />
+              <label>
+                  <span>{{ t('overview.races.track') }}</span>
+                  <RcSelect v-if="accCatalog" v-model="form.trackName" v-bind="fieldProps('trackName')">
+                    <option value="" disabled>{{ t('overview.races.chooseTrack') }}</option>
+                    <option v-if="typedTrack" :value="typedTrack">{{ typedTrack }}</option>
+                    <option v-for="name in RACE_TRACK_NAMES" :key="name" :value="name">{{ name }}</option>
+                  </RcSelect>
+                  <input v-else v-model="form.trackName" name="track" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
+                  <RaceFieldError id="race-trackName-error" :message="fieldErrors.trackName" />
+                </label>
+              <label>
+                <span>{{ t('overview.races.car') }} <small class="field-optional">{{ t('overview.races.optionalOne') }}</small></span>
+                <RcSelect v-if="accCatalog" v-model="form.carName">
+                  <option value="">{{ t('overview.races.noCar') }}</option>
+                  <option v-if="typedCar" :value="typedCar">{{ typedCar }}</option>
+                  <optgroup v-for="group in RACE_CAR_GROUPS" :key="group.label" :label="group.label">
+                    <option v-for="name in group.names" :key="name" :value="name">{{ name }}</option>
+                  </optgroup>
                 </RcSelect>
-                <input v-else v-model="form.trackName" name="track" type="text" :placeholder="t('overview.races.trackPlaceholder')" v-bind="fieldProps('trackName')" />
-                <RaceFieldError id="race-trackName-error" :message="fieldErrors.trackName" />
+                <input v-else v-model="form.carName" type="text" :placeholder="t('overview.races.carPlaceholder')" />
               </label>
-            <label>
-              <span>{{ t('overview.races.car') }} <small class="field-optional">{{ t('overview.races.optionalOne') }}</small></span>
-              <RcSelect v-if="accCatalog" v-model="form.carName">
-                <option value="">{{ t('overview.races.noCar') }}</option>
-                <option v-if="typedCar" :value="typedCar">{{ typedCar }}</option>
-                <optgroup v-for="group in RACE_CAR_GROUPS" :key="group.label" :label="group.label">
-                  <option v-for="name in group.names" :key="name" :value="name">{{ name }}</option>
-                </optgroup>
-              </RcSelect>
-              <input v-else v-model="form.carName" type="text" :placeholder="t('overview.races.carPlaceholder')" />
-            </label>
-            <details class="race-details" :open="detailsOpen" @toggle="detailsOpen = ($event.target as HTMLDetailsElement).open">
-              <summary>{{ t('overview.races.details') }}</summary>
-              <label>
-                <span>{{ t('overview.races.title') }}</span>
-                <input v-model="form.title" name="title" type="text" :placeholder="form.trackName || t('overview.races.titlePlaceholder')" />
-              </label>
-            <fieldset class="race-links">
-              <legend>{{ t('overview.races.links') }} <small class="field-optional">{{ t('overview.races.optionalMany') }}</small></legend>
-              <div class="form-row">
-              <label>
-                <span>SimGrid</span>
-                <input v-model="form.simGridUrl" type="url" placeholder="https://www.thesimgrid.com/..." v-bind="fieldProps('simGridUrl')" />
-                <RaceFieldError id="race-simGridUrl-error" :message="fieldErrors.simGridUrl" />
-              </label>
-              <label>
-                <span>{{ t('overview.races.raceLink') }}</span>
-                <input v-model="form.raceUrl" type="url" :placeholder="t('overview.races.linkPlaceholder')" v-bind="fieldProps('raceUrl')" />
-                <RaceFieldError id="race-raceUrl-error" :message="fieldErrors.raceUrl" />
-              </label>
-              </div>
-            </fieldset>
-            </details>
-          </template>
+              <details class="race-details" :open="detailsOpen" @toggle="detailsOpen = ($event.target as HTMLDetailsElement).open">
+                <summary>{{ t('overview.races.details') }}</summary>
+                <label>
+                  <span>{{ t('overview.races.title') }}</span>
+                  <input v-model="form.title" name="title" type="text" :placeholder="form.trackName || t('overview.races.titlePlaceholder')" />
+                </label>
+              <fieldset class="race-links">
+                <legend>{{ t('overview.races.links') }} <small class="field-optional">{{ t('overview.races.optionalMany') }}</small></legend>
+                <div class="form-row">
+                <label>
+                  <span>SimGrid</span>
+                  <input v-model="form.simGridUrl" type="url" placeholder="https://www.thesimgrid.com/..." v-bind="fieldProps('simGridUrl')" />
+                  <RaceFieldError id="race-simGridUrl-error" :message="fieldErrors.simGridUrl" />
+                </label>
+                <label>
+                  <span>{{ t('overview.races.raceLink') }}</span>
+                  <input v-model="form.raceUrl" type="url" :placeholder="t('overview.races.linkPlaceholder')" v-bind="fieldProps('raceUrl')" />
+                  <RaceFieldError id="race-raceUrl-error" :message="fieldErrors.raceUrl" />
+                </label>
+                </div>
+              </fieldset>
+              </details>
+            </template>
 
+          </div>
           <footer :class="{ 'confirming-delete': confirmingDelete }">
             <template v-if="confirmingDelete">
               <strong role="alert">{{ t('overview.races.deletePrompt') }}</strong>

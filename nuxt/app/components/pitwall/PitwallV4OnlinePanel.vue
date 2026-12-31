@@ -187,4 +187,9 @@ onBeforeUnmount(() => window.removeEventListener('message', message))
 .v4-online > p.v4-receive { margin: -4px 16px 12px; color: #e0b84a; font-size: 12px; }
 .v4-online > p.v4-receive--ready { color: #42cda5; }
 .v4-online > p.v4-receive--applying { color: #8fb8ff; }
+.v4-target select { max-width: 100%; min-width: 0; border-radius: 0; }
+@media (max-width: 700px) {
+  .v4-target select { font-size: 16px; min-height: 44px; }
+  .v4-recipient, .v4-tools { overflow-wrap: anywhere; }
+}
 </style>

@@ -336,8 +336,8 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measureContent); he
 // PIP-639: on a phone the tabs start after the back arrow and slide sideways when they do not fit.
 @media (max-width: 600px) {
   .pilot-topbar { justify-content: flex-start; padding-left: 44px; }
-  .pilot-tabs { flex: 1 1 auto; gap: 0; justify-content: flex-start; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .pilot-tab { flex: 0 0 auto; padding-inline: 10px; font-size: 13px; }
+  .pilot-tabs { flex: 1 1 auto; gap: 0; justify-content: space-evenly; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .pilot-tab { flex: 0 0 auto; padding-inline: 8px; font-size: 12px; }
   .pilot-header { padding-inline: 12px; }
   // The header takes half a phone screen: the whole page scrolls instead of a small box under it.
   // Sessioni too: app.vue lifts its page clip here, and the list grows instead of scrolling inside.

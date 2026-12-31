@@ -30,6 +30,7 @@ function choose(action: 'edit' | 'delete') {
       aria-haspopup="menu" :aria-expanded="open" @click="open = !open"
     ><Ellipsis :size="26" :stroke-width="1.6" aria-hidden="true" /></button>
     <Teleport to="body">
+      <div v-if="open" class="race-options__veil" aria-hidden="true" />
       <Transition name="race-menu">
         <div v-if="open" ref="menu" class="race-options__menu" :class="`is-${floating.place.value?.placement ?? 'below'}`" :style="floating.style()" role="menu" :aria-label="label">
           <strong v-if="caption" class="race-context">{{ caption }}</strong>
@@ -44,6 +45,8 @@ function choose(action: 'edit' | 'delete') {
 </template>
 
 <style scoped lang="scss">
+@use '@/assets/scss/racing-modal' as modal;
+.race-options__veil { position: fixed; inset: 0; z-index: 899; @include modal.veil; }
 .race-context { display:block; padding:8px 12px; font-size:12px; overflow-wrap:anywhere; }
 .race-options__toggle {
   display: grid; place-items: center; width: 40px; height: 40px; padding: 7px; border: 0; background: none; color: var(--rc-ink); cursor: pointer;
@@ -56,7 +59,7 @@ function choose(action: 'edit' | 'delete') {
 .race-options__menu {
   position: fixed; z-index: 900; width: 216px; box-sizing: border-box; display: grid; gap: 2px; padding: 6px;
   // Lighter glass than the date picker: what is behind shows more (user, 27/10).
-  border: 1px solid #ffffff38; background: #16161c66; backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 16px 40px #000b;
+  border: 1px solid #ffffff38; @include modal.floating-panel; box-shadow: 0 16px 40px #000b;
   a, button {
     display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 10px 12px; border: 0; border-radius: 0;
     color: #eee; background: transparent; text-align: left; text-decoration: none; font: 500 14px/1.3 var(--font-primary); cursor: pointer;

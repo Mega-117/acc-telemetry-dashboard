@@ -131,7 +131,7 @@ const chips = computed(() => props.outcomes.map((entry) => {
 .pwc-outcome__chip {
   padding: 4px 10px;
   border: 1px solid var(--pwc-line);
-  border-radius: 99px;
+  border-radius: 0;
   color: $text-secondary;
   font-size: 12px;
   font-weight: 700;
@@ -157,7 +157,7 @@ const chips = computed(() => props.outcomes.map((entry) => {
   margin: 16px 20px 0;
   padding: 14px 16px;
   border: 1px solid var(--pwc-line);
-  border-radius: 10px;
+  border-radius: 0;
   font-size: 13px;
 }
 .pwc-order__mark {
@@ -189,7 +189,7 @@ const chips = computed(() => props.outcomes.map((entry) => {
   margin: 16px 20px 0;
   padding: 10px 14px;
   border: 1px solid rgba(245, 158, 11, 0.4);
-  border-radius: 8px;
+  border-radius: 0;
   color: #f59e0b;
   font-size: 13px;
 }
@@ -199,7 +199,7 @@ const chips = computed(() => props.outcomes.map((entry) => {
   min-height: 48px;
   margin: 20px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: #e0210b;
   color: var(--rc-ink);
   font-family: $font-display;

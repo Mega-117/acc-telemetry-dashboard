@@ -38,14 +38,14 @@ async function reset() {
 <template>
   <aside v-if="localProfile && betaSeat !== 'full' && ((!cloudSessionReady && cloudLate) || offlineWarning)" class="local-profile-status" aria-label="Stato locale e cloud">
     <p v-if="!cloudSessionReady && cloudLate" role="status">
-      <strong>Funzioni locali disponibili.</strong> Sincronizzazione in attesa.
-      Lo storico mostra le sessioni disponibili su questo computer; le funzioni condivise richiedono il cloud.
+      Dati locali · <span>Sincronizzazione in attesa</span><span class="short-status">In attesa</span>
     </p>
     <p v-if="offlineWarning">
       Questa versione di sviluppo non è preparata per il riavvio offline.
     </p>
     <details v-if="!cloudSessionReady && cloudLate && authSessionStatus !== 'initializing'">
-      <summary>Ricollega il cloud</summary>
+      <summary>Ricollega</summary>
+      <p>Funzioni locali disponibili. Lo storico mostra le sessioni su questo computer. Le funzioni condivise richiedono il cloud.</p>
       <p>Accedi con {{ localProfile.email }}. Puoi continuare a usare il programma senza ricollegarti.</p>
       <AuthLoginForm :loading="busy" @submit="reconnect" @forgot-password="reset" />
       <p v-if="message" role="alert">{{ message }}</p>
@@ -59,4 +59,14 @@ p { margin: 4px 0; }
 summary { cursor: pointer; text-decoration: underline; }
 details[open] { max-width: 420px; padding-bottom: 12px; }
 .local-profile-status :deep(:is(button, input)) { border-radius: 0; font-family: var(--rc-font-body); }
+.local-profile-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 0 12px; min-height: 44px; font-size: 12px; line-height: 1.3; }
+.short-status { display: none; }
+summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+.local-profile-status:has(details[open]) { display: block; max-height: 60dvh; overflow-y: auto; }
+details[open] summary { width: fit-content; }
+@media (max-width: 359px) {
+  [role=status] span:first-child { display: none; }
+  .short-status { display: inline; }
+}
 </style>

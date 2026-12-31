@@ -75,7 +75,7 @@ const OPTIONS = computed<{ value: boolean | null, label: string, title: string }
 .toggle-field__options {
   display: inline-flex;
   border: 1px solid var(--pitwall-border, #2a3242);
-  border-radius: 0.4rem;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -103,5 +103,8 @@ const OPTIONS = computed<{ value: boolean | null, label: string, title: string }
   background: var(--pitwall-accent, #7c5cff);
   color: var(--rc-ink);
   font-weight: 600;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .toggle-field__option { min-width: 40px; min-height: 44px; }
 }
 </style>

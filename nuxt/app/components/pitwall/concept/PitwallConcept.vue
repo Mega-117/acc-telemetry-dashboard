@@ -259,7 +259,7 @@ function add(personId: string) {
   margin: 0 auto 20px;
   padding: 10px 14px;
   border: 1px solid rgba(74, 222, 128, 0.45);
-  border-radius: 8px;
+  border-radius: 0;
   color: #4ade80;
   font-size: 13px;
 }
@@ -304,7 +304,7 @@ function add(personId: string) {
 .pwc-chip {
   padding: 5px 12px;
   border: 1px solid;
-  border-radius: 99px;
+  border-radius: 0;
   background: none;
   font-family: $font-primary;
   font-size: 12px;
@@ -322,7 +322,7 @@ function add(personId: string) {
   margin: var(--pwc-gap) 0 0;
   padding: 18px 20px;
   border: 1px dashed var(--pwc-line);
-  border-radius: 12px;
+  border-radius: 0;
   color: $text-secondary;
   font-size: 14px;
   line-height: 1.5;
@@ -336,7 +336,7 @@ function add(personId: string) {
   margin-top: var(--pwc-gap);
   padding: 0 16px;
   border: 1px solid var(--pwc-line);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--pwc-surface);
 }
 .pwc-search:focus-within { border-color: rgba(255, 107, 0, 0.6); }
@@ -353,7 +353,7 @@ function add(personId: string) {
   min-height: 58px;
   padding: 10px 18px;
   border: 1px solid var(--pwc-line);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--pwc-surface);
 }
 .pwc-person__name { font-size: 15px; overflow-wrap: anywhere; }
@@ -407,7 +407,7 @@ function add(personId: string) {
 /* Pannello: lo usano sia la tabella del pit stop sia l'equipaggio. */
 .pwc-panel {
   border: 1px solid var(--pwc-line);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--pwc-raised);
   overflow: hidden;
 }
@@ -435,17 +435,6 @@ function add(personId: string) {
 }
 .pwc-home__mine,
 .pwc-home__races { grid-column: 1 / -1; }
-/* La ricerca ha una superficie sua: senza, a campo vuoto sembra uno spazio
-   dimenticato invece di un pannello che aspetta. */
-.pwc-home__add {
-  align-self: start;
-  padding: 20px 22px 24px;
-  border: 1px solid var(--pwc-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.015);
-}
-.pwc-home__add .pwc-person { background: var(--pwc-raised); }
-
 .pwc-block__head {
   display: flex;
   flex-wrap: wrap;
@@ -468,8 +457,7 @@ function add(personId: string) {
   .pwc-home { grid-template-columns: 1fr; gap: 36px; }
   .pwc-home__mine,
   .pwc-home__races,
-  .pwc-home__friends,
-  .pwc-home__add { grid-column: 1; }
+  .pwc-home__friends { grid-column: 1; }
 }
 
 @media (max-width: 760px) {
@@ -617,5 +605,12 @@ function add(personId: string) {
   .pwc.pwc--home { padding: var(--app-content-top-space, 16px) 16px 24px; .pwc-home__mine { max-height: none; }
     .pwc-search, :deep(.pwc-link-btn), .pwc-social-tabs button { min-height: 44px; }
   }
+}
+.pwc.pwc--live .pwc-panel__head { flex-wrap: wrap; gap: 8px; }
+@include phone.touch {
+  .pwc.pwc--live .pwc-fresh, .pwc .pwc-link-btn, .pwc-home__social small { font-size: 13px; line-height: 1.4; }
+  .pwc .pwc-link-btn, .pwc .rc-btn, .pwc-home__social input, .pwc-home__social button { min-height: 44px; }
+  .pwc.pwc--live .pwc-recipient select, .pwc-home__social input { font-size: 16px; }
+  .pwc .pwc-home__social { min-width: 0; padding: 12px; }
 }
 </style>

@@ -48,15 +48,17 @@ async function confirm() {
             <h2 id="del-title">{{ t('privacy.deletion.dialogTitle') }}</h2>
             <button type="button" class="modal-close" :aria-label="t('privacy.deletion.close')" :disabled="busy" @click="close"><X :size="20" aria-hidden="true" /></button>
           </header>
-          <p>{{ t('privacy.deletion.confirmBefore') }}<strong>{{ confirmWord }}</strong>{{ t('privacy.deletion.confirmAfter') }}</p>
-          <label class="del-field"><span>{{ t('privacy.deletion.password') }}</span><input v-model="password" type="password" autocomplete="current-password" :disabled="busy"></label>
-          <label class="del-field"><span>{{ t('privacy.deletion.typeWord', { word: confirmWord }) }}</span><input v-model="typed" type="text" autocomplete="off" spellcheck="false" :disabled="busy"></label>
-          <p v-if="busy && step" class="del-step" role="status">{{ t(`privacy.deletion.step.${step}`) }}</p>
-          <p v-if="error" class="del-error" role="alert">{{ error }}</p>
-          <footer>
-            <RcButton type="button" compact :disabled="busy" @click="close">{{ t('privacy.deletion.cancel') }}</RcButton>
-            <RcButton type="button" variant="danger" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</RcButton>
-          </footer>
+          <div class="del-body">
+            <p>{{ t('privacy.deletion.confirmBefore') }}<strong>{{ confirmWord }}</strong>{{ t('privacy.deletion.confirmAfter') }}</p>
+            <label class="del-field"><span>{{ t('privacy.deletion.password') }}</span><input v-model="password" type="password" autocomplete="current-password" :disabled="busy"></label>
+            <label class="del-field"><span>{{ t('privacy.deletion.typeWord', { word: confirmWord }) }}</span><input v-model="typed" type="text" autocomplete="off" spellcheck="false" :disabled="busy"></label>
+            <p v-if="busy && step" class="del-step" role="status">{{ t(`privacy.deletion.step.${step}`) }}</p>
+            <p v-if="error" class="del-error" role="alert">{{ error }}</p>
+            <footer>
+              <RcButton type="button" compact :disabled="busy" @click="close">{{ t('privacy.deletion.cancel') }}</RcButton>
+              <RcButton type="button" variant="danger" :disabled="!ready" @click="confirm">{{ busy ? t('privacy.deletion.deleting') : t('privacy.deletion.submit') }}</RcButton>
+            </footer>
+          </div>
         </div>
       </div>
     </Teleport>
@@ -83,4 +85,13 @@ async function confirm() {
 .del-step { margin-top: 14px; color: var(--rc-ink); }
 .del-error { margin-top: 12px; padding: 8px 12px; border-left: 2px solid var(--rc-red); background: #ff00240a; color: var(--rc-error-text); }
 .del-modal footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.del-modal { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; max-height: calc(100dvh - 84px); }
+.del-modal header, .modal-close { flex: none; }
+.del-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px), (max-height: 500px) {
+  .del-backdrop { padding: 12px; }
+  .del-modal { max-height: calc(100dvh - 60px); padding: 14px; }
+  .del-modal :is(input,textarea) { font-size: 16px; }
+  .modal-close { width: 44px; height: 44px; }
+}
 </style>

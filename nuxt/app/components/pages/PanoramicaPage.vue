@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import { useTouchLayout } from '~/composables/usePhoneLayout'
 // ============================================
 // PanoramicaPage - latest drive and racing overview
 // ============================================
 
 import type { FullSession } from '~/types/telemetry'
 import { overviewDrive } from '~/services/projections/overviewDrive'
-import DashboardLinks from '~/components/layout/DashboardLinks.vue'
-import RaceGuide from '~/components/overview/RaceGuide.vue'
+import OverviewTools from '~/components/overview/OverviewTools.vue'
 import RcButton from '~/components/ui/RcButton.vue'
 import GameContextTransition from '~/components/layout/GameContextTransition.vue'
 import GameLogo from '~/components/layout/GameLogo.vue'
@@ -267,14 +267,12 @@ function goToStats() {
   if (pilotContext.value) emit('go-to-stats')
   else router.push('/statistiche')
 }
+const touchLayout = useTouchLayout()
 </script>
 
 <template>
   <LayoutPageContainer>
-    <div v-if="!pilotContext" class="overview-tools">
-      <RaceGuide v-if="consultedGame === 'acc'" />
-      <DashboardLinks />
-    </div>
+    <OverviewTools v-if="!pilotContext && !touchLayout" :show-guide="consultedGame === 'acc'" />
     <GameContextTransition :game-id="consultedGame" :busy="overviewStatus === 'pending' || calendarBusy">
     <p v-if="overviewStatus === 'error'" class="overview-error" role="status">
       {{ t('overview.dataUnavailable') }} <button type="button" @click="loadOverview">{{ t('common.retry') }}</button>
@@ -349,6 +347,7 @@ function goToStats() {
 
       <aside class="racing-overview__side">
         <OverviewUpcomingRacesCard :session-car="overviewProjection?.lastCar.rawName || lastCarName" :board-track="!pilotContext && consultedGame === 'acc' ? lastTrack?.id || 'monza' : undefined" :user-id="targetUserId" :game-id="consultedGame" @loading="calendarBusy = $event" :initial-events="prepared?.events" :initial-user-id="prepared?.uid" racing />
+        <OverviewTools v-if="!pilotContext && touchLayout" :show-guide="consultedGame === 'acc'" />
         <CardsActivityCard class="overview-activity" :data="activityData" :practice-total="activityTotals.practice" :qualify-total="activityTotals.qualify" :race-total="activityTotals.race" :other-total="overviewProjection?.otherActivity" racing :aria-busy="isOverviewPlaceholder" :stats-link="consultedGame === 'acc'" :count-sessions="countSessions" @open-stats="goToStats" />
       </aside>
     </div>
@@ -358,6 +357,7 @@ function goToStats() {
 
 <style scoped lang="scss">
 @use '@/assets/scss/racing-settings' as controls;
+@use '@/assets/scss/phone';
 .racing-overview { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 16px; color: #f5f5f5; }
 .racing-panel { border: 1px solid var(--rc-section-line); background: transparent; min-width: 0; }
 .last-drive { display: flex; flex-direction: column; position: relative; }
@@ -506,7 +506,6 @@ function goToStats() {
   span { display: block; min-height: 1.3em; font-size: clamp(12px, 3.3cqi, 15px); line-height: 1.3; }
 }
 @media (min-width: 1051px) {
-  .overview-tools:has(.race-guide) { display: none; }
   .racing-overview:has(.last-drive--acc) { max-width: 1580px; margin-inline: auto; width: 100%; grid-template-columns: minmax(0, 14fr) minmax(0, 11fr);
     container: acc-overview / inline-size;
     @media (pointer:fine) and (min-width:1160px) {
@@ -583,17 +582,17 @@ function goToStats() {
   clip-path: inset(50%);
 }
 
-.overview-tools {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-  border-block: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1;
-  .race-guide { flex: 1 1 330px; }
-  .dashboard-links { margin-left: auto; }
-}
-@media (max-width: 640px) {
-  .overview-tools .dashboard-links { width: 100%; }
-  .race-guide + .dashboard-links { border-top: 1px solid var(--rc-section-line); border-image: var(--rc-rule-x) 1; }
+@include phone.touch {
+  .racing-overview__side:has(.overview-tools) { grid-template-rows: auto auto auto; }
+  .last-drive .last-drive__hero { flex: none; min-height: 0; height: 240px; }
+  .last-drive__game, .last-drive__hero::after { display: none; }
+  .last-drive__image { object-position: center 60%; }
+  .last-drive .drive-times strong { font-size: clamp(20px,7cqi,24px); }
+  .last-drive__actions :is(button,a) { min-height: 48px; }
+  @media (min-width: 768px) {
+    .last-drive .last-drive__hero { height: 360px; }
+    .last-drive .drive-times strong { font-size: min(8cqi,30px); }
+  }
+  @media (max-height: 500px) { .last-drive .last-drive__hero { height: 170px; } }
 }
 </style>

@@ -1329,4 +1329,17 @@ $color-card: #121218;
   .profile-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-index button { font-size: 13px; padding-inline: 5px; }
 }
+@media (max-width: 1100px), (pointer: coarse) {
+  .profile-index button, .profile-page :is(.rc-btn, input:not([type=checkbox],[type=radio],[type=range])) { min-height: 44px; }
+  .profile-page input:not([type=checkbox],[type=radio],[type=range]) { font-size: 16px; max-width: 100%; }
+  .profile-page label { font-size: 13px; line-height: 1.35; }
+  @media (min-width: 701px) {
+    .profile-index { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .profile-index button { font-size: 13px; padding-inline: 5px; }
+  }
+  @media (max-width: 660px) {
+    .card-actions { flex-wrap: wrap; }
+    .card-actions button { min-height: 48px; flex: 1; }
+  }
+}
 </style>
